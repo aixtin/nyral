@@ -68,6 +68,53 @@ internal fun statusSummaryText(thinkChars: Int, toolCount: Int): String = buildS
     }
 }
 
+/** 轨道行左列(状态行展开时间线与行动轨道共用, R3 归一): 珠子行顶 + 竖线从珠子下留白处起(线不穿珠) */
+/** 返回 (左列容器, 珠子图标): 珠子由调用方按需绑定点击(行动轨道=展开详情) */
+internal fun buildTrackSpine(host: MainActivity, isThink: Boolean, beadSizeDp: Int = 15): Pair<FrameLayout, ImageView> {
+    val lineColor = (THINK_TEXT and 0x00FFFFFF) or (0x55 shl 24)
+    val iconH = host.dp(18)
+    val beadGap = host.dp(4)   // 珠子下方留白: 线不贴珠子(给表情留一段)
+    val spine = FrameLayout(host)
+    spine.clipChildren = false   // 中间珠子负边距上移出界可见
+    spine.addView(View(host).apply { setBackgroundColor(lineColor) },
+        FrameLayout.LayoutParams(host.dp(2), ViewGroup.LayoutParams.MATCH_PARENT).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            topMargin = iconH + beadGap
+            bottomMargin = beadGap
+        })
+    val bead = ImageView(host).apply {
+        setImageDrawable(if (isThink) Ui.lucideBrain(host, THINK_TEXT, beadSizeDp)
+        else Ui.lucideWrench(host, THINK_TEXT, beadSizeDp))
+        contentDescription = if (isThink) "思考" else "工具"
+    }
+    spine.addView(bead, FrameLayout.LayoutParams(iconH, iconH).apply {
+        gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
+    })
+    return spine to bead
+}
+
+/** 轨道收尾标记(共用): route 图标与珠子同列对齐(行顶), 流程终点 */
+internal fun buildRouteEndRow(host: MainActivity): LinearLayout {
+    val end = LinearLayout(host).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.TOP
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = 0   // route 紧贴末行收尾, 底部不留空白行
+        }
+    }
+    val left = FrameLayout(host)
+    end.addView(left, LinearLayout.LayoutParams(host.dp(20), ViewGroup.LayoutParams.WRAP_CONTENT))
+    val ic = ImageView(host).apply {
+        setImageDrawable(Ui.lucideRoute(host, THINK_TEXT, 16))
+        contentDescription = "完成"
+    }
+    left.addView(ic, FrameLayout.LayoutParams(host.dp(18), host.dp(18)).apply {
+        gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
+    })
+    return end
+}
+
 /** 脉络时间线(原地展开形态): 左侧竖线贯穿 + 段首 9dp 圆点衔接(手串意象),
  *  思考段=💭头深色块全文 / 工具段=🔧头深色块(名称/参数/结果), 事件间以圆点分段;
  *  onBody(事件序号, 内容块): 流式侧借此建立 block->视图映射实现展开态实时刷新 */
@@ -83,7 +130,6 @@ internal fun buildStatusTimeline(
     host: MainActivity, events: List<StatusEvent>,
     onBody: ((Int, TextView) -> Unit)? = null
 ): View {
-    val lineColor = (THINK_TEXT and 0x00FFFFFF) or (0x55 shl 24)   // 竖线: 文字色 1/3 透明度
     val box = LinearLayout(host).apply {
         orientation = LinearLayout.VERTICAL
             clipChildren = false   // 气泡阴影不被父容器裁剪
@@ -93,29 +139,8 @@ internal fun buildStatusTimeline(
         }
     }
     events.forEachIndexed { i, e ->
-        // 左列脉络: 珠子行顶, 竖线从珠子下方留白处起(线不穿珠), 行间空隙处连续
-        val spine = FrameLayout(host)
-        spine.clipChildren = false   // 中间珠子负边距上移出界可见
-        val iconH = host.dp(18)
-        val beadGap = host.dp(4)   // 珠子下方留白: 线不贴珠子(给表情留一段)
-        val beadTop = 0   // 珠子行顶: 行顶=上一行底, 中间珠子自然嵌在行间空隙(无负边距, 不被裁剪)
-        // 竖线: 从珠子底边下方留白处起(跟随珠子); 非末行下端避开下一行上移的珠子
-        spine.addView(View(host).apply { setBackgroundColor(lineColor) },
-            FrameLayout.LayoutParams(host.dp(2), ViewGroup.LayoutParams.MATCH_PARENT).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                topMargin = beadTop + iconH + beadGap
-                bottomMargin = beadGap   // 每行下端留白, 行间珠子处断开(不穿珠)
-            })
-        val bead = ImageView(host).apply {
-            val ic = if (e.type == "think") Ui.lucideBrain(host, THINK_TEXT, 14)
-            else Ui.lucideWrench(host, THINK_TEXT, 14)
-            setImageDrawable(ic)
-            contentDescription = if (e.type == "think") "思考" else "工具"
-        }
-        spine.addView(bead, FrameLayout.LayoutParams(iconH, iconH).apply {
-            gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
-            topMargin = beadTop
-        })
+        // 左列脉络: R3 归一后与行动轨道共用同一构建(珠子/竖线同源)
+        val (spine, _) = buildTrackSpine(host, e.type == "think")
         // 内容块: 与原思考/工具深色气泡同款
         val body = TextView(host).apply {
             textSize = 14f
@@ -157,24 +182,7 @@ internal fun buildStatusTimeline(
         })
         box.addView(row)
     }
-    // 轨道末尾: route 结尾标记(流程终点), 与珠子同列对齐(行顶)(09-25)
-    val endRow = LinearLayout(host).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.TOP
-        layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = 0   // route 紧贴末行收尾, 底部不留空白行
-        }
-    }
-    val left = FrameLayout(host)
-    endRow.addView(left, LinearLayout.LayoutParams(host.dp(20), ViewGroup.LayoutParams.WRAP_CONTENT))
-    val ic = ImageView(host).apply {
-        setImageDrawable(Ui.lucideRoute(host, THINK_TEXT, 16))
-        contentDescription = "完成"
-    }
-    left.addView(ic, FrameLayout.LayoutParams(host.dp(18), host.dp(18)).apply {
-        gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
-    })
-    box.addView(endRow)
+    // 轨道末尾: R3 归一后与行动轨道共用同一收尾标记
+    box.addView(buildRouteEndRow(host))
     return box
 }

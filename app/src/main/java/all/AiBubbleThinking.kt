@@ -146,7 +146,6 @@ internal fun AiBubbleHolder.appendTrackEvent(b: Any) {
         }
         else -> return
     }
-    val iconH = host.dp(18)
     val row = LinearLayout(host).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.TOP
@@ -154,29 +153,8 @@ internal fun AiBubbleHolder.appendTrackEvent(b: Any) {
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
     }
-    // 左列 spine: 珠子行顶, 竖线从珠子底边下方留白处起(跟随珠子, 线不穿珠)
-    val spine = FrameLayout(host)
-    spine.clipChildren = false   // 中间珠子负边距上移出界可见
-    val lineColor = (THINK_TEXT and 0x00FFFFFF) or (0x55 shl 24)
-    val beadGap = host.dp(4)   // 珠子下方留白: 线不贴珠子(给表情留一段)
-    val beadTop = 0   // 珠子行顶: 行顶=上一行底, 中间珠子自然嵌在行间空隙(无负边距, 不被裁剪)
-    // 竖线: 从珠子底边下方留白处起(跟随珠子); 本行为当前末行, 下端留白 4dp(不再被视作末行时再增大)
-    spine.addView(View(host).apply { setBackgroundColor(lineColor) },
-        FrameLayout.LayoutParams(host.dp(2), ViewGroup.LayoutParams.MATCH_PARENT).apply {
-            gravity = Gravity.CENTER_HORIZONTAL
-            topMargin = beadTop + iconH + beadGap
-            bottomMargin = beadGap
-        })
-    val bead = ImageView(host).apply {
-        val ic = if (b is AiBubbleHolder.ThinkingBlock) Ui.lucideBrain(host, THINK_TEXT, 15)
-        else Ui.lucideWrench(host, THINK_TEXT, 15)
-        setImageDrawable(ic)
-        contentDescription = if (b is AiBubbleHolder.ThinkingBlock) "思考" else "工具"
-    }
-    spine.addView(bead, FrameLayout.LayoutParams(iconH, iconH).apply {
-        gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
-        topMargin = beadTop
-    })
+    // 左列 spine: R3 归一后与状态行展开时间线共用同一构建(珠子/竖线同源)
+    val (spine, bead) = buildTrackSpine(host, b is AiBubbleHolder.ThinkingBlock)
     // 右列 body: 标题行 + 详情块(默认收起, 点击展开)
     val bodyCol = LinearLayout(host).apply {
         orientation = LinearLayout.VERTICAL
@@ -235,24 +213,7 @@ internal fun AiBubbleHolder.appendTrackEvent(b: Any) {
 /** 行动轨道末尾: route 结尾标记(流程终点), 与珠子同列对齐(行顶), 每次追加事件后重挂到最末 */
 internal fun AiBubbleHolder.ensureTrackEnd(col: LinearLayout) {
     trackEndRow?.let { col.removeView(it) }
-    val iconH = host.dp(18)
-    val end = LinearLayout(host).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.TOP
-        layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = 0   // route 紧贴末行收尾, 底部不留空白行
-        }
-    }
-    val left = FrameLayout(host)
-    end.addView(left, LinearLayout.LayoutParams(host.dp(20), ViewGroup.LayoutParams.WRAP_CONTENT))
-    val ic = ImageView(host).apply {
-        setImageDrawable(Ui.lucideRoute(host, THINK_TEXT, 16))
-        contentDescription = "完成"
-    }
-    left.addView(ic, FrameLayout.LayoutParams(iconH, iconH).apply {
-        gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
-    })
+    val end = buildRouteEndRow(host)
     col.addView(end)
     trackEndRow = end
 }
