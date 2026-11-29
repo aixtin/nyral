@@ -157,15 +157,12 @@ class SettingsActivity : Activity() {
         cardAbout.addView(settingsItem(getString(R.string.settings_log), "", R.drawable.ic_settings_log, 5, {
             startActivity(Intent(this@SettingsActivity, LogActivity::class.java))
         }))
-        cardAbout.addView(Ui.divider(this, 64))
         cardAbout.addView(settingsItem(getString(R.string.settings_upload_size), getString(R.string.settings_upload_size_sub, UploadConfig.maxMb()), R.drawable.ic_settings_upload, 14, {
             showUploadSizeEdit()
         }) { uploadSizeSub = it })
-        cardAbout.addView(Ui.divider(this, 64))
         cardAbout.addView(settingsItem(getString(R.string.settings_token), getString(R.string.settings_token_sub), R.drawable.ic_settings_token, 7, {
             showTokenStats()
         }) { tokenSubtitle = it })
-        cardAbout.addView(Ui.divider(this, 64))
         debugBox = LinearLayout(this@SettingsActivity).apply {
             orientation = LinearLayout.VERTICAL
             addView(settingsItem(getString(R.string.settings_debug), DebugServer.statusText(this@SettingsActivity), R.drawable.ic_settings_debug, 11, {
