@@ -167,12 +167,13 @@ internal fun MainActivity.setupSystemGestures() {
     // 所有底栏按钮(micBtn/attachBtn/modelBtn/sendBtn/stopBtn)统一走同一套计算, 不再各自硬编码偏移
     inputBar.viewTreeObserver.addOnGlobalLayoutListener(object : android.view.ViewTreeObserver.OnGlobalLayoutListener {
         override fun onGlobalLayout() {
-            val ibh = inputBar.height
+            // D5-4: 底栏纵向化后按钮对齐基准改为输入行(状态带不再参与计算)
+            val ibh = inputRowBar.height
             val ih = input.height
             if (ibh > 0 && ih > 0) {
                 val bh = dp(36)
                 // 以输入框中心为基准算出底边距, 再统一微调 7dp 抵消视觉偏上(作用于全部按钮)
-                val bm = (ibh - inputBar.paddingTop - ih / 2f - bh / 2f).toInt() - dp(7)
+                val bm = (ibh - ih / 2f - bh / 2f).toInt() - dp(7)
                 val setMargin = { btn: View ->
                     btn.layoutParams = (btn.layoutParams as FrameLayout.LayoutParams).apply {
                         gravity = Gravity.BOTTOM
