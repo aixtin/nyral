@@ -86,10 +86,7 @@ internal fun Ui.dialog(a: Activity, title: String, maxHeightRatio: Double = 0.0,
         gravity = Gravity.CENTER_HORIZONTAL
     }, LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT,
-        ViewGroup.LayoutParams.WRAP_CONTENT))
-    box.addView(divider(a).apply {
-        (layoutParams as LinearLayout.LayoutParams).topMargin = dp(a, 12)
-    })
+        ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(a, 12) })
 
     // 键盘弹出时压缩窗口，避免输入框被遮挡
     d.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
@@ -152,10 +149,7 @@ internal fun Ui.dialogFixed(a: Activity, title: String, maxHeightRatio: Double, 
         gravity = Gravity.CENTER_HORIZONTAL
     }, LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT,
-        ViewGroup.LayoutParams.WRAP_CONTENT))
-    root.addView(divider(a).apply {
-        (layoutParams as LinearLayout.LayoutParams).topMargin = dp(a, 12)
-    })
+        ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(a, 12) })
 
     // 中间内容区：占满剩余空间，可滚动
     val contentBox = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
