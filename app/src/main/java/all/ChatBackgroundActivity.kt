@@ -47,7 +47,7 @@ class ChatBackgroundActivity : Activity() {
 
         /** 主界面读取: 返回当前背景类型, 供 MainActivity 应用 */
         fun loadType(c: Context): String =
-            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_TYPE, "none") ?: "none"
+            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_TYPE, "preset") ?: "preset"
         fun loadPreset(c: Context): Int =
             c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_PRESET, 0)
 
@@ -72,7 +72,9 @@ class ChatBackgroundActivity : Activity() {
     }
 
     // 内置浅色预设: 柔和渐变, 不干扰文字可读性
+    // [0] 暖灰渐变(D5-15 默认): 仿用户自定义背景提亮后的观感, 白->暖灰->暖白
     internal val presets = arrayOf(
+        intArrayOf(0xFFF8F8F8.toInt(), 0xFFE5E1DC.toInt()),
         intArrayOf(0xFFF5F7FA.toInt(), 0xFFE4E9F2.toInt()),
         intArrayOf(0xFFFDF6EC.toInt(), 0xFFF5E6D3.toInt()),
         intArrayOf(0xFFF0F7F0.toInt(), 0xFFDCEBDC.toInt()),
@@ -106,7 +108,7 @@ class ChatBackgroundActivity : Activity() {
         Ui.statusBar(this)
 
         val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        currentType = prefs.getString(KEY_TYPE, "none") ?: "none"
+        currentType = prefs.getString(KEY_TYPE, "preset") ?: "preset"
         currentPreset = prefs.getInt(KEY_PRESET, 0)
         currentBlur = prefs.getInt(KEY_BLUR, 16)
         currentBarMode = prefs.getString(KEY_BAR_MODE, "none") ?: "none"
@@ -141,7 +143,8 @@ class ChatBackgroundActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
-        presetCells = Array(6) { TextView(this) }
+        presetCells = Array(presets.size) { TextView(this) }
+        val rows = intArrayOf(3, 4)
         for (row in 0 until 2) {
             val rowLay = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -150,8 +153,8 @@ class ChatBackgroundActivity : Activity() {
                     if (row > 0) topMargin = dp(10)
                 }
             }
-            for (col in 0 until 3) {
-                val idx = row * 3 + col
+            for (col in 0 until rows[row]) {
+                val idx = if (row == 0) col else 3 + col
                 presetCells[idx] = presetCell(idx)
                 rowLay.addView(presetCells[idx], LinearLayout.LayoutParams(0, dp(56), 1f).apply {
                     if (col > 0) marginStart = dp(10)

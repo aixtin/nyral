@@ -18,6 +18,7 @@ import java.io.File
 internal fun MainActivity.applyChatBackground() {
     val type = ChatBackgroundActivity.loadType(this)
     val presets = arrayOf(
+        intArrayOf(0xFFF8F8F8.toInt(), 0xFFE5E1DC.toInt()),
         intArrayOf(0xFFF5F7FA.toInt(), 0xFFE4E9F2.toInt()),
         intArrayOf(0xFFFDF6EC.toInt(), 0xFFF5E6D3.toInt()),
         intArrayOf(0xFFF0F7F0.toInt(), 0xFFDCEBDC.toInt()),
@@ -41,7 +42,8 @@ internal fun MainActivity.applyChatBackground() {
                 } catch (e: Exception) { null }
             } else null
         }
-        else -> android.graphics.drawable.ColorDrawable(Ui.BG)
+        else -> GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            intArrayOf(presets[0][0], presets[0][1]))
     }
     // 顶栏/输入框栏透明化(普通透明 / 静态毛玻璃), 消息区不参与
     applyBarStyle()
