@@ -122,6 +122,8 @@ internal fun MainActivity.setupAttachPanelAndSideDrawer() {
             Toast.makeText(this, getString(R.string.mui_toast_cap_unsupported), Toast.LENGTH_SHORT).show()
         }
     }
+    // D5-5: 模型切换按钮移到附件行最左, 展开显示模型名
+    attachRow.addView(modelBtn)
     attachCameraEntry = camera
     attachRow.addView(camera)
     val album = entry(R.drawable.ic_upload_image) {
@@ -213,6 +215,7 @@ internal fun MainActivity.setupBrowserLayerAndCallbacks() {
         // 面板/接管入口只在浏览器打开时出现在状态带右侧, 浏览器关闭即隐藏
         val v = if (float) View.VISIBLE else View.GONE
         browserBarSeg.visibility = v
+        statusWrap.visibility = v
     }
     // 动画开始前先收缩浏览器窗口到中间区域(标题栏下~输入框上), 消除"先全屏再跳变"闪一下
     browserPage.onPreOpen = {
@@ -227,6 +230,7 @@ internal fun MainActivity.setupBrowserLayerAndCallbacks() {
             // 兜底: 任何路径重开浏览器都按 taken 现状同步接管按钮文字, 防残留"交还"
             browserBarTakeover.text = if (browserPage.taken) "交还" else "接管"
             browserBarSeg.visibility = View.VISIBLE
+            statusWrap.visibility = View.VISIBLE
             adjustBrowserWindow()
             // 抽屉展开中打开浏览器: 窗口按当前 sink 缩放/下沉, 与 main 保持一致, 防整屏错位
             if (mainSinkP > 0f) {

@@ -145,6 +145,8 @@ internal fun MainActivity.setupRootLayout() {
         // 2026-11-10: 右侧不留内边距, 右侧"面板/接管"胶囊右缘与状态带底色右缘齐平
         setPadding(dp(Ui.SP3), 0, 0, 0)
         // D5-4: 状态带收进底栏(输入行上方), 融入底栏底色, 不再是独立浮动胶囊
+        // D5-5: 模型名移附件行按钮/上下文看Σ, 状态带默认隐藏, 仅浏览器打开时随面板/接管显示
+        visibility = View.GONE
     }
     statusDot = View(this).apply {
         background = GradientDrawable().apply {

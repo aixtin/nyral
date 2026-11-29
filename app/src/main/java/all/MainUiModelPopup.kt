@@ -140,6 +140,7 @@ internal fun MainActivity.showModelList() {
                             ApiConfig.setCurrent(p.id)
                             dismissModelPopup()
                             refreshVoiceButton()
+                            refreshStatusStrip()
                         }
                     }
                     subRow.addView(TextView(this).apply {

@@ -110,10 +110,13 @@ internal fun MainActivity.refreshStatusStrip() {
         statusModel.text = getString(R.string.status_model_unconfigured)
         statusCtx.visibility = View.GONE
         statusDot.setBackgroundColor(Ui.SUB)
+        modelBtn.text = "模型"
         return
     }
     val model = shortModelLabel(ApiConfig.currentModelOf(pid).ifBlank { "默认" }, pid)
     statusModel.text = (p?.label ?: pid) + " · " + model
+    // D5-5: 模型名展示位移到附件行切换按钮
+    modelBtn.text = model
     val ctx = TokenStore.lastPrompt(this)
     statusCtx.text = if (ctx > 0) "上下文 " + formatTokens(ctx) else ""
     statusCtx.visibility = if (ctx > 0) View.VISIBLE else View.GONE
