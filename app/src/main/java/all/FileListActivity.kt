@@ -39,14 +39,14 @@ class FileListActivity : Activity() {
     private lateinit var totalBar: TextView
     private lateinit var batchBtn: TextView
     private lateinit var batchBar: LinearLayout
-    private lateinit var batchActionBtn: TextView
-    private val selected = LinkedHashSet<String>()
-    private var batchMode = false
+    internal lateinit var batchActionBtn: TextView
+    internal val selected = LinkedHashSet<String>()
+    internal var batchMode = false
 
     /** AI 产物专属配色: 紫色系, 区别于类型角标的主题蓝 */
     companion object {
-        private val AI_COLOR = Color.parseColor("#8B5CF6")
-        private val AI_COLOR_LIGHT = Color.parseColor("#F3EEFF")
+        internal val AI_COLOR = Color.parseColor("#8B5CF6")
+        internal val AI_COLOR_LIGHT = Color.parseColor("#F3EEFF")
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -192,7 +192,7 @@ class FileListActivity : Activity() {
         refresh()
     }
 
-    private fun refresh() {
+    internal fun refresh() {
         container.removeAllViews()
         val files = AttachmentStore.list(this)
         totalBar.text = "共 ${files.size} 个附件 · 占用 ${humanSize(files.sumOf { it.length() })}"
@@ -246,292 +246,27 @@ class FileListActivity : Activity() {
     }
 
     /** 是否为 AI 产物: 复用 ArtifactStore 判定(meta 带 artifact_name 标记才是产物) */
-    private fun isArtifact(f: File): Boolean = ArtifactStore.metaOf(this, f.name) != null
-
-    /** 进入/退出批量删除模式 */
-    private fun toggleBatch() {
-        batchMode = !batchMode
-        selected.clear()
-        refresh()
-    }
-
-    private fun confirmBatchDelete() {
-        if (selected.isEmpty()) {
-            Toast.makeText(this, "请先勾选要删除的附件", Toast.LENGTH_SHORT).show()
-            return
-        }
-        val (dlg, box) = Ui.dialog(this, "批量删除")
-        box.addView(Ui.dialogText(this, "确认删除选中的 ${selected.size} 个附件？删除后不可恢复"))
-        box.addView(Ui.dangerBtn(this, "确认删除") {
-            dlg.dismiss()
-            var ok = 0
-            for (n in selected.toList()) if (AttachmentStore.delete(this, n, "user_batch")) ok++
-            Toast.makeText(this, if (ok > 0) "已删除 $ok 个附件" else "删除失败", Toast.LENGTH_SHORT).show()
-            selected.clear()
-            batchMode = false
-            refresh()
-        }, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(12)
-        })
-        box.addView(Ui.dialogCancelBtn(this, getString(R.string.dialog_cancel)) { dlg.dismiss() },
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(10)
-            })
-        dlg.show()
-    }
-
-    /** 类型 Tab: 描边胶囊按钮, 未选中灰描边灰字, 选中主题蓝描边 + 浅蓝底; AI 产物 Tab 用紫色系 */
-    private fun typeTab(label: String, count: Int, selected: Boolean, onClick: () -> Unit): TextView {
-        val isAI = label == "AI 产物"
-        val c = if (isAI) AI_COLOR else Ui.PRIMARY
-        val cl = if (isAI) AI_COLOR_LIGHT else Ui.PRIMARY_LIGHT
-        return TextView(this).apply {
-            text = "$label $count"
-            textSize = 13f
-            gravity = Gravity.CENTER
-            setTextColor(if (selected) c else Ui.SUB)
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(if (selected) cl else Color.TRANSPARENT)
-                setStroke(dp(1), if (selected) c else Ui.DIVIDER)
-                cornerRadius = dp(16).toFloat()
-            }
-            setPadding(dp(14), dp(7), dp(14), dp(7))
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                marginEnd = dp(8)
-            }
-            isClickable = true
-            Ui.press(this)
-            setOnClickListener { onClick() }
-        }
-    }
-
-    /** 附件卡片: 类型角标(+AI角标) + 显示名 + 大小/时长 + 操作行(查看/导出/删除) */
-    private fun fileCard(f: File): LinearLayout {
-        val mime = AttachmentStore.mimeOf(f.name)
-        val meta = try { AttachmentStore.metaOf(this, f.name)?.let { JSONObject(it) } } catch (e: Exception) { null }
-        val durSec = meta?.optLong("durationSec", 0L) ?: 0L
-        val disp = displayName(f.name)
-        val isAI = isArtifact(f)
-        val checked = selected.contains(f.name)
-        // 白色圆角卡片 + 浅灰描边（批量选中时描边主题蓝）
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Ui.SURFACE)
-                setStroke(dp(1), if (checked) Ui.PRIMARY else Ui.STROKE)
-                cornerRadius = dp(16).toFloat()
-            }
-            isClickable = true
-            Ui.press(this)
-            setOnClickListener {
-                if (batchMode) {
-                    if (selected.contains(f.name)) selected.remove(f.name) else selected.add(f.name)
-                    batchActionBtn.text = "删除选中(${selected.size})"
-                    refresh()
-                } else {
-                    openAttachment(f.name)
-                }
-            }
-        // 卡片头: [勾选点] + 类型图标徽章 + 标题列 + 右侧角标, 正规横排行, 去掉 FrameLayout 悬浮 hack
-        addView(LinearLayout(this@FileListActivity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(12), dp(12), dp(10))
-            if (batchMode) {
-                addView(TextView(this@FileListActivity).apply {
-                    text = if (checked) "✓" else ""
-                    textSize = 13f
-                    gravity = Gravity.CENTER
-                    setTextColor(Color.WHITE)
-                    background = android.graphics.drawable.GradientDrawable().apply {
-                        setColor(if (checked) Ui.PRIMARY else Ui.DIVIDER)
-                        shape = android.graphics.drawable.GradientDrawable.OVAL
-                    }
-                }, LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginEnd = dp(10) })
-            }
-            addView(ImageView(this@FileListActivity).apply {
-                setImageResource(iconResOf(mime))
-                setColorFilter(if (isAI) AI_COLOR else Ui.PRIMARY)
-            }, LinearLayout.LayoutParams(dp(26), dp(26)))
-            addView(LinearLayout(this@FileListActivity).apply {
-                orientation = LinearLayout.VERTICAL
-                addView(TextView(this@FileListActivity).apply {
-                    text = disp
-                    textSize = 15f
-                    setTextColor(Ui.TEXT)
-                    maxLines = 1
-                    ellipsize = android.text.TextUtils.TruncateAt.END
-                })
-                addView(TextView(this@FileListActivity).apply {
-                    text = buildString {
-                        append(humanSize(f.length()))
-                        if (durSec > 0) append("  ·  ${fmtDuration(durSec)}")
-                        if (meta?.optInt("width", 0)?.takeIf { it > 0 } != null) {
-                            append("  ·  ${meta.optInt("width")}x${meta.optInt("height")}")
-                        }
-                    }
-                    textSize = 12f
-                    setTextColor(Ui.SUB)
-                    setPadding(0, dp(2), 0, 0)
-                    maxLines = 1
-                    ellipsize = android.text.TextUtils.TruncateAt.END
-                })
-            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginStart = dp(10)
-                marginEnd = dp(8)
-            })
-            addView(LinearLayout(this@FileListActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                addView(TextView(this@FileListActivity).apply {
-                    text = badgeOf(mime)
-                    textSize = 11f
-                    gravity = Gravity.CENTER
-                    setTextColor(Ui.PRIMARY)
-                    background = android.graphics.drawable.GradientDrawable().apply {
-                        setColor(Ui.PRIMARY_LIGHT)
-                        setStroke(dp(1), Ui.PRIMARY)
-                        cornerRadius = dp(10).toFloat()
-                    }
-                    setPadding(dp(8), dp(3), dp(8), dp(3))
-                })
-                if (isAI) {
-                    addView(TextView(this@FileListActivity).apply {
-                        text = "AI"
-                        textSize = 11f
-                        gravity = Gravity.CENTER
-                        setTextColor(AI_COLOR)
-                        background = android.graphics.drawable.GradientDrawable().apply {
-                            setColor(AI_COLOR_LIGHT)
-                            setStroke(dp(1), AI_COLOR)
-                            cornerRadius = dp(10).toFloat()
-                        }
-                        setPadding(dp(8), dp(3), dp(8), dp(3))
-                    }, LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                        marginStart = dp(4)
-                    })
-                }
-            })
-        })
-        addView(Ui.divider(this@FileListActivity, 12).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
-                setMargins(dp(12), 0, 0, 0)
-            }
-        })
-            addView(LinearLayout(this@FileListActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.END
-                addView(iconActionBtn(Ui.lucideEye(this@FileListActivity, Ui.PRIMARY, 16), getString(R.string.files_view), Ui.PRIMARY) {
-                    openAttachment(f.name)
-                }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(8) })
-                addView(iconActionBtn(Ui.lucideDownload(this@FileListActivity, Ui.PRIMARY, 16), getString(R.string.files_export), Ui.PRIMARY) {
-                    exportAttachment(f.name)
-                }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(8) })
-                addView(iconActionBtn(Ui.lucideTrash(this@FileListActivity, Ui.DANGER, 16), getString(R.string.files_delete), Ui.DANGER) {
-                    confirmDelete(f.name)
-                }, LinearLayout.LayoutParams(0, dp(40), 1f))
-            })
-        }
-    }
-
-    /** 操作按钮: Lucide 图标 + 文字, 无边框幽灵按钮 */
-    private fun iconActionBtn(icon: android.graphics.drawable.BitmapDrawable, label: String, color: Int, onClick: () -> Unit): LinearLayout {
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            isClickable = true
-            Ui.press(this)
-            setOnClickListener { onClick() }
-            addView(ImageView(this@FileListActivity).apply {
-                setImageDrawable(icon)
-            })
-            addView(TextView(this@FileListActivity).apply {
-                text = label
-                textSize = 12f
-                setTextColor(color)
-                setPadding(dp(4), 0, 0, 0)
-            })
-        }
-    }
-
-    /** 查看: 通过 LocalFileProvider(content://<pkg>.files/<name>) 交给系统查看器 */
-    private fun openAttachment(fileName: String) {
-        try {
-            val uri = Uri.parse("content://${packageName}.files/${Uri.encode(fileName)}")
-            val it = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, AttachmentStore.mimeOf(fileName))
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            startActivity(it)
-        } catch (e: Exception) {
-            Toast.makeText(this, getString(R.string.files_open_fail, e.message), Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    /** 导出到工作目录(显式授权暴露到公共目录的审计动作) */
-    private fun exportAttachment(fileName: String) {
-        val f = AttachmentStore.fileOf(this, fileName)
-        if (f == null) {
-            Toast.makeText(this, getString(R.string.files_not_found), Toast.LENGTH_SHORT).show()
-            return
-        }
-        val outName = displayName(fileName)
-        val bytes = try { f.readBytes() } catch (e: Exception) { null }
-        if (bytes == null) {
-            Toast.makeText(this, getString(R.string.files_export_fail, ""), Toast.LENGTH_SHORT).show()
-            return
-        }
-        val ok = WorkDir.write(this, outName, bytes, WorkDir.SUB_DIR_FILES)
-        Toast.makeText(this, if (ok) getString(R.string.files_exported, "${WorkDir.displaySubPath(WorkDir.SUB_DIR_FILES)}$outName")
-            else getString(R.string.files_export_fail, ""), Toast.LENGTH_SHORT).show()
-    }
-
-    /** 删除确认(附件不可恢复) */
-    private fun confirmDelete(fileName: String) {
-        val (dlg, box) = Ui.dialog(this, getString(R.string.files_delete_title))
-        box.addView(Ui.dialogText(this, getString(R.string.files_delete_msg, displayName(fileName))))
-        box.addView(Ui.dangerBtn(this, getString(R.string.files_delete_confirm)) {
-            dlg.dismiss()
-            val ok = AttachmentStore.delete(this, fileName)
-            Toast.makeText(this, if (ok) getString(R.string.files_deleted)
-                else getString(R.string.files_delete_fail), Toast.LENGTH_SHORT).show()
-            refresh()
-        }, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(12)
-        })
-        box.addView(Ui.dialogCancelBtn(this, getString(R.string.dialog_cancel)) { dlg.dismiss() },
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(10)
-            })
-        dlg.show()
-    }
+    internal fun isArtifact(f: File): Boolean = ArtifactStore.metaOf(this, f.name) != null
 
     /** 落库 fileName = <时间戳>_<uuid8>_<原名>, 展示时去前缀还原原始名 */
-    private fun displayName(fileName: String): String {
+    internal fun displayName(fileName: String): String {
         val n = fileName.substringAfter('_').substringAfter('_')
         return if (n.isNotBlank()) n else fileName
     }
 
-    private fun humanSize(size: Long): String = when {
+    internal fun humanSize(size: Long): String = when {
         size >= 1024 * 1024 -> String.format(Locale.US, "%.1fMB", size / 1024.0 / 1024.0)
         size >= 1024 -> String.format(Locale.US, "%.1fKB", size / 1024.0)
         else -> "${size}B"
     }
 
-    private fun fmtDuration(sec: Long): String {
+    internal fun fmtDuration(sec: Long): String {
         val s = sec % 60
         val m = sec / 60
         return if (m > 0) "${m}分${s}秒" else "${s}秒"
     }
 
-    private fun badgeOf(mime: String): String = when {
+    internal fun badgeOf(mime: String): String = when {
         mime.startsWith("video/") -> "视频"
         mime.startsWith("image/") -> "图片"
         mime.startsWith("audio/") -> "音频"
@@ -539,12 +274,12 @@ class FileListActivity : Activity() {
     }
 
     /** 文件类型对应图标资源（AI 产物由调用方换色） */
-    private fun iconResOf(mime: String): Int = when {
+    internal fun iconResOf(mime: String): Int = when {
         mime.startsWith("video/") -> R.drawable.ic_upload_video
         mime.startsWith("image/") -> R.drawable.ic_upload_image
         mime.startsWith("audio/") -> R.drawable.ic_perm_mic
         else -> R.drawable.ic_upload_file
     }
 
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+    internal fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 }
