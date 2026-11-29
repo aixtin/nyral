@@ -196,7 +196,9 @@ internal fun MainActivity.setupChatList() {
         layoutManager = NyralLayoutManager(this@setupChatList)
         adapter = chatAdapter
         setPadding(dp(Ui.SP3), dp(Ui.SP3), dp(Ui.SP3), dp(30))
-        clipToPadding = false
+        // 底部让位区(padding)不透画: 消息滚过底栏上缘即被裁掉, 与顶栏一致——
+        // 栏透明(alpha/毛玻璃)时消息不再透出底栏与文字图标叠画(2026-11-29 用户反馈)
+        clipToPadding = true
         clipChildren = false   // item 气泡阴影不被列表裁剪
         overScrollMode = View.OVER_SCROLL_ALWAYS
         // 修复1: 关闭 item 变化动画(流式中气泡高度增长触发重排动画=跳动) + 加大离屏缓存
