@@ -694,6 +694,8 @@
     <string name="appr_30">当前：%1$s</string>
     <string name="appr_31">选择主题</string>
     <string name="appr_32">快捷开关</string>
+    <string name="appr_grp_chat">聊天</string>
+    <string name="appr_grp_func">功能</string>
     <string name="appr_kb">知识库</string>
     <string name="appr_kb_dialog_title">开启知识库</string>
     <string name="appr_kb_dialog_msg">此功能为实验性功能，极其耗费 token，是否开启？</string>
