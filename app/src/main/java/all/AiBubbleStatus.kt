@@ -181,6 +181,22 @@ internal fun AiBubbleHolder.statusToggleAnimMs(): Long =
 /** 状态行点击: 原地展开/收起脉络时间线(竖线+圆点+思考/工具块, 非弹窗) */
 internal fun AiBubbleHolder.toggleStatusExpand() {
     Log.d("SlowDbg", "statusToggle expand=" + statusExpanded + " slowMul=" + TypewriterCenter.slowMul() + " dur=" + statusToggleAnimMs())
+    // 字数阈值分流(2026-11-29 用户拍板, 与轻量版抽屉结合): 超长思考弹底部抽屉, 短思考就地展开
+    val evts = statusEvents()
+    val totalLen = evts.sumOf { it.first.text.length + it.first.name.length + it.first.arg.length + it.first.result.length }
+    if (totalLen > THINK_INLINE_MAX) {
+        host.markUserTakeover()
+        // 若已就地展开先收起(无动画直接移除, 不残留布局)
+        timelineView?.let { tv ->
+            if (tv.parent === statusCol) {
+                (tv.parent as? ViewGroup)?.removeView(tv)
+                timelineView = null
+                statusExpanded = false
+            }
+        }
+        openTimelineSheet(null)
+        return
+    }
     val col = statusCol ?: return
     host.markUserTakeover()   // 展开/收起视同用户接管, 防自动滚动追底(09-24)
     statusToggleAnim?.cancel()
