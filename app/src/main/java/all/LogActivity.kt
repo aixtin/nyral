@@ -92,13 +92,13 @@ class LogActivity : Activity() {
         }
         val logMaxH = (resources.displayMetrics.heightPixels * 0.8f).toInt()
         scroll = Ui.MaxHeightScrollView(this, logMaxH).apply {
-            background = Ui.rounded(0xFF101418.toInt(), 12, this@LogActivity)
+            background = Ui.rounded(Ui.SURFACE, 12, this@LogActivity)
             isVerticalScrollBarEnabled = true
         }
         logText = TextView(this).apply {
             textSize = 12f
             typeface = android.graphics.Typeface.MONOSPACE
-            setTextColor(0xFFD8DEE4.toInt())
+            setTextColor(Ui.SUB)
             setLineSpacing(0f, 1.15f)
             setPadding(dp(10), dp(10), dp(10), dp(10))
         }
