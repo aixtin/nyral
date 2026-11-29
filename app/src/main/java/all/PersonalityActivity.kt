@@ -87,7 +87,6 @@ class PersonalityActivity : Activity() {
         cardInfo.addView(aiNameHint())
 
         // AI 人设：平面化输入框（直接内嵌编辑，无需弹窗）
-        cardInfo.addView(Ui.divider(this))
         cardInfo.addView(TextView(this).apply {
             text = getString(R.string.persona_ai_persona)
             textSize = 15f

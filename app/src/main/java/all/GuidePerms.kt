@@ -42,7 +42,6 @@ internal fun GuideActivity.refreshPerms() {
     listOf(PermSpec.GROUP_BASE, PermSpec.GROUP_TIMER, PermSpec.GROUP_ADV).forEach { g ->
         val group = all.filter { it.group == g }
         if (group.isEmpty()) return@forEach
-        if (!firstGroup) box.addView(Ui.divider(this))
         firstGroup = false
         // 小计只统计"有 API 可读状态"的必需项, manual 项永远不计入分母
         val groupTotal = group.count { it.required() && !it.manual }
@@ -76,7 +75,6 @@ internal fun GuideActivity.refreshPerms() {
         })
         if (collapsed) return@forEach
         group.forEachIndexed { i, item ->
-            if (i > 0) box.addView(Ui.divider(this, 12))
             box.addView(buildPermRow(item))
         }
     }

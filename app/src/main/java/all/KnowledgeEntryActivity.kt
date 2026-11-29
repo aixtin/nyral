@@ -90,25 +90,18 @@ class KnowledgeEntryActivity : Activity() {
             setTextColor(Ui.SUB)
             setPadding(0, dp(7), 0, dp(4))
         })
-        container.addView(Ui.divider(this).apply {
-            (layoutParams as LinearLayout.LayoutParams).topMargin = dp(4)
-            (layoutParams as LinearLayout.LayoutParams).bottomMargin = dp(12)
-        })
-
         val body = TextView(this).apply {
             textSize = 15f
             setLineSpacing(dp(3).toFloat(), 1f)
             includeFontPadding = false
             setTextColor(Ui.TEXT)
+            setPadding(0, dp(12), 0, 0)
         }
         renderMd(body, e.content)
         container.addView(body)
 
         if (!e.deleted) {
-            container.addView(Ui.divider(this).apply {
-                (layoutParams as LinearLayout.LayoutParams).topMargin = dp(16)
-                (layoutParams as LinearLayout.LayoutParams).bottomMargin = dp(12)
-            })
+            container.addView(View(this), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(14)))
             val ops = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_HORIZONTAL
@@ -117,10 +110,7 @@ class KnowledgeEntryActivity : Activity() {
             ops.addView(Ui.dangerBtn(this, getString(R.string.kb_delete)) { confirmDelete(e) }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(8) })
             container.addView(ops)
         } else {
-            container.addView(Ui.divider(this).apply {
-                (layoutParams as LinearLayout.LayoutParams).topMargin = dp(16)
-                (layoutParams as LinearLayout.LayoutParams).bottomMargin = dp(12)
-            })
+            container.addView(View(this), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(14)))
             container.addView(Ui.primaryBtn(this, getString(R.string.kb_restore)) { restore(e) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)))
         }
     }
@@ -255,7 +245,7 @@ class KnowledgeEntryActivity : Activity() {
                         setPadding(0, dp(2), 0, 0)
                     })
                 })
-                box.addView(Ui.divider(this))
+                box.addView(View(this), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(10)))
             }
         }
         box.addView(Ui.primaryBtn(this, getString(R.string.kb_done)) { dlg.dismiss() },

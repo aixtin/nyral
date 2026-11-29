@@ -106,9 +106,7 @@ internal fun SettingsActivity.showDebugDialog() {
     })
 
     // 动画慢放 + 悬浮慢放球（2026-10-02 从设置页移入调试弹窗）
-    box.addView(Ui.divider(ctx))
     box.addView(buildAnimScaleRow())
-    box.addView(Ui.divider(ctx))
     box.addView(buildSlowBallRow())
 
     fun syncState() {

@@ -76,7 +76,6 @@ class UserProfileActivity : Activity() {
         })
         cardInfo.addView(userNameEdit(UserConfig.userName()))
         cardInfo.addView(userNameHint())
-        cardInfo.addView(Ui.divider(this))
         cardInfo.addView(TextView(this).apply {
             text = getString(R.string.persona_user_hobby)
             textSize = 15f

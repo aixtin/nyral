@@ -63,7 +63,6 @@ class KnowledgeTrashActivity : Activity() {
         val card = Ui.card(this)
         items.forEachIndexed { i, e ->
             card.addView(trashRow(e))
-            if (i < items.size - 1) card.addView(Ui.divider(this))
         }
         container.addView(card)
     }
