@@ -63,7 +63,29 @@ internal fun MainActivity.appendWelcomeIntro() {
  * D6-3e: 用户自绘气泡N标志下加回标题+副标题(参照用户提供的参考图排版)。
  */
 internal fun MainActivity.welcomeCardView(): View {
-    return android.widget.LinearLayout(this).apply {
+    return object : android.widget.LinearLayout(this) {
+        // D22: 内容自然高缓存(logo+文案+间距, 不含底留白)。键盘压缩视口时卡片高度变小,
+        // 竖向 LinearLayout 按剩余空间测量尾部子项 -> 标题/副标题被裁(副标题归零)。
+        // 底部留白按"卡高 - 内容自然高"收缩让位, 满高视口仍是 96dp 不变
+        private var naturalH = 0
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) {
+                if (naturalH == 0) {
+                    var sum = 0
+                    for (i in 0 until childCount) {
+                        val c = getChildAt(i)
+                        c.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+                        val mlp = c.layoutParams as ViewGroup.MarginLayoutParams
+                        sum += c.measuredHeight + mlp.topMargin + mlp.bottomMargin
+                    }
+                    naturalH = sum
+                }
+                setPadding(0, 0, 0, minOf(dp(96), maxOf(0,
+                    MeasureSpec.getSize(heightMeasureSpec) - naturalH - dp(16))))
+            }
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        }
+    }.apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
         // D6-7: 整体上移(底部留白把居中内容顶上去), 用户反馈默认居中偏下不耐看
