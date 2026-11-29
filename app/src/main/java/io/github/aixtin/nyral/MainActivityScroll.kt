@@ -13,6 +13,10 @@ import androidx.recyclerview.widget.LinearLayoutManager
 internal fun MainActivity.imeLiftToBottom(force: Boolean = false) {
     if (session.aiBusy) return
     if (chatAdapter.itemCount == 0) return
+    // D28(2026-11-30) 青春版同款机制: 列表不在底部(用户上翻阅读中)时键盘顶起不拉底,
+    // 保持阅读位置; 贴底态才跟随视口压缩上移。以真实滚动位置为准, 不依赖触摸标记
+    // (气泡可点击时 DOWN 被子 view 消费, scrollUserScrolled 收不到置位)
+    if (chatRec.canScrollVertically(1)) return
     chatRec.post {
         val lmA = chatRec.layoutManager as? LinearLayoutManager ?: return@post
         val n = chatAdapter.itemCount

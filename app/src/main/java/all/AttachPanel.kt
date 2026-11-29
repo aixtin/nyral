@@ -17,6 +17,9 @@ internal fun MainActivity.alignChatToViewport() {
     chatRec.post {
         chatAlignPending = false
         if (chatRec.scrollState != androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_IDLE) return@post
+        // D28(2026-11-30): 列表不在底部(用户上翻阅读中)时保持阅读位置, 视口压缩/恢复
+        // 不拉底(与 imeLiftToBottom 同守卫, 以真实滚动位置为准)
+        if (chatRec.canScrollVertically(1)) return@post
         val lm = chatRec.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager ?: return@post
         val lastPos = (chatRec.adapter?.itemCount ?: 0) - 1
         val lv = lm.findViewByPosition(lastPos) ?: return@post
