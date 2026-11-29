@@ -1,0 +1,229 @@
+package io.github.aixtin.nyral
+
+import android.util.Log
+import android.graphics.drawable.GradientDrawable
+import android.os.SystemClock
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
+internal fun AiBubbleHolder.scheduleRefresh() {
+    if (refreshPending) return
+    refreshPending = true
+    uiHandler.postDelayed({
+        refreshPending = false
+        flush()
+    }, 16)
+}
+
+/** 一次性应用最新文本 + 滚动到底, 每帧最多一次; 正文渲染交给打字机(typeTick), 此处只管状态行(计数/展开块),
+ *  片段轮播独立节奏(driveCarousel), 避免双重 setText 互抢导致抽搐 */
+internal fun AiBubbleHolder.flush() {
+    updateStatusCounter()
+    refreshExpandedTimeline()
+}
+
+/** 思考块内只显示最后一段: 尾段起点增量维护(appendThinking/showThinking), 不再每 delta 全文倒扫 */
+internal fun AiBubbleHolder.tailThinking(b: AiBubbleHolder.ThinkingBlock): String {
+    val tail = if (b.tailStart in 1..b.text.length) b.text.substring(b.tailStart) else b.text.toString()
+    return tail.trim().ifEmpty { b.text.toString().trim() }
+}
+
+internal fun AiBubbleHolder.createStreamingBox(): LinearLayout {
+    maxW = host.chatMaxW()
+    // 独立气泡容器: 不再包裹大气泡背景, 思考/工具/正文各自成为独立气泡, 按真实顺序竖向排列
+    val box = LinearLayout(host).apply {
+        orientation = LinearLayout.VERTICAL
+        clipChildren = false   // 气泡阴影不被父容器裁剪
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            gravity = Gravity.START
+            topMargin = host.dp(Ui.SP2)
+            // 每个子气泡自带背景, 宽度由 maxWidth(屏幕*0.78) 封顶
+        }
+    }
+    // 不再直接挂父容器: 气泡盒由 ChatRow.Streaming 持有, 由 ChatAdapter.attachStreaming 挂到 item 容器
+    bubbleBox = box
+    host.enterBubble(box)
+    // 新一轮等待开始: 清掉上一轮计时(起点归零), 避免秒数从上轮累计
+    stopDotsTimer()
+    dotsTimer = null
+    dotsStartMs = 0L
+    return box
+}
+
+/** 聊天模式下给气泡逐条并排 AI 头像(Agent 模式原样直插, 无头像) */
+internal fun AiBubbleHolder.addChatBubble(view: View?): View? {
+    if (view == null) return null
+    return if (ModeConfig.chatMode()) {
+        val w = host.chatWrap(view, false)
+        bubbleBox?.addView(w)
+        w
+    } else {
+        bubbleBox?.addView(view)
+        view
+    }
+}
+
+/** 等待时长文案: <60s 只到秒, 之后 分+补零秒 */
+internal fun AiBubbleHolder.elapsedText(ms: Long): String {
+    val s = (ms / 1000L).coerceAtLeast(0L)
+    return if (s < 60L) "$s 秒" else "${s / 60L} 分 ${(s % 60L).toString().padStart(2, '0')} 秒"
+}
+
+/** P2-1(2026-11-07): 工具参数流式生成提示文案; 非空时覆盖三点旁计时文案。
+ *  场景: 模型把长文塞进 artifact_save 等写操作参数, 期间既无思考也无正文增量,
+ *  用户看到的是"点了没反应"。此处把"正在生成 xxx · N KB"挂在同一行, 不新增视图。 */
+
+/** 三点旁文案: 有生成进度时以进度为主, 计时附后; 否则只显示计时 */
+internal fun AiBubbleHolder.dotsText(): String {
+    val ms = SystemClock.uptimeMillis() - (if (dotsStartMs == 0L) SystemClock.uptimeMillis() else dotsStartMs)
+    val stage = pendingToolLabel ?: return elapsedText(ms)
+    return stage + " · " + elapsedText(ms)
+}
+
+/** 工具参数流式进度(主线程调用): 参数每增长若干字节刷新一次, 正文已在流式输出时不打扰 */
+@Suppress("MagicNumber") // 字节→KB 的换算是展示层固定比例
+internal fun AiBubbleHolder.showToolPending(name: String, bytes: Int) {
+    // 正文正在流式输出: 用户已看到东西在动, 不再插队提示
+    if (contentBlocks.any { !it.done }) return
+    val kb = bytes / 1024
+    val label = name.ifBlank { "工具参数" }
+    pendingToolLabel = if (kb >= 1) "正在生成 $label · $kb KB" else "正在生成 $label"
+    if (dotsTimer == null) showLoading()
+    val tv = dotsTimer ?: return
+    tv.text = dotsText()
+    uiHandler.removeCallbacks(dotsTicker)
+    if (tv.isAttachedToWindow) uiHandler.postDelayed(dotsTicker, 1000L) else tv.postDelayed(dotsTicker, 1000L)
+}
+
+/** 清除生成进度提示(正文开始/工具真正开始/收尾时调用) */
+internal fun AiBubbleHolder.clearToolPending() {
+    if (pendingToolLabel == null) return
+    pendingToolLabel = null
+    dotsTimer?.text = dotsText()
+}
+
+/** 每秒刷新三点旁计时; 视图已脱离窗口则自动停表, 防脱离后空转 */
+
+/** 启动/续跑计时(同一轮等待沿用原起点, 不因占位行重建而归零);
+ *  此时占位行尚未挂载, 首帧必须异步挂起, 否则同步 run 会被 attach 守卫判空 */
+internal fun AiBubbleHolder.startDotsTimer() {
+    if (dotsStartMs == 0L) dotsStartMs = SystemClock.uptimeMillis()
+    uiHandler.removeCallbacks(dotsTicker)
+    val tv = dotsTimer ?: return
+    tv.text = dotsText()
+    tv.removeCallbacks(dotsTicker)
+    if (tv.isAttachedToWindow) uiHandler.postDelayed(dotsTicker, 1000L)
+    else tv.postDelayed(dotsTicker, 1000L)
+}
+
+/** 停表: 仅撤掉刷新回调, 起点保留到本轮真正结束 */
+internal fun AiBubbleHolder.stopDotsTimer() {
+    uiHandler.removeCallbacks(dotsTicker)
+    dotsTimer?.removeCallbacks(dotsTicker)
+}
+
+/** 生成等待指示(阶段1 请求/翻记忆期): 三点指示器; 状态行存在时状态行即活动指示, 不再重复 */
+internal fun AiBubbleHolder.showLoading() {
+    if (loadingRow != null || contentBlocks.isNotEmpty() || statusCol != null) return
+    // v8.7 呼吸闪烁降噪: 原三点错相位无限呼吸(900ms 循环 alpha 0.25~1.0)在聊天模式下
+    // 与头像气泡相邻, 视觉呈"头像跟气泡呼吸式闪烁"(用户反馈); 改为静态三点保持加载语义,
+    // 消息到达后由 stopLoading 移除, 不再循环明暗
+    loadingAnim = null
+    loadingRow = addChatBubble(makeDotsRow())
+    android.util.Log.i("Nyral", "startLoading blocks=" + contentBlocks.size)
+}
+
+/** 三点占位行(等待/正文静默共用): 请求期由 showLoading 挂 loadingRow;
+ *  正文输出期由 ensureBodyDots 接管为 bodyDots, 收尾原位淡出 */
+internal fun AiBubbleHolder.makeDotsRow(): LinearLayout {
+    val row = LinearLayout(host).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(host.dp(2), host.dp(Ui.SP2), host.dp(2), host.dp(2))
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+    }
+    repeat(3) { i ->
+        row.addView(View(host).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(THINK_TEXT)
+            }
+            val lp = LinearLayout.LayoutParams(host.dp(6), host.dp(6))
+            if (i > 0) lp.leftMargin = host.dp(Ui.SP1)
+            layoutParams = lp
+        })
+    }
+    val tv = TextView(host).apply {
+        text = "0 秒"
+        setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11f)
+        setTextColor(THINK_TEXT)
+        includeFontPadding = false
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            leftMargin = host.dp(Ui.SP2)
+        }
+    }
+    row.addView(tv)
+    dotsTimer = tv
+    startDotsTimer()
+    return row
+}
+
+
+/** 静默分层: 确保正文三点占位在气泡盒末尾(请求期 loadingRow 直接接管, 避免重建闪烁) */
+internal fun AiBubbleHolder.ensureBodyDots() {
+    if (bodyDots != null) return
+    // 流式渐显(2026-10-29): 已有真实正文视图(活段逐字/封段成品)在屏, 三点占位不再复活
+    if (contentBlocks.any { it.view != null }) return
+    if (loadingRow != null) {
+        bodyDots = loadingRow
+        loadingRow = null
+        startDotsTimer()
+        return
+    }
+    bodyDots = addChatBubble(makeDotsRow())
+    startDotsTimer()
+}
+
+internal fun AiBubbleHolder.removeBodyDots() {
+    bodyDots?.let { (it.parent as? ViewGroup)?.removeView(it) }
+    bodyDots = null
+    stopDotsTimer()
+    dotsTimer = null
+    dotsStartMs = 0L
+}
+
+// ===== 流式渐显(2026-10-29 两段式): 活段逐字(raw 纯文本节流上屏, 不跑 markdown 排版) =====
+// ①封段即显现: sealBlock 时立即 renderSilent+revealContent, 长文流式期逐段上屏;
+// ②活段逐字: 首个非空白字符即挂 raw 文本视图, 本 tick 每 200ms 增量刷新;
+// 收尾 finishContent 对该段照常 renderSilent+revealContent, 一次 120ms fade 升级为成品
+
+/** 活尾巴文本: 已切块游标之后的未定尾部(raw, 轻掩码); 无剩余返回空串 */
+internal fun AiBubbleHolder.liveTailText(b: AiBubbleHolder.ContentBlock): String =
+    if (b.chunkStart >= b.text.length) "" else suppressCards(b.text.substring(b.chunkStart))
+
+internal fun AiBubbleHolder.startLiveTick() {
+    if (liveTicking) return
+    liveTicking = true
+    uiHandler.postDelayed(liveTick, LIVE_TICK_MS)
+}
+
+internal fun AiBubbleHolder.stopLoading() {
+    loadingRow?.let { bubbleBox?.removeView(it) }
+    loadingRow = null
+    loadingAnim?.cancel()
+    loadingAnim = null
+    stopDotsTimer()
+}
+
+// ===================== Agent 单轨折叠流(2026-10-25) =====================
+// (2026-11-29 清除: 折叠胶囊+就地展开方案 2026-11-16 停用后已死代码, 整段删除;
+//  行动轨道(方案A)已扶正为 Agent 模式默认形态, 历史见 git)
+
+/** Agent 正文全宽无框判定(2026-11-16 从 agentFold 拆出): 思考/工具形态与正文形态解耦,
+ *  非聊天模式正文仍全宽直排无气泡 */
+internal fun AiBubbleHolder.agentWideBody(): Boolean = !ModeConfig.chatMode()

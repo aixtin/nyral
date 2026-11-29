@@ -1,0 +1,290 @@
+package io.github.aixtin.nyral
+
+import android.util.Log
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
+import android.graphics.Color
+import android.view.View
+import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
+import android.widget.TextView
+/** 触摸冻结: 置接管标志, stepBlock 直接跳过渲染/推进(布局零变化, 可立即拖动) */
+internal fun AiBubbleHolder.freezeTypewriter() {
+    userTakeover = true
+}
+
+/** 恢复打字: 先一次性追平冻结期间积压的已收文本(布局追上模型), 再继续逐字慢打 */
+internal fun AiBubbleHolder.resumeTypewriter() {
+    userTakeover = false
+    for (b in contentBlocks) {
+        if (b.typeFinishedRender || !b.typeActive) continue
+        if (b.shownLen >= b.text.length) continue
+        b.shownLen = b.text.length
+        b.lastFrameNs = 0L
+        b.view?.let { tv ->
+            // 09-28 后渲染: 打字期间纯文本(含卡片/表情占位), markdown 富文本收尾一次到位
+            tv.text = suppressCards(b.text.toString())
+            keepBubbleWidth(b, tv)
+        }
+        if (b.done) {
+            finishTypeRender(b)
+            continue
+        }
+    }
+}
+
+/** 状态行是否活跃(思考/工具阶段单行状态行在屏): 供 MainActivity 判断状态行锚底(09-24) */
+internal fun AiBubbleHolder.hasStatusRow(): Boolean = statusCol != null
+
+/** 当前模型吐字速率(字符/秒) EMA 值, 供涌动滚动分支使用 */
+internal fun AiBubbleHolder.currentModelRate(): Double = modelRate
+
+/** 墨水节奏(方案2): 最近环形窗瞬时速率(字符/秒), 直接反映当前吐字快慢;
+ *  窗未填满或全为停顿采样时回落 EMA, 保证起步期不误判 */
+internal fun AiBubbleHolder.instRate(): Double {
+    if (instFill == 0) return modelRate
+    var c = 0.0
+    var d = 0.0
+    for (i in 0 until instFill) {
+        val idx = (instHead - 1 - i + instChars.size) % instChars.size
+        c += instChars[idx]
+        d += instDts[idx]
+    }
+    return if (d > 0) c / d else modelRate
+}
+
+/** 气泡宽度单向性: 文本更新后布局完成时测量真实宽度, 记忆本段历史最大宽(不超过 chatMaxW 封顶),
+ *  后续文本变短(排版变化/静默重渲染/append 变窄)时保持 minimumWidth 不缩, 避免 AI 输出长短变化
+ *  导致气泡整体放大放小左右跳动; 只在变宽时更新, 窄了不动 */
+internal fun AiBubbleHolder.keepBubbleWidth(b: AiBubbleHolder.ContentBlock, tv: View) {
+    tv.post {
+        val w = tv.width
+        if (w > b.maxShownW) {
+            b.maxShownW = minOf(w, maxW)
+            tv.minimumWidth = b.maxShownW
+        }
+    }
+}
+
+/** 输出中暗色态: 新正文段创建即调用, 气泡背景+文字亮度压暗(随模型速率动态),
+ *  暗色降低逐字刷新/换行重排的视觉"闪感"; 原始亮色与参数存段上, 完成时渐亮恢复 */
+internal fun AiBubbleHolder.dimBlock(b: AiBubbleHolder.ContentBlock, tv: TextView) {
+    if (b.dimmed) return
+    b.dimmed = true
+    b.dimBaseBg = floatBubbleColor(BUBBLE_AI)
+    b.dimBaseText = BUBBLE_AI_TEXT
+    // 速率映射: 慢模型重暗+长缓出, 快模型轻暗+短过渡; modelRate 未建立(0)时取中间默认
+    val mr = modelRate.toFloat()
+    val t = if (mr <= 0f) 0.5f else ((mr - 10f) / 30f).coerceIn(0f, 1f)
+    b.dimFactor = TYPE_DIM_FACTOR_SLOW + (TYPE_DIM_FACTOR_FAST - TYPE_DIM_FACTOR_SLOW) * t
+    b.brightenMs = TYPE_BRIGHTEN_MS_SLOW + ((TYPE_BRIGHTEN_MS_FAST - TYPE_BRIGHTEN_MS_SLOW) * t).toLong()
+    val bg = rounded(host.dp(8), dimColor(b.dimBaseBg, b.dimFactor))
+    b.dimBg = bg
+    tv.background = bg
+    tv.setTextColor(dimColor(b.dimBaseText, b.dimFactor))
+}
+
+/** 全局消息气泡透明度变更后的段级同步: 段上缓存的亮/暗背景色按新全局 alpha 重算,
+ *  进行中的渐亮动画立即取消落定(旧 alpha 滞留根因: 动画每帧 setColor 覆盖就地刷新值) */
+internal fun AiBubbleHolder.refreshMsgAlpha() {
+    Log.d("ALPHAFIX", "holder refreshMsgAlpha blocks=" + contentBlocks.size + " dimmed=" + contentBlocks.count { it.dimBaseBg != 0 })
+    for (b in contentBlocks) {
+        if (b.dimBaseBg == 0) continue
+        b.dimBaseBg = floatBubbleColor(BUBBLE_AI)
+        b.dimBg?.setColor(dimColor(b.dimBaseBg, b.dimFactor))
+        b.dimAnim?.cancel()
+    }
+}
+
+/** 输出完成渐亮: 按本段速率参数时长缓出(DecelerateInterpolator 先快后缓, 收尾柔和),
+ *  取消/结束都落回全亮, 不残留暗色 */
+internal fun AiBubbleHolder.brightenBlock(b: AiBubbleHolder.ContentBlock, tv: TextView) {
+    b.dimAnim?.cancel()
+    val bg = b.dimBg
+    val fromBg = dimColor(b.dimBaseBg, b.dimFactor)
+    val fromText = dimColor(b.dimBaseText, b.dimFactor)
+    val anim = ValueAnimator.ofFloat(0f, 1f).apply {
+        duration = b.brightenMs
+        interpolator = DecelerateInterpolator(1.5f)
+        addUpdateListener { v ->
+            val t = v.animatedValue as Float
+            bg?.setColor(blendColor(fromBg, b.dimBaseBg, t))
+            tv.setTextColor(blendColor(fromText, b.dimBaseText, t))
+        }
+        addListener(object : AnimatorListenerAdapter() {
+            override fun onAnimationEnd(a: Animator) {
+                b.dimAnim = null
+                b.dimmed = false
+            }
+            override fun onAnimationCancel(a: Animator) {
+                bg?.setColor(b.dimBaseBg)
+                tv.setTextColor(b.dimBaseText)
+                b.dimAnim = null
+                b.dimmed = false
+            }
+        })
+    }
+    b.dimAnim = anim
+    anim.start()
+}
+
+/** 颜色亮度压低(factor), 保留原 alpha(悬浮模式半透明背景不受影响) */
+internal fun AiBubbleHolder.dimColor(c: Int, factor: Float): Int {
+    val hsv = FloatArray(3)
+    Color.colorToHSV(c, hsv)
+    hsv[2] *= factor
+    return Color.HSVToColor(Color.alpha(c), hsv)
+}
+
+/** ARGB 线性插值: 渐亮动画用 */
+internal fun AiBubbleHolder.blendColor(a: Int, b: Int, t: Float): Int {
+    val ta = (a ushr 24) and 0xFF
+    val tr = (a ushr 16) and 0xFF
+    val tg = (a ushr 8) and 0xFF
+    val tb = a and 0xFF
+    val ba = (b ushr 24) and 0xFF
+    val br = (b ushr 16) and 0xFF
+    val bg = (b ushr 8) and 0xFF
+    val bb = b and 0xFF
+    return ((ta + ((ba - ta) * t).toInt()) shl 24) or
+            ((tr + ((br - tr) * t).toInt()) shl 16) or
+            ((tg + ((bg - tg) * t).toInt()) shl 8) or
+            (tb + ((bb - tb) * t).toInt())
+}
+
+/** 单段打字机推进(逻辑承接原单一 contentText 打字机, 状态内聚到段内) */
+internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: Long): Boolean {
+    val total = b.text.length
+    // 触摸冻结(09-25): 用户正在拖动列表, 本帧不渲染不推进, 布局零变化;
+    // 积压的已收文本由 resumeTypewriter 一次性追平, 此处只管"停"
+    if (userTakeover) {
+        b.lastFrameNs = frameNs
+        return true
+    }
+    if (b.shownLen >= total) {
+        b.lastFrameNs = frameNs
+        if (b.done) {
+            finishTypeRender(b)
+            return false
+        }
+        return true   // 已追平当前已收文本, 静止等待新 delta
+    }
+    val elapsed = if (b.lastFrameNs == 0L) 1.0 / 60.0 else (frameNs - b.lastFrameNs) / 1_000_000_000.0
+    b.lastFrameNs = frameNs
+    // 墨水节奏(方案2): 打字速率跟随模型瞬时吐字速率弹性波动(2026-09-25 替换原
+    // modelRate EMA 钝映射): 模型这一瞬吐得快 -> 打字机提速跟紧, 吐得慢/停顿(思考/
+    // 工具间隙) -> 打字机降速半拍, 消除"模型急停/急喷时打字机匀速无视"的脱节感
+    var rate = typeSpeed(total).toDouble()
+    val ir = instRate()
+    if (ir > 0) {
+        // 瞬时速率归一映射: 0~12字/秒(停顿/慢吐) 压到基准 0.25 倍, >=80字/秒(涌出) 拉到 1.8 倍,
+        // 中间平滑过渡; 上限不封死模型爆发, 下限仍保视觉连续
+        val t = ((ir - 12.0) / (80.0 - 12.0)).coerceIn(0.0, 1.0)
+        rate *= (0.25 + t * 1.55)
+    }
+    // 等墨降速(方案2): 距上次收到 delta 超 200ms(模型思考/工具间隙/吐字中断),
+    // 打字机随之慢半拍等墨, 恢复吐字后由瞬时窗自然提速 —— 墨水节奏的灵魂
+    if (lastDeltaNs != 0L && (frameNs - lastDeltaNs) > 200_000_000L) {
+        rate *= 0.35
+    }
+    rate = maxOf(rate, 16.0)
+    // 墨水微抖(方案2): ±20% 随机抖动消除匀速机器感, 让字迹跟随"脑内节奏"呼吸
+    rate *= (0.8 + 0.4 * Math.random())
+    // 超屏冲刺(2026-09-23): 气泡完全滚出视口(不可见)时不留余地, 本帧直接追平已收文本;
+    // 屏内保留分级变速(短慢长快)打字感, 超屏说明用户不在看输出(上翻阅读/吸顶顶出), 全力追上模型
+    val tv0 = b.view
+    if (tv0 != null) {
+        val vr = android.graphics.Rect()
+        tv0.getGlobalVisibleRect(vr)
+        if (vr.height() == 0) rate = 1e9
+    }
+    charBudget += rate * elapsed
+    var budget = charBudget.toInt()
+    if (budget >= 1) charBudget -= budget
+    if (dbgCnt % 30 == 0) {
+        val vis = if (tv0 != null) { val r = android.graphics.Rect(); tv0.getGlobalVisibleRect(r); r.height() == 0 } else false
+        android.util.Log.d("SlowDbg", "step mul=" + TypewriterCenter.slowMul() +
+            " rate=" + rate + " ir=" + String.format(java.util.Locale.US, "%.1f", instRate()) +
+            " el=" + String.format(java.util.Locale.US, "%.5f", elapsed) +
+            " b=" + budget + " shown=" + b.shownLen + "/" + total + " off=" + vis)
+    }
+    dbgCnt++
+    // 视觉连续兜底: 距上次推进超50ms(≈20Hz)仍无预算时强制推进1个, 消除慢模型/高帧率下
+    // 攒预算等待造成的步进感(原800ms在90/120Hz高刷下会明显一顿一顿)
+    if (budget < 1 && b.shownLen < total && frameNs - b.lastAdvanceNs > 50_000_000L) {
+        budget = 1
+        charBudget = 0.0
+    }
+    var idx = b.shownLen
+    while (budget > 0 && idx < total) {
+        val n = Character.charCount(b.text.codePointAt(idx))  // 不拆散 emoji/代理对
+        idx += n
+        budget -= n
+    }
+    if (idx > b.shownLen) {
+        b.shownLen = idx
+        b.lastAdvanceNs = frameNs
+        b.view?.let { tv ->
+            // 09-28 后渲染: 打字期间只推纯文本(卡片/表情占位), 不跑 markdown 渲染器;
+            // 富文本由 finishTypeRender 收尾一次性渲染 —— 气泡延伸与输出节奏彻底解耦,
+            // 消除逐帧 markdown 重排导致的延伸卡顿/高度抖动
+            tv.text = suppressCards(b.text.substring(0, b.shownLen))
+            keepBubbleWidth(b, tv)
+            // 纯文本阶段无 markdown span, 表格 invalidator 收尾渲染时再挂
+            // 追底已去除(2026-09-23): 打字期间不再自动滚动, 用户自由阅读; 收尾 force 贴底对齐
+        }
+    }
+    if (b.shownLen >= total && b.done) {
+        finishTypeRender(b)
+        return false
+    }
+    return true
+}
+
+/** 分级变速(参考竞品 SpeedTier): 短文本慢打有打字感, 长文本极速掠过 */
+internal fun AiBubbleHolder.typeSpeed(total: Int): Int = when {
+    total <= 15 -> 80
+    total <= 40 -> 160
+    total <= 80 -> 240
+    total <= 160 -> 320
+    else -> 480
+}
+
+/** 收尾: 一次性 Markdown 排版, 每段只执行一次 */
+internal fun AiBubbleHolder.finishTypeRender(b: AiBubbleHolder.ContentBlock) {
+    if (b.typeFinishedRender) return
+    b.typeFinishedRender = true
+    b.typeActive = false
+    b.view?.let { tv ->
+        val stripped = ModeConfig.stripChatProtocolPrefix(b.text.toString()).trim()
+        // 空气泡兜底(09-25): 整段剥离协议前缀后为空(纯 思考:/TOOL: 行误入正文, 常见于思考->工具间隙),
+        // 不再保留空壳气泡: 摘除视图即可(不动 contentBlocks, 避免 tickFrame 遍历中改列表)
+        if (stripped.isEmpty() && b.text.isNotBlank()) {
+            (tv.parent as? ViewGroup)?.removeView(tv)
+            return
+        }
+        if (ModeConfig.chatPlainText()) {
+            tv.setChatPlainText(b.text.toString())
+        } else if (stripped.contains("att://")) {
+            // 含附件(att://): 卡片挂载依赖视图, 静默期未排版, 收尾走 markwon 渲染真实卡片
+            b.streamRenderer.clearCache()
+            host.markwon.setMarkdown(tv, stripped)
+            (tv.text as? android.text.Spannable)?.let { attachArtifactCardBorders(it) }
+            host.makeCopyable(tv) { ModeConfig.stripChatProtocolPrefix(b.text.toString()) }
+            keepBubbleWidth(b, tv)
+        } else {
+            // 方案B 块化主路径: 静默期已块化暂存(pendingBlocks)直接上屏, 未暂存现场渲染兜底;
+            // 块容器替换占位(内部文本块/表格块独立), 不再走 span 自绘表格
+            val blocks = b.pendingBlocks ?: MdToBlocks.render(stripped)
+            val bv = ensureBlocksView(b, tv)
+            bv.bindBlocks(blocks)
+            keepBubbleWidth(b, bv)
+        }
+        // 输出完成渐亮: 暗色态(打字中)段在此亮起, 恢复渲染/从未暗色的段不受影响;
+        // 块化路径 blocksView 全亮新建(暗色仅打字占位), 无需再渐亮
+        if (b.dimmed && b.blocksView == null) brightenBlock(b, tv)
+        // 收尾贴底已去除(2026-09-23): 输出完成后不再强制滚动, 用户自由阅读
+    }
+}
+
