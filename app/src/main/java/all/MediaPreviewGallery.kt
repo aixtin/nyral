@@ -244,67 +244,6 @@ private fun Activity.createMediaPreviewContent(media: List<String>, startIndex: 
     fun currentPage(): Int =
         if (media.isEmpty()) 0 else (hsv.scrollX.toFloat() / contentW).let { Math.round(it).coerceIn(0, media.size - 1) }
 
-    /** 保存当前附件到系统相册: 图片→Pictures/Nyral, 视频→Movies/Nyral; Android10+ RELATIVE_PATH 免权限, 同名去重覆盖 */
-    fun saveToGallery(act: Activity, fn: String): String {
-        val f = AttachmentStore.fileOf(act, fn) ?: return act.getString(R.string.mp_file_missing)
-        val mime = AttachmentStore.mimeOf(act, fn)
-        val isVideo = mime.startsWith("video/")
-        val relDir = (if (isVideo) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES) + "/Nyral"
-        return try {
-            if (Build.VERSION.SDK_INT >= 29) {
-                val collection = if (isVideo) MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-                                 else MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-                // 同名去重: 已存在则复用该条目覆盖内容, 避免重复保存堆积副本
-                var uri = act.contentResolver.query(
-                    collection, arrayOf(MediaStore.MediaColumns._ID),
-                    "${MediaStore.MediaColumns.RELATIVE_PATH}=? AND ${MediaStore.MediaColumns.DISPLAY_NAME}=?",
-                    arrayOf(relDir, f.name), null
-                )?.use { c -> if (c.moveToFirst()) ContentUris.withAppendedId(collection, c.getLong(0)) else null }
-                if (uri == null) {
-                    val values = ContentValues().apply {
-                        put(MediaStore.MediaColumns.DISPLAY_NAME, f.name)
-                        put(MediaStore.MediaColumns.MIME_TYPE, mime)
-                        put(MediaStore.MediaColumns.RELATIVE_PATH, relDir)
-                        put(MediaStore.MediaColumns.IS_PENDING, 1)
-                    }
-                    uri = act.contentResolver.insert(collection, values) ?: return act.getString(R.string.mp_save_fail)
-                    act.contentResolver.openOutputStream(uri)?.use { out -> f.inputStream().use { it.copyTo(out) } }
-                        ?: return act.getString(R.string.mp_save_fail)
-                    values.clear()
-                    values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-                    act.contentResolver.update(uri, values, null, null)
-                } else {
-                    act.contentResolver.openOutputStream(uri)?.use { out -> f.inputStream().use { it.copyTo(out) } }
-                        ?: return act.getString(R.string.mp_save_fail)
-                }
-            } else {
-                val base = Environment.getExternalStoragePublicDirectory(
-                    if (isVideo) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES)
-                val target = File(base, "Nyral/${f.name}")
-                target.parentFile?.mkdirs()
-                f.copyTo(target, overwrite = true)
-                act.sendBroadcast(Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE, Uri.fromFile(target)))
-            }
-            act.getString(R.string.mp_saved)
-        } catch (e: Exception) {
-            act.getString(R.string.mp_save_fail) + " " + (e.message ?: "")
-        }
-    }
-
-    /** 分享当前附件: content:// FileProvider 暴露私有文件走系统分享 */
-    fun shareAttachment(act: Activity, fn: String) {
-        val f = AttachmentStore.fileOf(act, fn) ?: return
-        val mime = AttachmentStore.mimeOf(act, fn)
-        val uri = Uri.parse("content://${act.packageName}.files/${Uri.encode(f.name)}")
-        val share = Intent(Intent.ACTION_SEND).apply {
-            type = mime
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        try { act.startActivity(Intent.createChooser(share, act.getString(R.string.mp_share))) }
-        catch (e: Exception) { Toast.makeText(act, act.getString(R.string.mp_save_fail) + " " + (e.message ?: ""), Toast.LENGTH_SHORT).show() }
-    }
-
     // 纯媒体自适应: 底部主题色底栏与顶部标题栏对称, 上下夹住视频/图片; 圆角裁底栏而非内容
     if (adaptH) {
         val bottomBarBg = GradientDrawable().apply {
