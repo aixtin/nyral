@@ -71,7 +71,7 @@ internal class MdTableView(context: Context) : HorizontalScrollView(context) {
         headerBg = headerBgC
         bodyTextColor = textColor
         cornerRadius = dp(6f)
-        rowLineColor = blendColor(border, 0xFFFFFF, 0.30f)
+        rowLineColor = border
 
         tableLayout.removeAllViews()
         val cellPadH = dp(12f).toInt()
@@ -222,16 +222,5 @@ internal class MdTableView(context: Context) : HorizontalScrollView(context) {
     private fun hlineView(): View = View(context).apply {
         setBackgroundColor(rowLineColor)
         layoutParams = LinearLayout.LayoutParams(tableWidthPx, dp(1f).toInt().coerceAtLeast(1))
-    }
-
-    private fun blendColor(a: Int, b: Int, t: Float): Int {
-        val ta = (a ushr 24) and 0xFF; val tb = (b ushr 24) and 0xFF
-        val tr = (a ushr 16) and 0xFF; val tbr = (b ushr 16) and 0xFF
-        val tg = (a ushr 8) and 0xFF; val tbg = (b ushr 8) and 0xFF
-        val tbb = a and 0xFF; val tbbb = b and 0xFF
-        return (((ta + ((tb - ta) * t).toInt()) shl 24) or
-                ((tr + ((tbr - tr) * t).toInt()) shl 16) or
-                ((tg + ((tbg - tg) * t).toInt()) shl 8) or
-                (tbb + ((tbbb - tbb) * t).toInt()))
     }
 }

@@ -17,6 +17,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
+import android.text.style.ForegroundColorSpan
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.PorterDuff
@@ -114,6 +115,7 @@ import io.noties.markwon.MarkwonSpansFactory
 import io.noties.markwon.ext.strikethrough.StrikethroughPlugin
 import io.noties.markwon.ext.tables.TableTheme
 import io.noties.markwon.core.MarkwonTheme
+import org.commonmark.node.BlockQuote
 import org.commonmark.node.FencedCodeBlock
 import org.commonmark.node.Link
 import io.noties.markwon.core.CoreProps
@@ -149,9 +151,9 @@ class MainActivity : Activity() {
         TableTheme.buildWithDefaults(this)
             .tableCellPadding((7.5f * resources.displayMetrics.scaledDensity).toInt()) // 2026-09-30 老板: 单元格内边距改半个字
             .tableBorderWidth((1 * resources.displayMetrics.density).toInt())
-            .tableBorderColor(Ui.PRIMARY)
-            .tableHeaderRowBackgroundColor(Ui.INPUT_BG)
-            .tableOddRowBackgroundColor(Ui.INPUT_BG)
+            .tableBorderColor(Ui.STROKE)
+            .tableHeaderRowBackgroundColor(Ui.SURFACE)
+            .tableOddRowBackgroundColor(Color.TRANSPARENT)
             .build()
     }
     /** markwon 渲染互斥锁(2026-09-27): 主线程同步渲染与后台预热(mdExecutor 3线程)并发调用同一 markwon 单例,
@@ -165,8 +167,8 @@ class MainActivity : Activity() {
             .usePlugin(object : AbstractMarkwonPlugin() {
                 override fun configureTheme(builder: MarkwonTheme.Builder) {
                     // 代码块/行内代码统一浅灰底; CodeBlockSpan 由 markwon 默认 factory 按 theme 整块绘制
-                    builder.codeBackgroundColor(Ui.INPUT_BG)
-                    builder.codeBlockBackgroundColor(Ui.INPUT_BG)
+                    builder.codeBackgroundColor(Ui.SURFACE)
+                    builder.codeBlockBackgroundColor(Ui.SURFACE)
                     // 标题: 显式设置字号倍率+加粗, 避免默认倍率缺失导致标题不放大
                     builder.headingTextSizeMultipliers(floatArrayOf(1.5f, 1.35f, 1.2f, 1.1f, 1.05f, 1.0f))
                     builder.headingTypeface(android.graphics.Typeface.DEFAULT_BOLD)
@@ -180,6 +182,17 @@ class MainActivity : Activity() {
                     }
                     builder.setFactory(FencedCodeBlock::class.java, codeBlockFactory)
                     builder.setFactory(IndentedCodeBlock::class.java, codeBlockFactory)
+                    // 行内代码: 等宽 + 浅灰小圆角底(D3 Discord 质感, 替代 markwon 默认直角 CodeSpan)
+                    builder.setFactory(Code::class.java) { _, _ ->
+                        RoundedCodeSpan(Ui.SURFACE, (4f * resources.displayMetrics.density).toInt())
+                    }
+                    // 引用块: 灰竖条 + 次级灰文字(与流式 QuoteBarSpan 同视觉; 系统 QuoteSpan 不入 RenderedCodec)
+                    builder.setFactory(BlockQuote::class.java) { _, _ ->
+                        arrayOf(
+                            QuoteBarSpan(MdSpannable.quoteBarColor, (4f * resources.displayMetrics.density).toInt(), (12f * resources.displayMetrics.density).toInt()),
+                            ForegroundColorSpan(Ui.SUB)
+                        )
+                    }
                     // 产物通道(2026-11-02): att:// 链接走 AttLinkSpan 进宿主预览分发(与自研链同行为),
                     // 其余链接保持 markwon 默认 LinkSpan
                     builder.setFactory(Link::class.java) { configuration, props ->
@@ -592,8 +605,8 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         // 全程流式: 尽早注入表格主题/密度, 流式渲染器与 markwon 收尾共用同一视觉(避免 markwon lazy 未触发时表格退化)
         MdSpannable.tableTheme = mdTableTheme
         MdSpannable.density = resources.displayMetrics.density
-        MdSpannable.codeBlockBg = Ui.INPUT_BG
-        MdSpannable.inlineCodeBg = Ui.INPUT_BG
+        MdSpannable.codeBlockBg = Ui.SURFACE
+        MdSpannable.inlineCodeBg = Ui.SURFACE
         MdSpannable.attLinkOpener = { file -> openAttachmentPreview(listOf(file), 0) }
         // 2026-11-02: 产物卡图标(Lucide package) — 每次新 Drawable 实例, 着色随主题链接色
         MdSpannable.artifactIconFactory = {

@@ -227,7 +227,7 @@ internal fun AiBubbleHolder.ensureBlocksView(b: AiBubbleHolder.ContentBlock, tv:
         ModeConfig.actionTrack() -> host.dp(Ui.SP2)
         else -> host.dp(Ui.SP6)
     }
-    bv.setRenderContext(tv.maxWidth, tv.maxWidth - padH, BUBBLE_AI_TEXT, Ui.PRIMARY, Ui.INPUT_BG)
+    bv.setRenderContext(tv.maxWidth, tv.maxWidth - padH, BUBBLE_AI_TEXT, Ui.STROKE, Ui.SURFACE)
     // 长按复制(2026-10-02): 块容器取代占位 TextView 后原 makeCopyable 监听随 TextView 摘除,
     // 需在块容器上重建长按入口(与用户侧一致弹原文本对话框)
     // 块级增量: 容器在首块即建(全文未到), 长按必须实时取当前全文, 不能用建容器时的快照
