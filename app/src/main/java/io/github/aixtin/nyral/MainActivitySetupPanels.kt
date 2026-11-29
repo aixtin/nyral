@@ -107,6 +107,7 @@ internal fun MainActivity.setupAttachPanelAndSideDrawer() {
         item.addView(ImageView(this).apply {
             setImageResource(icon)
             // D5-2: 去玻璃圆底, 只留次级灰图标(Discord 弱化附件入口)
+            // D6-5: 用户否决文字标签, 保持纯图标
             setColorFilter(Ui.SUB)
             setPadding(dp(7), dp(7), dp(7), dp(7))
             layoutParams = LinearLayout.LayoutParams(dp(32), dp(32))
