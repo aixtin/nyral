@@ -53,8 +53,7 @@ internal fun BrowserPage.buildHamburger(): LinearLayout = LinearLayout(act).appl
     // —— 顶栏: 状态行 + 页签行 ——
     LinearLayout(act).apply {
         orientation = LinearLayout.VERTICAL
-        background = GradientDrawable().apply { setColor(Ui.INPUT_BG); cornerRadius = act.dp(14).toFloat(); setStroke(act.dp(1), Ui.STROKE) }
-        setPadding(act.dp(12), act.dp(10), act.dp(12), act.dp(10))
+        setPadding(act.dp(16), act.dp(14), act.dp(12), act.dp(8))
 
         // 头部: 状态 + 默认引擎 + 收起
         LinearLayout(act).apply {
@@ -72,7 +71,7 @@ internal fun BrowserPage.buildHamburger(): LinearLayout = LinearLayout(act).appl
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }.also { drawerStatus = it })
             addView(TextView(act).apply {
-                text = (engines.getOrNull(engineIdx)?.let { engineLabel(it) } ?: "") + " ▾"; textSize = 13f; setTextColor(blue)
+                text = (engines.getOrNull(engineIdx)?.let { engineLabel(it) } ?: ""); textSize = 13f; setTextColor(blue)
                 setPadding(act.dp(10), act.dp(5), act.dp(6), act.dp(5))
             }.also { drawerEngineTag = it })
             addView(TextView(act).apply {
@@ -94,7 +93,7 @@ internal fun BrowserPage.buildHamburger(): LinearLayout = LinearLayout(act).appl
                 background = tabOutline(true)
                 setOnClickListener { toggleThink() }
                 setPadding(act.dp(12), act.dp(10), act.dp(12), act.dp(10))
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, act.dp(35)).apply { rightMargin = act.dp(10) }
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, act.dp(32)).apply { rightMargin = act.dp(10) }
                 Ui.press(this)
             }.also { thinkTab = it })
             addView(TextView(act).apply {
@@ -103,7 +102,7 @@ internal fun BrowserPage.buildHamburger(): LinearLayout = LinearLayout(act).appl
                 background = tabOutline(false)
                 setOnClickListener { showDataTab() }
                 setPadding(act.dp(12), act.dp(10), act.dp(12), act.dp(10))
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, act.dp(35)).apply { rightMargin = act.dp(10) }
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, act.dp(32)).apply { rightMargin = act.dp(10) }
                 Ui.press(this)
             }.also { tabData = it })
             addView(TextView(act).apply {
@@ -112,7 +111,7 @@ internal fun BrowserPage.buildHamburger(): LinearLayout = LinearLayout(act).appl
                 background = tabOutline(false)
                 setOnClickListener { showEngineTab() }
                 setPadding(act.dp(12), act.dp(10), act.dp(12), act.dp(10))
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, act.dp(35)).apply { rightMargin = act.dp(10) }
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, act.dp(32)).apply { rightMargin = act.dp(10) }
                 Ui.press(this)
             }.also { tabEngine = it })
             addView(View(act).apply {
@@ -124,7 +123,7 @@ internal fun BrowserPage.buildHamburger(): LinearLayout = LinearLayout(act).appl
                 background = tabOutline(false)
                 setOnClickListener { showEditEngineDialog(-1) }
                 setPadding(act.dp(12), act.dp(10), act.dp(12), act.dp(10))
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, act.dp(35))
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, act.dp(32))
                 Ui.press(this)
             }.also { addTab = it })
         }.also { addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)) }
@@ -144,11 +143,6 @@ internal fun BrowserPage.buildHamburger(): LinearLayout = LinearLayout(act).appl
     addView(tabSpacer, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
 
     // 引擎管理面板
-    engineTitle = TextView(act).apply {
-        text = act.getString(R.string.br_engine_mgr); textSize = 12f; setTextColor(gray)
-        setPadding(act.dp(16), act.dp(12), act.dp(16), act.dp(14))
-    }
-    addView(engineTitle)
     engineScroll = ScrollView(act).apply { isFillViewport = false; isVerticalScrollBarEnabled = false }
     engineList = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
     engineScroll.addView(engineList)
@@ -164,19 +158,13 @@ internal fun BrowserPage.buildHamburger(): LinearLayout = LinearLayout(act).appl
     LinearLayout(act).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        background = GradientDrawable().apply { setColor(Ui.INPUT_BG); cornerRadius = act.dp(14).toFloat(); setStroke(act.dp(1), Ui.STROKE) }
-        setPadding(act.dp(16), act.dp(14), act.dp(16), act.dp(14))
+        setPadding(act.dp(16), act.dp(10), act.dp(16), act.dp(12))
         addView(TextView(act).apply {
             text = "—"
             textSize = 13f; maxLines = 1
-            setTextColor(Ui.TEXT)
+            setTextColor(Ui.SUB)
             setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE)
-            background = GradientDrawable().apply {
-                setColor(Ui.INPUT_BG); cornerRadius = act.dp(12).toFloat()
-                setStroke(act.dp(1), Ui.STROKE)
-            }
-            setPadding(act.dp(12), act.dp(3), act.dp(12), act.dp(3))
-            layoutParams = LinearLayout.LayoutParams(0, act.dp(36), 1f)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }.also { urlView = it })
         addView(TextView(act).apply {
             text = act.getString(R.string.br_copy); textSize = 14f; setTextColor(blue)

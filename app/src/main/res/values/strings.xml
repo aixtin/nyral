@@ -718,7 +718,7 @@
     <string name="br_takeover">✋ 接管</string>
     <string name="br_ready">AI 准备就绪</string>
     <string name="br_think">思考</string>
-    <string name="br_no_think">（还没有思考摘要）</string>
+    <string name="br_no_think">还没有思考摘要</string>
     <string name="br_return_ai">🤖 交还 AI</string>
     <string name="br_returned_hint">已交还给你操作，点完验证码后再交还 AI</string>
     <string name="br_taken_hint">你已接管，现在可点击网页（如验证码）</string>
@@ -731,7 +731,7 @@
     <string name="br_candidate">候选%1$d/共%2$d: 「%3$s」, 坐标(%4$d,%5$d) %6$dx%7$d</string>
     <string name="br_idx_oob">候选索引 %1$d 越界(共 %2$d 个)</string>
     <string name="br_idle">AI 空闲</string>
-    <string name="br_collapse">✕ 收起</string>
+    <string name="br_collapse">✕</string>
     <string name="br_copy">复制</string>
     <string name="br_engine_mgr">引擎管理</string>
     <string name="br_login_data">登录数据</string>
@@ -754,7 +754,7 @@
     <string name="br_saved">已保存</string>
     <string name="br_data_intro">· 登录站点 = 浏览器登录一次后自动/手动保存的登录态(site_auth.json)，供 AI 静默抓取带登录态。\n· 逐站可单独清除；「清除全部」将清空全部登录态与浏览器缓存。</string>
     <string name="br_no_sites">暂无已保存的登录站点</string>
-    <string name="br_recent_saved">最近保存: %1$s (登录态异常可重新登录覆盖)</string>
+    <string name="br_recent_saved">最近保存: %1$s</string>
     <string name="br_clear">清除</string>
     <string name="br_site_cleared">已清除 %1$s 登录态</string>
     <string name="br_clear_all">清除全部登录会话与缓存</string>

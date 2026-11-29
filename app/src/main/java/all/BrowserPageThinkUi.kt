@@ -43,53 +43,36 @@ internal fun BrowserPage.thinkCollapsed(): LinearLayout {
         gravity = Gravity.CENTER_VERTICAL
         visibility = View.VISIBLE
         setPadding(act.dp(16), act.dp(12), act.dp(16), act.dp(16))
-        // 小区: 当前步骤(输入框式, 中等高度)
+        // D24: 当前步骤(纯文本, 无盒子); 空态=单行居中灰字
         thinkBody = TextView(act).apply {
             text = act.getString(R.string.br_no_think)
-            textSize = 12f
+            textSize = 13f
             setTextColor(Ui.SUB)
-            minHeight = act.dp(90)
-            maxHeight = act.dp(160)
-            // 只描边不填充
-            background = GradientDrawable().apply {
-                setStroke(act.dp(1), Ui.STROKE)
-                cornerRadius = act.dp(12).toFloat()
-            }
-            setPadding(act.dp(14), act.dp(12), act.dp(14), act.dp(12))
         }
         addView(thinkBody)
-        // 大区: 所有步骤(终端式, 大高度)
+        // D24: 全部步骤(纯文本灰字, 有内容才出现)
         thinkAll = TextView(act).apply {
-            text = act.getString(R.string.br_no_think)
             textSize = 12f
             setTextColor(Ui.SUB)
-            minHeight = act.dp(240)
-            maxHeight = act.dp(440)
-            // 只描边不填充
-            background = GradientDrawable().apply {
-                setStroke(act.dp(1), Ui.STROKE)
-                cornerRadius = act.dp(12).toFloat()
-            }
-            setPadding(act.dp(14), act.dp(12), act.dp(14), act.dp(12))
+            visibility = View.GONE
         }
         addView(thinkAll, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = act.dp(36)
+            topMargin = act.dp(20)
         })
     }
     return thinkWrap
 }
 
-/** 页签描边背景: 不填充, 选中=蓝色描边, 未选中=灰色描边 */
+/** D24 页签背景: 胶囊选中态——选中=蓝 14% 填充, 未选中=透明 */
 internal fun BrowserPage.tabOutline(active: Boolean): GradientDrawable = GradientDrawable().apply {
-    setStroke(act.dp(1), if (active) blue else Ui.STROKE)
-    cornerRadius = act.dp(10).toFloat()
+    setColor(if (active) (blue and 0x00FFFFFF) or 0x24000000 else Color.TRANSPARENT)
+    cornerRadius = act.dp(16).toFloat()
 }
 
 /** 默认页: 只显示思考摘要, 隐藏引擎/登录数据, 同步页签高亮 */
 internal fun BrowserPage.showThinkTab() {
     thinkScrollBox.visibility = View.VISIBLE
-    engineTitle.visibility = View.GONE
     engineScroll.visibility = View.GONE
     dataScroll.visibility = View.GONE
     tabSpacer.visibility = View.GONE
@@ -102,7 +85,6 @@ internal fun BrowserPage.showThinkTab() {
 internal fun BrowserPage.toggleThink() {
     if (thinkScrollBox.visibility == View.VISIBLE) {
         thinkScrollBox.visibility = View.GONE
-        engineTitle.visibility = View.VISIBLE
         engineScroll.visibility = View.VISIBLE
         tabSpacer.visibility = View.GONE
         addTab.visibility = View.VISIBLE
@@ -111,7 +93,6 @@ internal fun BrowserPage.toggleThink() {
         thinkTab.setTextColor(gray); thinkTab.background = tabOutline(false)
     } else {
         thinkScrollBox.visibility = View.VISIBLE
-        engineTitle.visibility = View.GONE
         engineScroll.visibility = View.GONE
         dataScroll.visibility = View.GONE
         tabSpacer.visibility = View.GONE
