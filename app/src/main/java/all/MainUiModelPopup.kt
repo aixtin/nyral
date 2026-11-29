@@ -29,7 +29,11 @@ internal fun MainActivity.showModelList() {
         val list = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(Ui.SP2), dp(Ui.SP1), dp(Ui.SP2), dp(Ui.SP1))
-            background = rounded(dp(14), Ui.SURFACE)
+            background = GradientDrawable().apply {
+                // D5-3: Discord 浅色菜单=白底+细描边, 靠阴影与描边和白底聊天区分层
+                setColor(Ui.BG)
+                setStroke(dp(1), Ui.STROKE)
+            }
         }
         val curId = ApiConfig.providerId()
         // 思考强度区（手动模型=全量 7 档；预设模型按能力动态出档；已保存档位不适用时回退"自动"）

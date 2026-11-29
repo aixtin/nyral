@@ -2,6 +2,7 @@ package io.github.aixtin.nyral
 import io.github.aixtin.nyral.R
 
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
@@ -13,7 +14,11 @@ internal fun MainActivity.buildTokenPanel(): LinearLayout {
     val panel = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(Ui.SP4), dp(Ui.SP3), dp(Ui.SP4), dp(Ui.SP3))
-        background = rounded(dp(14), Ui.SURFACE)
+        background = GradientDrawable().apply {
+        // D5-3: Discord 浅色菜单=白底+细描边, 靠阴影与描边和白底聊天区分层
+                setColor(Ui.BG)
+                setStroke(dp(1), Ui.STROKE)
+            }
         elevation = dp(4).toFloat()
         visibility = View.GONE
     }
