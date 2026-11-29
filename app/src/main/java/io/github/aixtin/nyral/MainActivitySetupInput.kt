@@ -122,8 +122,9 @@ internal fun MainActivity.setupBodyAndInputArea() {
         orientation = LinearLayout.HORIZONTAL
     }
     val inputRow = inputRowBar
+    // D21c: 状态带固定 22dp——模型名/上下文隐藏后 wrap_content 会塌缩, 把面板/接管胶囊压扁
     inputBar.addView(statusWrap, LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+        ViewGroup.LayoutParams.MATCH_PARENT, dp(22)).apply {
         bottomMargin = dp(2)
     })
     inputBar.addView(inputRow)
