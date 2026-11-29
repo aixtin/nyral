@@ -214,12 +214,12 @@ import android.widget.Toast
         normal.forEach { addSessionRow(sessionList, it) }
     }
 
-    /** 单条会话行(标题 + 时间), D8c: 无分隔线, 圆角行, 当前会话浅灰高亮 */
-    internal fun MainActivity.addSessionRow(box: LinearLayout, s: MemoryDb.SessionInfo) {
+    /** 单条会话行(标题 + 时间), D8c: 无分隔线, 圆角行, 当前会话浅灰高亮; D8d: 分组下缩进 */
+    internal fun MainActivity.addSessionRow(box: LinearLayout, s: MemoryDb.SessionInfo, indent: Boolean = false) {
         val act = this
         box.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setPadding(dp(if (indent) 28 else 12), dp(10), dp(12), dp(10))
             if (s.id == currentSessionId) {
                 background = rounded(dp(10), Ui.INPUT_BG)
             }
@@ -293,7 +293,7 @@ import android.widget.Toast
         }
         sessionList.addView(header)
         sessionList.addView(children)
-        list.forEach { addSessionRow(children, it) }
+        list.forEach { addSessionRow(children, it, indent = true) }
     }
 
 /** 流式草稿内存同步的最小间隔（500ms 节流） */
