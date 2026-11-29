@@ -11,7 +11,7 @@ internal fun SshConfigActivity.refreshList() {
     configList.removeAllViews()
     if (configs.isEmpty()) {
         configList.addView(TextView(this).apply {
-            text = getString(R.string.ssh_empty)
+            text = getString(R.string.ssh_empty).split("\n")[0]
             textSize = 13f
             setTextColor(Ui.SUB)
             gravity = Gravity.CENTER
