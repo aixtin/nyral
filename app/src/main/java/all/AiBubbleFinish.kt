@@ -158,6 +158,7 @@ internal fun AiBubbleHolder.removeStatusRow() {
     statusCol = null
     statusSwitcher = null
     statusCounter = null
+    statusArrow = null
     timelineView = null
     statusExpanded = false
     lastSnippet = null

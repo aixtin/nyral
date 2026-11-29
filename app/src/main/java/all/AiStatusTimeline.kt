@@ -50,8 +50,7 @@ internal fun makeStatusShell(host: MainActivity): LinearLayout = LinearLayout(ho
     // 2026-10-25 用户修复思路: 最小宽度=一个图标宽(18dp)+两侧 padding(24dp)=42dp,
     // 防转静态瞬间行宽塌缩把左侧图标竖斩一半; 覆盖流式状态行与历史恢复壳两条路径
     minimumWidth = host.dp(42)
-    background = rounded(host.dp(10), floatBubbleColor(THINK_BG))
-    elevation = host.dp(2).toFloat()   // 状态块阴影(2dp 次级)
+    // 轻量版形态(2026-11-29): 去胶囊底与阴影, 扁平次级行(与 Discord 浅色语言一致)
     layoutParams = LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
         topMargin = host.dp(6)

@@ -26,6 +26,7 @@ internal fun AiBubbleHolder.ensureStatusRow() {
         }
         statusSealed = false
         statusCounter?.visibility = View.VISIBLE
+        statusArrow?.visibility = View.GONE   // 新事件开始: 收起轻量版摘要箭头
         return
     }
     val c = LinearLayout(host).apply {
@@ -66,6 +67,16 @@ internal fun AiBubbleHolder.ensureStatusRow() {
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             marginStart = host.dp(Ui.SP2)
         })
+        val arrow = TextView(host).apply {
+            text = "›"
+            textSize = 13f
+            setTextColor(THINK_TEXT)
+            visibility = View.GONE
+        }
+        addView(arrow, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            marginStart = host.dp(Ui.SP1)
+        })
         // 交互行不启用 textIsSelectable, 保证首次点击即展开
         setOnClickListener { toggleStatusExpand() }
     }
@@ -74,6 +85,7 @@ internal fun AiBubbleHolder.ensureStatusRow() {
     statusCol = c
     statusSwitcher = shell.getChildAt(0) as? TextSwitcher
     statusCounter = shell.getChildAt(1) as? TextView
+    statusArrow = shell.getChildAt(2) as? TextView
     lastSnippet = null
     lastThinkChars = 0
     currentSnippet()?.let { statusSwitcher?.setCurrentText(it); lastSnippet = it }
@@ -94,9 +106,20 @@ internal fun AiBubbleHolder.currentSnippet(): String? {
         else "${tb.name} → ${snippet(r)}"
     }
     thinkingBlocks.lastOrNull()?.let {
-        return snippet(tailThinking(it).replace("\n", " ").trim())
+        return thinkingSummaryLine(it.text.toString())   // 轻量版形态: 结束后显示首行摘要
     }
     return null
+}
+
+/** 轻量版思考摘要: 首行有效文字(去 MD 前缀)截断 22 字 + 全文字数, 形如 "用户坚持…（128字）" */
+internal fun thinkingSummaryLine(text: String): String {
+    val firstLine = text.lineSequence()
+        .map { it.trim().trimStart('#', '>', '-', '*', ' ') }
+        .firstOrNull { it.isNotEmpty() }
+        .orEmpty()
+    val t = firstLine.ifEmpty { "思考过程" }
+    val clipped = if (t.length > 22) t.take(22).trimEnd() + "…" else t
+    return "$clipped（${text.length}字）"
 }
 
 internal fun AiBubbleHolder.snippet(s: String): String =
@@ -140,8 +163,7 @@ internal fun AiBubbleHolder.updateStatusCounter() {
     val b = activeThinking
     val t = if (b != null && !b.collapsed) "${b.count}字"
     else if (toolBlocks.isNotEmpty()) "工具 ${toolBlocks.size}"
-    else if (lastThinkChars > 0) "已思考${lastThinkChars}字"
-    else null
+    else null   // 轻量版形态: 思考结束后计数隐藏, 字数由摘要行"（N字）"承载
     if (t != null) {
         val wait = if (waitStage.isNotEmpty() && waitStartMs > 0) {
             val sec = (System.currentTimeMillis() - waitStartMs) / 1000
@@ -181,6 +203,7 @@ internal fun AiBubbleHolder.toggleStatusExpand() {
     val colH0 = col.height
     val colBaseY = IntArray(2).also { col.getLocationInWindow(it) }[1]
     statusExpanded = !statusExpanded
+    statusArrow?.animate()?.rotation(if (statusExpanded) 90f else 0f)?.setDuration(200)?.start()
     if (statusExpanded) {
         if (timelineView == null) {
             val pairs = statusEvents()

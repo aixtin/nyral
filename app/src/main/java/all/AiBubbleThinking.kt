@@ -98,6 +98,12 @@ internal fun AiBubbleHolder.collapseThinking() {
     b.collapsed = true
     lastThinkChars = b.count   // 记住封段字数: 计数从"N字"过渡到"已思考N字", 不瞬间断尾
     activeThinking = null
+    if (!ModeConfig.actionTrack()) {
+        // 轻量版形态: 封段原地把轮播片段换成首行摘要, 箭头出现提示可展开
+        lastSnippet = thinkingSummaryLine(b.text.toString())
+        statusSwitcher?.setText(lastSnippet)
+        statusArrow?.visibility = View.VISIBLE
+    }
     // 状态行形态下状态行本身即"生成中"指示, 不再另起三点加载行
 }
 

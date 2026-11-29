@@ -282,19 +282,30 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
         }
         val summary = makeStatusShell(this@fillAiRich).apply {
             val tv = TextView(this@fillAiRich).apply {
-                textSize = 14f
+                textSize = 13f
                 setTextColor(THINK_TEXT)
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 // 2026-10-25: 同流式壳, 历史恢复摘要也设最小宽度=图标宽兜底, 防转静态瞬间被斩
                 minimumWidth = this@fillAiRich.dp(42)
-                text = statusSummaryText(
-                    events.filter { it.type == "think" }
-                        .sumOf { it.text.codePointCount(0, it.text.length) },
-                    events.count { it.type == "tool" })
+                // 轻量版形态: 首行摘要+字数(与流式收尾同形态); 无思考纯工具时保留原计数文案
+                val thinkEvt = events.firstOrNull { it.type == "think" && it.text.isNotBlank() }
+                val toolCnt = events.count { it.type == "tool" }
+                text = if (thinkEvt != null) {
+                    val line = thinkingSummaryLine(thinkEvt.text)
+                    if (toolCnt > 0) line + " · ${toolCnt}个工具" else line
+                } else statusSummaryText(0, toolCnt)
             }
             addView(tv, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(TextView(this@fillAiRich).apply {
+                text = "›"
+                textSize = 13f
+                setTextColor(THINK_TEXT)
+            }, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                marginStart = this@fillAiRich.dp(4)
+            })
             setOnClickListener {
                 // 2026-10-31 自适应: 思考内容超长走底部抽屉, 短思考保持窗帘式下拉就地展开
                 val tl = events.sumOf { it.text.length + it.name.length + it.arg.length + it.result.length }
