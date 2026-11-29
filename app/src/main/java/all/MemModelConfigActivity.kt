@@ -102,7 +102,6 @@ class MemModelConfigActivity : Activity() {
         enableBox = Ui.check(this, enabled)
         enableRow.addView(enableBox)
         card.addView(enableRow)
-        card.addView(Ui.hint(this, getString(R.string.mmcfg_05)))
 
         // 名称（可选，仅展示用）
         card.addView(Ui.fieldLabel(this, getString(R.string.mmcfg_06)))
@@ -141,7 +140,6 @@ class MemModelConfigActivity : Activity() {
             leftMargin = dp(8)
         })
         card.addView(modelRow)
-        card.addView(Ui.hint(this, getString(R.string.mmcfg_11)))
 
         content.addView(card)
 
@@ -161,9 +159,6 @@ class MemModelConfigActivity : Activity() {
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
         content.addView(cardModelFile)
         renderModelFile()
-
-        // 底部说明
-        content.addView(Ui.hint(this, getString(R.string.mmcfg_12)))
 
         root.addView(ScrollView(this).apply {
             addView(content)

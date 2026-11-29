@@ -75,7 +75,6 @@ internal fun MemoryListActivity.showEdit(mem: MemoryDb.Mem) {
     input.setText(mem.content)
     input.setTextColor(Ui.TEXT)
     content.addView(input)
-    content.addView(Ui.hint(this, getString(R.string.memory_hint_revector)))
 
     val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
     row.addView(Ui.dialogCancelBtn(this, getString(R.string.dialog_cancel)) { dlg.dismiss() },

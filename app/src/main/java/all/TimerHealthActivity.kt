@@ -100,7 +100,6 @@ class TimerHealthActivity : Activity() {
             setPadding(dp(16), dp(14), dp(16), dp(14))
             addView(keepAliveRow())
         })
-        content.addView(Ui.hint(this, "关闭后仍按系统闹钟唤醒，只是少了常驻前台服务兜底；每日 1~2 次的岗位建议关闭，高频岗位建议开启。"))
 
         root.addView(ScrollView(this).apply {
             addView(content)
