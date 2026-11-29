@@ -10,8 +10,10 @@ import java.io.IOException
 import java.io.OutputStream
 import java.io.InputStream
 import java.io.FileOutputStream
-import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.TimeUnit
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.security.KeyFactory
 import java.security.Signature
 import java.security.spec.X509EncodedKeySpec
@@ -434,17 +436,19 @@ object ModelUpdater {
     private fun fetchChunk(url: String, dest: File, expected: Long): Long {
         val tmp = File(dest.parentFile, dest.name + ".tmp")
         try {
-            val conn = URL(url).openConnection() as HttpURLConnection
-            conn.connectTimeout = 10000
-            conn.readTimeout = 30000
-            conn.instanceFollowRedirects = true
-            conn.setRequestProperty("User-Agent", "Nyral-Android")
-            conn.connect()
-            val code = conn.responseCode
-            if (code == 404 || code == 403) throw PartMissingException()
-            if (code != 200) throw IOException("HTTP $code")
-            val got = conn.inputStream.use { input ->
-                tmp.outputStream().use { out -> copyTo(input, out) }
+            val client = OkHttpClient.Builder()
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(30, TimeUnit.SECONDS)
+                .build()
+            val req = Request.Builder().url(url)
+                .header("User-Agent", "Nyral-Android")
+                .build()
+            val got = client.newCall(req).execute().use { resp ->
+                val code = resp.code
+                if (code == 404 || code == 403) throw PartMissingException()
+                if (code != 200) throw IOException("HTTP $code")
+                val input = resp.body?.byteStream() ?: throw IOException("empty body")
+                input.use { s -> tmp.outputStream().use { out -> copyTo(s, out) } }
             }
             if (got != expected) throw IOException("分片长度异常 $got/$expected")
             if (dest.exists()) dest.delete()
@@ -524,60 +528,63 @@ object ModelUpdater {
             if (existing == size) break
             attempts++
             try {
-                val conn = URL(urlStr).openConnection() as HttpURLConnection
-                conn.connectTimeout = 15000
-                // 弱网放宽读超时: 30s 在移动网络抖动下过短, 断一次就浪费已下载进度
-                conn.readTimeout = 60000
-                conn.instanceFollowRedirects = true
-                conn.setRequestProperty("Range", "bytes=$existing-")
-                // 部分 CDN 无 UA 直接拒绝; 显式 identity 避免 gzip 让字节数与 manifest 对不上
-                conn.setRequestProperty("User-Agent", "Nyral-Android")
-                conn.setRequestProperty("Accept-Encoding", "identity")
-                conn.connect()
-                val code = conn.responseCode
-                if (code != 200 && code != 206) throw RuntimeException("HTTP $code")
-                if (code == 206) {
-                    // 必须核对 Content-Range 起点: 部分 CDN 会忽略 Range 仍回完整内容,
-                    // 直接 append 会把文件撑成两倍(线上实测 24MB 被写成 44MB)
-                    val cr = conn.getHeaderField("Content-Range") ?: ""
-                    val start = cr.substringAfter("bytes", "").trim().substringBefore("-").trim().toLongOrNull()
-                    if (start != existing) {
-                        target.delete()
-                        onProgress(0L)
-                        throw RuntimeException("Content-Range 起点异常: [$cr] 期望 $existing")
-                    }
-                } else if (existing > 0) {
-                    // 服务端忽略 Range 回 200: 丢弃已下载部分重写
-                    target.delete()
-                    existing = 0L
-                    onProgress(0L)
-                }
-                var written = existing
-                var overflow = false
-                conn.inputStream.use { input ->
-                    FileOutputStream(target, true).use { out ->
-                        val buf = ByteArray(64 * 1024)
-                        var n: Int
-                        var lastCb = written
-                        while (input.read(buf).also { n = it } != -1) {
-                            val room = size - written
-                            if (room <= 0) { overflow = true; break }
-                            val w = if (n.toLong() > room) room.toInt() else n
-                            out.write(buf, 0, w)
-                            written += w
-                            if (written - lastCb >= 256 * 1024) {
-                                lastCb = written
-                                onProgress(written)
-                            }
+                val client = OkHttpClient.Builder()
+                    .connectTimeout(15, TimeUnit.SECONDS)
+                    // 弱网放宽读超时: 30s 在移动网络抖动下过短, 断一次就浪费已下载进度
+                    .readTimeout(60, TimeUnit.SECONDS)
+                    .build()
+                val req = Request.Builder().url(urlStr)
+                    .header("Range", "bytes=$existing-")
+                    // 部分 CDN 无 UA 直接拒绝; 显式 identity 避免 gzip 让字节数与 manifest 对不上
+                    .header("User-Agent", "Nyral-Android")
+                    .header("Accept-Encoding", "identity")
+                    .build()
+                client.newCall(req).execute().use { resp ->
+                    val code = resp.code
+                    if (code != 200 && code != 206) throw RuntimeException("HTTP $code")
+                    if (code == 206) {
+                        // 必须核对 Content-Range 起点: 部分 CDN 会忽略 Range 仍回完整内容,
+                        // 直接 append 会把文件撑成两倍(线上实测 24MB 被写成 44MB)
+                        val cr = resp.header("Content-Range") ?: ""
+                        val start = cr.substringAfter("bytes", "").trim().substringBefore("-").trim().toLongOrNull()
+                        if (start != existing) {
+                            target.delete()
+                            onProgress(0L)
+                            throw RuntimeException("Content-Range 起点异常: [$cr] 期望 $existing")
                         }
-                        onProgress(written)
+                    } else if (existing > 0) {
+                        // 服务端忽略 Range 回 200: 丢弃已下载部分重写
+                        target.delete()
+                        existing = 0L
+                        onProgress(0L)
                     }
+                    var written = existing
+                    var overflow = false
+                    resp.body?.byteStream()?.use { input ->
+                        FileOutputStream(target, true).use { out ->
+                            val buf = ByteArray(64 * 1024)
+                            var n: Int
+                            var lastCb = written
+                            while (input.read(buf).also { n = it } != -1) {
+                                val room = size - written
+                                if (room <= 0) { overflow = true; break }
+                                val w = if (n.toLong() > room) room.toInt() else n
+                                out.write(buf, 0, w)
+                                written += w
+                                if (written - lastCb >= 256 * 1024) {
+                                    lastCb = written
+                                    onProgress(written)
+                                }
+                            }
+                            onProgress(written)
+                        }
+                    }
+                    if (overflow) {
+                        target.delete()
+                        throw RuntimeException("响应超出 manifest 声明长度")
+                    }
+                    if (written < size) throw RuntimeException("连接提前结束: $written/$size")
                 }
-                if (overflow) {
-                    target.delete()
-                    throw RuntimeException("响应超出 manifest 声明长度")
-                }
-                if (written < size) throw RuntimeException("连接提前结束: $written/$size")
             } catch (e: Exception) {
                 lastErr = e.message ?: "IO 异常"
                 if (attempts >= MAX_ATTEMPTS) break
@@ -603,16 +610,17 @@ object ModelUpdater {
         httpGetBytes(urlStr)?.toString(Charsets.UTF_8)
 
     private fun httpGetBytes(urlStr: String, connectTimeoutMs: Int = 8000, readTimeoutMs: Int = 20000): ByteArray? {
-        val conn = URL(urlStr).openConnection() as HttpURLConnection
-        // manifest/sig 只有几 KB, 短超时足够: raw.githubusercontent 国内常年不可达,
-        // 长等会把"该换源了"的判断拖成半分钟, 用户侧表现为下载迟迟不动
-        conn.connectTimeout = connectTimeoutMs
-        conn.readTimeout = readTimeoutMs
-        conn.requestMethod = "GET"
-        conn.setRequestProperty("User-Agent", "Nyral-Android")
-        conn.connect()
-        if (conn.responseCode != 200) throw RuntimeException("HTTP ${conn.responseCode}")
-        return conn.inputStream.use { it.readBytes() }
+        val client = OkHttpClient.Builder()
+            .connectTimeout(connectTimeoutMs.toLong(), TimeUnit.MILLISECONDS)
+            .readTimeout(readTimeoutMs.toLong(), TimeUnit.MILLISECONDS)
+            .build()
+        val req = Request.Builder().url(urlStr)
+            .header("User-Agent", "Nyral-Android")
+            .build()
+        client.newCall(req).execute().use { resp ->
+            if (resp.code != 200) throw RuntimeException("HTTP ${resp.code}")
+            return resp.body?.bytes() ?: throw RuntimeException("empty body")
+        }
     }
 
     private fun md5(f: File): String {

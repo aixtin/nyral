@@ -15,12 +15,17 @@ import android.os.SystemClock
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
@@ -88,6 +93,11 @@ class NyralApp : Application() {
     private fun installCrashHandler() {
         val prev = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            // 2026-11-22 OOM 修复: 堆已满时, 下面 dump 用的 StringWriter/日志分配会二次 OOM,
+            // 整个 try 被吞掉 -> 线上只剩空 UNEXPLAINED_EXIT, 病灶不可见。先腾缓存再记录。
+            if (e is OutOfMemoryError) {
+                try { MemGuard.trimAll() } catch (_: Throwable) {}
+            }
             try {
                 val sw = StringWriter()
                 e.printStackTrace(PrintWriter(sw))
@@ -101,7 +111,20 @@ class NyralApp : Application() {
                 sb.append("recent log:\n").append(recentLogs())
                 writeLocalCrash(sb.toString())
                 LogStore.e("CRASH", t?.name + ": " + e.javaClass.simpleName + ": " + (e.message ?: ""))
-            } catch (ignored: Exception) {
+            } catch (ignored: Throwable) {
+                // OOM 现场: 完整 dump 又失败时退化为一行最小记录, 至少留下线程与异常类型
+                try {
+                    writeLocalCrash(
+                        "time: " + now() + "\napp: " + versionName() +
+                            "\ndevice: " + Build.MANUFACTURER + " " + Build.MODEL +
+                            "\nandroid: " + Build.VERSION.RELEASE + "\nthread: " + t?.name +
+                            "\nstack: " + e.javaClass.name + ": " + (e.message ?: "") +
+                            "\n(minimal dump: full dump failed)\nheap: max=" +
+                            java.lang.Runtime.getRuntime().maxMemory() + " total=" +
+                            java.lang.Runtime.getRuntime().totalMemory() + " free=" +
+                            java.lang.Runtime.getRuntime().freeMemory() + "\n"
+                    )
+                } catch (_: Throwable) {}
             } finally {
                 prev?.uncaughtException(t, e)
             }
@@ -407,28 +430,31 @@ class NyralApp : Application() {
         var last: Exception? = null
         for (i in 0 until attempts) {
             try {
-                val conn = java.net.URL(UPLOAD_URL).openConnection() as java.net.HttpURLConnection
-                conn.requestMethod = "POST"
-                conn.connectTimeout = 10000
-                conn.readTimeout = 15000
-                conn.doOutput = true
-                conn.setRequestProperty("Content-Type", "text/plain; charset=utf-8")
-                conn.setRequestProperty("X-Auth-Token", CRASH_TOKEN)
-                conn.setRequestProperty("X-Install-Id", installId)
+                val client = OkHttpClient.Builder()
+                    .connectTimeout(10, TimeUnit.SECONDS)
+                    .readTimeout(15, TimeUnit.SECONDS)
+                    .build()
                 val body = f.readText()
-                conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-                if (conn.responseCode == 200) return true
-                // 服务端拒绝(401 token 不匹配 / 429 超配额): 原地重试无意义, 停止重试但【保留】本地日志——
-                // 2026-11-06 修正: 原实现遇 401 直接 delete, 一旦包内 token 与服务端不一致(如本地构建占位符),
-                // 用户崩溃证据被永久丢弃且无从排查; 现标记后跳过重试, 由下方导出流程留一份到 Download 供人工取回
-                if (conn.responseCode == 401 || conn.responseCode == 429) {
-                    LogStore.w("NyralApp", "崩溃上报被拒 HTTP " + conn.responseCode + ", 保留本地副本: " + f.name)
-                    getSharedPreferences("crash_export", MODE_PRIVATE).edit()
-                        .putBoolean("authfailed_" + f.name, true).apply()
-                    return false
+                val req = Request.Builder()
+                    .url(UPLOAD_URL)
+                    .post(body.toRequestBody("text/plain; charset=utf-8".toMediaType()))
+                    .header("X-Auth-Token", CRASH_TOKEN)
+                    .header("X-Install-Id", installId)
+                    .build()
+                client.newCall(req).execute().use { resp ->
+                    if (resp.code == 200) return true
+                    // 服务端拒绝(401 token 不匹配 / 429 超配额): 原地重试无意义, 停止重试但【保留】本地日志——
+                    // 2026-11-06 修正: 原实现遇 401 直接 delete, 一旦包内 token 与服务端不一致(如本地构建占位符),
+                    // 用户崩溃证据被永久丢弃且无从排查; 现标记后跳过重试, 由下方导出流程留一份到 Download 供人工取回
+                    if (resp.code == 401 || resp.code == 429) {
+                        LogStore.w("NyralApp", "崩溃上报被拒 HTTP " + resp.code + ", 保留本地副本: " + f.name)
+                        getSharedPreferences("crash_export", MODE_PRIVATE).edit()
+                            .putBoolean("authfailed_" + f.name, true).apply()
+                        return false
+                    }
+                    last = RuntimeException("http " + resp.code)
+                    Log.w("NyralApp", "upload crash http " + resp.code + " (attempt " + (i + 1) + "/" + attempts + ")")
                 }
-                last = RuntimeException("http " + conn.responseCode)
-                Log.w("NyralApp", "upload crash http " + conn.responseCode + " (attempt " + (i + 1) + "/" + attempts + ")")
             } catch (e: Exception) {
                 last = e
                 Log.w("NyralApp", "upload crash failed (attempt " + (i + 1) + "/" + attempts + "): " + e.message)

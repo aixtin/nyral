@@ -9,11 +9,14 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
@@ -275,18 +278,19 @@ object UpdateChecker {
     }
 
     /** 拉取某个仓库的 Release 列表并按版本号降序；失败返回 null。 */
-    private fun fetchReleases(src: Source): List<Release>? {
-        var conn: HttpURLConnection? = null
-        return try {
-            conn = URL(src.api).openConnection() as HttpURLConnection
-            conn.connectTimeout = NET_TIMEOUT_MS
-            conn.readTimeout = NET_TIMEOUT_MS
-            conn.requestMethod = "GET"
-            conn.setRequestProperty("Accept", "application/json")
-            conn.setRequestProperty("User-Agent", "Nyral-Android")
-            if (conn.responseCode != 200) return null
-            val raw = conn.inputStream.bufferedReader().use { it.readText() }
-            val text = raw.trimStart()
+    private fun fetchReleases(src: Source): List<Release>? = try {
+        val client = OkHttpClient.Builder()
+            .connectTimeout(NET_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
+            .readTimeout(NET_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
+            .build()
+        val req = Request.Builder()
+            .url(src.api)
+            .header("Accept", "application/json")
+            .header("User-Agent", "Nyral-Android")
+            .build()
+        client.newCall(req).execute().use { resp ->
+            if (resp.code != 200) return null
+            val text = (resp.body?.string() ?: return null).trimStart()
             // GitHub 返回对象数组；Gitee 同样返回数组，兼容单对象（文章/兜底接口）
             val arr = when {
                 text.startsWith("[") -> JSONArray(text)
@@ -315,11 +319,9 @@ object UpdateChecker {
             // 按版本号数值降序（不依赖接口排序，Gitee 按 tag 字符串排会失真）
             list.sortWith { a, b -> compareVersion(b.tag, a.tag) }
             list
-        } catch (e: Exception) {
-            null
-        } finally {
-            runCatching { conn?.disconnect() }
         }
+    } catch (e: Exception) {
+        null
     }
 
     /** 版本号比较：a>b 返回 1，相等 0，a<b 返回 -1。支持 v1.2 / 1.2.0 等 tag 形式。 */

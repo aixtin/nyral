@@ -6,8 +6,11 @@ import android.provider.MediaStore
 import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.InputStreamReader
-import java.net.HttpURLConnection
 import java.net.Inet6Address
+import java.util.concurrent.TimeUnit
+import okhttp3.Dns
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.net.InetAddress
 import java.net.SocketException
 import java.net.URL
@@ -496,34 +499,30 @@ object WebTools {
         return PinnedTarget(scheme, host, port, ipHost)
     }
 
-    /** 将 URL 的 host 原样替换为新 host(保留端口/路径/查询) */
-    private fun replaceHost(url: String, newHost: String): String {
-        val u = java.net.URI(url)
-        val start = url.indexOf("://") + 3
-        val hostEnd = start + (u.host?.length ?: 0)
-        return url.substring(0, start) + newHost + url.substring(hostEnd)
+    /** 进程内共享客户端: 连接池复用, 各请求按需 newBuilder() 派生(pin DNS/调超时) */
+    private val baseClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(CONNECT_TIMEOUT.toLong(), TimeUnit.MILLISECONDS)
+            .readTimeout(READ_TIMEOUT.toLong(), TimeUnit.MILLISECONDS)
+            .build()
     }
 
-    /** 打开到目标 URL 的连接: 先解析并校验全部地址;
-     *  HTTP 用已校验 IP 直连并保留原 Host 头(锁 IP, 消除 DNS 重绑定 TOCTOU 窗口);
-     *  HTTPS 校验后用原 URL 连接(TLS 证书校验天然削弱重绑定, 原生 HttpURLConnection 不支持自定义 Dns, 无法全 pin)。
+    /** 构建 IP 锁定的 OkHttp 客户端: 先解析并校验全部地址(SSRF), 再把 DNS 钉到已校验 IP。
+     *  HTTP/HTTPS 全程锁 IP, 消除 DNS 重绑定 TOCTOU 窗口(OkHttp 原生支持自定义 Dns,
+     *  顺带补上了旧 HttpURLConnection 方案里 HTTPS 无法 pin 的缺口)。
      *  返回 null 表示被 SSRF 拦截或 URL 非法。 */
-    private fun openPinnedConnection(url: String): HttpURLConnection? {
+    private fun pinnedClient(url: String, readTimeoutMs: Int = READ_TIMEOUT): OkHttpClient? {
         val t = resolvePinned(url) ?: return null
-        val conn = if (t.scheme.equals("http", true)) {
-            val pinnedUrl = replaceHost(url, t.ipHost)
-            try { URL(pinnedUrl).openConnection() as HttpURLConnection } catch (e: Exception) { return null }
-        } else {
-            try { URL(url).openConnection() as HttpURLConnection } catch (e: Exception) { return null }
-        }
-        if (t.scheme.equals("http", true)) {
-            val hostHeader = buildString {
-                append(t.origHost)
-                if (t.port != 80 && t.port != 443) append(':').append(t.port)
-            }
-            try { conn.setRequestProperty("Host", hostHeader) } catch (_: Exception) {}
-        }
-        return conn
+        val ip = try {
+            java.net.InetAddress.getByName(t.ipHost.removePrefix("[").removeSuffix("]"))
+        } catch (e: Exception) { return null }
+        return baseClient.newBuilder()
+            .dns(object : Dns {
+                override fun lookup(hostname: String): List<java.net.InetAddress> = listOf(ip)
+            })
+            .readTimeout(readTimeoutMs.toLong(), TimeUnit.MILLISECONDS)
+            .followRedirects(false)
+            .build()
     }
 
     fun save(context: Context, arg: String): String {
@@ -559,20 +558,24 @@ object WebTools {
         var hs = headers
         var redirects = 0
         while (redirects <= 5) {
-            val conn = openPinnedConnection(current)
+            val client = pinnedClient(current, READ_TIMEOUT * 2)
                 ?: return DlResult(false, ssrfBlocked(current)?.let { "目标被 SSRF 拦截: $it" } ?: "打开连接失败(URL非法或解析失败)")
+            val resp = try {
+                val b = Request.Builder().url(current)
+                    .header("User-Agent", UA)
+                    .header("Accept", "*/*")
+                for ((k, v) in hs) b.header(k, v)
+                // 手动跟随重定向: 每跳做 SSRF 复查 + Cookie 跨域防护(客户端已 followRedirects(false))
+                client.newCall(b.build()).execute()
+            } catch (e: SocketException) {
+                return DlResult(false, "下载被服务器中断(${e.message})", retryable = true)
+            } catch (e: Exception) {
+                return DlResult(false, e.message ?: "未知错误")
+            }
             try {
-                conn.requestMethod = "GET"
-                conn.setRequestProperty("User-Agent", UA)
-                conn.setRequestProperty("Accept", "*/*")
-                for ((k, v) in hs) conn.setRequestProperty(k, v)
-                conn.connectTimeout = CONNECT_TIMEOUT
-                conn.readTimeout = READ_TIMEOUT * 2
-                // 手动跟随重定向: 每跳做 SSRF 复查 + Cookie 跨域防护
-                conn.instanceFollowRedirects = false
-                val code = conn.responseCode
+                val code = resp.code
                 if (code in 300..399) {
-                    val loc = conn.getHeaderField("Location") ?: return DlResult(false, "重定向无 Location")
+                    val loc = resp.header("Location") ?: return DlResult(false, "重定向无 Location")
                     val prev = current
                     current = if (loc.startsWith("http")) loc else {
                         runCatching { URL(URL(prev), loc).toString() }.getOrNull()
@@ -588,7 +591,7 @@ object WebTools {
                 if (code !in 200..299) {
                     return DlResult(false, "HTTP $code")
                 }
-                val disposition = conn.getHeaderField("Content-Disposition")
+                val disposition = resp.header("Content-Disposition")
                 var name = givenName
                 if (name.isEmpty()) {
                     // 依次尝试: Content-Disposition filename -> URL 路径末段
@@ -597,13 +600,14 @@ object WebTools {
                         ?: current.substringAfterLast('/').substringBefore('?').ifEmpty { "download" }
                 }
                 name = WorkDir.sanitize(name).ifEmpty { "download" }
-                val contentLen = conn.getHeaderFieldLong("Content-Length", -1)
+                val contentLen = resp.header("Content-Length")?.toLongOrNull() ?: -1
                 if (contentLen > 100L * 1024 * 1024) return DlResult(false, "文件超过 100MB 上限 (${contentLen} 字节)")
                 val bytes = try {
-                    conn.inputStream.use { it.readBytes() }
+                    resp.body?.byteStream()?.use { it.readBytes() }
                 } catch (e: SocketException) {
                     return DlResult(false, "下载被服务器中断(${e.message})，可能文件过大或防护墙拦截，已自动重试一次", retryable = true)
                 }
+                if (bytes == null) return DlResult(false, "响应无内容")
                 if (bytes.size > 100 * 1024 * 1024) return DlResult(false, "文件超过 100MB 上限")
                 if (!WorkDir.write(context, name, bytes, WorkDir.SUB_DIR_DOWNLOADS)) return DlResult(false, "写入工作目录失败: $name")
                 return DlResult(true, "下载成功: ${WorkDir.displaySubPath(WorkDir.SUB_DIR_DOWNLOADS)}$name (${bytes.size} 字节)")
@@ -612,7 +616,7 @@ object WebTools {
             } catch (e: Exception) {
                 return DlResult(false, e.message ?: "未知错误")
             } finally {
-                try { conn.disconnect() } catch (_: Exception) {}
+                resp.close()
             }
         }
         return DlResult(false, "重定向次数过多")
@@ -624,50 +628,49 @@ object WebTools {
         var redirects = 0
         while (redirects <= 5) {
             // M2 修复(2026-10-20): 抓取路径与下载路径统一走 IP 锁定连接, 消除 DNS 重绑定 TOCTOU 窗口
-            val conn = openPinnedConnection(current)
+            val client = pinnedClient(current)
                 ?: return "错误: 目标被 SSRF 拦截: $current"
-            conn.requestMethod = "GET"
-            conn.setRequestProperty("User-Agent", ua)
-            conn.setRequestProperty("Accept", "text/html,application/xhtml+xml,*/*;q=0.8")
-            for ((k, v) in hs) conn.setRequestProperty(k, v)
-            conn.connectTimeout = CONNECT_TIMEOUT
-            conn.readTimeout = READ_TIMEOUT
-            conn.instanceFollowRedirects = false
-            val code = conn.responseCode
-            if (code in 300..399) {
-                val loc = conn.getHeaderField("Location") ?: return null
-                conn.disconnect()
-                val prev = current
-                current = if (loc.startsWith("http")) loc else {
-                    val base = URL(prev)
-                    URL(base, loc).toString()
+            val b = Request.Builder().url(current)
+                .header("User-Agent", ua)
+                .header("Accept", "text/html,application/xhtml+xml,*/*;q=0.8")
+            for ((k, v) in hs) b.header(k, v)
+            val resp = client.newCall(b.build()).execute()
+            try {
+                val code = resp.code
+                if (code in 300..399) {
+                    val loc = resp.header("Location") ?: return null
+                    val prev = current
+                    current = if (loc.startsWith("http")) loc else {
+                        val base = URL(prev)
+                        URL(base, loc).toString()
+                    }
+                    // SSRF 加固: 重定向目标同样检查
+                    if (ssrfBlocked(current) != null) return "错误: 重定向目标被 SSRF 拦截: $current"
+                    // Cookie 跨域防护: 重定向到非同域时丢弃显式 Cookie, 防止跨域泄漏
+                    hs = dropCookieIfCrossDomain(prev, current, hs)
+                    redirects++
+                    continue
                 }
-                // SSRF 加固: 重定向目标同样检查
-                if (ssrfBlocked(current) != null) return "错误: 重定向目标被 SSRF 拦截: $current"
-                // Cookie 跨域防护: 重定向到非同域时丢弃显式 Cookie, 防止跨域泄漏
-                hs = dropCookieIfCrossDomain(prev, current, hs)
-                redirects++
-                continue
-            }
-            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-            if (stream == null) { conn.disconnect(); return null }
-            // 修复: 多字节 UTF-8(中文)跨 read 块边界时按块 String() 解码会产生乱码,
-            // 先累积字节再整体转字符串
-            val byteOut = java.io.ByteArrayOutputStream()
-            val buf = ByteArray(8192)
-            var total = 0
-            stream.use { ins ->
-                while (true) {
-                    val n = ins.read(buf)
-                    if (n < 0) break
-                    total += n
-                    if (total > MAX_BYTES) break
-                    byteOut.write(buf, 0, n)
+                val stream = resp.body?.byteStream() ?: return null
+                // 修复: 多字节 UTF-8(中文)跨 read 块边界时按块 String() 解码会产生乱码,
+                // 先累积字节再整体转字符串
+                val byteOut = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(8192)
+                var total = 0
+                stream.use { ins ->
+                    while (true) {
+                        val n = ins.read(buf)
+                        if (n < 0) break
+                        total += n
+                        if (total > MAX_BYTES) break
+                        byteOut.write(buf, 0, n)
+                    }
                 }
+                val text = byteOut.toString("UTF-8")
+                return if (total > MAX_BYTES) text + "\n[下载超过2MB已截断]" else text
+            } finally {
+                resp.close()
             }
-            conn.disconnect()
-            val text = byteOut.toString("UTF-8")
-            return if (total > MAX_BYTES) text + "\n[下载超过2MB已截断]" else text
         }
         return null
     }

@@ -3,6 +3,10 @@ package io.github.aixtin.nyral
 import android.content.Context
 import android.os.Build
 import android.util.Log
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.Executors
@@ -241,28 +245,21 @@ object ObsEvent {
         }
     }
 
-    private fun send(ctx: Context, body: String): Int {
-        var conn: java.net.HttpURLConnection? = null
-        return try {
-            conn = java.net.URL(UPLOAD_URL).openConnection() as java.net.HttpURLConnection
-            conn.requestMethod = "POST"
-            conn.connectTimeout = 10000
-            conn.readTimeout = 15000
-            conn.doOutput = true
-            conn.setRequestProperty("Content-Type", "text/plain; charset=utf-8")
-            conn.setRequestProperty("X-Auth-Token", BuildConfig.CRASH_TOKEN)
-            conn.setRequestProperty("X-Install-Id", installId(ctx))
-            conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-            conn.responseCode
-        } catch (e: Exception) {
-            Log.w(TAG, "发送异常: " + e.message)
-            -1
-        } finally {
-            try {
-                conn?.disconnect()
-            } catch (e: Exception) {
-            }
-        }
+    private fun send(ctx: Context, body: String): Int = try {
+        val client = OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .build()
+        val req = Request.Builder()
+            .url(UPLOAD_URL)
+            .post(body.toRequestBody("text/plain; charset=utf-8".toMediaType()))
+            .header("X-Auth-Token", BuildConfig.CRASH_TOKEN)
+            .header("X-Install-Id", installId(ctx))
+            .build()
+        client.newCall(req).execute().use { it.code }
+    } catch (e: Exception) {
+        Log.w(TAG, "发送异常: " + e.message)
+        -1
     }
 
     private fun installId(ctx: Context): String {

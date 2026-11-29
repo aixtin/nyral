@@ -11,9 +11,12 @@ import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.IOException
 import java.io.InputStreamReader
-import java.net.HttpURLConnection
 import java.net.SocketException
-import java.net.URL
+import java.util.concurrent.TimeUnit
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.CancellationException
 
 private const val MS_PER_SEC = 1000L
@@ -152,13 +155,13 @@ object LocalEngine {
                 val p = parts.optJSONObject(j)
                 if (p?.optString("type") == "video_url") { hit++; continue }
                 if (p != null) {
-                    // 直发卡的"禁止抽帧"措辞仅对看得见视频的首轮有效; 剥离后必须同步改写,
-                    // 否则后续轮次模型拿着"禁止调 video_frame"的卡却已看不到视频, 抽帧退路断裂
+                    // 直发卡的"禁止抽帧"措辞仅对看得见视频的首轮有效; 剥离后改写为 file_export 指引,
+                    // video_frame 工具已整体切除(2026-11-29), 视频帧由 file_export 导出后自行处理
                     if (p.optString("type") == "text") {
                         val t = p.optString("text")
                         if (t.contains(DIRECT_VIDEO_MARK)) {
                             val name = Regex("att://[^\\s|\"]+").find(t)?.value ?: ""
-                            p.put("text", "[视频附件 $name | 已落私有附件库 $name | 原视频字节本轮已移除, 需看画面调 video_frame(name=\"$name\", times=[毫秒,毫秒]) 抽帧]")
+                            p.put("text", "[视频附件 $name | 已落私有附件库 $name | 原视频字节本轮已移除, 需看画面调 file_export(name=\"$name\", dstDir=\"./exports\") 导出后自行处理]")
                         }
                     }
                     kept.put(p)
@@ -189,9 +192,8 @@ object LocalEngine {
 
     /** 发送附件: mime 类型 + Base64 内容 + 文件名; 图片走 image_url, 音频走 input_audio, 其余走 input_file;
      *  text 为附件本地解析出的纯文本(如 PDF 提取内容), 非空时随 history 一并注入给模型;
-     *  isVoice 标记该音频来自本地录音(需展示微信式语音气泡), 上传的音频文件为 false(展示为文件卡片);
-     *  isEmoji 标记该附件来自表情库(渲染端走专门表情气泡: 96dp 小图贴边, 动图循环播放) */
-    data class Attachment(val mime: String, val base64: String, val name: String = "attachment", val text: String? = null, val isVoice: Boolean = false, val pdfSourceName: String? = null, val stored: Boolean = false, val isEmoji: Boolean = false)
+     *  isVoice 标记该音频来自本地录音(需展示微信式语音气泡), 上传的音频文件为 false(展示为文件卡片); */
+    data class Attachment(val mime: String, val base64: String, val name: String = "attachment", val text: String? = null, val isVoice: Boolean = false, val pdfSourceName: String? = null, val stored: Boolean = false)
 
     /** 取消状态: requestCancel() 置 true, 引擎在流式读取/工具循环处检查并中断 */
     /** C1 修复(2026-10-20): 对话单飞锁——同一时刻只允许一个 chat 运行(主对话与定时任务互斥) */
@@ -232,20 +234,28 @@ object LocalEngine {
     @Volatile
     var onAskUser: ((question: String, options: List<String>, allowCustom: Boolean) -> String)? = null
 
-    /** 当前活跃连接, 取消时 disconnect 以打断阻塞读 */
+    /** 当前活跃调用, 取消时 cancel 以打断阻塞读 */
     @Volatile
-    private var activeConn: HttpURLConnection? = null
+    private var activeCall: okhttp3.Call? = null
 
-    /** 本轮全部活跃连接(2026-10-31 刹车加固): 多连接同时登记, 取消时逐个断开, 防漏断致读阻塞卡死 */
-    private val activeConns = java.util.Collections.newSetFromMap(
-        java.util.concurrent.ConcurrentHashMap<HttpURLConnection, Boolean>())
+    /** 本轮全部活跃调用(2026-10-31 刹车加固): 多连接同时登记, 取消时逐个打断, 防漏断致读阻塞卡死 */
+    private val activeCalls = java.util.Collections.newSetFromMap(
+        java.util.concurrent.ConcurrentHashMap<okhttp3.Call, Boolean>())
+
+    /** 流式专用客户端: 连接池复用, 超时与原实现一致(建连 20s / 读 60s) */
+    private val streamClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(20, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .build()
+    }
 
     /** 请求停止当前 AI 输出/工具循环(软停: 断链 + 进度打断); reason 供 UI/日志区分停止来源 */
     fun requestCancel(reason: CancelReason = CancelReason.USER_STOP) {
         cancelReason = reason
         cancelRequested = true
-        activeConn?.let { try { it.disconnect() } catch (_: Throwable) {} }
-        for (c in activeConns.toList()) { try { c.disconnect() } catch (_: Throwable) {} }
+        activeCall?.let { try { it.cancel() } catch (_: Throwable) {} }
+        for (c in activeCalls.toList()) { try { c.cancel() } catch (_: Throwable) {} }
         // 进程级刹车: 本机脚本进程组整组终止(异步, 不阻塞 UI 线程)
         ProcGuard.killAllAsync()
     }
@@ -254,8 +264,8 @@ object LocalEngine {
     fun requestCancelHard(reason: CancelReason = CancelReason.USER_STOP) {
         cancelReason = reason
         cancelRequested = true
-        activeConn?.let { try { it.disconnect() } catch (_: Throwable) {} }
-        for (c in activeConns.toList()) { try { c.disconnect() } catch (_: Throwable) {} }
+        activeCall?.let { try { it.cancel() } catch (_: Throwable) {} }
+        for (c in activeCalls.toList()) { try { c.cancel() } catch (_: Throwable) {} }
         ProcGuard.killAllNow()
     }
 
@@ -278,8 +288,6 @@ object LocalEngine {
         ToolSpec("get_time", "获取当前日期时间", "无参数"),
         ToolSpec("calc", "数学计算", "JSON: {\"expr\":\"表达式\"} 如 {\"expr\":\"17*23\"}"),
         ToolSpec("read_file_audit", "只读审计: 查看附件删除历史(时间/落库文件名/大小/mime/是否AI产物/删除来源), 供AI排查被删文件; 仅文件管理器私有目录, 用户不可删", "JSON: {\"limit\":50}"),
-        ToolSpec("device_snapshot", "读取手机设备面板实时快照(只读): CPU 占用与最高核频率、内存、SoC 温度、电池、负载、数据分区余量、近5分钟峰值。用户问手机现在什么状态/为什么卡/烫不烫/还剩多少空间时调用; 动态指标不会自动进上下文, 需要时才取", "JSON: {\"fields\":[\"cpu\",\"mem\",\"temp\"]} (可省略=全部; 可选 profile/cpu/mem/temp/batt/load/disk/series)", CapabilityScope.ZONE_READONLY),
-        ToolSpec("device_probe", "只读探针追单个对象: 传包名或进程名, 返回安装/版本/pid/常驻内存 RSS/线程数/进程状态/是否有同名内核模块; 权限通道不足的字段会如实说明缺哪个通道", "JSON: {\"target\":\"com.tencent.mm\"} (或 system_server 这类进程名)", CapabilityScope.ZONE_READONLY),
         ToolSpec("memory_search", "语义检索本地记忆", "JSON: {\"query\":\"查询内容\"}"),
         ToolSpec("ssh_run", "SSH 动作工具(2026-11-11 吸收 ssh_config_add): action=exec 通过SSH在远程主机执行命令, 格式: 连接名:命令(连接名见下方可用SSH连接); 参数名 command, 与本机 sh_run(参数名 script)不同, 不要互相混用; 经跳板机(标注\"经跳板\")的连接只需指定连接名, 跳板自动处理, 不要自行添加跳板参数。action=add_config 新增/更新SSH连接配置(直接写入配置库, 写后即可用 exec 连接): 必填 name/host/user, 端口默认22, 同名 name 覆盖旧配置; 可选 password/privateKey/passphrase, 密码与私钥至少给其一(都没有时仅保存连接, 连接会因缺凭据失败); 跳板机可选 proxyHost/proxyPort(默认22)/proxyUser/proxyPassword/proxyPrivateKey/proxyPassphrase", "JSON: {\"action\":\"exec|add_config\",\"conn\":\"连接名\",\"command\":\"命令\",\"name\":\"连接名\",\"host\":\"主机\",\"port\":22,\"user\":\"用户\"}"),
         ToolSpec("js_run", "应用内就地执行 JS 脚本(纯计算/逻辑/数据操作, 无文件/网络权限, 断网可用不依赖服务器)", "JSON: {\"code\":\"要执行的JS脚本\",\"timeoutMs\":8000}"),
@@ -288,7 +296,6 @@ object LocalEngine {
         ToolSpec("tool_detail", "查询未在回调列表中列出的工具的完整规格(描述+参数格式)并临时激活; 激活后该工具会加入本轮回调列表, 可直接 function calling 调用。当你想用 system 索引里看到但不在回调列表中的工具时, 先调本工具获取规格。", "JSON: {\"name\":\"工具名\"}"),
         ToolSpec("attach_read", "分块读取对话中收到的落库附件的文本内容(2026-10-26 扩展): 支持 *.txt 等纯文本, 也支持 Word(docx)/Excel(xlsx)/PPT(pptx)/压缩包(zip/7z/rar/gz) 自动提取文本; PDF 请用 pdf_page。参数 {name: 附件文件名或 att:// 引用, offset: 起始字符偏移(默认0), limit: 本次最多返回字符数(默认4000, 最大50000)}。超大附件按需分段读, 禁止一次读全文; 读完后如需继续传 offset=上次offset+已读长度。", "JSON: {\"name\":\"附件文件名\",\"offset\":0,\"limit\":4000}"),
         ToolSpec("pdf_page", "从已落盘附件PDF按需读取指定页(按需翻页): 参数 {name: 附件文件名或 att:// 引用, page: 页码从1开始, mode: \"image\"渲染该页为图片注入对话(默认, 适合支持识图的模型) | \"text\"返回该页文字(适合无识图能力模型, 扫描件无文本层时会明确告知)}。PDF 附件发送时已落私有附件库, 首轮仅预览前几页; 需要看任意页(如用户指定页码)时调用, 按自身识图能力自行选择 mode", "JSON: {\"name\":\"att://xxx.pdf\",\"page\":89,\"mode\":\"text\"}"),
-        ToolSpec("video_frame", "从已落盘附件视频抽画面帧(按需观看): 参数 {name: 附件文件名或 att:// 引用, timeMs: 时间点毫秒(选填; 不传时自动多帧采样 0/30%/60%/95% 时间点全部注入, 供整体判断视频内容; 传了则只抽该时间点单帧)}。帧图会自动注入当前对话供模型参考; 仅支持已落盘附件(统一落库后所有视频均已落盘)。用户要求拿到/交付帧图或视频文件时, 抽帧后必须调用 file_export 导出原视频。", "JSON: {\"name\":\"att://xxx.mp4\"} 或 {\"name\":\"att://xxx.mp4\",\"timeMs\":8000}"),
         ToolSpec("image_view", "从已落库附件图片按需注入查看: 参数 {name: 附件文件名或 att:// 引用}。识图模型注意: 当前消息里的图片已直接内联可见, 无需调用本工具; 本工具主要用于查看历史消息中的旧图片(历史仅存 att:// 引用不发字节)。注入后图片仅供识图模型参考。", "JSON: {\"name\":\"att://xxx.jpg\"}"),
         ToolSpec("audio_read", "从已落库附件音频按需注入听取(供支持音频输入的模型): 参数 {name: 附件文件名或 att:// 引用}。音频模型注意: 当前消息里的小音频(≤10MB 且 ≤120s)已直接内联可听, 无需调用; 本工具主要用于听取历史消息中的旧音频、超限大音频或直发被拒后的音频。不支持音频输入的模型不要调用, 应提示用户 file_export 导出。", "JSON: {\"name\":\"att://xxx.mp3\"}"),
         ToolSpec("file_export", "导出私有附件库文件到公共工作目录(Download/Nyral_work), 供用户直接查看/使用: 参数 {name: 附件文件名或 att:// 引用}。附件默认私有(用户看不到), 显式导出是唯一公开途径; 用户明确要求把附件/帧图放到下载目录或交付给自己时, 必须调用本工具导出, 并在导出成功后向用户回报导出文件的完整路径", "JSON: {\"name\":\"att://xxx.mp4\"}"),
@@ -315,8 +322,6 @@ ToolSpec("timer_task_create", "创建定时岗位任务(2026-10-14 严格key校�
         "calc" to "数学计算",
         "memory_search" to "语义检索本地记忆",
         "read_file_audit" to "只读: 附件删除审计历史(时间/落库名/大小/mime/是否AI产物/来源), 排查被删文件",
-        "device_snapshot" to "设备面板实时快照(CPU/最高核频率/内存/SoC温度/电池/负载/存储/近5分钟峰值), 只读",
-        "device_probe" to "只读探针: 包名或进程名 → pid/RSS/线程/状态/同名内核模块",
         "ssh_run" to "SSH 远程执行命令",
         "artifact" to "产物登记: kind=text 文本成品 / kind=binary 二进制成品, 以卡片交付用户",
         "js_run" to "应用内就地执行 JS 脚本(纯计算/逻辑/数据操作, 断网可用)",
@@ -607,12 +612,6 @@ ToolSpec("timer_task_create", "创建定时岗位任务(2026-10-14 严格key校�
             "memory_search" -> obj(listOf("query"), "query" to str("要检索的记忆查询内容"))
             "read_file_audit" -> obj(emptyList(),
                 "limit" to int("返回最近N条(默认50)", 50))
-            "device_snapshot" -> obj(emptyList(),
-                "fields" to JSONObject().put("type", "array")
-                    .put("description", "要返回的字段: profile/cpu/mem/temp/batt/load/disk/series; 省略=全部")
-                    .put("items", JSONObject().put("type", "string")))
-            "device_probe" -> obj(listOf("target"),
-                "target" to str("包名或进程名, 如 com.tencent.mm / system_server"))
             "ssh_run" -> obj(listOf("action"),
                 "action" to str("操作: exec 远程执行命令 / add_config 新增或更新连接配置", enums = listOf("exec", "add_config")),
                 "conn" to str("exec 时: 连接名", required = false),
@@ -640,9 +639,6 @@ ToolSpec("timer_task_create", "创建定时岗位任务(2026-10-14 严格key校�
                 "name" to str("附件文件名(可带 att:// 前缀)"),
                 "offset" to int("起始字符偏移, 默认0", 0),
                 "limit" to int("本次最多返回字符数, 默认4000, 最大50000", 4000))
-            "video_frame" -> obj(listOf("name", "timeMs"),
-                "name" to str("附件文件名(可带 att:// 前缀)"),
-                "timeMs" to int("目标时间点毫秒(默认0)", 0))
             "image_view" -> obj(listOf("name"),
                 "name" to str("附件文件名(可带 att:// 前缀)"))
             "audio_read" -> obj(listOf("name"),
@@ -830,7 +826,7 @@ ToolSpec("timer_task_create", "创建定时岗位任务(2026-10-14 严格key校�
                         messages.put(JSONObject().put("role", "assistant").put("content",
                             "(已发起工具调用: " + toolCalls.joinToString(", ") { it.first } + ")"))
                         for ((name, result) in execResults) {
-                            val clean = if (name == "video_frame" || name == "pdf_page" || name == "image_view") result.substringBefore(" FRAME:data:image/jpeg;base64,")
+                            val clean = if (name == "pdf_page" || name == "image_view") result.substringBefore(" FRAME:data:image/jpeg;base64,")
                             else if (name == "audio_read") result.substringBefore(" AUDIO:data:")
                             else result
                             messages.put(JSONObject().put("role", "user").put("content",
@@ -842,7 +838,7 @@ ToolSpec("timer_task_create", "创建定时岗位任务(2026-10-14 严格key校�
                             // 按 toolCalls 序号取对应 id: 并行同名工具各自独立, 防回填重复 tool_call_id
                             val toolCallId = res.idAt(i) ?: "call_${er.first}_$toolCount"
                             // video_frame 帧图剥离: tool 消息只回填文本摘要, 帧图由下方 user 消息注入(防 capOut 截断)
-                            val clean = if (er.first == "video_frame" || er.first == "pdf_page" || er.first == "image_view") er.second.substringBefore(" FRAME:data:image/jpeg;base64,")
+                            val clean = if (er.first == "pdf_page" || er.first == "image_view") er.second.substringBefore(" FRAME:data:image/jpeg;base64,")
                             else if (er.first == "audio_read") er.second.substringBefore(" AUDIO:data:")
                             else er.second
                             messages.put(JSONObject().put("role", "tool")
@@ -857,7 +853,7 @@ ToolSpec("timer_task_create", "创建定时岗位任务(2026-10-14 严格key校�
                     val canSeeImage = ApiConfig.modelHasCap(curPid, curModel, ApiConfig.CAP_IMAGE)
                     val canHearAudio = ApiConfig.modelHasCap(curPid, curModel, ApiConfig.CAP_AUDIO)
                     for ((vName, vResult) in execResults) {
-                        if ((vName == "video_frame" || vName == "pdf_page" || vName == "image_view") && vResult.contains(" FRAME:data:image/jpeg;base64,")) {
+                        if ((vName == "pdf_page" || vName == "image_view") && vResult.contains(" FRAME:data:image/jpeg;base64,")) {
                             if (canSeeImage) {
                                 val b64 = vResult.substringAfter(" FRAME:data:image/jpeg;base64,").trim()
                                 val imgArr = JSONArray()
@@ -898,7 +894,7 @@ ToolSpec("timer_task_create", "创建定时岗位任务(2026-10-14 严格key校�
                     val schemaBlock = if (schemaBlocks.isEmpty()) "" else "本工具参数说明:\n$schemaBlocks"
                     // 视频直发只保留首轮: 后续工具轮次剥离 video_url(保留索引卡), 避免原视频被重复上传计费
                     val stripped = stripVideoParts(messages)
-                    if (stripped > 0) android.util.Log.i("Nyral", "strip $stripped video_url part(s) after first round, follow-up via video_frame")
+                    if (stripped > 0) android.util.Log.i("Nyral", "strip $stripped video_url part(s) after first round, follow-up via file_export")
                     messages.put(JSONObject().put("role", "user").put("content",
                         schemaBlock +
                         "已执行上述工具调用并返回结果。请根据结果继续: 若还需调用工具请继续发起 tool_calls; 若已能回答用户直接输出最终答案。"))
@@ -932,8 +928,8 @@ ToolSpec("timer_task_create", "创建定时岗位任务(2026-10-14 严格key校�
             continue
         } catch (e: VideoDirectRejectedException) {
             // 视频直发被拒: 已记下 provider|model 组合, 重跑时 attachments 改走索引卡(附件已落库不丢),
-            // 模型会按索引卡指引调 video_frame 抽帧
-            android.util.Log.w("Nyral", "video direct rejected, fallback to frame extraction (attempt=${attempt})")
+            // 模型会按索引卡指引调 file_export 导出后自行处理
+            android.util.Log.w("Nyral", "video direct rejected, fallback to file_export (attempt=${attempt})")
             continue
         } catch (e: RetryableException) {
             // 取消优先于自动重试: 取消引发的断线若被吞成重试, 会先污染 UI("[网络波动]")再空 onDone 丢整轮内容
@@ -1096,21 +1092,19 @@ ToolSpec("timer_task_create", "创建定时岗位任务(2026-10-14 严格key校�
         var usedPrompt = 0L
         var usedCompletion = 0L
 
-        val conn = URL(ApiConfig.chatUrl()).openConnection() as HttpURLConnection
-        conn.requestMethod = "POST"
-        conn.setRequestProperty("Content-Type", "application/json")
+        val reqBuilder = Request.Builder()
+            .url(ApiConfig.chatUrl())
+            .post(body.toString().toRequestBody("application/json".toMediaType()))
         when (ApiConfig.authTypeOf(ApiConfig.providerId())) {
-            "x-api-key" -> conn.setRequestProperty("x-api-key", ApiConfig.apiKey())
-            "header" -> conn.setRequestProperty(ApiConfig.authHeaderOf(ApiConfig.providerId()), ApiConfig.apiKey())
-            else -> conn.setRequestProperty("Authorization", "Bearer ${ApiConfig.apiKey()}")
+            "x-api-key" -> reqBuilder.header("x-api-key", ApiConfig.apiKey())
+            "header" -> reqBuilder.header(ApiConfig.authHeaderOf(ApiConfig.providerId()), ApiConfig.apiKey())
+            else -> reqBuilder.header("Authorization", "Bearer ${ApiConfig.apiKey()}")
         }
         // 定时岗位任务来源标识(2026-10-13): 静默执行带 taskId, 远端可识别请求归属
-        if (taskId > 0L) conn.setRequestProperty("X-Nyral-Task-ID", taskId.toString())
-        conn.doOutput = true
-        conn.connectTimeout = 20000
-        conn.readTimeout = 60000
-        activeConn = conn
-        activeConns.add(conn)
+        if (taskId > 0L) reqBuilder.header("X-Nyral-Task-ID", taskId.toString())
+        val call = streamClient.newCall(reqBuilder.build())
+        activeCall = call
+        activeCalls.add(call)
         // 上游存活探测起点(2026-11-15): 建连即刻计时, 首内容/无进展/总时长三道闸共用同一时间轴
         val streamStartedAt = System.currentTimeMillis()
         var lastProgressAt = streamStartedAt
@@ -1182,10 +1176,8 @@ ToolSpec("timer_task_create", "创建定时岗位任务(2026-10-14 严格key校�
                 LogStore.w(LogStore.MAIN, "上游卡死(看门狗) stage=$stage idle=${idleMs / 1000}s total=${totalMs / 1000}s")
                 cancelReason = CancelReason.STALL_TIMEOUT
                 cancelRequested = true
-                // 顺序关键: 先 disconnect 关掉底层 socket, 再异步 close 流。
-                // 若先 close, 会与阻塞中的 readLine 争流锁而卡住, disconnect 永远执行不到,
-                // 读线程只能等上游自己关连接(实测多等 35s)。
-                try { conn.disconnect() } catch (_: Throwable) {}
+                // cancel() 会关掉底层连接并让阻塞中的 read 立刻抛错, 再异步 close 流兜底。
+                try { call.cancel() } catch (_: Throwable) {}
                 Thread { try { reader?.close() } catch (_: Throwable) {} }.start()
                 return@Thread
             }
@@ -1195,13 +1187,15 @@ ToolSpec("timer_task_create", "创建定时岗位任务(2026-10-14 严格key校�
         watchdogLive.set(true)
         wd.start()
         stallWatchdog = wd
+        var streamResp: okhttp3.Response? = null
         try {
-        conn.outputStream.use { it.write(body.toString().toByteArray()) }
+        val resp = call.execute()
+        streamResp = resp
 
-        val code = conn.responseCode
+        val code = resp.code
         if (code !in 200..299) {
-            val err = conn.errorStream?.bufferedReader()?.use { it.readText() } ?: "(无响应体)"
-            conn.disconnect()
+            val err = try { resp.body?.string() } catch (_: Throwable) { null } ?: "(无响应体)"
+
             // 4xx 中疑似"不支持 tools/function calling"的报错 -> 降级纯文本模式重试一次
             if (code in 400..499 && useTools && looksLikeToolsUnsupported(err)) {
                 markToolsUnsupported()
@@ -1209,7 +1203,7 @@ ToolSpec("timer_task_create", "创建定时岗位任务(2026-10-14 严格key校�
                 throw NoToolsException("PROVIDER_NO_TOOLS")
             }
             // 视频直发被拒(2026-10-26): 请求里带 video_url 且 4xx -> 记下该 provider|model 组合,
-            // 立即重跑; 重跑时附件改发索引卡, 由 AI 调 video_frame 抽帧(附件已落库, 不丢内容)
+            // 立即重跑; 重跑时附件改发索引卡, 由 AI 调 file_export 导出(附件已落库, 不丢内容)
             if (code in 400..499 && hasVideoPart(messages)) {
                 videoDirectDisabledKey = ApiConfig.providerId() + "|" + ApiConfig.model()
                 android.util.Log.w("Nyral", "video_url 直发被拒($code), 降级抽帧: ${err.take(200)}")
@@ -1225,7 +1219,7 @@ ToolSpec("timer_task_create", "创建定时岗位任务(2026-10-14 严格key校�
         }
         // 带 tools 的请求拿到 2xx: 能力已恢复, 清零降级状态
         if (useTools) clearToolsUnsupported()
-        reader = BufferedReader(InputStreamReader(conn.inputStream))
+        reader = BufferedReader(InputStreamReader(resp.body!!.byteStream()))
         // 批次 C(2026-11-19): xmlBuf / xmlLeakBuf / dsmlBuf 三套行级缓冲与围栏跟踪全部删除。
         // 泄漏拦截唯一收敛到 StreamSanitizer(字符级状态机 + 滞后窗口): 吞块在净化器内部完成,
         // 块内解析出的调用以 Delta.ToolCall 回填, 正文只以 Delta.Content 上屏。
@@ -1415,8 +1409,8 @@ ToolSpec("timer_task_create", "创建定时岗位任务(2026-10-14 严格key校�
                                 mode = MODE_THINKING
                                 cb.onThinkingStart()
                             }
-                            val body = row.substring(3).trim()
-                            if (body.isNotEmpty()) cb.onThinkingDelta(body)
+                            val thinkBody = row.substring(3).trim()
+                            if (thinkBody.isNotEmpty()) cb.onThinkingDelta(thinkBody)
                             continue
                         }
                         if (row.startsWith("答案:") || row.startsWith("答案：")) {
@@ -1550,9 +1544,9 @@ ToolSpec("timer_task_create", "创建定时岗位任务(2026-10-14 严格key校�
                 android.util.Log.w("Nyral", "流未完整结束(DONE/finish_reason 均缺, eofAborted=$eofAborted)，丢弃原生工具调用 ${nativeAcc.size()} 个 name=${nativeAcc.firstNonBlankName()} argsLen=${nativeAcc.totalArgBytes()}")
                 nativeAcc.clear()
             } else {
-                for (call in nativeAcc.drain()) {
-                    toolCalls.add(call.name to call.args)
-                    toolCallIds.add(call.id)
+                for (nc in nativeAcc.drain()) {
+                    toolCalls.add(nc.name to nc.args)
+                    toolCallIds.add(nc.id)
                 }
             }
         }
@@ -1590,9 +1584,10 @@ ToolSpec("timer_task_create", "创建定时岗位任务(2026-10-14 严格key校�
             stallWatchdog?.interrupt()
             stallWatchdog = null
             try { reader?.close() } catch (_: Throwable) {}
-            try { conn.disconnect() } catch (_: Throwable) {}
-            activeConn = null
-            activeConns.clear()
+            try { streamResp?.close() } catch (_: Throwable) {}
+            try { call.cancel() } catch (_: Throwable) {}
+            activeCall = null
+            activeCalls.clear()
         }
         return StreamResult(accumulated.toString(), toolCalls, restartOut.firstOrNull(), toolCallIds, dsmlRaw,
             interrupted = interruptedOut)
@@ -1987,12 +1982,12 @@ ToolSpec("timer_task_create", "创建定时岗位任务(2026-10-14 严格key校�
         else
             "\n回答时鼓励使用 Markdown(如 # 标题、- 列表、`代码`、代码块、表格等)增强可读性; 涉及对比或数据时优先用表格呈现。"
         // 表情气泡已切除(2026-11-19): 不再向模型注入 [表情:名] 约定, 也不在禁令里留例外
-        // 视觉/视频多帧分析规则(2026-10-20): 根治"抽多帧仍按首帧概括全程"的模型端偷懒
-        val visionBlock = "\n【视频/多帧画面分析规则(重要)】当收到 video_frame 抽出的多帧画面(帧图带 @秒数 标签)或需要描述视频内容时:\n" +
-            "1. 必须逐帧分别描述: 按时间顺序逐帧列出一句话(如 帧1@0s:..., 帧2@4s:...), 明确指出各帧内容与光线/色彩差异;\n" +
-            "2. 禁止用第一帧或开头画面代表整个视频; 下“全程/整段/整体如何”结论前, 必须先确认你实际看到的所有时间点帧画面确实一致;\n" +
-            "3. 若各帧差异明显(明暗、饱和度、内容变化等), 必须如实指出前后反差, 严禁说“全程一样”;\n" +
-            "4. 视频整体判断必须基于全部已注入帧, 而不是只看其中一帧。\n"
+        // video_frame 工具已整体切除(2026-11-29), 视觉多帧规则改为通用视频描述规则
+        val visionBlock = "\n【视频描述规则(重要)】当需要描述视频内容时:\n" +
+            "1. 必须按时间顺序描述: 明确指出各时间点/时间段的画面内容与光线/色彩差异;\n" +
+            "2. 禁止用开头画面代表整个视频; 下“全程/整段/整体如何”结论前, 必须先确认视频实际内容;\n" +
+            "3. 若视频前后差异明显(明暗、饱和度、内容变化等), 必须如实指出前后反差, 严禁说“全程一样”;\n" +
+            "4. 视频整体判断必须基于完整观察, 而不是只看其中某个片段。\n"
         messages.put(JSONObject().put("role", "system").put("content",
             personaBlock + userBlock +
             "根据用户需求选择工具。工具清单(名称+用途):\n" +
@@ -2065,7 +2060,7 @@ ToolSpec("timer_task_create", "创建定时岗位任务(2026-10-14 严格key校�
                     }
                     a.mime.startsWith("video/") -> {
                         if (a.stored) {
-                            // 视频统一落私有附件库(2026-10-18): 不发 base64, 只放索引卡, AI 按需 video_frame 抽帧 / file_export 导出
+                            // 视频统一落私有附件库(2026-10-18): 不发 base64, 只放索引卡, AI 按需 file_export 导出
                             val meta = try { AttachmentStore.metaOf(context, a.name)?.let { JSONObject(it) } } catch (e: Exception) { null }
                             val durS = meta?.optLong("durationSec", 0L) ?: 0L
                             val sizeB = meta?.optLong("size", 0L) ?: 0L
@@ -2074,23 +2069,20 @@ ToolSpec("timer_task_create", "创建定时岗位任务(2026-10-14 严格key校�
                                 else "${sizeB}B"
                             val disp = meta?.optString("name")?.takeIf { it.isNotBlank() } ?: a.name
                             parts.put(JSONObject().put("type", "text")
-                                .put("text", "[视频附件 $disp | ${a.mime} | $sizeStr | 时长约${durS}s | 已落私有附件库 att://${a.name} | 视频字节未发送, 需看画面时调 video_frame(name=\"att://${a.name}\", timeMs) 抽帧, 或调 file_export(name=\"att://${a.name}\") 导出到公共工作目录]"))
-                        } else if (a.isEmoji) {
-                            // 表情动图(2026-10-26): 给用户看的装饰, 模型无需消费, 不直发 video_url 省 token/带宽
-                            parts.put(JSONObject().put("type", "text").put("text", "[用户发送了一个表情动画]"))
+                                .put("text", "[视频附件 $disp | ${a.mime} | $sizeStr | 时长约${durS}s | 已落私有附件库 att://${a.name} | 视频字节未发送, 需处理时调 file_export(name=\"att://${a.name}\") 导出到公共工作目录]"))
                         } else {
                             // 直发视频(2026-10-26): 支持视频输入的模型内联 video_url, 服务端自行抽帧理解;
-                            // 先放文字索引, 万一服务端拒绝直发(400)降级后这行仍在, 可指引 video_frame 抽帧
+                            // 先放文字索引, 万一服务端拒绝直发(400)降级后这行仍在, 可指引 file_export 导出
                             val canVideo = ApiConfig.modelHasCap(ApiConfig.providerId(), ApiConfig.model(), ApiConfig.CAP_VIDEO)
                             val directOff = videoDirectDisabledKey == ApiConfig.providerId() + "|" + ApiConfig.model()
                             if (!canVideo || directOff) {
                                 parts.put(JSONObject().put("type", "text")
-                                    .put("text", "[视频附件 ${a.name} | 已落私有附件库 att://${a.name} | 视频字节未直发, 需看画面调 video_frame(name=\"att://${a.name}\", times=[毫秒,毫秒]) 抽帧]"))
+                                    .put("text", "[视频附件 ${a.name} | 已落私有附件库 att://${a.name} | 视频字节未直发, 需处理时调 file_export(name=\"att://${a.name}\") 导出]"))
                             } else {
-                                // 索引卡与直发并存: 首轮模型直接看视频(官方服务端采样), 措辞禁止多余抽帧调用;
-                                // 后续工具轮次 stripVideoParts 剥离 video_url 并改写本卡为抽帧指引(DIRECT_VIDEO_MARK 标记)
+                                // 索引卡与直发并存: 首轮模型直接看视频(官方服务端采样), 措辞禁止多余工具调用;
+                                // 后续工具轮次 stripVideoParts 剥离 video_url 并改写本卡为 file_export 指引(DIRECT_VIDEO_MARK 标记)
                                 parts.put(JSONObject().put("type", "text")
-                                    .put("text", "[视频附件 ${a.name} | 已落私有附件库 att://${a.name} | $DIRECT_VIDEO_MARK, 描述视频直接基于你看到的画面即可, 禁止调用 video_frame 抽帧(仅当用户明确要求特定时间点特写画面时才调 video_frame(name=\"att://${a.name}\", times=[毫秒]))]"))
+                                    .put("text", "[视频附件 ${a.name} | 已落私有附件库 att://${a.name} | $DIRECT_VIDEO_MARK, 描述视频直接基于你看到的画面即可, 禁止多余工具调用(仅当用户明确要求特定时间点特写画面时才调 file_export(name=\"att://${a.name}\") 导出]"))
                                 // MiMo 视频理解: content 数组 type=video_url, url 用 data:{mime};base64 内联
                                 // 官方限制: base64 后 ≤50MB(原始约 ≤37MB), 支持 MP4/MOV/AVI/WMV
                                 val vurl = JSONObject().put("url", "data:${a.mime};base64,${a.base64}")

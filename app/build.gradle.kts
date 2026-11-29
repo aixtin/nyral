@@ -35,8 +35,8 @@ android {
         applicationId = "io.github.aixtin.nyral"
         minSdk = 29
         targetSdk = 36
-        versionCode = 157
-        versionName = "2.13.0"
+        versionCode = 160
+        versionName = "2.13.3"
         // 崩溃上报 token 构建时注入(local.properties 不入库); 空串时禁用上报鉴权将 401
         val crashProps = rootProject.file("local.properties")
         val crashToken = Properties().apply {
@@ -131,6 +131,7 @@ android {
 
 dependencies {
     // 安全审查修复(2026-10-03): 安全相关库升级到最新稳定版(jsch/commons-compress/bcprov/xz 均有 CVE 历史)
+    implementation("com.squareup.okhttp3:okhttp:4.12.0") // 2026-11-29: 统一 HTTP 栈, 逐步替换散落的 HttpURLConnection
     implementation("com.github.mwiede:jsch:0.2.26")
     implementation("org.apache.commons:commons-compress:1.28.0")
     implementation("org.tukaani:xz:1.10")
