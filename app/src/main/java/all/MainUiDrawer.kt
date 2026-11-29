@@ -5,12 +5,14 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -93,19 +95,32 @@ internal fun MainActivity.buildDrawer() {
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
         setPadding(dp(Ui.SP4), dp(Ui.SP3), dp(Ui.SP4), 0)
-        // 中间区域顶部按钮行(2026-10-19 老板): 任务 / 新会话 / 知识库(开关开启后显示)
+        // D8: 按钮区降级为行式入口 — 左「+ 新会话」与列表同语言, 右任务/知识库小图标
         addView(LinearLayout(this@buildDrawer).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            // 左: 任务(原定时任务)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(20), dp(6), dp(20), dp(6))
+            isClickable = true
+            setOnClickListener { startNewSession() }
+            Ui.press(this)
+            addView(ImageView(this@buildDrawer).apply {
+                setImageResource(R.drawable.ic_fab_add)
+                setColorFilter(Ui.TEXT)
+                layoutParams = LinearLayout.LayoutParams(dp(18), dp(18))
+            })
             addView(TextView(this@buildDrawer).apply {
-                text = getString(R.string.mui_timer_task)
-                textSize = 15f
-                setTypeface(typeface, Typeface.BOLD)
-                setTextColor(Ui.PRIMARY)
-                gravity = Gravity.CENTER
-                background = rounded(dp(16), Ui.PRIMARY_LIGHT)
-                setPadding(0, dp(Ui.SP3), 0, dp(Ui.SP3))
+                text = getString(R.string.mui_new_chat)
+                textSize = 14f
+                setTextColor(Ui.TEXT)
+                setPadding(dp(Ui.SP2), 0, 0, 0)
+            })
+            addView(View(this@buildDrawer).apply {
+                layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+            })
+            // 右: 任务
+            addView(ImageView(this@buildDrawer).apply {
+                setImageResource(R.drawable.ic_appr_task)
+                setColorFilter(Ui.SUB)
                 isClickable = true
                 setOnClickListener {
                     this@buildDrawer.startActivity(
@@ -113,39 +128,14 @@ internal fun MainActivity.buildDrawer() {
                     )
                 }
                 Ui.press(this)
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            })
-            // 间距
-            addView(View(this@buildDrawer).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(6), dp(1))
-            })
-            // 中: 新会话（抽屉主操作，全页唯一实心主色块 — 设计宪法 CTA 位）
-            addView(TextView(this@buildDrawer).apply {
-                text = getString(R.string.mui_new_chat)
-                textSize = 15f
-                setTypeface(typeface, Typeface.BOLD)
-                setTextColor(android.graphics.Color.WHITE)
-                gravity = Gravity.CENTER
-                background = rounded(dp(16), Ui.PRIMARY)
-                setPadding(0, dp(Ui.SP3), 0, dp(Ui.SP3))
-                isClickable = true
-                setOnClickListener { startNewSession() }
-                Ui.press(this)
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            })
-            // 间距
-            addView(View(this@buildDrawer).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(6), dp(1))
+                layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply {
+                    marginEnd = dp(Ui.SP3)
+                }
             })
             // 右: 知识库(默认隐藏; 外观快捷开关开启后 openDrawer 显示)
-            addView(TextView(this@buildDrawer).apply {
-                text = getString(R.string.appr_kb)
-                textSize = 15f
-                setTypeface(typeface, Typeface.BOLD)
-                setTextColor(Ui.PRIMARY)
-                gravity = Gravity.CENTER
-                background = rounded(dp(16), Ui.PRIMARY_LIGHT)
-                setPadding(0, dp(Ui.SP3), 0, dp(Ui.SP3))
+            addView(ImageView(this@buildDrawer).apply {
+                setImageResource(R.drawable.ic_appr_kb)
+                setColorFilter(Ui.SUB)
                 isClickable = true
                 visibility = View.GONE
                 setOnClickListener {
@@ -154,17 +144,11 @@ internal fun MainActivity.buildDrawer() {
                     )
                 }
                 Ui.press(this)
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                layoutParams = LinearLayout.LayoutParams(dp(20), dp(20))
             }.also { this@buildDrawer.kbEntryBtn = it })
         })
         // 设备面板入口(2026-10-30 老板): 只读设备面板 —— CPU/温度/内存/电池实时读数 + 曲线,
         // 不做消费级体检打分。样式用浅底副按钮, 不与"新会话"主 CTA 抢位。
-        addView(TextView(this@buildDrawer).apply {
-            text = getString(R.string.mui_records)
-            textSize = 12f
-            setTextColor(Ui.SUB)
-            setPadding(dp(Ui.SP5), dp(Ui.SP3), dp(Ui.SP5), dp(Ui.SP1))
-        })
         addView(ScrollView(this@buildDrawer).apply {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
@@ -177,121 +161,68 @@ internal fun MainActivity.buildDrawer() {
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
     })
-    // 门禁状态行(2026-11-01): 经两轮调换后回到上方, 仅保留状态
-    drawerPanel.addView(LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER
-        setPadding(dp(Ui.SP5), dp(Ui.SP3), dp(Ui.SP5), dp(Ui.SP3))
-        setBackgroundColor(Ui.BG)
-        addView(TextView(this@buildDrawer).apply {
-            text = "安全模式"
-            textSize = 13f
-            setTextColor(Ui.TEXT)
-        })
-        addView(TextView(this@buildDrawer).apply {
-            text = SecurityConfig.modeText(SecurityConfig.dangerMode(this@buildDrawer))
-            textSize = 13f
-            setTextColor(Ui.SUB)
-            gateStatusTv = this
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                setMargins(dp(Ui.SP2), 0, 0, 0)
-            }
-        })
-    })
-    drawerPanel.addView(LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        addView(View(this@buildDrawer).apply {
-            setBackgroundColor(Ui.DIVIDER)
-            layoutParams = LinearLayout.LayoutParams(dp(90), dp(1))
-        })
-    })
-            // 底部三入口横向一行(2026-11-01): 与门禁状态行再次调换后位于下方, 左安全中心 / 中文档 / 右设置
+            // D8: 底部收成一行纯图标(盾/文档/齿轮), 安全模式状态缩为盾图标右上色点
     drawerPanel.addView(LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(Ui.SP4), dp(Ui.SP3), dp(Ui.SP4), dp(Ui.SP3))
+        setPadding(dp(Ui.SP5), dp(Ui.SP3), dp(Ui.SP5), dp(Ui.SP3))
         setBackgroundColor(Ui.BG)
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
 
-        // 左: 安全中心
-        addView(LinearLayout(this@buildDrawer).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
+        // 左: 安全中心(盾图标 + 模式色点)
+        addView(FrameLayout(this@buildDrawer).apply {
             isClickable = true
             setOnClickListener {
                 closeDrawer()
                 startActivity(Intent(this@buildDrawer, SecurityCenterActivity::class.java))
             }
             Ui.press(this)
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            addView(ImageView(this@buildDrawer).apply {
-                setImageResource(R.drawable.ic_settings_security)
-                setColorFilter(Ui.TEXT)
-                layoutParams = LinearLayout.LayoutParams(dp(16), dp(16)).apply {
-                    setMargins(0, 0, dp(Ui.SP2), 0)
-                }
+            layoutParams = LinearLayout.LayoutParams(0, dp(32), 1f)
+            addView(FrameLayout(this@buildDrawer).apply {
+                layoutParams = FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER)
+                addView(ImageView(this@buildDrawer).apply {
+                    setImageResource(R.drawable.ic_settings_security)
+                    setColorFilter(Ui.TEXT)
+                    layoutParams = FrameLayout.LayoutParams(dp(20), dp(20))
+                })
+                addView(View(this@buildDrawer).apply {
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(Ui.PRIMARY)
+                    }
+                    layoutParams = FrameLayout.LayoutParams(dp(7), dp(7), Gravity.END or Gravity.TOP)
+                }.also { this@buildDrawer.gateDot = it })
             })
-            addView(TextView(this@buildDrawer).apply {
-                text = "安全"
-                textSize = 15f
-                setTextColor(Ui.TEXT)
-            })
-        })
-        // 竖分隔线
-        addView(View(this@buildDrawer).apply {
-            setBackgroundColor(Ui.DIVIDER)
-            layoutParams = LinearLayout.LayoutParams(dp(1), ViewGroup.LayoutParams.MATCH_PARENT).apply {
-                setMargins(0, dp(2), 0, dp(2))
-            }
         })
         // 中: 文档
-        addView(LinearLayout(this@buildDrawer).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
+        addView(FrameLayout(this@buildDrawer).apply {
             isClickable = true
             setOnClickListener {
                 closeDrawer()
                 startActivity(Intent(this@buildDrawer, DocPlaceholderActivity::class.java))
             }
             Ui.press(this)
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            layoutParams = LinearLayout.LayoutParams(0, dp(32), 1f)
             addView(ImageView(this@buildDrawer).apply {
                 setImageResource(R.drawable.ic_settings_doc)
                 setColorFilter(Ui.TEXT)
-                layoutParams = LinearLayout.LayoutParams(dp(16), dp(16)).apply {
-                    setMargins(0, 0, dp(Ui.SP2), 0)
-                }
+                layoutParams = FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER)
             })
-            addView(TextView(this@buildDrawer).apply {
-                text = "文档"
-                textSize = 15f
-                setTextColor(Ui.TEXT)
-            })
-        })
-        // 竖分隔线
-        addView(View(this@buildDrawer).apply {
-            setBackgroundColor(Ui.DIVIDER)
-            layoutParams = LinearLayout.LayoutParams(dp(1), ViewGroup.LayoutParams.MATCH_PARENT).apply {
-                setMargins(0, dp(2), 0, dp(2))
-            }
         })
         // 右: 设置
-        addView(LinearLayout(this@buildDrawer).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
+        addView(FrameLayout(this@buildDrawer).apply {
             isClickable = true
             setOnClickListener {
                 closeDrawer()
                 startActivity(Intent(this@buildDrawer, SettingsActivity::class.java))
             }
             Ui.press(this)
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            addView(TextView(this@buildDrawer).apply {
-                text = getString(R.string.mui_settings)
-                textSize = 15f
-                setTextColor(Ui.TEXT)
+            layoutParams = LinearLayout.LayoutParams(0, dp(32), 1f)
+            addView(ImageView(this@buildDrawer).apply {
+                setImageResource(R.drawable.lucide_settings)
+                imageTintList = android.content.res.ColorStateList.valueOf(Ui.TEXT)
+                layoutParams = FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER)
             })
         })
     })
