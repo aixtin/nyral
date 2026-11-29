@@ -59,13 +59,6 @@ class SshConfigActivity : Activity() {
             topMargin = dp(8)
         })
 
-        content.addView(TextView(this).apply {
-            text = getString(R.string.ssh_tip)
-            textSize = 12f
-            setTextColor(Ui.SUB)
-            setPadding(dp(4), dp(10), dp(4), dp(4))
-        })
-
         root.addView(ScrollView(this).apply {
             addView(content)
             isFillViewport = true
