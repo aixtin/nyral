@@ -181,7 +181,7 @@ internal fun MainActivity.setupSystemGestures() {
                         bottomMargin = bm
                     }
                 }
-                setMargin(modelBtn)
+                // D5-5: modelBtn 移到附件行(垂直居中), 不再参与输入行按钮对齐
                 setMargin(micBtn)
                 setMargin(attachBtn2)
                 setMargin(attachBtn)
