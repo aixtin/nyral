@@ -310,13 +310,7 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
                 marginStart = this@fillAiRich.dp(4)
             })
             setOnClickListener {
-                // 字数阈值分流(2026-11-29 用户拍板): 超长思考弹底部抽屉, 短思考原地展开轻量版抽屉
-                val tl = events.sumOf { it.text.length + it.name.length + it.arg.length + it.result.length }
-                if (tl > THINK_INLINE_MAX) {
-                    TimelineSheet(this@fillAiRich).show(events, events.size - 1)
-                    return@setOnClickListener
-                }
-                // 轻量版展开: 摘要行下方原地展开限高纯文本抽屉
+                // 2026-11-29 用户拍板: 撤掉 200 字分流, 统一原地展开轻量版抽屉(限高内部滚动)
                 val anchor = this
                 val arrow = getChildAt(1)
                 val existing = col.findViewWithTag<View>("thinkDrawer")

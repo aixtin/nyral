@@ -46,7 +46,6 @@ internal const val STATUS_CAROUSEL_MS = 1000L
 internal const val STATUS_SNIPPET_LEN = 20
 /** 思考交互自适应(2026-10-31): 点击思考入口, 内容 <= 阈值就地展开, 超出弹底部抽屉;
  *  聊天状态行 / Agent 胶囊 / 历史摘要行三路径共用同一规则 */
-internal const val THINK_INLINE_MAX = 200
 
 internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTickable {
     internal var bubbleBox: LinearLayout? = null
