@@ -155,7 +155,6 @@ internal fun MainActivity.setupRootLayout() {
         }
         layoutParams = LinearLayout.LayoutParams(dp(Ui.SP1), dp(Ui.SP1)).apply { rightMargin = dp(Ui.SP2) }
     }
-    statusWrap.addView(statusDot)
     // 模型名: 唯一可压缩的一段, weight=1; 超长走中间省略, 保住尾部版本号
     statusModel = TextView(this).apply {
         textSize = 11f
