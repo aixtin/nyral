@@ -151,10 +151,12 @@ internal const val MSG_HEADER_TAG = "nyral_msg_header"
 internal fun MainActivity.chatGroupStart(row: ChatRow): Boolean {
     val idx = chatRows.indexOfFirst { it.id == row.id }
     if (idx <= 0) return true
+    // Streaming 流式行归入 AI 侧分组: 用户消息后开新组(显示消息头), AI 连续输出(continueSend)不开新组
+    val aiSide = row !is ChatRow.User
     return when (chatRows[idx - 1]) {
         is ChatRow.TimeTag -> true
-        is ChatRow.User -> row !is ChatRow.User
-        is ChatRow.AiRich -> row !is ChatRow.AiRich
+        is ChatRow.User -> aiSide
+        is ChatRow.AiRich, is ChatRow.Streaming -> !aiSide
         else -> true
     }
 }
@@ -168,6 +170,11 @@ internal fun MainActivity.chatMsgHeader(row: ChatRow): View {
         else -> 0L
     }
     val name = if (isUser) UserConfig.userName().ifBlank { "我" } else "Nyral"
+    return chatMsgHeader(name, ts, isUser)
+}
+
+/** 消息头构造(流式行复用): 名字/时间/侧别由调用方给定 */
+internal fun MainActivity.chatMsgHeader(name: String, ts: Long, isUser: Boolean): View {
     return LinearLayout(this).apply {
         tag = MSG_HEADER_TAG
         orientation = LinearLayout.HORIZONTAL

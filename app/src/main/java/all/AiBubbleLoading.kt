@@ -46,6 +46,13 @@ internal fun AiBubbleHolder.createStreamingBox(): LinearLayout {
     // 不再直接挂父容器: 气泡盒由 ChatRow.Streaming 持有, 由 ChatAdapter.attachStreaming 挂到 item 容器
     bubbleBox = box
     host.enterBubble(box)
+    // D5: 流式行补 Discord 消息头(与静态恢复 fillAiRich 同款同分组规则)——
+    // 此前流式期间无名字+时间, 回复完成重建静态行才出现, 视觉上断一层
+    host.session.streamingRow?.let { row ->
+        if (host.chatGroupStart(row)) {
+            box.addView(host.chatMsgHeader("Nyral", System.currentTimeMillis(), false))
+        }
+    }
     // 新一轮等待开始: 清掉上一轮计时(起点归零), 避免秒数从上轮累计
     stopDotsTimer()
     dotsTimer = null
