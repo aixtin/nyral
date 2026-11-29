@@ -310,10 +310,36 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
                 marginStart = this@fillAiRich.dp(4)
             })
             setOnClickListener {
-                // 2026-10-31 自适应: 思考内容超长走底部抽屉, 短思考保持窗帘式下拉就地展开
-                val tl = events.sumOf { it.text.length + it.name.length + it.arg.length + it.result.length }
-                if (tl > THINK_INLINE_MAX) TimelineSheet(this@fillAiRich).show(events, events.size - 1)
-                else toggleStatusDrop(this, events)   // 09-25 窗帘式下拉面板(覆盖式, 不挤 RV 布局流)
+                // 轻量版展开(2026-11-29): 摘要行下方原地展开限高纯文本抽屉, 不再用覆盖面板/底部抽屉
+                val anchor = this
+                val arrow = getChildAt(1)
+                val existing = col.findViewWithTag<View>("thinkDrawer")
+                if (existing != null) {
+                    col.removeView(existing)
+                    arrow?.animate()?.rotation(0f)?.setDuration(200)?.start()
+                    return@setOnClickListener
+                }
+                val drawer = buildThinkingDrawer(this@fillAiRich, events, null)
+                drawer.tag = "thinkDrawer"
+                val before = IntArray(2)
+                anchor.getLocationOnScreen(before)
+                col.addView(drawer, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = this@fillAiRich.dp(4)
+                })
+                arrow?.animate()?.rotation(90f)?.setDuration(200)?.start()
+                // 下一帧校正一次滚动: 锁定摘要行屏幕位置, 抽屉只向下伸展(轻量版同款)
+                chatRec.viewTreeObserver.addOnPreDrawListener(
+                    object : android.view.ViewTreeObserver.OnPreDrawListener {
+                        override fun onPreDraw(): Boolean {
+                            chatRec.viewTreeObserver.removeOnPreDrawListener(this)
+                            val after = IntArray(2)
+                            anchor.getLocationOnScreen(after)
+                            val dy = after[1] - before[1]
+                            if (dy != 0) chatRec.scrollBy(0, dy)
+                            return true
+                        }
+                    })
             }
         }
         col.addView(summary)
