@@ -216,6 +216,9 @@ internal fun MainActivity.setupBrowserLayerAndCallbacks() {
         val v = if (float) View.VISIBLE else View.GONE
         browserBarSeg.visibility = v
         statusWrap.visibility = v
+        // D21: 状态带只为承载面板/接管入口, 模型名/上下文不随浏览器复现(正常视图已删)
+        statusModel.visibility = if (float) View.GONE else View.VISIBLE
+        statusCtx.visibility = if (float) View.GONE else View.VISIBLE
     }
     // 动画开始前先收缩浏览器窗口到中间区域(标题栏下~输入框上), 消除"先全屏再跳变"闪一下
     browserPage.onPreOpen = {
@@ -256,6 +259,10 @@ internal fun MainActivity.setupBrowserLayerAndCallbacks() {
     browserPage.onHamburgerChange = { open ->
         // 汉堡面板已提升到 root 最顶层, 直接覆盖聊天层; 接管时消息区已隐藏, 无需再 GONE main
         browserPage.setBottomTakeoverVisible(false)
+    }
+    // D21: 状态带显隐/键盘都会改变 inputBar 高度, 布局回调后再校准浏览器窗口, 防窗口底缘压到输入行
+    inputBar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+        if (browserPage.open) adjustBrowserWindow()
     }
 }
 internal fun MainActivity.setupTokenAndHamburgerPanels() {
