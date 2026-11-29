@@ -58,73 +58,19 @@ internal fun MainActivity.appendWelcomeIntro() {
 
 
 /**
- * 空会话欢迎区(2026-11-14 二版)。
- *
- * 空会话本身就是一个"整屏空态", 再套一层描边卡片会显得多余;
- * 这一版去掉卡片壳, 内容直接坐在聊天背景上、垂直居中, 与 APP 融为一体:
- *  - 一句标题 + 一行副标题, 只回答"这里能干嘛"
- *  - 三条起手式(只填充输入框, 不自动发送, 避免误触产生调用)
- *  - 门禁三档用分段控件, 选中态唯一
- * 介绍类内容已由引导页承担, 这里不再重复。
+ * 空会话首屏(2026-11-29 三版): 极简品牌空态。
+ * 起手式已删(手机体检功能下线, 文案过期); 不再放标题文案, 仅居中品牌图标。
  */
 internal fun MainActivity.welcomeCardView(): View {
-    return LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        gravity = Gravity.CENTER
-        setPadding(dp(24), dp(16), dp(24), dp(16))
+    return android.widget.FrameLayout(this).apply {
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        addView(LinearLayout(this@welcomeCardView).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(TextView(this@welcomeCardView).apply {
-                text = "有什么可以帮你？"
-                textSize = 20f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(Ui.TEXT)
-                gravity = Gravity.CENTER
-            })
-            addView(TextView(this@welcomeCardView).apply {
-                text = "直接提问，或从下面挑一个开始"
-                textSize = 13f
-                setTextColor(Ui.SUB)
-                gravity = Gravity.CENTER
-                setPadding(0, dp(8), 0, 0)
-            })
-
-            // 起手式: 点击只填入输入框, 不直接发送
-            listOf("帮我做一次手机体检", "创建一个每天 9 点的岗位", "总结一下最近的聊天").forEachIndexed { i, s ->
-                addView(LinearLayout(this@welcomeCardView).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    background = rounded(dp(14), Ui.INPUT_BG)
-                    setPadding(dp(Ui.SP3), dp(Ui.SP2) + dp(2), dp(Ui.SP3), dp(Ui.SP2) + dp(2))
-                    isClickable = true
-                    Ui.press(this)
-                    setOnClickListener {
-                        input.setText(s)
-                        input.setSelection(input.text.length)
-                        input.requestFocus()
-                    }
-                    addView(TextView(this@welcomeCardView).apply {
-                        text = s
-                        textSize = 14f
-                        setTextColor(Ui.TEXT)
-                        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                    })
-                    addView(TextView(this@welcomeCardView).apply {
-                        text = "›"
-                        textSize = 16f
-                        setTextColor(Ui.SUB)
-                        setPadding(dp(Ui.SP2), 0, 0, 0)
-                    })
-                }, LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = if (i == 0) dp(28) else dp(10)
-                })
-            }
-
-        }, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        addView(android.widget.ImageView(this@welcomeCardView).apply {
+            setImageResource(R.mipmap.ic_launcher)
+            background = Ui.rounded(Ui.SURFACE, 24, this@welcomeCardView)
+            clipToOutline = true
+            layoutParams = android.widget.FrameLayout.LayoutParams(dp(80), dp(80), Gravity.CENTER)
+        })
     }
 }
 
