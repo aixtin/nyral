@@ -40,8 +40,7 @@ internal fun ChatBackgroundActivity.showCustomDialog() {
     vstack.addView(pickBtn)
     val restoreBtn = Ui.dangerBtn(this@showCustomDialog, getString(R.string.cb_reset_title), {
         dlg.dismiss()
-        currentType = "preset"
-        currentPreset = 0
+        currentType = "none"
         saveState()
         File(filesDir, ChatBackgroundActivity.CUSTOM_FILE).delete()
         File(filesDir, ChatBackgroundActivity.ORIG_FILE).delete()

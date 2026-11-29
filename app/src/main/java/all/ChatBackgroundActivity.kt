@@ -47,7 +47,7 @@ class ChatBackgroundActivity : Activity() {
 
         /** 主界面读取: 返回当前背景类型, 供 MainActivity 应用 */
         fun loadType(c: Context): String =
-            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_TYPE, "preset") ?: "preset"
+            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_TYPE, "none") ?: "none"
         fun loadPreset(c: Context): Int =
             c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_PRESET, 0)
 
@@ -108,7 +108,7 @@ class ChatBackgroundActivity : Activity() {
         Ui.statusBar(this)
 
         val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        currentType = prefs.getString(KEY_TYPE, "preset") ?: "preset"
+        currentType = prefs.getString(KEY_TYPE, "none") ?: "none"
         currentPreset = prefs.getInt(KEY_PRESET, 0)
         currentBlur = prefs.getInt(KEY_BLUR, 16)
         currentBarMode = prefs.getString(KEY_BAR_MODE, "none") ?: "none"
