@@ -123,7 +123,8 @@ internal fun MainActivity.setupRootLayout() {
         textSize = 17f
         setTypeface(typeface, Typeface.BOLD)
         setTextColor(Ui.TEXT)
-        gravity = Gravity.CENTER
+        // D5-2: 标题左对齐(Discord 频道名), 不再居中
+        gravity = Gravity.CENTER_VERTICAL
         layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         // 点击主页标题进入外观设置（原设置页入口已移除）
         setOnClickListener { startActivity(Intent(this@setupRootLayout, AppearanceActivity::class.java)) }

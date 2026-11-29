@@ -88,7 +88,8 @@ internal fun MainActivity.setupAttachPanelAndSideDrawer() {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(Ui.SP3), 0, dp(Ui.SP3), dp(Ui.SP2))
         background = GradientDrawable().apply {
-            setColor(Ui.SURFACE)
+            // D5-2: 附件行融入白底, 不再压灰条
+            setColor(Ui.BG)
             val r = dp(16).toFloat()
             cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, r, r, r, r)
         }.also { attachRowBg = it }
@@ -105,9 +106,8 @@ internal fun MainActivity.setupAttachPanelAndSideDrawer() {
         }
         item.addView(ImageView(this).apply {
             setImageResource(icon)
-            // 玻璃底 + 次级灰图标: 透明底栏压在壁纸上也看得清
+            // D5-2: 去玻璃圆底, 只留次级灰图标(Discord 弱化附件入口)
             setColorFilter(Ui.SUB)
-            background = glass(dp(10), dp(1))
             setPadding(dp(7), dp(7), dp(7), dp(7))
             layoutParams = LinearLayout.LayoutParams(dp(32), dp(32))
         })
