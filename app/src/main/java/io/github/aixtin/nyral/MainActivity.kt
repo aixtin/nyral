@@ -332,8 +332,10 @@ internal fun applyBottomOcclusion(drawerH: Int) {
     // 附件抽屉已下线: 底部常驻附件行与输入栏一同占用聊天区, 必须计入让位;
     // 漏算会让末条消息被状态带压住(抽屉残留副作用)
     val rowH = if (::attachRow.isInitialized) attachRow.height else 0
-    // +dp(30): 状态带胶囊(22dp)+上下间距, 最后一条气泡仍停在状态带上方而非被其压住
-    val pad = inputBar.height.coerceAtLeast(dp(52)) + rowH + dp(Ui.SP2) + dp(30) + h
+    // 状态带(D5-5)已收进 inputBar 内部, 浏览器打开时 inputBar.height 自会增高,
+    // 无需额外预留; 让位线只留 SP1 呼吸空隙贴住输入栏上缘——
+    // clipToPadding=true 后消息在此线被裁, 预留过多=裁切线悬空(2026-11-29 用户反馈太高)
+    val pad = inputBar.height.coerceAtLeast(dp(52)) + rowH + dp(Ui.SP1) + h
     if (pad == lastBottomPadH) { pendingBottomPad = -1; return }
     // fix(11-21) 收缩原子化: 让位变小 = 底部要让出更少空间, 只有 dockContent 真正变矮之后写才对。
     // 提前写会让聊天区在旧高度下多出空白 -> 末条整体下移一格(观感即"掉底再被顶回")。
