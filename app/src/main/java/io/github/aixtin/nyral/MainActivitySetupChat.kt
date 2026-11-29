@@ -104,7 +104,7 @@ internal fun MainActivity.setupRootLayout() {
         setPadding(dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2))
         // 对侧圆角: 顶栏左下/右下两角圆角(内侧两角), 左上/右上直角贴屏顶; 抽屉联动时外侧两角圆角化
         background = GradientDrawable().apply {
-            setColor(Ui.SURFACE)
+            setColor(Ui.BG)
             val r = dp(16).toFloat()
             cornerRadii = floatArrayOf(r, r, r, r, r, r, r, r)
         }.also { titleBarBg = it }
