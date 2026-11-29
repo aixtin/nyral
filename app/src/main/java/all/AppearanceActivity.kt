@@ -14,15 +14,17 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 
 /**
- * 外观设置（设置 → 外观 → 外观设置）— 资料卡式三级页面，仿 AI 个性化。
- * - 标题设置分组：主页标题 / 侧栏标题 / 侧栏便签 扁平化输入框（内嵌编辑，无需弹窗），保存按钮合并为唯一
- * - 聊天分组：聊天模式开关、聊天背景入口（跳 ChatBackgroundActivity）
+ * 外观设置（设置 → 外观 → 外观设置）— Discord 行式列表。
+ * - 聊天分组：聊天模式（开关）/ 聊天背景（值+箭头）/ 主题（值+箭头）
+ * - 功能分组：视频直发 / 知识库 / 输入澄清 / 行动轨道 / 崩溃上报（开关）
+ * - 标题设置分组：主页标题 / 侧栏标题 / 侧栏便签 扁平化输入框，唯一保存按钮
  */
 class AppearanceActivity : Activity() {
 
@@ -52,6 +54,49 @@ class AppearanceActivity : Activity() {
         root.addView(scroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
+        // ---- 分组：聊天 ----
+        content.addView(Ui.groupLabel(this, getString(R.string.appr_grp_chat)))
+        val cardChat = Ui.card(this)
+        cardChat.addView(switchRow(R.drawable.ic_appr_chat_mode, getString(R.string.appr_15), {
+            ModeConfig.chatMode()
+        }) { ModeConfig.setChatMode(it) })
+        cardChat.addView(actionRow(R.drawable.ic_appr_bg, getString(R.string.appr_17), {
+            when (ChatBackgroundActivity.loadType(this)) {
+                "preset" -> getString(R.string.appr_37)
+                "custom" -> getString(R.string.appr_38)
+                else -> getString(R.string.appr_36)
+            }
+        }) { startActivity(Intent(this, ChatBackgroundActivity::class.java)) })
+        cardChat.addView(actionRow(R.drawable.ic_appr_theme, getString(R.string.appr_29), {
+            getString(ThemeManager.current(this).nameRes)
+        }) { showThemePicker() })
+        content.addView(cardChat)
+
+        // ---- 分组：功能 ----
+        content.addView(Ui.groupLabel(this, getString(R.string.appr_grp_func)))
+        val cardFunc = Ui.card(this)
+        cardFunc.addView(switchRow(R.drawable.ic_appr_video, getString(R.string.settings_video_direct), {
+            UploadConfig.videoDirectAlways()
+        }) { on ->
+            UploadConfig.setVideoDirectAlways(on)
+            Toast.makeText(this, getString(if (on) R.string.settings_video_direct_on else R.string.settings_video_direct_off), Toast.LENGTH_SHORT).show()
+        })
+        cardFunc.addView(switchRow(R.drawable.ic_appr_kb, getString(R.string.appr_kb), {
+            KnowledgeBaseConfig.isEnabled(this)
+        }) { on ->
+            if (on) toggleKnowledgeBase() else KnowledgeBaseConfig.setEnabled(this, false)
+        })
+        cardFunc.addView(switchRow(R.drawable.ic_appr_ask, getString(R.string.settings_ask_user), {
+            AskUserConfig.enabled(this)
+        }) { on -> AskUserConfig.setEnabled(this, on) })
+        cardFunc.addView(switchRow(R.drawable.ic_appr_track, getString(R.string.appr_39), {
+            ModeConfig.actionTrack()
+        }) { on -> ModeConfig.setActionTrack(on) })
+        cardFunc.addView(switchRow(R.drawable.ic_appr_crash, getString(R.string.appr_crash), {
+            CrashReportConfig.enabled(this)
+        }) { on -> CrashReportConfig.setEnabled(this, on) })
+        content.addView(cardFunc)
+
         // ---- 分组：标题设置 ----
         content.addView(Ui.groupLabel(this, getString(R.string.appr_02)))
         val cardTitle = Ui.card(this)
@@ -63,7 +108,6 @@ class AppearanceActivity : Activity() {
             maxLen = 20,
             ref = { et -> mainTitleInput = et }
         ))
-        cardTitle.addView(hintRow(getString(R.string.appr_05)))
         // 侧栏标题
         cardTitle.addView(Ui.divider(this))
         cardTitle.addView(sectionTitle(getString(R.string.appr_06)))
@@ -73,7 +117,6 @@ class AppearanceActivity : Activity() {
             maxLen = 20,
             ref = { et -> drawerTitleInput = et }
         ))
-        cardTitle.addView(hintRow(getString(R.string.appr_08)))
         // 侧栏便签
         cardTitle.addView(Ui.divider(this))
         cardTitle.addView(sectionTitle(getString(R.string.appr_09)))
@@ -84,89 +127,22 @@ class AppearanceActivity : Activity() {
             ref = { et -> drawerNoteInput = et },
             multiline = true
         ))
-        cardTitle.addView(saveRow(getString(R.string.appr_11), getString(R.string.appr_12), {
-                TitleConfig.setMainTitle(mainTitleInput.text.toString().trim())
-                TitleConfig.setDrawerTitle(drawerTitleInput.text.toString().trim())
-                TitleConfig.setDrawerNote(drawerNoteInput.text.toString().trim())
-                Toast.makeText(this, getString(R.string.appr_13), Toast.LENGTH_SHORT).show()
+        cardTitle.addView(saveRow(getString(R.string.appr_12), {
+            TitleConfig.setMainTitle(mainTitleInput.text.toString().trim())
+            TitleConfig.setDrawerTitle(drawerTitleInput.text.toString().trim())
+            TitleConfig.setDrawerNote(drawerNoteInput.text.toString().trim())
+            Toast.makeText(this, getString(R.string.appr_13), Toast.LENGTH_SHORT).show()
         }))
         content.addView(cardTitle)
-
-        // ---- 分组：快捷开关（九宫格） ----
-        content.addView(Ui.groupLabel(this, getString(R.string.appr_32)))
-        val cardGrid = Ui.card(this)
-        cardGrid.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), dp(12), dp(10), dp(12))
-            // 行1：聊天模式 / 聊天背景 / 主题
-            addView(LinearLayout(this@AppearanceActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                addView(gridSwitch(R.drawable.ic_appr_chat_mode, 15, getString(R.string.appr_15), {
-                    if (ModeConfig.chatMode()) getString(R.string.appr_33) else getString(R.string.appr_34)
-                }) { ModeConfig.setChatMode(!ModeConfig.chatMode()) },
-                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
-                addView(gridAction(R.drawable.ic_appr_bg, 4, getString(R.string.appr_17), {
-                    when (ChatBackgroundActivity.loadType(this@AppearanceActivity)) {
-                        "preset" -> getString(R.string.appr_37)
-                        "custom" -> getString(R.string.appr_38)
-                        else -> getString(R.string.appr_36)
-                    }
-                }) { startActivity(Intent(this@AppearanceActivity, ChatBackgroundActivity::class.java)) },
-                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(3); rightMargin = dp(3) })
-                addView(gridAction(R.drawable.ic_appr_theme, 9, getString(R.string.appr_29), {
-                    getString(ThemeManager.current(this@AppearanceActivity).nameRes)
-                }) { showThemePicker() },
-                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(6) })
-            })
-            // 行2：视频直发 / 知识库 / 输入澄清（视频直发 2026-11-08 从设置页迁入，替换原「显示 MD」格）
-            addView(LinearLayout(this@AppearanceActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(8) }
-                addView(gridSwitch(R.drawable.ic_appr_video, 16, getString(R.string.settings_video_direct), {
-                    if (UploadConfig.videoDirectAlways()) getString(R.string.appr_33) else getString(R.string.appr_34)
-                }) {
-                    val on = !UploadConfig.videoDirectAlways()
-                    UploadConfig.setVideoDirectAlways(on)
-                    Toast.makeText(this@AppearanceActivity, getString(if (on) R.string.settings_video_direct_on else R.string.settings_video_direct_off), Toast.LENGTH_SHORT).show()
-                },
-                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(3) })
-                addView(gridSwitch(R.drawable.ic_appr_kb, 31, getString(R.string.appr_kb), {
-                    if (KnowledgeBaseConfig.isEnabled(this@AppearanceActivity)) getString(R.string.appr_33) else getString(R.string.appr_34)
-                }) { toggleKnowledgeBase() },
-                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(3); rightMargin = dp(3) })
-                addView(gridSwitch(R.drawable.ic_appr_ask, 22, getString(R.string.settings_ask_user), {
-                    if (AskUserConfig.enabled(this@AppearanceActivity)) getString(R.string.appr_33) else getString(R.string.appr_34)
-                }) { AskUserConfig.setEnabled(this@AppearanceActivity, !AskUserConfig.enabled(this@AppearanceActivity)) },
-                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(3) })
-            })
-            // 行3：行动轨道 / 崩溃上报
-            addView(LinearLayout(this@AppearanceActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(8) }
-                addView(gridSwitch(R.drawable.ic_appr_track, 23, getString(R.string.appr_39), {
-                    if (ModeConfig.actionTrack()) getString(R.string.appr_33) else getString(R.string.appr_34)
-                }) { ModeConfig.setActionTrack(!ModeConfig.actionTrack()) },
-                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(3); rightMargin = dp(3) })
-                addView(gridSwitch(R.drawable.ic_appr_crash, 32, getString(R.string.appr_crash), {
-                    if (CrashReportConfig.enabled(this@AppearanceActivity)) getString(R.string.appr_33) else getString(R.string.appr_34)
-                }) { CrashReportConfig.setEnabled(this@AppearanceActivity, !CrashReportConfig.enabled(this@AppearanceActivity)) },
-                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(6) })
-            })
-        })
-        content.addView(cardGrid)
 
         setContentView(root)
     }
 
-    /** 知识库开关(2026-10-19 老板): 关闭→直接关; 开启→弹实验性确认, 确定后才开启 */
+    /** 知识库开关: 关闭→直接关; 开启→弹实验性确认, 确定后才开启 */
     private fun toggleKnowledgeBase() {
         if (KnowledgeBaseConfig.isEnabled(this)) {
             KnowledgeBaseConfig.setEnabled(this, false)
-            gridRefreshers.forEach { it() }
+            rowRefreshers.forEach { it() }
             return
         }
         val (dlg, box) = Ui.dialog(this, getString(R.string.appr_kb_dialog_title), jellyOvershoot = 1.4f)
@@ -179,19 +155,70 @@ class AppearanceActivity : Activity() {
             LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(8) })
         btnRow.addView(Ui.primaryBtn(this, getString(R.string.dialog_ok)) {
             KnowledgeBaseConfig.setEnabled(this, true)
-            gridRefreshers.forEach { it() }
+            rowRefreshers.forEach { it() }
             dlg.dismiss()
         }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(8) })
         box.addView(btnRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(14) })
         dlg.show()
     }
 
-    /** 跳转卡状态刷新器（onResume 统一刷新，返回后反映最新背景/主题） */
-    private val gridRefreshers = mutableListOf<() -> Unit>()
+    /** 行状态刷新器（开关翻转/弹窗取消/onResume 统一刷新） */
+    private val rowRefreshers = mutableListOf<() -> Unit>()
 
     override fun onResume() {
         super.onResume()
-        gridRefreshers.forEach { it() }
+        rowRefreshers.forEach { it() }
+    }
+
+    /** 行式设置行：左线条图标 + 名称，右侧由调用方填充 */
+    private fun row(iconRes: Int, title: String): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        isClickable = true
+        setPadding(dp(16), dp(13), dp(16), dp(13))
+        addView(ImageView(this@AppearanceActivity).apply {
+            setImageResource(iconRes)
+            setColorFilter(Ui.TEXT)
+            layoutParams = LinearLayout.LayoutParams(dp(22), dp(22))
+        })
+        addView(TextView(this@AppearanceActivity).apply {
+            text = title
+            textSize = 15f
+            setTextColor(Ui.TEXT)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(14) }
+        })
+        Ui.press(this)
+    }
+
+    /** 开关行：右侧自绘拨动开关，整行可点 */
+    private fun switchRow(iconRes: Int, title: String, get: () -> Boolean, set: (Boolean) -> Unit): LinearLayout {
+        val r = row(iconRes, title)
+        val sw = Ui.switch(this).apply {
+            isChecked = get()
+            setOnCheckedChangeListener { on ->
+                set(on)
+                rowRefreshers.forEach { it() }
+            }
+            layoutParams = LinearLayout.LayoutParams(dp(44), dp(26)).apply { marginStart = dp(12) }
+        }
+        r.addView(sw)
+        r.setOnClickListener { sw.performClick() }
+        rowRefreshers.add { if (sw.isChecked != get()) sw.isChecked = get() }
+        return r
+    }
+
+    /** 跳转行：右侧当前值 + 箭头，onResume 自动刷新值 */
+    private fun actionRow(iconRes: Int, title: String, value: () -> String, onClick: () -> Unit): LinearLayout {
+        val r = row(iconRes, title)
+        r.addView(TextView(this@AppearanceActivity).apply {
+            textSize = 13f
+            setTextColor(Ui.SUB)
+            text = value()
+            rowRefreshers.add { text = value() }
+        })
+        r.addView(Ui.arrow(this))
+        r.setOnClickListener { onClick() }
+        return r
     }
 
     /** 分组小节标题（加粗） */
@@ -239,29 +266,10 @@ class AppearanceActivity : Activity() {
         return et
     }
 
-    /** 提示行 */
-    private fun hintRow(text: String): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(12), 0, dp(12), dp(14))
-        addView(TextView(this@AppearanceActivity).apply {
-            this.text = text
-            textSize = 12f
-            setTextColor(Ui.SUB)
-        })
-    }
-
-    /** 提示 + 保存按钮行（合并为标题区唯一保存按钮） */
-    private fun saveRow(hint: String, btnText: String, onSave: () -> Unit): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
+    /** 保存按钮行（标题区唯一保存按钮，右对齐） */
+    private fun saveRow(btnText: String, onSave: () -> Unit): LinearLayout = LinearLayout(this).apply {
+        gravity = Gravity.END
         setPadding(dp(12), dp(10), dp(12), dp(14))
-        addView(TextView(this@AppearanceActivity).apply {
-            text = hint
-            textSize = 12f
-            setTextColor(Ui.SUB)
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        })
         addView(TextView(this@AppearanceActivity).apply {
             text = btnText
             textSize = 14f
@@ -273,87 +281,6 @@ class AppearanceActivity : Activity() {
             Ui.press(this)
             setOnClickListener { onSave() }
         })
-    }
-
-    /** 九宫格开关卡：图标 + 名称 + 状态，点击切换后自动刷新状态文案 */
-    private fun gridSwitch(iconRes: Int, seed: Int, title: String, status: () -> String, onClick: () -> Unit): LinearLayout {
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            isClickable = true
-            background = Ui.rounded(Ui.INPUT_BG, 14, this@AppearanceActivity)
-            setPadding(dp(6), dp(12), dp(6), dp(12))
-            val statusTv = TextView(this@AppearanceActivity).apply {
-                textSize = 11f
-                setTextColor(Ui.SUB)
-                gravity = Gravity.CENTER
-                setPadding(0, dp(4), 0, 0)
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            }
-            fun refresh() { statusTv.text = status() }
-            refresh()
-            gridRefreshers.add { refresh() }
-            addView(Ui.iconBadgeRes(this@AppearanceActivity, iconRes, seed, sizeDp = 38))
-            addView(TextView(this@AppearanceActivity).apply {
-                text = title
-                textSize = 13f
-                setTextColor(Ui.TEXT)
-                gravity = Gravity.CENTER
-                setPadding(0, dp(6), 0, 0)
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            })
-            addView(statusTv)
-            Ui.press(this)
-            setOnClickListener {
-                onClick()
-                refresh()
-            }
-        }
-    }
-
-    /** 九宫格跳转卡：图标 + 名称 + 当前值，点击跳转（聊天背景/主题），onResume 自动刷新状态 */
-    private fun gridAction(iconRes: Int, seed: Int, title: String, status: () -> String, onClick: () -> Unit): LinearLayout {
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            isClickable = true
-            background = Ui.rounded(Ui.INPUT_BG, 14, this@AppearanceActivity)
-            setPadding(dp(6), dp(12), dp(6), dp(12))
-            val statusTv = TextView(this@AppearanceActivity).apply {
-                textSize = 11f
-                setTextColor(Ui.SUB)
-                gravity = Gravity.CENTER
-                setPadding(0, dp(4), 0, 0)
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            }
-            fun refresh() { statusTv.text = status() }
-            refresh()
-            gridRefreshers.add { refresh() }
-            addView(Ui.iconBadgeRes(this@AppearanceActivity, iconRes, seed, sizeDp = 38))
-            addView(TextView(this@AppearanceActivity).apply {
-                text = title
-                textSize = 13f
-                setTextColor(Ui.TEXT)
-                gravity = Gravity.CENTER
-                setPadding(0, dp(6), 0, 0)
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            })
-            addView(statusTv)
-            Ui.press(this)
-            setOnClickListener { onClick() }
-        }
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
