@@ -66,6 +66,8 @@ internal fun MainActivity.welcomeCardView(): View {
     return android.widget.LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
+        // D6-7: 整体上移(底部留白把居中内容顶上去), 用户反馈默认居中偏下不耐看
+        setPadding(0, 0, 0, dp(96))
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         addView(android.widget.ImageView(this@welcomeCardView).apply {
