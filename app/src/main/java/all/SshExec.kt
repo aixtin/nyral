@@ -1,0 +1,262 @@
+package io.github.aixtin.nyral
+
+import android.content.Context
+import android.util.Log
+import com.jcraft.jsch.ChannelExec
+import com.jcraft.jsch.JSchException
+
+/** SshTools 执行组: 命令路由、单次执行、断线重试与远端清理。 */
+
+internal fun sshRun(context: Context, command: String): String {
+    val configs = SshConfigStore.load(context)
+    if (configs.isEmpty()) return "未配置 SSH 连接，请先在「SSH 配置」中添加"
+    val cfg = pickConfig(configs, command)
+    if (cfg == null) {
+        val names = configs.joinToString("、") { it.name }
+        return "未找到匹配的连接。可用连接：$names。请用格式「连接名: 命令」（如 \"${configs.first().name}: ls /\"）重新执行。"
+    }
+    // 去掉命令里可能带的目标前缀, 如 "vps: ls /" / "去连接vps:ls /"
+    // 无冒号但含空格: 首个空格前是连接名(已被 pickConfig 匹配), 其后是命令本体, 如 "vps ls /"
+    val realCmd = if (command.contains(":")) command.substringAfter(":").trim()
+    else if (command.contains(" ")) command.substringAfter(" ").trim()
+    else ""
+    val body = runOn(context, cfg, realCmd.ifEmpty { "echo no-command" })
+    // 结果头部带实际连接目标, 让模型能如实回答"连的哪个IP"
+    val target = "[${cfg.name}: ${cfg.user}@${cfg.host}:${cfg.port}" +
+        (if (cfg.hasProxy) " 经跳板 ${cfg.proxyHost}:${cfg.proxyPort}" else "") + "]"
+    return "$target\n$body"
+}
+
+internal fun pickConfig(configs: List<SshConfigStore.SshConfig>, command: String): SshConfigStore.SshConfig? {
+    // 取冒号前的部分作为连接名候选(兼容无冒号写法: "去连接cccSSH")
+    var name = command.substringBefore(":").trim().lowercase().replace(" ", "")
+    // 剥离常见引导词: "去连接cccSSH" / "连接 ccc SSH" / "连到vps" / "ssh到dev" / "ssh vps"
+    for (prefix in listOf("去连接", "连接到", "连接", "连到", "连", "ssh到", "ssh", "使用", "用")) {
+        if (name.startsWith(prefix)) {
+            name = name.removePrefix(prefix)
+            break
+        }
+    }
+    if (name.isEmpty()) return null
+    val normalized = configs.map { it to it.name.lowercase().replace(" ", "") }
+    // 1) 完全相等 2) 连接名以候选开头(如 "ccc" -> "cccSSH") 3) 候选以连接名开头(如 "cccSSH查磁盘" -> cccSSH)
+    return normalized.firstOrNull { it.second == name }?.first
+        ?: normalized.firstOrNull { it.second.startsWith(name) }?.first
+        ?: normalized.firstOrNull { name.startsWith(it.second) }?.first
+}
+
+/** 标记"远端命令尚未开始执行"的失败: 仅这类失败允许自动重试。
+ *  修复(2026-10-31): 旧实现 execOnce 一抛异常就整体重跑, 非幂等命令
+ *  (追加写/发请求)在"远端已执行、结果丢失"的断线场景下副作用翻倍。 */
+private class NotStartedException(cause: Exception) : Exception(cause.message, cause)
+
+fun runOn(context: Context, cfg: SshConfigStore.SshConfig, command: String): String {
+    val tag = "SshTools"
+    Log.i(tag, "runOn: conn=" + cfg.name + " target=" + cfg.user + "@" + cfg.host + ":" + cfg.port +
+            " proxy=" + (if (cfg.hasProxy) cfg.proxyHost + ":" + cfg.proxyPort else "none") + " cmdLen=" + command.length)
+    // 断线自动重连: 仅"命令尚未开始执行"的失败(连接/建通道阶段)自动重试一次;
+    // 执行中断线的失败不重试 —— 远端往往已执行完, 重跑会双执行
+    return try {
+        execOnce(context, cfg, command)
+    } catch (e: Exception) {
+        val cause = (e as? NotStartedException)?.cause ?: e
+        val msg = cause.message ?: ""
+        if (cause is JSchException && msg.contains("UnknownHostKey")) {
+            return unknownHostPrompt(context, cfg, cause)
+        }
+        if (e !is NotStartedException) {
+            Log.e(tag, "runOn FAILED(命令可能已开始执行, 不自动重试)", e)
+            return "SSH 错误: ${e.message}\n(连接中断且命令可能已在远端开始执行, 已跳过自动重试以防重复执行; 如需重试请再次调用)"
+        }
+        Log.w(tag, "runOn attempt1 FAILED before start, auto-reconnect once: " + msg)
+        try {
+            execOnce(context, cfg, command)
+        } catch (e2: Exception) {
+            Log.e(tag, "runOn FAILED after retry", e2)
+            "SSH 错误: ${e2.message}"
+        }
+    }
+}
+
+/** 单次 SSH 执行, 失败抛异常由 runOn 决定是否重连重试 */
+private fun execOnce(context: Context, cfg: SshConfigStore.SshConfig, command: String): String {
+    val tag = "SshTools"
+    Log.i(tag, "execOnce: conn=" + cfg.name + " target=" + cfg.user + "@" + cfg.host + ":" + cfg.port +
+            " proxy=" + (if (cfg.hasProxy) cfg.proxyHost + ":" + cfg.proxyPort else "none") + " cmdLen=" + command.length)
+    // 2026-10-31 停止链路: 给远端命令打唯一标记(注释式 no-op, 不影响命令语义),
+    // 客户端断链后按标记在目标机整组清理, 防 nohup/& 起的远端进程继续跑
+    val mid = "NYRAL_TASK_" + System.currentTimeMillis().toString(36) + "_" + (System.nanoTime() % 997L).toString(36)
+    // 打标: 导出 NYRAL_TASK_ID 环境变量(供 nohup/setsid 起的子进程继承, 后续按 /proc/*/environ 兜底清理)
+    //      + 写 pid 文件(供停止时按进程组整组 KILL, 正常结束顺手删掉防 /tmp 残留堆积)
+    val marked = "sh -c 'export NYRAL_TASK_ID=" + mid + "; echo $$ > /tmp/.nyral_" + mid + ".pid; " +
+            command.replace("'", "'\\''") + "'; rc=\$?; rm -f /tmp/.nyral_" + mid + ".pid; exit \$rc"
+    var started = false
+    try {
+        val session = connect(context, cfg)
+        val channel = session.openChannel("exec") as ChannelExec
+        channel.setCommand(marked)
+        channel.setInputStream(null)
+        // 不调用 setErrStream(System.err): 它会关闭内部 pipe 导致 stderr 永远读不到
+        val out = channel.inputStream
+        val errStream = channel.errStream
+        Log.i(tag, "connecting channel...")
+        channel.connect(15000)
+        // 命令已下发到远端: 此后失败不再允许上层自动重试(防双执行)
+        started = true
+        Log.i(tag, "channel connected, waiting output")
+        val buf = ByteArray(1024)
+        val sb = StringBuilder()
+        val errSb = StringBuilder()
+        val idleTimeoutMs = 8000L   // 连续无新输出超过该时长视为命令结束
+        val totalTimeoutMs = 300000L // 总硬超时兜底(5min, B3 修复 2026-10-20 调大以容纳静默命令), 防止隧道下 close 信号丢失导致死等
+        val startTime = System.currentTimeMillis()
+        var lastDataTime = System.currentTimeMillis()
+        var timedOut = false
+        while (true) {
+            // 2026-10-31: 停止按下立刻收口(旧实现只能等 idle 8s 或总超时 5min, 停不下来)
+            if (LocalEngine.cancelRequested) {
+                Log.i(tag, "execOnce cancelled by user, mark=" + mid)
+                try { channel.disconnect() } catch (_: Exception) {}
+                try { session.disconnect() } catch (_: Exception) {}
+                remoteKill(context, cfg, mid)
+                return "[已停止] 用户中断执行(远端已按标记清理)"
+            }
+            if (out.available() > 0) {
+                val n = out.read(buf, 0, buf.size)
+                if (n < 0) break
+                sb.append(String(buf, 0, n))
+                lastDataTime = System.currentTimeMillis()
+            } else if (errStream.available() > 0) {
+                val n = errStream.read(buf, 0, buf.size)
+                if (n < 0) break
+                errSb.append(String(buf, 0, n))
+                lastDataTime = System.currentTimeMillis()
+            } else if (channel.isClosed) {
+                // 收到 close 后把剩余数据读尽再退出
+                if (out.available() == 0 && errStream.available() == 0) break
+                Thread.sleep(50)
+            } else if (System.currentTimeMillis() - lastDataTime > idleTimeoutMs) {
+                // B3 修复(2026-10-20): idle 超时不再直接判定结束——通道未关闭(exitStatus<0)说明是静默命令仍在运行, 刷新计时继续等待
+                if (channel.isClosed || channel.exitStatus >= 0) {
+                    timedOut = true
+                    break
+                }
+                lastDataTime = System.currentTimeMillis()
+            } else if (System.currentTimeMillis() - startTime > totalTimeoutMs) {
+                timedOut = true
+                break
+            } else {
+                Thread.sleep(100)
+            }
+        }
+        // drain 剩余输出(close 竞态下可能还有残留)
+        try {
+            while (out.available() > 0) {
+                val n = out.read(buf, 0, buf.size)
+                if (n < 0) break
+                sb.append(String(buf, 0, n))
+            }
+            while (errStream.available() > 0) {
+                val n = errStream.read(buf, 0, buf.size)
+                if (n < 0) break
+                errSb.append(String(buf, 0, n))
+            }
+        } catch (_: Exception) {
+        }
+        Log.i(tag, "channel done timedOut=" + timedOut + " exit=" + channel.exitStatus +
+                " outBytes=" + sb.length + " errBytes=" + errSb.length)
+        try { channel.disconnect() } catch (_: Exception) {}
+        try { session.disconnect() } catch (_: Exception) {}
+        val result = sb.toString().trim()
+        val err = errSb.toString().trim()
+        val body = (if (result.isNotEmpty()) result else "") +
+            (if (err.isNotEmpty()) (if (result.isNotEmpty()) "\n[stderr]\n" else "") + err else "") +
+            (if (result.isEmpty() && err.isEmpty()) "(无输出, 退出码 ${channel.exitStatus})" else "")
+        return truncate(body)
+    } catch (e: Exception) {
+        Log.e(tag, "execOnce FAILED started=" + started, e)
+        // 只有"命令尚未开始执行"的失败包装后允许上层自动重试
+        if (!started) throw NotStartedException(e)
+        throw e
+    }
+}
+
+/** 长输出截断: 超过上限只保留头尾, 中间用省略行标注, 防单次结果刷爆上下文 */
+
+/** 远端兜底清理(2026-10-31): 原通道已断, 新开独立连接按标记 pkill + 进程组 KILL */
+private fun remoteKill(context: Context, cfg: SshConfigStore.SshConfig, mid: String) {
+    val t = Thread {
+        var s: com.jcraft.jsch.Session? = null
+        var ch: ChannelExec? = null
+        try {
+            s = connect(context, cfg)
+            ch = s.openChannel("exec") as ChannelExec
+            // 清理策略(2026-10-31 跨机实测后重写, 见下):
+            //   旧实现先 kill -9 -pgid 整组杀, 实测暴露致命缺陷 —— pid 文件里的进程若属某 sshd 会话进程组
+            //   (pgid != pid 的常态), 组杀会把该会话连同"清理命令自身"一起带走, 后面的 environ / pgrep 层根本
+            //   没机会执行, setsid 逃逸的孙进程(pid==pgid==sid)100% 存活(跨机实测残留 sleep 600 实证)。
+            //   新策略: 全程只按单 PID 精确终止, 绝不整组杀(零误伤), 顺序按覆盖面从大到小:
+            //     ① environ 两遍扫描 —— 覆盖 nohup/setsid/双 fork 逃逸(只要继承环境变量就能抓到, 这是唯一能抓
+            //        setsid 孙进程的层); 且清理命令自身命令行不含标记值, 不会自伤, 更不会波及 sshd 会话。
+            //     ② pid 文件 + 其直接子进程 —— environ 不可读(跨 uid / root 任务由非 root 清理)时的兜底。
+            //     ③ pgrep 按标记单杀 —— 命令行含标记但环境变量被清空的场景(如 exec env -i)。
+            val pf = "/tmp/.nyral_" + mid + ".pid"
+            val pat = "[" + mid.substring(0, 1) + "]" + mid.substring(1)   // 方括号避免匹配清理命令自身
+            val envTag = "NYRAL_TASK_ID=" + mid
+            ch.setCommand(
+                "K=" + pf + "; P=\$(cat \$K 2>/dev/null); " +
+                // ① 环境变量标记: 两遍(第一遍杀父后, 第二轮收拢刚被 init 收养的孙子)
+                "for i in 1 2; do " +
+                    "for e in /proc/[0-9]*/environ; do " +
+                        "if grep -qa '" + envTag + "' \$e 2>/dev/null; then " +
+                            "p=\${e#/proc/}; p=\${p%/environ}; kill -9 \$p 2>/dev/null; " +
+                        "fi; " +
+                    "done; " +
+                "done; " +
+                // ② pid 文件单杀 + 直接子进程
+                "if [ -n \"\$P\" ]; then " +
+                    "for c in \$(pgrep -P \$P 2>/dev/null); do kill -9 \$c 2>/dev/null; done; " +
+                    "kill -9 \$P 2>/dev/null; rm -f \$K; " +
+                "fi; " +
+                // ③ 按标记 pgrep 单杀(排除自身与父 shell)
+                "for p in \$(pgrep -f '" + pat + "' 2>/dev/null); do " +
+                    "if [ \"\$p\" = \"\$\$\" ] || [ \"\$p\" = \"\$PPID\" ]; then continue; fi; " +
+                    "kill -9 \$p 2>/dev/null; " +
+                "done; " +
+                "echo REMOTE_KILL_DONE")
+            ch.setInputStream(null)
+            val ins = ch.inputStream
+            ch.connect(8000)
+            val buf = ByteArray(512)
+            val sb = StringBuilder()
+            val deadline = System.currentTimeMillis() + 8000
+            while (System.currentTimeMillis() < deadline) {
+                if (ins.available() > 0) {
+                    val n = ins.read(buf, 0, buf.size)
+                    if (n < 0) break
+                    sb.append(String(buf, 0, n))
+                } else if (ch.isClosed) {
+                    break
+                } else {
+                    Thread.sleep(50)
+                }
+            }
+            Log.i("SshTools", "remoteKill done: " + sb.toString().trim())
+        } catch (e: Exception) {
+            Log.w("SshTools", "remoteKill failed: " + e.message)
+        } finally {
+            try { ch?.disconnect() } catch (_: Exception) {}
+            try { s?.disconnect() } catch (_: Exception) {}
+        }
+    }
+    t.isDaemon = true
+    t.start()
+}
+
+private fun truncate(body: String): String {
+    val maxChars = 20000
+    if (body.length <= maxChars) return body
+    val head = body.take(maxChars / 2)
+    val tail = body.takeLast(maxChars / 2)
+    return "$head\n\n... [输出共 ${body.length} 字符, 已截断中间部分; 若需完整结果, 用 ssh_run 把输出重定向到文件再 ssh_download 拉取] ...\n\n$tail"
+}
