@@ -210,20 +210,21 @@ internal fun MainActivity.setupBodyAndInputArea() {
     }
     inputArea.addView(input)
     modelBtn = Button(this).apply {
-        // D5-5: 模型名文字胶囊, 移到附件行与拍照/相册/文件同列(挂载在 setupAttachPanelAndSideDrawer)
-        background = rounded(dp(14), Ui.INPUT_BG)
+        // D5-5: 模型名移到附件行与拍照/相册/文件同列(挂载在 setupAttachPanelAndSideDrawer)
+        // D5-5 fix: 去胶囊底, 次级灰模型名+下拉箭头, 与附件行无底图标同一视觉层级
+        background = null
         isAllCaps = false
         minHeight = 0
         minWidth = 0
-        setPadding(dp(Ui.SP3), 0, dp(Ui.SP3), 0)
-        textSize = 11f
-        setTextColor(Ui.TEXT)
+        setPadding(dp(Ui.SP2), 0, dp(Ui.SP1), 0)
+        textSize = 12f
+        setTextColor(Ui.SUB)
         isSingleLine = true
         ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
         maxWidth = dp(110)
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, dp(32)).apply {
-            marginEnd = dp(Ui.SP2)
+            marginEnd = dp(Ui.SP1)
         }
         setOnClickListener { showModelList() }
         Ui.press(this)
