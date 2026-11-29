@@ -156,7 +156,6 @@ class PermissionsActivity : Activity() {
             }))
             box.addView(Ui.card(this).apply {
                 group.forEachIndexed { i, item ->
-                    if (i > 0) addView(Ui.divider(this@PermissionsActivity, 16))
                     addView(buildRow(item))
                 }
             })

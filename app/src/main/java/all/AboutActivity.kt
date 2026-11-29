@@ -60,7 +60,6 @@ class AboutActivity : Activity() {
         // ---- 项目信息卡片 ----
         val card = Ui.card(this)
         card.addView(infoRow(getString(R.string.about_04), getString(R.string.about_05)))
-        card.addView(Ui.divider(this))
         val versionName = runCatching {
             packageManager.getPackageInfo(packageName, 0).versionName
         }.getOrNull() ?: "1.0"
@@ -69,11 +68,8 @@ class AboutActivity : Activity() {
             setOnClickListener { onVersionTap() }
             Ui.press(this)
         })
-        card.addView(Ui.divider(this))
         card.addView(infoRow(getString(R.string.about_07), getString(R.string.about_08)))
-        card.addView(Ui.divider(this))
         card.addView(infoRow(getString(R.string.about_09), getString(R.string.about_10)))
-        card.addView(Ui.divider(this))
         card.addView(infoRow(getString(R.string.about_11), getString(R.string.about_12)).apply {
             isClickable = true
             setOnClickListener { UpdateChecker.openPage(this@AboutActivity) }
@@ -89,13 +85,11 @@ class AboutActivity : Activity() {
             setOnClickListener { openUrl("https://atin.asia") }
             Ui.press(this)
         })
-        linkCard.addView(Ui.divider(this))
         linkCard.addView(infoRow("GitHub", "aixtin/nyral").apply {
             isClickable = true
             setOnClickListener { openUrl("https://github.com/aixtin/nyral") }
             Ui.press(this)
         })
-        linkCard.addView(Ui.divider(this))
         linkCard.addView(infoRow("Gitee", "aixtin/Nyral").apply {
             isClickable = true
             setOnClickListener { openUrl("https://gitee.com/aixtin/Nyral") }
@@ -111,13 +105,11 @@ class AboutActivity : Activity() {
             setOnClickListener { openUrl("https://pd.qq.com/s/qlu7z4xm?b=9") }
             Ui.press(this)
         })
-        communityCard.addView(Ui.divider(this))
         communityCard.addView(infoRow(getString(R.string.about_25), getString(R.string.about_26)).apply {
             isClickable = true
             setOnClickListener { openUrl(getString(R.string.about_27)) }
             Ui.press(this)
         })
-        communityCard.addView(Ui.divider(this))
         communityCard.addView(infoRow(getString(R.string.about_28), getString(R.string.about_29)).apply {
             isClickable = true
             setOnClickListener { Feedback.showSuggest(this@AboutActivity) }
@@ -133,7 +125,6 @@ class AboutActivity : Activity() {
             setOnClickListener { Agreements.showReadonly(this@AboutActivity, getString(R.string.about_22), Agreements.disclaimerText(this@AboutActivity)) }
             Ui.press(this)
         })
-        legalCard.addView(Ui.divider(this))
         legalCard.addView(infoRow(getString(R.string.about_24), getString(R.string.about_23)).apply {
             isClickable = true
             setOnClickListener { Agreements.showReadonly(this@AboutActivity, getString(R.string.about_24), Agreements.privacyText(this@AboutActivity)) }

@@ -134,7 +134,6 @@ class MemoryListActivity : Activity() {
         val card = Ui.card(this)
         mems.forEachIndexed { i, mem ->
             card.addView(memItem(mem))
-            if (i < mems.size - 1) card.addView(Ui.divider(this))
         }
         container.addView(card)
     }

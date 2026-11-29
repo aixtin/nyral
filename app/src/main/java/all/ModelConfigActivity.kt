@@ -87,7 +87,6 @@ class ModelConfigActivity : Activity() {
         val currentId = ApiConfig.providerId()
         items.forEachIndexed { i, p ->
             card.addView(providerItem(p, p.id == currentId))
-            if (i < items.size - 1) card.addView(Ui.divider(this))
         }
         return card
     }
