@@ -83,8 +83,11 @@ internal fun AiBubbleHolder.finishContent() {
     // 未封段的正文章节在此一并收尾(整体完成不再追加)
     activeContent?.let {
         cancelChunkIdle(it)
-        if (!it.isTable && !ModeConfig.chatPlainText() && it.text.isNotBlank()) emitChunks(it, final = true)
         it.done = true
+        // D26: 打字机活跃的块级段由指针追平后自行终切; 未激活(异常兜底)才在此直接终切
+        if (!it.typeActive && !it.isTable && !ModeConfig.chatPlainText() && it.text.isNotBlank()) {
+            emitChunks(it, final = true)
+        }
     }
     activeContent = null
     // 弱机防 ANR(2026-10-27): 收尾显现不再单帧循环全部块——长文/多工具场景的排版+首帧
@@ -97,7 +100,7 @@ internal fun AiBubbleHolder.finishContent() {
             while (idx < contentBlocks.size && n < 2) {
                 val b = contentBlocks[idx++]
                 n++
-                if (b.chunked) { b.revealed = true; continue }   // 块级增量段已在屏, 无需收尾显现
+                if (b.chunked || b.blocksView != null) { b.revealed = true; continue }   // 块级增量段已在屏(打字机驱动), 无需收尾显现
                 b.done = true
                 // 流式渐显: 封段段流式期已显现——块化成品在屏直接跳过; 无块化产物
                 // (纯文本/att:// 段收尾才排版)补一次 finishTypeRender 上成品, 不再二次 reveal

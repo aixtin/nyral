@@ -209,9 +209,11 @@ internal fun AiBubbleHolder.removeBodyDots() {
 // ②活段逐字: 首个非空白字符即挂 raw 文本视图, 本 tick 每 200ms 增量刷新;
 // 收尾 finishContent 对该段照常 renderSilent+revealContent, 一次 120ms fade 升级为成品
 
-/** 活尾巴文本: 已切块游标之后的未定尾部(raw, 轻掩码); 无剩余返回空串 */
-internal fun AiBubbleHolder.liveTailText(b: AiBubbleHolder.ContentBlock): String =
-    if (b.chunkStart >= b.text.length) "" else suppressCards(b.text.substring(b.chunkStart))
+/** 活尾巴文本: 已切块游标到 end 之间的未定尾部(raw, 轻掩码); 无剩余返回空串 */
+internal fun AiBubbleHolder.liveTailText(b: AiBubbleHolder.ContentBlock, end: Int): String {
+    val e = minOf(end, b.text.length)
+    return if (e > b.chunkStart) suppressCards(b.text.substring(b.chunkStart, e)) else ""
+}
 
 internal fun AiBubbleHolder.startLiveTick() {
     if (liveTicking) return

@@ -74,9 +74,16 @@ internal fun AiBubbleHolder.appendContent(rawText: String) {
     // 块级增量上屏(2026-10-31): 每满 CHUNK_MAX 字即切块排版上屏, 已上屏块永不重排;
     // 表格段不切(整表成形, 避免永久残缺), 纯文本模式回退旧路径
     if (!b.isTable && !b.done && !ModeConfig.chatPlainText()) {
-        emitChunks(b, final = false)
-        scheduleChunkIdle(b)
-        startLiveTick()   // 活尾巴(2026-11-06): chunked 后的未定尾部 200ms 持续上屏
+        // D26 打字机回归(青春版节奏): 容器即建, 未定尾部由帧循环逐字上屏;
+        // 切块排版改由打字机指针驱动(追到哪切到哪), 不再按 delta 整块糊出
+        if (b.blocksView == null && b.text.isNotBlank()) {
+            ensureBlockContainer(b)?.let {
+                removeBodyDots()              // 首个字符上屏, 三点占位退役
+                host.onTypeGrownFrame(false)  // 挂视图即增长, 注册同帧锚底
+            }
+        }
+        b.typeActive = true
+        TypewriterCenter.register(this)
     } else if (!b.done && !b.isTable && b.view == null && b.text.isNotBlank()) {
         // 纯文本模式: 活段 raw 文本视图逐字上屏(旧路径)
         attachContentView(b)?.let { tv ->
@@ -233,12 +240,12 @@ internal fun AiBubbleHolder.canCutAt(s: CharSequence, start: Int, p: Int): Boole
 }
 
 /** 计算本块切点(绝对索引); 返回 <= start 表示暂不切 */
-internal fun AiBubbleHolder.chunkCut(b: AiBubbleHolder.ContentBlock, final: Boolean, idle: Boolean): Int {
+internal fun AiBubbleHolder.chunkCut(b: AiBubbleHolder.ContentBlock, final: Boolean, idle: Boolean, end: Int): Int {
     val s = b.text
     val start = b.chunkStart
-    val remaining = s.length - start
+    val remaining = end - start
     if (remaining <= 0) return -1
-    if (final) return s.length                       // 收尾: 剩余全部切出(即使语法未闭合)
+    if (final) return end                            // 收尾: 剩余全部切出(即使语法未闭合)
     if (inOpenFence(s) || inTableTail(s)) return -1  // 缓冲末尾仍在围栏/表格内: 整块等
     val floor = start + CHUNK_MIN
     if (idle) {                                      // 停顿兜底: 也只能切在安全位置
@@ -272,7 +279,7 @@ internal fun AiBubbleHolder.chunkCut(b: AiBubbleHolder.ContentBlock, final: Bool
         if (close > probe) probe = close
     }
     i = probe + 1
-    val cap = minOf(s.length, probe + 300)
+    val cap = minOf(end, probe + 300)
     while (i <= cap) {
         if (canCutAt(s, start, i)) return i
         i++
@@ -280,14 +287,16 @@ internal fun AiBubbleHolder.chunkCut(b: AiBubbleHolder.ContentBlock, final: Bool
     return -1
 }
 
-/** 切块 -> 排版 -> 追加上屏: 已上屏块不再改动, 新块只 append */
-internal fun AiBubbleHolder.emitChunks(b: AiBubbleHolder.ContentBlock, final: Boolean, idle: Boolean = false) {
+/** 切块 -> 排版 -> 追加上屏: 已上屏块不再改动, 新块只 append;
+ *  D26: cap 限定切点上界(打字机指针), 指针没打到的内容不切不排, 追到哪切到哪 */
+internal fun AiBubbleHolder.emitChunks(b: AiBubbleHolder.ContentBlock, final: Boolean, idle: Boolean = false, cap: Int = -1) {
     if (ModeConfig.chatPlainText()) return
+    val end = if (cap < 0 || cap > b.text.length) b.text.length else cap
     var guard = 0
     while (guard++ < 64) {
         val start = b.chunkStart
-        if (start >= b.text.length) break
-        val cut = chunkCut(b, final, idle)
+        if (start >= end) break
+        val cut = chunkCut(b, final, idle, end)
         if (cut <= start) break
         // 块间空白: 原文此处确有段落间隔(空行)才给 6dp 段间距, 否则 0(防豆腐块阵列)
         val gap = b.text.substring(maxOf(0, start - 2), start)
@@ -305,7 +314,7 @@ internal fun AiBubbleHolder.emitChunks(b: AiBubbleHolder.ContentBlock, final: Bo
                 b.chunked = true
                 keepBubbleWidth(b, bv)
                 // 活尾巴: 新块切出后重挂到末尾(终切为空 = 撤除)
-                bv.updateLiveTail(if (final) null else liveTailText(b))
+                bv.updateLiveTail(if (final) null else liveTailText(b, end))
                 if (first) removeBodyDots()     // 首个真块上屏, 三点占位退役
                 host.onTypeGrownFrame(false)    // 高度增长: 注册同帧锚底
             }

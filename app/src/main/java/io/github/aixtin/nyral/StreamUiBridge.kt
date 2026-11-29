@@ -289,23 +289,46 @@ internal class StreamUiBridge(
                             catch (e: Exception) { android.util.Log.w(activity.TAG, "silent writeback fail", e) }
                         }
                     }
-                    activity.activeAiHolder = null
                     // 流式行收尾: 已完成回复内容已落库至 messages, 移除 Streaming 行并重建为静态 AI 行;
                     // 不清理的话, 切模式/开会话全量重建时该行会被 buildRowsFromMessages 兜底再次塞回,
                     // 表现为"切 Agent 串消息 / 切回聊天 AI 回复变两条"(重启进程 streamingRow 归零即恢复)
                     val doneRow = session.detachStreaming()
                     if (!LocalEngine.cancelRequested && doneRow != null) {
-                        activity.chatAdapter.remove(doneRow)
-                        // 流式行移除后重建为静态 AI 行(挂快照); 重建提交(布局稳定)后未上翻
-                        // 则统一精确贴底一次到位(09-25: 消除收尾帧中间态补偿造成的两段式抬升;
-                        // 键盘收起同样追底——用户复现场景 imeShown=false 时旧条件直接跳过)
-                        activity.buildRowsFromMessages(onCommitted = {
-                            android.util.Log.i("NyralIme", "onDone.rebuild scroll=${activity.scrollUserScrolled} itemCount=${activity.chatAdapter.itemCount} imeShown=${activity.imeShown}")
-                            // 2026-10-27: 收尾定位改为长短分流(scrollAnswerFinish): 短回复照旧贴底,
-                            // 长回复定位到回答开头, 不再无条件拽到末尾
-                            val firstAiIdx = (activity.chatAdapter.itemCount - replyPartCount).coerceIn(0, (activity.chatAdapter.itemCount - 1).coerceAtLeast(0))
-                            activity.scrollAnswerFinish(firstAiIdx)
-                        })
+                        // D26: 打字机收尾让位——等逐字追平后再移除流式行重建静态 AI 行,
+                        // 避免收尾整段糊出; 等待期 activeAiHolder 保留(锚底照常), 重建时才置空;
+                        // 3s 兜底防触摸冻结/异常挂起导致流式行僵住
+                        fun swapDoneRow() {
+                            if (activity.activeAiHolder === holder) activity.activeAiHolder = null
+                            activity.chatAdapter.remove(doneRow)
+                            // 流式行移除后重建为静态 AI 行(挂快照); 重建提交(布局稳定)后未上翻
+                            // 则统一精确贴底一次到位(09-25: 消除收尾帧中间态补偿造成的两段式抬升;
+                            // 键盘收起同样追底——用户复现场景 imeShown=false 时旧条件直接跳过)
+                            activity.buildRowsFromMessages(onCommitted = {
+                                android.util.Log.i("NyralIme", "onDone.rebuild scroll=${activity.scrollUserScrolled} itemCount=${activity.chatAdapter.itemCount} imeShown=${activity.imeShown}")
+                                // 2026-10-27: 收尾定位改为长短分流(scrollAnswerFinish): 短回复照旧贴底,
+                                // 长回复定位到回答开头, 不再无条件拽到末尾
+                                val firstAiIdx = (activity.chatAdapter.itemCount - replyPartCount).coerceIn(0, (activity.chatAdapter.itemCount - 1).coerceAtLeast(0))
+                                activity.scrollAnswerFinish(firstAiIdx)
+                            })
+                        }
+                        if (holder.hasActiveTypewriter()) {
+                            var waited = 0L
+                            val poll = object : Runnable {
+                                override fun run() {
+                                    if (!session.isCurrent(epoch) || !holder.hasActiveTypewriter() || waited >= 3000L) {
+                                        swapDoneRow()
+                                        return
+                                    }
+                                    waited += 50L
+                                    uiHandler.postDelayed(this, 50L)
+                                }
+                            }
+                            uiHandler.postDelayed(poll, 50L)
+                        } else {
+                            swapDoneRow()
+                        }
+                    } else {
+                        activity.activeAiHolder = null
                     }
                     session.endRequest()
                     TaskService.stop(activity)

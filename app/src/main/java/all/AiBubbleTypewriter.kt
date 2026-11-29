@@ -153,11 +153,13 @@ internal fun AiBubbleHolder.blendColor(a: Int, b: Int, t: Float): Int {
             (tb + ((bb - tb) * t).toInt())
 }
 
-/** 单段打字机推进(逻辑承接原单一 contentText 打字机, 状态内聚到段内) */
+/** 单段打字机推进(逻辑承接原单一 contentText 打字机, 状态内聚到段内;
+ *  D26: 块级增量段(blocksView 在屏)由本函数驱动活尾巴逐字上屏, 追到哪切到哪) */
 internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: Long): Boolean {
     val total = b.text.length
+    val chunkedLive = b.blocksView != null && !b.isTable && !ModeConfig.chatPlainText()
     // 触摸冻结(09-25): 用户正在拖动列表, 本帧不渲染不推进, 布局零变化;
-    // 积压的已收文本由 resumeTypewriter 一次性追平, 此处只管"停"
+    // 块级段松手后由 resumeTypewriter 继续逐字追, 此处只管"停"
     if (userTakeover) {
         b.lastFrameNs = frameNs
         return true
@@ -165,10 +167,23 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
     if (b.shownLen >= total) {
         b.lastFrameNs = frameNs
         if (b.done) {
+            if (chunkedLive) {
+                // 块级段: 追平后终切剩余尾部上屏(容器已是成品形态, 不走 finishTypeRender 重排)
+                emitChunks(b, final = true)
+                b.typeActive = false
+                b.typeFinishedRender = true
+                return false
+            }
             finishTypeRender(b)
             return false
         }
-        return true   // 已追平当前已收文本, 静止等待新 delta
+        // 追平等待新 delta; 停顿超闲置阈值切一块兜底(防调工具期 raw 尾巴僵住, 800ms 至多一块)
+        if (chunkedLive && lastDeltaNs != 0L && frameNs - lastDeltaNs > CHUNK_IDLE_MS * 1_000_000L &&
+            frameNs - b.lastIdleEmitNs > CHUNK_IDLE_MS * 1_000_000L) {
+            b.lastIdleEmitNs = frameNs
+            emitChunks(b, final = false, idle = true, cap = b.shownLen)
+        }
+        return true
     }
     val elapsed = if (b.lastFrameNs == 0L) 1.0 / 60.0 else (frameNs - b.lastFrameNs) / 1_000_000_000.0
     b.lastFrameNs = frameNs
@@ -188,22 +203,29 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
     if (lastDeltaNs != 0L && (frameNs - lastDeltaNs) > 200_000_000L) {
         rate *= 0.35
     }
+    // D26 收尾冲刺: 段封口(done)后不再有新 delta, 等墨降速会永久拖慢追平;
+    // 提到 600 字/秒下限快速追平(参考青春版积压分级), 屏内仍保有打字感
+    if (b.done) rate = maxOf(rate, 600.0)
     rate = maxOf(rate, 16.0)
     // 墨水微抖(方案2): ±20% 随机抖动消除匀速机器感, 让字迹跟随"脑内节奏"呼吸
     rate *= (0.8 + 0.4 * Math.random())
     // 超屏冲刺(2026-09-23): 气泡完全滚出视口(不可见)时不留余地, 本帧直接追平已收文本;
     // 屏内保留分级变速(短慢长快)打字感, 超屏说明用户不在看输出(上翻阅读/吸顶顶出), 全力追上模型
-    val tv0 = b.view
-    if (tv0 != null) {
+    // D26: 块级段判 blocksView 的可见性——b.view 是被容器替换摘除的旧占位, 恒判不可见会误冲刺
+    val visView = b.blocksView ?: b.view
+    if (visView != null && visView.isLaidOut) {
         val vr = android.graphics.Rect()
-        tv0.getGlobalVisibleRect(vr)
-        if (vr.height() == 0) rate = 1e9
+        visView.getGlobalVisibleRect(vr)
+        if (vr.height() > 0) b.everVisible = true
+        // D26: 冲刺只对"曾上屏后被滚出"的段生效——新气泡首帧尚未被锚底滚进视口,
+        // rect 恒空, 误判超屏会一帧追平整段(打字机直接失效)
+        if (vr.height() == 0 && b.everVisible) rate = 1e9
     }
     charBudget += rate * elapsed
     var budget = charBudget.toInt()
     if (budget >= 1) charBudget -= budget
     if (dbgCnt % 30 == 0) {
-        val vis = if (tv0 != null) { val r = android.graphics.Rect(); tv0.getGlobalVisibleRect(r); r.height() == 0 } else false
+        val vis = if (visView != null) { val r = android.graphics.Rect(); visView.getGlobalVisibleRect(r); r.height() == 0 } else false
         android.util.Log.d("SlowDbg", "step mul=" + TypewriterCenter.slowMul() +
             " rate=" + rate + " ir=" + String.format(java.util.Locale.US, "%.1f", instRate()) +
             " el=" + String.format(java.util.Locale.US, "%.5f", elapsed) +
@@ -225,7 +247,12 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
     if (idx > b.shownLen) {
         b.shownLen = idx
         b.lastAdvanceNs = frameNs
-        b.view?.let { tv ->
+        if (chunkedLive) {
+            // D26: 追到 CHUNK_MAX 即切一块排版上屏(raw 尾巴转成品), 未切部分继续逐字
+            if (b.shownLen - b.chunkStart >= CHUNK_MAX) emitChunks(b, final = false, cap = b.shownLen)
+            b.blocksView?.updateLiveTail(liveTailText(b, b.shownLen))
+            b.blocksView?.let { keepBubbleWidth(b, it) }
+        } else b.view?.let { tv ->
             // 09-28 后渲染: 打字期间只推纯文本(卡片/表情占位), 不跑 markdown 渲染器;
             // 富文本由 finishTypeRender 收尾一次性渲染 —— 气泡延伸与输出节奏彻底解耦,
             // 消除逐帧 markdown 重排导致的延伸卡顿/高度抖动
@@ -236,6 +263,12 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
         }
     }
     if (b.shownLen >= total && b.done) {
+        if (chunkedLive) {
+            emitChunks(b, final = true)
+            b.typeActive = false
+            b.typeFinishedRender = true
+            return false
+        }
         finishTypeRender(b)
         return false
     }

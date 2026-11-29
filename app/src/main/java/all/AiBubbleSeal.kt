@@ -47,8 +47,10 @@ internal fun AiBubbleHolder.sealBlock(b: AiBubbleHolder.ContentBlock) {
     b.done = true
     activeContent = null
     cancelChunkIdle(b)
-    // 块级增量模式: 剩余不足一块的部分直接切出上屏(无占位/无淡变), 容器已在屏
+    // 块级增量模式: 剩余不足一块的部分直接切出上屏(无占位/无淡变), 容器已在屏;
+    // D26: 打字机活跃的段由指针追平后自行终切, 不在此整段糊出
     if (!b.isTable && !ModeConfig.chatPlainText() && b.text.isNotBlank()) {
+        if (b.typeActive) return
         emitChunks(b, final = true)
         if (b.chunked) return
     }
