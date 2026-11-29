@@ -129,8 +129,6 @@ import android.text.style.TypefaceSpan
 // 行形态稳定且创建成本高的纯文本类行进入形态池：滚出滚回复用同一 View 树，bind 只 setText
 internal fun MainActivity.chatRowPoolType(row: ChatRow): Int = when (row) {
     is ChatRow.User -> if (isPoolableUserText(row.content)) ChatAdapter.PT_USER_TEXT else ChatAdapter.PT_NONE
-    is ChatRow.Ai -> if (!row.content.contains("att://"))
-        ChatAdapter.PT_AI_TEXT else ChatAdapter.PT_NONE
     is ChatRow.Sys -> ChatAdapter.PT_SYS
     is ChatRow.TimeTag -> ChatAdapter.PT_NONE   // 胶囊容器形态, 不入池(池化 bind 只认 TextView)
     is ChatRow.Welcome -> ChatAdapter.PT_WELCOME
@@ -160,13 +158,6 @@ internal fun MainActivity.bindPooledView(v: View, row: ChatRow) {
                     if (row.content.length > 60) userMaxW else ViewGroup.LayoutParams.WRAP_CONTENT
             }
         }
-        is ChatRow.Ai -> {
-            val b = v.findViewWithTag<View>(POOLED_BUBBLE_TAG)
-            if (b is TextView) {
-                if (ModeConfig.chatPlainText()) b.setChatPlainText(row.content.trim())
-                else setMarkdownCached(b, ModeConfig.stripChatProtocolPrefix(row.content.trim()), row.rendered, writeback = { spanned -> writeBackRendered(row.id, spanned) })
-            }
-        }
         is ChatRow.Sys -> if (v is TextView) v.text = row.text
         is ChatRow.TimeTag -> if (v is TextView) v.text = row.text
         is ChatRow.AiRich -> if (v is LinearLayout) bindAiRichPooled(v, row)
@@ -178,7 +169,6 @@ internal fun MainActivity.bindPooledView(v: View, row: ChatRow) {
 
 internal fun MainActivity.buildRowView(row: ChatRow): View = when (row) {
     is ChatRow.User -> chatWrap(bubble(row.content, isUser = true).also { it.tag = POOLED_BUBBLE_TAG }, true)
-    is ChatRow.Ai -> chatWrap(bubble(row.content, isUser = false, rendered = row.rendered, writeback = { spanned -> writeBackRendered(row.id, spanned) }).also { it.tag = POOLED_BUBBLE_TAG }, false)
     is ChatRow.AiRich -> aiBubbleWithThinking(row.thinking, row.content, row.tools, row.timeline, row.rendered, { spanned -> writeBackRendered(row.id, spanned) }, row.id) // RECALLSRC_FIX
     is ChatRow.Sys -> TextView(this).apply {
         text = row.text
