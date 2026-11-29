@@ -31,6 +31,13 @@ internal fun MainActivity.refreshGateButtons() {
         it.background = glass(dp(16), dp(1))
     }
     gateStatusTv?.text = SecurityConfig.modeText(mode)
+    // D8: 抽屉盾图标色点随档位换色(与锁图标同色语言)
+    gateDot?.let {
+        it.background = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL
+            setColor(fg)
+        }
+    }
 }
 
 /** 统一刷新底栏三形态布局(槽位固定/输入框左右宽距恒不动):

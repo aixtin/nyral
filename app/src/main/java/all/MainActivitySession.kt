@@ -196,32 +196,16 @@ import android.widget.Toast
         val normal = db.listSessions(20, mode, MemoryDb.KIND_NORMAL)
         val timers = db.listSessions(20, mode, MemoryDb.KIND_TIMER)
         if (normal.isEmpty() && timers.isEmpty()) {
-            // 空态兜底(2026-10-29): 图标+标题+副文案三级层级, 取代单行灰字
+            // D8: 空态只留一个淡图标, 说明文字全删(用户偏好: 少介绍)
             sessionList.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(0, dp(48), 0, dp(48))
+                setPadding(0, dp(64), 0, dp(64))
                 addView(android.widget.ImageView(act).apply {
                     setImageResource(R.drawable.lucide_message_square)
                     imageTintList = android.content.res.ColorStateList.valueOf(Ui.SUB)
-                    alpha = 0.55f
-                }, LinearLayout.LayoutParams(dp(28), dp(28)))
-                addView(TextView(act).apply {
-                    text = getString(R.string.ma_no_sessions)
-                    textSize = 14f
-                    setTypeface(typeface, android.graphics.Typeface.BOLD)
-                    setTextColor(Ui.SUB)
-                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = dp(12)
-                })
-                addView(TextView(act).apply {
-                    text = getString(R.string.ma_no_sessions_hint)
-                    textSize = 12f
-                    setTextColor(Ui.SUB)
-                    alpha = 0.75f
-                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = dp(4)
-                })
+                    alpha = 0.4f
+                }, LinearLayout.LayoutParams(dp(32), dp(32)))
             })
             return
         }

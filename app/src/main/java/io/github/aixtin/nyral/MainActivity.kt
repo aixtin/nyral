@@ -432,6 +432,8 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal var attachCameraEntry: LinearLayout? = null
     /** 左抽屉里的"安全模式"状态文字, 门禁切换后同步刷新 */
     internal var gateStatusTv: TextView? = null
+    /** D8: 抽屉盾图标上的安全模式色点, 门禁切换后同步刷新 */
+    internal var gateDot: View? = null
     /** 门禁档位变化监听(SecurityConfig 单例回调): 统一刷新底栏锁图标/抽屉文字/首屏分段控件 */
     internal var gateModeListener: ((String) -> Unit)? = null
     /** 首屏门禁分段控件的刷新回调, 由卡片构建时赋值 */
@@ -578,7 +580,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal lateinit var drawerTitleText: TextView
     internal lateinit var drawerNoteText: TextView
     /** 汉堡页知识库入口按钮(2026-10-19): 默认隐藏, 外观快捷开关开启知识库后 openDrawer 显示 */
-    internal var kbEntryBtn: TextView? = null
+    internal var kbEntryBtn: View? = null
     internal lateinit var tokenPanelCtx: TextView
     internal lateinit var tokenPanelSess: TextView
     // 抽屉头部右上角搜索迷你框: 初始仅图标, 点击向左展开成可输入态
