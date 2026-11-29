@@ -32,7 +32,11 @@ internal fun AiBubbleHolder.ensureStatusRow() {
     val c = LinearLayout(host).apply {
         orientation = LinearLayout.VERTICAL
         layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            // D29: 状态列补 topMargin(SP2), 对齐静态恢复 obtainChatWrap 的池化行边距,
+            // 消除收尾重建时思考摘要行相对消息头下跳 8dp
+            topMargin = host.dp(Ui.SP2)
+        }
     }
     val shell = makeStatusShell(host).apply {
         val sw = TextSwitcher(host).apply {
