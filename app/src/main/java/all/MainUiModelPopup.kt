@@ -31,7 +31,9 @@ internal fun MainActivity.showModelList() {
             setPadding(dp(Ui.SP2), dp(Ui.SP1), dp(Ui.SP2), dp(Ui.SP1))
             background = GradientDrawable().apply {
                 // D5-3: Discord 浅色菜单=白底+细描边, 靠阴影与描边和白底聊天区分层
+                // D6-6b: 补圆角(用户指认"圆角不见了"指此弹窗)
                 setColor(Ui.BG)
+                cornerRadius = dp(16).toFloat()
                 setStroke(dp(1), Ui.STROKE)
             }
         }
