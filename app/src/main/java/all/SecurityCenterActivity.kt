@@ -4,6 +4,7 @@ import io.github.aixtin.nyral.R
 
 import android.app.Activity
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -50,39 +51,34 @@ class SecurityCenterActivity : Activity() {
         var mode = SecurityConfig.dangerMode(this)
         val group = RadioGroup(this).apply {
             orientation = RadioGroup.VERTICAL
-            setPadding(dp(8), dp(4), dp(8), dp(4))
+            setPadding(dp(8), dp(4), dp(8), dp(12))
         }
 
         rbStrict = RadioButton(this).apply {
             id = View.generateViewId()
             text = "严格（每次确认）"
             textSize = 15f
+            buttonTintList = ColorStateList.valueOf(Ui.PRIMARY)
             setPadding(dp(8), dp(12), dp(8), dp(12))
         }
         rbAuto = RadioButton(this).apply {
             id = View.generateViewId()
             text = "自动（高危确认 + 窗口期复用）"
             textSize = 15f
+            buttonTintList = ColorStateList.valueOf(Ui.PRIMARY)
             setPadding(dp(8), dp(12), dp(8), dp(12))
         }
         rbOff = RadioButton(this).apply {
             id = View.generateViewId()
             text = "放行（关闭门禁，不推荐）"
             textSize = 15f
+            buttonTintList = ColorStateList.valueOf(Ui.PRIMARY)
             setPadding(dp(8), dp(12), dp(8), dp(12))
         }
         group.addView(rbStrict)
         group.addView(rbAuto)
         group.addView(rbOff)
 
-        // 档位说明
-        val note = TextView(this).apply {
-            text = "说明：\n严格 — 每次危险操作都需确认，禁用窗口期复用。\n自动 — 高危工具（sh/ssh/写文件等）需确认，5 分钟内同参数不再重复弹。\n放行 — 关闭门禁，AI 可自由执行危险操作，仅建议临时使用。"
-            textSize = 12f
-            setTextColor(Ui.SUB)
-            setPadding(dp(12), dp(4), dp(12), dp(14))
-            setLineSpacing(dp(2).toFloat(), 1f)
-        }
 
         fun currentId(): Int = when (SecurityConfig.dangerMode(this@SecurityCenterActivity)) {
             "strict" -> rbStrict.id
@@ -117,7 +113,6 @@ class SecurityCenterActivity : Activity() {
         rbOff.setOnClickListener { trySwitch("off") }
 
         card.addView(group)
-        card.addView(note)
         content.addView(card)
 
         // 分组2: 审计
