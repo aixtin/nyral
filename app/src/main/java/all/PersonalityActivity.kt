@@ -32,10 +32,10 @@ import java.io.FileOutputStream
  */
 class PersonalityActivity : Activity() {
 
-    private lateinit var aiNameInput: EditText
-    private var aiNameReady = false
-    private lateinit var aiPersonaInput: EditText
-    private var personaInputReady = false
+    internal lateinit var aiNameInput: EditText
+    internal var aiNameReady = false
+    internal lateinit var aiPersonaInput: EditText
+    internal var personaInputReady = false
     private var pendingPickFile: File? = null
     private var pendingAvatarIsAi = false
     private var personaCardContainer: LinearLayout? = null
@@ -105,190 +105,9 @@ class PersonalityActivity : Activity() {
     }
 
     /** 资料卡：AI 头像（居中），点击弹更换窗口 */
-    private fun personaCard(): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        setPadding(0, 0, 0, 0)
-        background = Ui.rounded(Ui.SURFACE, 16, this@PersonalityActivity)
-        // 仅 AI 头像（weight=1 居中占满）
-        addView(avatarCell(
-            avatar = avatarBig(),
-            name = PersonaConfig.aiName(),
-            hint = if (AvatarConfig.hasAiAvatar()) getString(R.string.persona_hint_avatar_set) else getString(R.string.persona_hint_change)
-        ), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-    }
-
-    /** 单个头像单元：大头像 + 名字 + 提示，整块可点击 */
-    private fun avatarCell(avatar: View, name: String, hint: String): LinearLayout =
-        LinearLayout(this@PersonalityActivity).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(20), dp(18), dp(20), dp(18))
-            isClickable = true
-            setOnClickListener {
-                showAvatarDialog()
-            }
-            Ui.press(this)
-            addView(avatar)
-            addView(TextView(this@PersonalityActivity).apply {
-                text = name
-                textSize = 16f
-                setTextColor(Ui.TEXT)
-                typeface = android.graphics.Typeface.DEFAULT_BOLD
-                gravity = Gravity.CENTER_HORIZONTAL
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(10) }
-            })
-            addView(TextView(this@PersonalityActivity).apply {
-                text = hint
-                textSize = 12f
-                setTextColor(Ui.SUB)
-                gravity = Gravity.CENTER_HORIZONTAL
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(3) }
-            })
-        }
-
-    /** 大头像：有自定义头像用圆形图片，否则文字占位（同聊天页视觉） */
-    private fun avatarBig(): TextView {
-        val s = dp(64)
-        val custom = AvatarConfig.avatarDrawable(AvatarConfig.aiAvatarFile(), s)
-        return TextView(this).apply {
-            if (custom != null) {
-                background = custom
-            } else {
-                text = "N"
-                textSize = 26f
-                setTextColor(Color.WHITE)
-                gravity = Gravity.CENTER
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(Color.parseColor("#5A6478"))
-                }
-            }
-            layoutParams = LinearLayout.LayoutParams(s, s)
-        }
-    }
-
-    /** AI 名字：平面化单行输入框（浅灰圆角底，无边框，仿 AI 人设样式） */
-    private fun aiNameEdit(current: String): EditText {
-        aiNameReady = false
-        val et = Ui.input(this, getString(R.string.persona_hint_ai_name)).apply {
-            setText(if (current.isEmpty()) "" else current)
-            setSelection(text.length)
-            gravity = Gravity.CENTER_VERTICAL or Gravity.START
-            background = Ui.rounded(Ui.INPUT_BG, 12, this@PersonalityActivity)
-            setPadding(dp(12), dp(10), dp(12), dp(10))
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply {
-                setMargins(dp(12), dp(8), dp(12), 0)
-            }
-            addTextChangedListener(object : TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-                override fun afterTextChanged(s: Editable?) {
-                    if (s?.length ?: 0 > 20) {
-                        val keep = s!!.substring(0, 20)
-                        setText(keep)
-                        setSelection(keep.length)
-                    }
-                }
-            })
-        }
-        aiNameInput = et
-        aiNameReady = true
-        return et
-    }
-
-    /** AI 名字：提示行（保存按钮已合并到 AI 人设区，随人设一起保存） */
-    private fun aiNameHint(): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(12), 0, dp(12), dp(14))
-        addView(TextView(this@PersonalityActivity).apply {
-            text = getString(R.string.persona_hint_ai_name_sub)
-            textSize = 12f
-            setTextColor(Ui.SUB)
-        })
-    }
-
-    /** AI 人设：平面化多行输入框（浅灰圆角底，无边框） */
-    private fun personaEdit(current: String, ref: (EditText) -> Unit): EditText {
-        personaInputReady = false
-        val et = Ui.input(this, getString(R.string.persona_hint_ai_persona)).apply {
-            setText(if (current.isEmpty()) "" else current)
-            setSelection(text.length)
-            setSingleLine(false)
-            minLines = 4
-            gravity = Gravity.TOP or Gravity.START
-            background = Ui.rounded(Ui.INPUT_BG, 12, this@PersonalityActivity)
-            setPadding(dp(12), dp(12), dp(12), dp(12))
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply {
-                setMargins(dp(12), dp(8), dp(12), 0)
-            }
-            addTextChangedListener(object : TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-                override fun afterTextChanged(s: Editable?) {
-                    if (s?.length ?: 0 > 200) {
-                        val keep = s!!.substring(0, 200)
-                        setText(keep)
-                        setSelection(keep.length)
-                    }
-                }
-            })
-        }
-        ref(et)
-        personaInputReady = true
-        return et
-    }
-
-    /** AI 人设：保存按钮 */
-    private fun personaHint(): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(12), dp(10), dp(12), dp(14))
-        addView(TextView(this@PersonalityActivity).apply {
-            text = getString(R.string.persona_hint_ai_persona_sub)
-            textSize = 12f
-            setTextColor(Ui.SUB)
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        })
-        addView(TextView(this@PersonalityActivity).apply {
-            text = getString(R.string.settings_btn_save)
-            textSize = 14f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            background = Ui.rounded(Ui.PRIMARY, 18, this@PersonalityActivity)
-            setPadding(dp(18), dp(7), dp(18), dp(7))
-            isClickable = true
-            Ui.press(this)
-            setOnClickListener {
-                if (personaInputReady && aiNameReady) {
-                    PersonaConfig.setAiPersona(aiPersonaInput.text.toString().trim())
-                    PersonaConfig.setAiName(aiNameInput.text.toString().trim())
-                    rebuildPersonaCard()
-                    Toast.makeText(this@PersonalityActivity, getString(R.string.persona_toast_saved), Toast.LENGTH_SHORT).show()
-                }
-            }
-        })
-    }
-
     // ==================== 头像更换（含相册→裁剪→落盘） ====================
 
-    private fun showAvatarDialog() {
+    internal fun showAvatarDialog() {
         val has = AvatarConfig.hasAiAvatar()
         val (dlg, box) = Ui.dialog(this, getString(R.string.persona_change_ai), jellyOvershoot = 1.4f, animate = false)
         box.addView(Ui.hint(this, if (has) getString(R.string.persona_current_custom) else getString(R.string.persona_current_default)))
@@ -324,7 +143,7 @@ class PersonalityActivity : Activity() {
     }
 
     /** 重建资料卡头部，使头像与名字同步刷新 */
-    private fun rebuildPersonaCard() {
+    internal fun rebuildPersonaCard() {
         personaCardContainer?.let { container ->
             val idx = container.indexOfChild(personaCardRef)
             if (idx >= 0) {
@@ -379,90 +198,5 @@ class PersonalityActivity : Activity() {
         }
     }
 
-    // ==================== 列表项与编辑弹窗 ====================
-
-    private fun settingsItem(title: String, subtitle: String, icon: String, seed: Int, onClick: () -> Unit, subRef: ((TextView) -> Unit)? = null): LinearLayout {
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(14), dp(12), dp(14))
-            isClickable = true
-            setOnClickListener { onClick() }
-            Ui.press(this)
-            addView(Ui.iconBadge(this@PersonalityActivity, icon, seed))
-            addView(LinearLayout(this@PersonalityActivity).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    setMargins(dp(12), 0, dp(8), 0)
-                }
-                addView(Ui.itemTitle(this@PersonalityActivity, title))
-                addView(TextView(this@PersonalityActivity).apply {
-                    text = subtitle
-                    textSize = 12f
-                    setTextColor(Ui.SUB)
-                    setPadding(0, dp(3), 0, 0)
-                    maxLines = 1
-                    ellipsize = android.text.TextUtils.TruncateAt.END
-                    subRef?.invoke(this)
-                })
-            })
-            addView(Ui.arrow(this@PersonalityActivity))
-        }
-    }
-
-    private fun showTitleEdit(title: String, current: String, onSave: (String) -> Unit, hint: String = getString(R.string.persona_hint_edit, title), multiline: Boolean = false, maxLength: Int = 0) {
-        val (dlg, box) = Ui.dialog(this, getString(R.string.persona_dialog_edit, title), jellyOvershoot = 1.4f, animate = false)
-        val input = Ui.input(this, hint).apply {
-            setText(current)
-            setSelection(text.length)
-            if (multiline) {
-                setSingleLine(false)
-                minLines = 2
-                gravity = Gravity.TOP or Gravity.START
-            }
-        }
-        box.addView(input)
-        var counter: TextView? = null
-        if (maxLength > 0) {
-            counter = TextView(this).apply {
-                textSize = 11f
-                setTextColor(Ui.SUB)
-                gravity = Gravity.END
-                setPadding(0, dp(4), dp(2), 0)
-            }
-            input.addTextChangedListener(object : TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-                override fun afterTextChanged(s: Editable?) {
-                    val len = s?.length ?: 0
-                    if (len > maxLength) {
-                        val keep = s!!.substring(0, maxLength)
-                        input.setText(keep)
-                        input.setSelection(keep.length)
-                    }
-                    counter?.text = "${input.text.length}/$maxLength"
-                }
-            })
-            counter.text = "${input.text.length}/$maxLength"
-            box.addView(counter)
-        }
-        box.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(0, dp(14), 0, 0)
-            addView(Ui.dialogCancelBtn(this@PersonalityActivity, getString(R.string.settings_btn_save), {
-                onSave(input.text.toString().trim())
-                dlg.dismiss()
-            }))
-            val cancelBtn = Ui.dialogCancelBtn(this@PersonalityActivity, getString(R.string.dialog_cancel), { dlg.dismiss() })
-            cancelBtn.layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { marginStart = dp(10) }
-            addView(cancelBtn)
-        })
-        dlg.show()
-    }
-
-    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+    internal fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 }
