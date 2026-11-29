@@ -6,7 +6,7 @@
     <path
         android:pathData="M3.2,4.6 h17.6 v12 h-17.6 z"
         android:strokeColor="#FFFFFF"
-        android:strokeWidth="1.9"
+        android:strokeWidth="2"
         android:fillColor="#00000000" />
     <path
         android:pathData="M9,16.6 h6 l-3,3.2 z"
