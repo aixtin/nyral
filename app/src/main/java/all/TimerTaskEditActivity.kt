@@ -125,7 +125,6 @@ class TimerTaskEditActivity : Activity() {
                     setPadding(0, dp(2), 0, 0)
                 }
                 addView(timeValue)
-                addView(Ui.hint(this@TimerTaskEditActivity, "点这一行改时间"))
             })
             addView(Ui.arrow(this@TimerTaskEditActivity))
         })
@@ -153,7 +152,6 @@ class TimerTaskEditActivity : Activity() {
                 })
             }
         })
-        content.addView(Ui.hint(this, "每天固定时刻执行一次，到点由系统闹钟唤醒。"))
 
         // 能力授权
         content.addView(Ui.fieldLabel(this, "能力授权"))

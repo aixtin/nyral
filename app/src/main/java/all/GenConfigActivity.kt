@@ -39,7 +39,6 @@ class GenConfigActivity : Activity() {
             setPadding(dp(16), dp(12), dp(16), dp(16))
         }
 
-        content.addView(hintBlock())
 
         // 厂商列表容器
         content.addView(Ui.groupLabel(this, "厂商列表"))
@@ -95,15 +94,6 @@ class GenConfigActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refreshList()
-    }
-
-    /** 顶部说明: 精简为一行主句 + 两条要点, 去掉大段灰字 */
-    private fun hintBlock(): View = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(dp(2), 0, dp(2), dp(8))
-        addView(Ui.hint(this@GenConfigActivity, "多个厂商可并存使用, 粘贴官方示例即可自动识别协议。"))
-        addView(Ui.hint(this@GenConfigActivity, "· 调用前弹出成本确认, 限额耗尽自动拒绝, 防 AI 失控花钱"))
-        addView(Ui.hint(this@GenConfigActivity, "· Key 仅加密保存在本机(AndroidKeyStore), 不随对话上传"))
     }
 
     /** 添加厂商: 与卡片同宽的浅色圆角按钮, 替代裸文本 */

@@ -155,7 +155,6 @@ class ModelEditActivity : Activity() {
             setText(selectedAuthHeader)
         }
         card.addView(authHeaderInput)
-        card.addView(Ui.hint(this, getString(R.string.hint_auth_type_desc)))
 
         // 模型名 + 联网拉取列表
         card.addView(Ui.fieldLabel(this, getString(R.string.label_model_name)))
@@ -190,7 +189,6 @@ class ModelEditActivity : Activity() {
             leftMargin = dp(8)
         })
         card.addView(modelRow)
-        card.addView(Ui.hint(this, getString(R.string.hint_fetch_desc)))
 
         // 已选子模型列表（多选结果展示 + 可移除）
         card.addView(Ui.fieldLabel(this, getString(R.string.label_models)))
@@ -209,7 +207,6 @@ class ModelEditActivity : Activity() {
         }
         card.addView(effortContainer)
         renderEffortSelector()
-        card.addView(Ui.hint(this, getString(R.string.hint_effort_desc)))
 
         // 模型能力（预设只读展示；自定义可勾选）
         card.addView(Ui.fieldLabel(this, getString(R.string.label_caps)))
@@ -219,7 +216,7 @@ class ModelEditActivity : Activity() {
         }
         card.addView(capsContainer)
         renderCapSelector()
-        card.addView(Ui.hint(this, if (p?.isPreset == true && !isNew) getString(R.string.hint_caps_preset_locked) else getString(R.string.hint_caps_desc)))
+        if (p?.isPreset == true && !isNew) card.addView(Ui.hint(this, getString(R.string.hint_caps_preset_locked)))
 
         // 删除（仅自定义）
         if (!isNew && p?.isPreset == false) {
