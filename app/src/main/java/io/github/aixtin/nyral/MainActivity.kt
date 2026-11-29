@@ -849,7 +849,15 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
                 if (lastChild != null) {
                     val gap = lastChild.bottom - viewBottom
                     if (gap > 0) {
-                        chatRec.scrollBy(0, gap)   // 本帧直接补偿, 与内容增长同帧
+                        // 封顶跟随(2026-11-30, 青春版方案): 内容把本轮回答往上顶, 顶到流式行
+                        // 顶部贴住列表顶(标题栏下)即停, 之后新内容在视口下方继续生长, 视口
+                        // 稳如文档; 用户手动回底后 allowed>0 自动恢复跟随, 无需状态位
+                        val allowed = lastChild.top - chatRec.paddingTop
+                        when {
+                            allowed <= 0 -> { /* 已封顶: 让位停滚, 不再追底 */ }
+                            allowed < gap -> chatRec.scrollBy(0, allowed)
+                            else -> chatRec.scrollBy(0, gap)   // 未到顶: 照旧贴底跟随
+                        }
                     }
                 } else {
                     val range = chatRec.computeVerticalScrollRange()
