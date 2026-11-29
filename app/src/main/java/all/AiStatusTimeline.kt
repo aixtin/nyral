@@ -125,6 +125,50 @@ private fun safeTimelineText(raw: String, max: Int = 12000): String {
     else text.substring(0, text.offsetByCodePoints(0, max)) + "\n\n[内容过长, 已截断显示]"
 }
 
+/** 轻量版思考抽屉(2026-11-29): 摘要行下方原地展开的限高纯文本滚动区,
+ *  每事件一个文本块(思考=全文, 工具=名称/参数/结果行), 无珠子无胶囊;
+ *  onBody(事件序号, 文本块): 流式侧借此建立 block->视图映射实现展开态实时刷新 */
+internal fun buildThinkingDrawer(
+    host: MainActivity, events: List<StatusEvent>,
+    onBody: ((Int, TextView) -> Unit)? = null
+): View {
+    val col = LinearLayout(host).apply {
+        orientation = LinearLayout.VERTICAL
+    }
+    events.forEachIndexed { i, e ->
+        val tv = TextView(host).apply {
+            textSize = 13f
+            setTextColor(THINK_TEXT)
+            setLineSpacing(host.dp(2).toFloat(), 1f)
+            text = when (e.type) {
+                "think" -> safeTimelineText(e.text)
+                else -> buildString {
+                    append("🔧 ").append(e.name)
+                    if (e.arg.isNotBlank()) append(" · ").append(safeTimelineText(e.arg, 2000))
+                    if (e.result.isNotBlank()) append("\n→ ").append(safeTimelineText(e.result))
+                }
+            }
+            setTextIsSelectable(true)
+        }
+        col.addView(tv, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = if (i > 0) host.dp(6) else 0
+        })
+        onBody?.invoke(i, tv)
+    }
+    return MaxHeightScrollView(host).apply {
+        setPadding(host.dp(8), host.dp(6), host.dp(8), host.dp(6))
+        background = rounded(host.dp(8), floatBubbleColor(THINK_BG))
+        isFillViewport = true
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = host.dp(4)
+        }
+        addView(col, ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    }
+}
+
 internal fun buildStatusTimeline(
     host: MainActivity, events: List<StatusEvent>,
     onBody: ((Int, TextView) -> Unit)? = null

@@ -181,22 +181,6 @@ internal fun AiBubbleHolder.statusToggleAnimMs(): Long =
 /** 状态行点击: 原地展开/收起脉络时间线(竖线+圆点+思考/工具块, 非弹窗) */
 internal fun AiBubbleHolder.toggleStatusExpand() {
     Log.d("SlowDbg", "statusToggle expand=" + statusExpanded + " slowMul=" + TypewriterCenter.slowMul() + " dur=" + statusToggleAnimMs())
-    // 2026-10-31 自适应: 时间线内容超长(>THINK_INLINE_MAX)不走就地展开, 直接弹底部抽屉
-    val evts = statusEvents()
-    val totalLen = evts.sumOf { it.first.text.length + it.first.name.length + it.first.arg.length + it.first.result.length }
-    if (totalLen > THINK_INLINE_MAX) {
-        host.markUserTakeover()
-        // 若已就地展开先收起(无动画直接移除, 不残留布局)
-        timelineView?.let { tv ->
-            if (tv.parent === statusCol) {
-                (tv.parent as? ViewGroup)?.removeView(tv)
-                timelineView = null
-                statusExpanded = false
-            }
-        }
-        openTimelineSheet(null)
-        return
-    }
     val col = statusCol ?: return
     host.markUserTakeover()   // 展开/收起视同用户接管, 防自动滚动追底(09-24)
     statusToggleAnim?.cancel()
@@ -207,7 +191,7 @@ internal fun AiBubbleHolder.toggleStatusExpand() {
     if (statusExpanded) {
         if (timelineView == null) {
             val pairs = statusEvents()
-            timelineView = buildStatusTimeline(host, pairs.map { it.first }) { i, tv ->
+            timelineView = buildThinkingDrawer(host, pairs.map { it.first }) { i, tv ->
                 // 建立 block->时间线块映射, 流式追加实时刷新(只 setText 不重建)
                 when (val src = pairs.getOrNull(i)?.second) {
                     is AiBubbleHolder.ThinkingBlock -> src.tlView = tv
@@ -222,6 +206,7 @@ internal fun AiBubbleHolder.toggleStatusExpand() {
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
         )
         val targetH = tl.measuredHeight.coerceAtLeast(1)
+            .coerceAtMost(host.dp(200))   // 轻量版: 抽屉限高 200dp, 超出内部滚动
         val lp = tl.layoutParams
         col.addView(tl, 1)
         lp.height = 0
