@@ -119,7 +119,8 @@ internal fun MainActivity.refreshStatusStrip() {
     modelBtn.text = model
     val ctx = TokenStore.lastPrompt(this)
     statusCtx.text = if (ctx > 0) "上下文 " + formatTokens(ctx) else ""
-    statusCtx.visibility = if (ctx > 0) View.VISIBLE else View.GONE
+    // D21: 状态带仅浏览器打开时可见且只承载面板/接管入口, 模型名/上下文不再展示
+    statusCtx.visibility = View.GONE
     statusDot.setBackgroundColor(if (session.aiBusy) Ui.PRIMARY else Ui.SUB)
 }
 
