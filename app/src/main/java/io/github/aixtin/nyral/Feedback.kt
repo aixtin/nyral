@@ -7,7 +7,11 @@ import android.util.Log
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.Toast
-import java.net.HttpURLConnection
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.util.concurrent.TimeUnit
 import java.net.URL
 import java.util.Locale
 import java.util.UUID
@@ -83,19 +87,18 @@ object Feedback {
         val id = installId(ctx)
         Thread {
             try {
-                val conn = URL(ENDPOINT).openConnection() as HttpURLConnection
-                try {
-                    conn.requestMethod = "POST"
-                    conn.connectTimeout = TIMEOUT_MS
-                    conn.readTimeout = TIMEOUT_MS
-                    conn.doOutput = true
-                    conn.setRequestProperty("Content-Type", "text/plain; charset=utf-8")
-                    conn.setRequestProperty("X-Auth-Token", token)
-                    conn.setRequestProperty("X-Install-Id", id)
-                    conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-                    Log.i(TAG, "反馈已发送 http=" + conn.responseCode)
-                } finally {
-                    conn.disconnect()
+                val client = OkHttpClient.Builder()
+                    .connectTimeout(TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
+                    .readTimeout(TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
+                    .build()
+                val req = Request.Builder()
+                    .url(ENDPOINT)
+                    .post(body.toRequestBody("text/plain; charset=utf-8".toMediaType()))
+                    .header("X-Auth-Token", token)
+                    .header("X-Install-Id", id)
+                    .build()
+                client.newCall(req).execute().use { resp ->
+                    Log.i(TAG, "反馈已发送 http=" + resp.code)
                 }
             } catch (e: java.io.IOException) {
                 Log.w(TAG, "反馈发送失败: " + e.message)

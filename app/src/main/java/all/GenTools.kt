@@ -5,8 +5,12 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
-import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.TimeUnit
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 
 /**
  * 多模态生成工具集(2026-11-04 v2 契约版): 按 GenConfig.GenContract 执行任意平台生图。
@@ -192,32 +196,29 @@ object GenTools {
         return body
     }
 
-    private fun applyAuth(conn: HttpURLConnection, c: GenConfig.GenContract, key: String) {
+    private fun applyAuth(b: Request.Builder, c: GenConfig.GenContract, key: String) {
         when (c.authType) {
             "none" -> {}
-            "header" -> conn.setRequestProperty(c.authHeaderName, key)
-            else -> conn.setRequestProperty(c.authHeaderName, c.authPrefix + key)
+            "header" -> b.header(c.authHeaderName, key)
+            else -> b.header(c.authHeaderName, c.authPrefix + key)
         }
     }
 
     /** 通用 HTTP 请求, 返回 (code, bodyText); 失败返回 null */
     private fun request(method: String, url: String, c: GenConfig.GenContract, key: String, body: String?): Pair<Int, String>? {
-        val conn = try { URL(url).openConnection() as HttpURLConnection } catch (e: Exception) { return null }
-        try {
-            conn.requestMethod = method
-            if (key.isNotBlank()) applyAuth(conn, c, key)
-            if (body != null) {
-                conn.setRequestProperty("Content-Type", "application/json")
-                conn.doOutput = true
-            }
-            c.extraHeaders.forEach { (k, v) -> conn.setRequestProperty(k, v) }
-            conn.connectTimeout = 15000
-            conn.readTimeout = 60000
-            if (body != null) conn.outputStream.use { it.write(body.toByteArray()) }
-            val code = conn.responseCode
-            val text = readStream(if (code in 200..299) conn.inputStream else conn.errorStream ?: return code to "")
-            return code to text
-        } finally { conn.disconnect() }
+        val b = try { Request.Builder().url(url) } catch (e: Exception) { return null }
+        if (key.isNotBlank()) applyAuth(b, c, key)
+        if (body != null) b.method(method, body.toRequestBody("application/json".toMediaType()))
+        else b.get()
+        c.extraHeaders.forEach { (k, v) -> b.header(k, v) }
+        val client = OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .build()
+        return client.newCall(b.build()).execute().use { resp ->
+            val text = resp.body?.string() ?: ""
+            resp.code to text
+        }
     }
 
     /** 按点路径取 JSON 字段, 支持数组索引: data[0].url / choices[0].delta.image.url / output.results[0].url */
@@ -261,28 +262,14 @@ object GenTools {
     }
 
     private fun download(url: String): ByteArray? {
-        val conn = try { URL(url).openConnection() as HttpURLConnection } catch (e: Exception) { return null }
-        conn.requestMethod = "GET"
-        conn.connectTimeout = 15000
-        conn.readTimeout = 30000
-        try {
-            val code = conn.responseCode
-            if (code !in 200..299) return null
-            return conn.inputStream.use { readBytes(it) }
-        } finally { conn.disconnect() }
-    }
-
-    private fun readStream(ins: InputStream): String =
-        ins.bufferedReader().use { it.readText() }
-
-    private fun readBytes(ins: InputStream): ByteArray {
-        val buf = ByteArrayOutputStream()
-        val tmp = ByteArray(8192)
-        while (true) {
-            val r = ins.read(tmp)
-            if (r < 0) break
-            buf.write(tmp, 0, r)
+        val req = try { Request.Builder().url(url).build() } catch (e: Exception) { return null }
+        val client = OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .build()
+        return client.newCall(req).execute().use { resp ->
+            if (resp.code !in 200..299) null
+            else resp.body?.bytes()
         }
-        return buf.toByteArray()
     }
 }

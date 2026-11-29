@@ -26,8 +26,10 @@ import android.widget.Space
 import android.widget.TextView
 import android.widget.Toast
 import io.github.aixtin.nyral.R
-import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.TimeUnit
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.json.JSONObject
 
 /**
@@ -767,24 +769,22 @@ class GuideActivity : Activity() {
             var ok = false
             var msg = ""
             try {
-                val url = URL(p.defaultBase.trimEnd('/') + "/models")
-                val conn = url.openConnection() as HttpURLConnection
-                conn.requestMethod = "GET"
-                conn.connectTimeout = 5000
-                conn.readTimeout = 5000
+                val client = OkHttpClient.Builder()
+                    .connectTimeout(5, TimeUnit.SECONDS)
+                    .readTimeout(5, TimeUnit.SECONDS)
+                    .build()
+                val reqB = Request.Builder().url(p.defaultBase.trimEnd('/') + "/models")
                 when (p.authType) {
-                    "x-api-key" -> conn.setRequestProperty("x-api-key", key)
-                    "header" -> conn.setRequestProperty(p.authHeader.ifBlank { "Authorization" }, key)
-                    else -> conn.setRequestProperty("Authorization", "Bearer $key")
+                    "x-api-key" -> reqB.header("x-api-key", key)
+                    "header" -> reqB.header(p.authHeader.ifBlank { "Authorization" }, key)
+                    else -> reqB.header("Authorization", "Bearer $key")
                 }
-                val code = conn.responseCode
-                ok = code in 200..299
-                if (!ok) {
-                    val err = conn.errorStream?.bufferedReader()?.readText()?.take(200)
-                        ?: "HTTP $code"
-                    msg = err
+                client.newCall(reqB.build()).execute().use { resp ->
+                    ok = resp.code in 200..299
+                    if (!ok) {
+                        msg = resp.body?.string()?.take(200) ?: "HTTP ${resp.code}"
+                    }
                 }
-                conn.disconnect()
             } catch (e: Exception) {
                 msg = e.message ?: e.toString()
             }
@@ -925,19 +925,19 @@ class GuideActivity : Activity() {
     /** OpenAI 兼容 GET /models，解析 data[].id；失败返回 null */
     private fun fetchModelsFromNetwork(p: ApiConfig.Provider, key: String): List<String>? {
         return try {
-        val url = URL(p.defaultBase.trimEnd('/') + "/models")
-        val conn = url.openConnection() as HttpURLConnection
-        conn.requestMethod = "GET"
-        conn.connectTimeout = 5000
-        conn.readTimeout = 5000
+        val client = OkHttpClient.Builder()
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(5, TimeUnit.SECONDS)
+            .build()
+        val reqB = Request.Builder().url(p.defaultBase.trimEnd('/') + "/models")
         when (p.authType) {
-            "x-api-key" -> conn.setRequestProperty("x-api-key", key)
-            "header" -> conn.setRequestProperty(p.authHeader.ifBlank { "Authorization" }, key)
-            else -> conn.setRequestProperty("Authorization", "Bearer $key")
+            "x-api-key" -> reqB.header("x-api-key", key)
+            "header" -> reqB.header(p.authHeader.ifBlank { "Authorization" }, key)
+            else -> reqB.header("Authorization", "Bearer $key")
         }
-        val code = conn.responseCode
-        val body = if (code in 200..299) conn.inputStream.bufferedReader().readText() else null
-        conn.disconnect()
+        val body = client.newCall(reqB.build()).execute().use { resp ->
+            if (resp.code in 200..299) resp.body?.string() else null
+        }
         if (body == null) return null
         val arr = JSONObject(body).optJSONArray("data") ?: return emptyList()
         val list = mutableListOf<String>()
