@@ -82,11 +82,7 @@ internal fun MainActivity.buildDrawer() {
         })
         addView(searchWrap)
     })
-    drawerPanel.addView(View(this).apply {
-        setBackgroundColor(Ui.DIVIDER)
-        layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
-    })
+    // D8b: 头部分隔线删除, 改用留白分层(用户反馈横线突兀)
 
     // 中间区域：新会话 + 会话记录
     sessionList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
