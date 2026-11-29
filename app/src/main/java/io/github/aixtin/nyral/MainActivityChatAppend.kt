@@ -59,16 +59,39 @@ internal fun MainActivity.appendWelcomeIntro() {
 
 /**
  * 空会话首屏(2026-11-29 三版): 极简品牌空态。
- * 起手式已删(手机体检功能下线, 文案过期); 不再放标题文案, 仅居中艺术 n 标志。
- * D6-3: 换用透明底艺术 n 图(桌面图标原图带米色圆角底, app 内白底上有贴纸感), 去圆角底。
+ * D6-3: 透明底标志(桌面图标原图带米色圆角底, app 内白底上有贴纸感)。
+ * D6-3e: 用户自绘气泡N标志下加回标题+副标题(参照用户提供的参考图排版)。
  */
 internal fun MainActivity.welcomeCardView(): View {
-    return android.widget.FrameLayout(this).apply {
+    return android.widget.LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         addView(android.widget.ImageView(this@welcomeCardView).apply {
             setImageResource(R.drawable.welcome_logo)
-            layoutParams = android.widget.FrameLayout.LayoutParams(dp(120), dp(120), Gravity.CENTER)
+            layoutParams = LinearLayout.LayoutParams(dp(120), dp(120))
+        })
+        addView(TextView(this@welcomeCardView).apply {
+            text = "发条消息，开始对话"
+            textSize = 20f
+            setTextColor(Ui.TEXT)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(24)
+            }
+        })
+        addView(TextView(this@welcomeCardView).apply {
+            text = "Nyral 能聊、能调工具，也会记住你的习惯"
+            textSize = 14f
+            setTextColor(Ui.SUB)
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(8)
+            }
         })
     }
 }
