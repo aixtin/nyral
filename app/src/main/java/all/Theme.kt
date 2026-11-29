@@ -341,3 +341,38 @@ object WhiteTheme : BaseTheme(
     override fun btnCorner(density: Float): Float = 999 * density
     override fun inputCorner(density: Float): Float = 16 * density
 }
+
+/** 主题 7：Discord（2026-11-29 Discord 风格改版 D1：浅色色板——白底、浅灰卡片、blurple 强调、
+ *  胶囊大按钮与 16dp 卡片圆角；消息行式布局与输出质感在 D2/D3 落地，本批先让全局换上 Discord 底色） */
+object DiscordTheme : BaseTheme(
+    id = 7,
+    nameRes = R.string.theme_discord,
+    bg = Color.parseColor("#FFFFFF"),          // Discord 浅色聊天区
+    surface = Color.parseColor("#F2F3F5"),     // 浅灰卡片/面板
+    primary = Color.parseColor("#5865F2"),     // blurple
+    primaryLight = Color.parseColor("#E0E2FD"),
+    text = Color.parseColor("#060607"),        // 近黑正文
+    sub = Color.parseColor("#5C5E66"),         // 次级灰
+    divider = Color.parseColor("#E3E5E8"),
+    inputBg = Color.parseColor("#EBEDEF"),     // 浅色输入框底
+    stroke = Color.parseColor("#E3E5E8"),
+    danger = Color.parseColor("#ED4245"),      // Discord 红
+    dangerLight = Color.parseColor("#FDEBEC"),
+    accent = Color.parseColor("#5865F2"),
+    bubbleAi = Color.parseColor("#F2F3F5"),    // 消息块浅灰浮于白底
+    bubbleAiText = Color.parseColor("#060607"),
+    bubbleUser = Color.parseColor("#5865F2"),
+    bubbleUserText = Color.WHITE,
+    thinkBg = Color.parseColor("#F2F3F5"),
+    thinkText = Color.parseColor("#5C5E66"),
+    radius = RadiusTokens(16, 16, 24, 12, 4, 16),
+    spacing = SpacingTokens(16, 12, 8, 16),
+    typography = TypeTokens(17f, 16f, 12f, 11f),
+    shadow = ShadowTokens(0, 0)
+) {
+    // Discord 浅色大圆角语言：胶囊主按钮 + 16dp 卡片
+    override fun bubbleCorner(density: Float): Float = 12 * density
+    override fun cardCorner(density: Float): Float = 16 * density
+    override fun btnCorner(density: Float): Float = 999 * density
+    override fun inputCorner(density: Float): Float = 16 * density
+}
