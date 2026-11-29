@@ -19,6 +19,7 @@ import android.view.ViewGroup
 import android.text.Editable
 import android.text.TextWatcher
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -63,18 +64,22 @@ internal fun SettingsActivity.settingsItem(title: String, subtitle: String, icon
     return LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(12), dp(14), dp(12), dp(14))
+        setPadding(dp(12), dp(12), dp(12), dp(12))
         isClickable = true
         setOnClickListener { onClick() }
         Ui.press(this)
-        addView(Ui.iconBadgeRes(this@settingsItem, iconRes, seed))
+        addView(ImageView(this@settingsItem).apply {
+            setImageResource(iconRes)
+            setColorFilter(Ui.TEXT)
+            layoutParams = LinearLayout.LayoutParams(dp(22), dp(22))
+        })
         addView(LinearLayout(this@settingsItem).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                setMargins(dp(12), 0, dp(8), 0)
+                setMargins(dp(14), 0, dp(8), 0)
             }
             addView(Ui.itemTitle(this@settingsItem, title))
-            addView(TextView(this@settingsItem).apply {
+            if (subtitle.isNotEmpty()) addView(TextView(this@settingsItem).apply {
                 text = subtitle
                 textSize = 12f
                 setTextColor(Ui.SUB)

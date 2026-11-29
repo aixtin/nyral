@@ -20,6 +20,7 @@ import android.view.ViewGroup
 import android.text.Editable
 import android.text.TextWatcher
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -81,23 +82,19 @@ class SettingsActivity : Activity() {
         // 分组1：连接
         content.addView(Ui.groupLabel(this, getString(R.string.settings_group_conn)))
         val cardConn = Ui.card(this)
-        cardConn.addView(settingsItem(getString(R.string.settings_ssh_config), getString(R.string.settings_ssh_config_sub), R.drawable.ic_settings_ssh, 0, {
+        cardConn.addView(settingsItem(getString(R.string.settings_ssh_config), "", R.drawable.ic_settings_ssh, 0, {
             startActivity(Intent(this@SettingsActivity, SshConfigActivity::class.java))
         }))
-        cardConn.addView(Ui.divider(this, 64))
         cardConn.addView(settingsItem(getString(R.string.settings_mcp), mcpStatus(), R.drawable.ic_settings_mcp, 0, {
             startActivity(Intent(this@SettingsActivity, McpConfigActivity::class.java))
         }) { mcpSubtitleView = it })
-        cardConn.addView(Ui.divider(this, 64))
         cardConn.addView(settingsItem(getString(R.string.settings_memory), getString(R.string.settings_memory_count, MemoryDb(this).count()), R.drawable.ic_settings_memory, 1, {
             startActivity(Intent(this@SettingsActivity, MemoryListActivity::class.java))
         }) { memorySubtitle = it })
-        cardConn.addView(Ui.divider(this, 64))
         cardConn.addView(settingsItem(getString(R.string.settings_memory_index), summaryStatus(), R.drawable.ic_settings_memory_index, 2, {
             startActivity(Intent(this@SettingsActivity, MemorySummaryActivity::class.java))
         }) { summarySubtitle = it })
-        cardConn.addView(Ui.divider(this, 64))
-        cardConn.addView(settingsItem(getString(R.string.settings_files), getString(R.string.settings_files_sub), R.drawable.ic_guide_folder, 3, {
+        cardConn.addView(settingsItem(getString(R.string.settings_files), "", R.drawable.ic_guide_folder, 3, {
             startActivity(Intent(this@SettingsActivity, FileListActivity::class.java))
         }))
         content.addView(cardConn)
@@ -108,17 +105,21 @@ class SettingsActivity : Activity() {
         cardModel.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(14), dp(12), dp(14))
+            setPadding(dp(12), dp(12), dp(12), dp(12))
             isClickable = true
             setOnClickListener {
                 startActivity(Intent(this@SettingsActivity, ModelConfigActivity::class.java))
             }
             Ui.press(this)
-            addView(Ui.iconBadgeRes(this@SettingsActivity, R.drawable.ic_settings_model, 2))
+            addView(ImageView(this@SettingsActivity).apply {
+                setImageResource(R.drawable.ic_settings_model)
+                setColorFilter(Ui.TEXT)
+                layoutParams = LinearLayout.LayoutParams(dp(22), dp(22))
+            })
             addView(LinearLayout(this@SettingsActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    setMargins(dp(12), 0, dp(8), 0)
+                    setMargins(dp(14), 0, dp(8), 0)
                 }
                 addView(Ui.itemTitle(this@SettingsActivity, getString(R.string.settings_model_config)))
                 modelSubtitle = Ui.itemSub(this@SettingsActivity, getString(R.string.settings_model_current, ApiConfig.providerLabel(ApiConfig.providerId()), ApiConfig.model()))
@@ -126,7 +127,6 @@ class SettingsActivity : Activity() {
             })
             addView(Ui.arrow(this@SettingsActivity))
         })
-        cardModel.addView(Ui.divider(this, 64))
         cardModel.addView(settingsItem(getString(R.string.settings_mem_model), getString(R.string.settings_mem_model_sub, MemoryApiConfig.statusText()) + " · " + ModelUpdater.statusText(), R.drawable.ic_settings_mem_model, 6, {
             startActivity(Intent(this@SettingsActivity, MemModelConfigActivity::class.java))
         }) { memModelSubtitle = it })
@@ -135,7 +135,7 @@ class SettingsActivity : Activity() {
         // 分组3：AI 生成(2026-11-04)
         content.addView(Ui.groupLabel(this, "AI 生成"))
         val cardGen = Ui.card(this)
-        cardGen.addView(settingsItem("生图配置", "通义万相 Key · 月度限额", R.drawable.ic_settings_gen, 15, {
+        cardGen.addView(settingsItem("生图配置", "", R.drawable.ic_settings_gen, 15, {
             startActivity(Intent(this@SettingsActivity, GenConfigActivity::class.java))
         }))
         content.addView(cardGen)
@@ -143,11 +143,10 @@ class SettingsActivity : Activity() {
         // 分组4：数据备份(2026-11-02)
         content.addView(Ui.groupLabel(this, "数据"))
         val cardData = Ui.card(this)
-        cardData.addView(settingsItem("备份", "对话 · 产物 · 设置 打包保存，可设密码", R.drawable.ic_settings_upload, 8, {
+        cardData.addView(settingsItem("备份", "", R.drawable.ic_settings_upload, 8, {
             startBackupFlow()
         }))
-        cardData.addView(Ui.divider(this, 64))
-        cardData.addView(settingsItem("还原备份", "从备份包恢复（覆盖当前数据）", R.drawable.ic_settings_restore, 4, {
+        cardData.addView(settingsItem("还原备份", "", R.drawable.ic_settings_restore, 4, {
             startRestoreFlow()
         }))
         content.addView(cardData)
@@ -155,7 +154,7 @@ class SettingsActivity : Activity() {
         // 分组5：其他
         content.addView(Ui.groupLabel(this, getString(R.string.settings_group_other)))
         val cardAbout = Ui.card(this)
-        cardAbout.addView(settingsItem(getString(R.string.settings_log), getString(R.string.settings_log_sub), R.drawable.ic_settings_log, 5, {
+        cardAbout.addView(settingsItem(getString(R.string.settings_log), "", R.drawable.ic_settings_log, 5, {
             startActivity(Intent(this@SettingsActivity, LogActivity::class.java))
         }))
         cardAbout.addView(Ui.divider(this, 64))
@@ -172,8 +171,6 @@ class SettingsActivity : Activity() {
             addView(settingsItem(getString(R.string.settings_debug), DebugServer.statusText(this@SettingsActivity), R.drawable.ic_settings_debug, 11, {
                 showDebugDialog()
             }) { debugSubtitle = it })
-            // 分隔线放进同一容器: 调试入口隐藏时一起隐藏, 不留孤线
-            addView(Ui.divider(this@SettingsActivity, 64))
         }
         debugBox.visibility = if (DebugServer.unlocked(this)) View.VISIBLE else View.GONE
         cardAbout.addView(debugBox)
@@ -181,19 +178,10 @@ class SettingsActivity : Activity() {
         cardAbout.addView(settingsItem(getString(R.string.settings_perm), getString(R.string.settings_perm_sub), R.drawable.ic_settings_perm, 9, {
             startActivity(Intent(this@SettingsActivity, PermissionsActivity::class.java))
         }) { permSubtitleView = it })
-        cardAbout.addView(settingsItem(getString(R.string.settings_about), getString(R.string.settings_about_sub), R.drawable.ic_settings_about, 3, {
+        cardAbout.addView(settingsItem(getString(R.string.settings_about), "", R.drawable.ic_settings_about, 3, {
             startActivity(Intent(this@SettingsActivity, AboutActivity::class.java))
         }))
         content.addView(cardAbout)
-
-        // 底部说明
-        content.addView(TextView(this).apply {
-            text = getString(R.string.settings_about_motto)
-            textSize = 11f
-            setTextColor(Ui.SUB)
-            gravity = Gravity.CENTER
-            setPadding(0, dp(20), 0, 0)
-        })
 
         root.addView(ScrollView(this).apply {
             addView(content)
