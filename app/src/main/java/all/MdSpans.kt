@@ -78,7 +78,7 @@ object MdToSpans {
         return MdSpans(t, valid)
     }
 
-    private fun walk(
+    internal fun walk(
         node: Node,
         sb: StringBuilder,
         spans: MutableList<MdSpan>,
@@ -333,82 +333,17 @@ object MdToSpans {
             is HardLineBreak -> sb.append("\n")
             else -> walkChildren(node, sb, spans)
         }
+
     }
 
-    private fun walkChildren(node: Node, sb: StringBuilder, spans: MutableList<MdSpan>) {
-        var c = node.firstChild
-        while (c != null) { walk(c, sb, spans, blockStart = false, listPrefix = null); c = c.next }
-    }
-
-    /** 任务列表标记检测: 段落文本以 [x] / [X] / [ ] + 空格开头则返回对应 checkbox 字符 */
-    private fun taskBoxMarker(p: Paragraph): Char? {
-        val t = StringBuilder()
-        var c: Node? = p.firstChild
-        while (c != null) { if (c is Text) t.append(c.literal); c = c.next }
-        val s = t.toString()
-        return when {
-            s.startsWith("[x] ") || s.startsWith("[X] ") -> '\u2611'
-            s.startsWith("[ ] ") -> '\u2610'
-            else -> null
-        }
-    }
-
-    /** 遍历子节点但跳过前 skipChars 个字符(用于任务列表吃掉 [x] 前缀), 其余同 walkChildren */
-    private fun walkChildrenSkip(node: Node, sb: StringBuilder, spans: MutableList<MdSpan>, skipChars: Int) {
-        var c: Node? = node.firstChild
-        var remain = skipChars
-        while (c != null) {
-            if (c is Text) {
-                val lit = c.literal
-                if (remain > 0) {
-                    if (lit.length <= remain) {
-                        remain -= lit.length
-                    } else {
-                        sb.append(lit.substring(remain))
-                        remain = 0
-                    }
-                } else {
-                    sb.append(lit)
-                }
-            } else {
-                walk(c, sb, spans, blockStart = false, listPrefix = null)
-            }
-            c = c.next
-        }
-    }
-
-    /** HTML 块降级: 剥离标签与注释, 保留纯文本(避免整块消失) */
-    private fun stripHtmlTags(html: String): String {
-        val noComments = html.replace(Regex("""(?s)<!--.*?-->"""), "")
-        val noTags = noComments.replace(Regex("""<[^>]*>"""), "")
-        return noTags.replace(Regex("""(?m)^[ \t]+$"""), "").trim()
-    }
-
-    /** TableCell.Alignment -> RoundedTableRowSpan.ALIGN_* */
-    private fun alignmentCode(a: TableCell.Alignment?): Int = when (a) {
-        TableCell.Alignment.CENTER -> 1
-        TableCell.Alignment.RIGHT -> 2
-        else -> 0
-    }
-
-    /** 收集 cell 内全部文本(含 Code/Emphasis/Link 等内联子节点), 供表格行 span 复用 markwon 视觉 */
-    private fun collectCellText(cell: TableCell): String {
-        val t = StringBuilder()
-        digText(cell.firstChild, t)
-        return t.toString()
-    }
-
-    /** 递归下钻取纯文本: 认 Code/软硬换行, 其余节点继续下钻(修表格含行内代码整格空白) */
-    private fun digText(n: Node?, t: StringBuilder) {
-        var x = n
-        while (x != null) {
-            when (x) {
-                is Text -> t.append(x.literal)
-                is Code -> t.append(x.literal)
-                is SoftLineBreak, is HardLineBreak -> t.append(' ')
-                else -> digText(x.firstChild, t)
-            }
-            x = x.next
-        }
-    }
+    // ---- 薄壳：实现移至 MdSpanText.kt ----
+    private fun walkChildren(node: Node, sb: StringBuilder, spans: MutableList<MdSpan>) =
+        mdSpanWalkChildren(node, sb, spans)
+    private fun taskBoxMarker(p: Paragraph): Char? = mdSpanTaskBoxMarker(p)
+    private fun walkChildrenSkip(node: Node, sb: StringBuilder, spans: MutableList<MdSpan>, skipChars: Int) =
+        mdSpanWalkChildrenSkip(node, sb, spans, skipChars)
+    private fun stripHtmlTags(html: String): String = mdSpanStripHtmlTags(html)
+    private fun alignmentCode(a: TableCell.Alignment?): Int = mdSpanAlignmentCode(a)
+    private fun collectCellText(cell: TableCell): String = mdSpanCollectCellText(cell)
+    private fun digText(n: Node?, t: StringBuilder) = mdSpanDigText(n, t)
 }
