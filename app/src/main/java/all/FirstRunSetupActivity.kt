@@ -97,7 +97,7 @@ class FirstRunSetupActivity : Activity() {
                 setPadding(dp(14), dp(14), dp(14), dp(14))
                 addView(TextView(this@FirstRunSetupActivity).apply {
                     text = getString(R.string.keepalive_card_desc)
-                    textSize = 12.5f
+                    textSize = 12f
                     setTextColor(Ui.SUB)
                     setLineSpacing(dp(3).toFloat(), 1f)
                 })

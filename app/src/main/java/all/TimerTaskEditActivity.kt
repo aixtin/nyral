@@ -119,7 +119,7 @@ class TimerTaskEditActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 addView(Ui.itemTitle(this@TimerTaskEditActivity, "每天").apply { textSize = 13f })
                 timeValue = TextView(this@TimerTaskEditActivity).apply {
-                    textSize = 22f
+                    textSize = 20f
                     setTextColor(Ui.PRIMARY)
                     typeface = Typeface.DEFAULT_BOLD
                     setPadding(0, dp(2), 0, 0)

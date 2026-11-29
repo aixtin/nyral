@@ -43,7 +43,7 @@ class AboutActivity : Activity() {
         }
         brand.addView(TextView(this).apply {
             text = "Nyral"
-            textSize = 28f
+            textSize = 26f
             setTextColor(Ui.TEXT)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER

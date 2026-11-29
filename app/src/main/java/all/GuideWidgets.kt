@@ -121,7 +121,7 @@ internal fun GuideActivity.modeCard(
                         })
                         addView(TextView(this@modeCard).apply {
                             text = ptDesc
-                            textSize = 10f
+                            textSize = 11f
                             maxLines = 1
                             ellipsize = android.text.TextUtils.TruncateAt.END
                             setTextColor(0xFFB0B0B6.toInt())

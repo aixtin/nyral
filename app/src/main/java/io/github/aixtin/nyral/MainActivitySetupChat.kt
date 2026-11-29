@@ -120,7 +120,7 @@ internal fun MainActivity.setupRootLayout() {
     })
     titleBar.addView(TextView(this).apply {
         text = TitleConfig.mainTitle()
-        textSize = 17f
+        textSize = 16f
         setTypeface(typeface, Typeface.BOLD)
         setTextColor(Ui.TEXT)
         // D5-2: 标题左对齐(Discord 频道名), 不再居中
@@ -158,7 +158,7 @@ internal fun MainActivity.setupRootLayout() {
     statusWrap.addView(statusDot)
     // 模型名: 唯一可压缩的一段, weight=1; 超长走中间省略, 保住尾部版本号
     statusModel = TextView(this).apply {
-        textSize = 10.5f
+        textSize = 11f
         setTextColor(Ui.SUB)
         isSingleLine = true
         ellipsize = TextUtils.TruncateAt.MIDDLE
@@ -174,7 +174,7 @@ internal fun MainActivity.setupRootLayout() {
     statusWrap.addView(statusModel)
     // 上下文用量: wrap_content 不参与压缩, 模型名再长也挤不掉它(2026-11-10 修: 曾整条单 TextView, 长模型名把用量省略掉)
     statusCtx = TextView(this).apply {
-        textSize = 10.5f
+        textSize = 11f
         setTextColor(Ui.SUB)
         isSingleLine = true
         letterSpacing = 0.02f

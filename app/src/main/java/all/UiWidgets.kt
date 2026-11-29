@@ -74,7 +74,7 @@ internal fun Ui.titleBar(a: Activity, title: String, onBack: () -> Unit = { a.fi
         })
         addView(TextView(a).apply {
             text = title
-            textSize = 17f
+            textSize = 16f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(TEXT)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -160,7 +160,7 @@ internal fun Ui.itemSub(a: Activity, text: String): TextView = TextView(a).apply
 /** 右侧箭头 › */
 internal fun Ui.arrow(a: Activity): TextView = TextView(a).apply {
     text = "›"
-    textSize = 24f
+    textSize = 26f
     setTextColor(Ui.SUB)
     setPadding(dp(a, 10), 0, 0, 0)
 }

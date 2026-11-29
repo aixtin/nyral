@@ -87,7 +87,7 @@ class AvatarCropActivity : Activity() {
             })
             addView(TextView(this@AvatarCropActivity).apply {
                 text = if (isAi) getString(R.string.crop_title_ai) else getString(R.string.crop_title)
-                textSize = 17f
+                textSize = 16f
                 typeface = android.graphics.Typeface.DEFAULT_BOLD
                 setTextColor(Color.WHITE)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)

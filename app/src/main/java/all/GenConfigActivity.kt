@@ -196,7 +196,7 @@ class GenConfigActivity : Activity() {
         if (e.isDefault) {
             nameRow.addView(TextView(this).apply {
                 text = "默认"
-                textSize = 10f
+                textSize = 11f
                 setTextColor(Ui.PRIMARY)
                 background = Ui.rounded(Ui.PRIMARY_LIGHT, 8, this@GenConfigActivity)
                 setPadding(dp(6), dp(2), dp(6), dp(2))

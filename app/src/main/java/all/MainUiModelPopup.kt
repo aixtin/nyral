@@ -173,7 +173,7 @@ internal fun MainActivity.showModelList() {
                             val label = ApiConfig.capLabel(this, cap)
                             capsRow.addView(TextView(this).apply {
                                 text = label
-                                textSize = 10f
+                                textSize = 11f
                                 isAllCaps = false
                                 setTextColor(Ui.TEXT)
                                 background = rounded(dp(10), Ui.INPUT_BG)
