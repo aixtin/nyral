@@ -273,7 +273,12 @@ internal fun MainActivity.setupBodyAndInputArea() {
         setImageResource(R.drawable.ic_perm_lock)
         scaleType = ImageView.ScaleType.CENTER_INSIDE
         setPadding(dp(8), dp(8), dp(8), dp(8))
-        background = glass(dp(16), dp(1))
+        // D6-5: 纯白底+1dp 描边, 告别 72% 透明灰底的浑浊感
+        background = GradientDrawable().apply {
+            setColor(Color.WHITE)
+            cornerRadius = dp(18).toFloat()
+            setStroke(dp(1), Ui.STROKE)
+        }
         setColorFilter(Ui.PRIMARY)
         layoutParams = FrameLayout.LayoutParams(dp(36), dp(36), Gravity.BOTTOM).apply {
             bottomMargin = dp(Ui.SP3)
@@ -298,7 +303,12 @@ internal fun MainActivity.setupBodyAndInputArea() {
         setImageResource(R.drawable.ic_perm_lock)
         scaleType = ImageView.ScaleType.CENTER_INSIDE
         setPadding(dp(8), dp(8), dp(8), dp(8))
-        background = glass(dp(16), dp(1))
+        // D6-5: 纯白底+1dp 描边, 告别 72% 透明灰底的浑浊感
+        background = GradientDrawable().apply {
+            setColor(Color.WHITE)
+            cornerRadius = dp(18).toFloat()
+            setStroke(dp(1), Ui.STROKE)
+        }
         setColorFilter(Ui.PRIMARY)
         layoutParams = FrameLayout.LayoutParams(dp(36), dp(36), Gravity.BOTTOM).apply {
             // 底边距由 onGlobalLayout 统一计算, 此处只给初始占位值
