@@ -20,7 +20,7 @@ class RoundedBlockBgSpan(
     private val density: Float
 ) : MetricAffectingSpan(), LeadingMarginSpan {
 
-    private val radius = 0f
+    private val radius: Float = 8f * density
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val rectF = RectF()
     private val path = Path()

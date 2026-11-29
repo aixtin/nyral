@@ -75,7 +75,9 @@ object Ui {
         // （原硬编码深蓝在 KiwiDark/Oled 暗色气泡上几乎不可读）
         MdSpannable.headingColor = t.text
         MdSpannable.linkColor = t.primary
-        MdSpannable.quoteBarColor = t.primary
+        // 引用竖线: 次级灰半透明(D3 Discord 质感——引用条用灰, blurple 竖条太抢眼)
+        val q = t.sub
+        MdSpannable.quoteBarColor = Color.argb(0x59, Color.red(q), Color.green(q), Color.blue(q))
     }
 
 

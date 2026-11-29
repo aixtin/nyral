@@ -33,7 +33,7 @@ public class RoundedCodeBlockSpan extends MetricAffectingSpan implements Leading
 
     public RoundedCodeBlockSpan(@NonNull MarkwonTheme theme, float density) {
         this.theme = theme;
-        this.radius = 0f;
+        this.radius = 8f * density;
         bgPaint.setStyle(Paint.Style.FILL);
     }
 

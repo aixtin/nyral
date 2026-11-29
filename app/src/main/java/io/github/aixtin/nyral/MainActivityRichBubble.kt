@@ -234,7 +234,7 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
                 }
                 isLongClickable = true
             }
-            bv.setRenderContext(chatMaxW(), chatMaxW(), BUBBLE_AI_TEXT, Ui.PRIMARY, Ui.INPUT_BG)
+            bv.setRenderContext(chatMaxW(), chatMaxW(), BUBBLE_AI_TEXT, Ui.STROKE, Ui.SURFACE)
             bv.bindBlocks(blocks)
             return bv
         }

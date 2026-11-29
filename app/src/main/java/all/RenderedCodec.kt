@@ -98,6 +98,7 @@ object RenderedCodec {
             "relsize" -> sb.setSpan(RelativeSizeSpan(o.optDouble("prop", 1.0).toFloat()), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             "fg" -> sb.setSpan(ForegroundColorSpan(o.optInt("color", 0xFF000000.toInt())), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             "bg" -> sb.setSpan(BackgroundColorSpan(o.optInt("color", 0)), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            "codeinline" -> sb.setSpan(RoundedCodeSpan(o.optInt("color", 0), o.optInt("radius", 8)), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             "strike" -> sb.setSpan(StrikethroughSpan(), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             "url" -> {
                 val u = o.optString("url", "")
@@ -128,7 +129,7 @@ object RenderedCodec {
                 sb.setSpan(
                     QuoteBarSpan(
                         o.optInt("color", 0xFF0D47A1.toInt()),
-                        o.optInt("stripe", (3f * density).toInt()),
+                        o.optInt("stripe", (4f * density).toInt()),
                         o.optInt("gap", (12f * density).toInt())
                     ),
                     s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
@@ -146,6 +147,7 @@ object RenderedCodec {
             is RelativeSizeSpan -> { o.put(KEY_T, "relsize"); o.put("prop", sp.sizeChange); o }
             is ForegroundColorSpan -> { o.put(KEY_T, "fg"); o.put("color", sp.foregroundColor); o }
             is BackgroundColorSpan -> { o.put(KEY_T, "bg"); o.put("color", sp.backgroundColor); o }
+            is RoundedCodeSpan -> { o.put(KEY_T, "codeinline"); o.put("color", sp.bgColor); o.put("radius", sp.radiusPx); o }
             is StrikethroughSpan -> { o.put(KEY_T, "strike"); o }
             is AttLinkSpan -> { o.put(KEY_T, "url"); o.put("url", "att://" + sp.file); o }
             is URLSpan -> { o.put(KEY_T, "url"); o.put("url", sp.url); o }
