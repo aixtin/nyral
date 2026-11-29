@@ -79,7 +79,6 @@ class McpConfigActivity : Activity() {
                 })
                 addView(Ui.arrow(this@McpConfigActivity))
             })
-            if (i < presets.size - 1) presetCard.addView(Ui.divider(this))
         }
         content.addView(presetCard)
 
@@ -134,7 +133,6 @@ class McpConfigActivity : Activity() {
                 addView(Ui.arrow(this@McpConfigActivity))
             }
             card.addView(item)
-            if (i < servers.size - 1) card.addView(Ui.divider(this))
         }
         configList.addView(card)
     }

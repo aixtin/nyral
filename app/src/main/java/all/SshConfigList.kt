@@ -40,7 +40,6 @@ internal fun SshConfigActivity.refreshList() {
             addView(Ui.arrow(this@refreshList))
         }
         card.addView(item)
-        if (i < configs.size - 1) card.addView(Ui.divider(this))
     }
     configList.addView(card)
 }

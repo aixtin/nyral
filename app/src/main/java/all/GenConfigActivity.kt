@@ -219,12 +219,6 @@ class GenConfigActivity : Activity() {
         row1.addView(sw)
         col.addView(row1)
         // 行2: 操作按钮
-        col.addView(Ui.divider(this).let { dv ->
-            ((dv.layoutParams as? LinearLayout.LayoutParams)
-                ?: LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)))
-                .topMargin = dp(10)
-            dv
-        })
         val row3 = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(8), 0, 0)

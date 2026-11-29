@@ -118,27 +118,24 @@ internal fun Ui.card(a: Activity, radiusDp: Int = 16): LinearLayout = LinearLayo
     background = rounded(Ui.SURFACE, radiusDp, a)
 }
 
-/** 列表项左侧圆形/圆角图标：首字 + 主色渐变底（与模型配置页图标一致） */
+/** 列表项左侧图标：纯字母（无底） */
 internal fun Ui.iconBadge(a: Activity, ch: String, seed: Int = 0, sizeDp: Int = 40): TextView =
     TextView(a).apply {
         text = if (ch.isEmpty()) "" else String(Character.toChars(ch.codePointAt(0)))
         textSize = 16f
         setTextColor(Ui.TEXT)
         gravity = Gravity.CENTER
-        background = Ui.roundedBorder(Ui.PRIMARY, 10, 2, a)
-        layoutParams = LinearLayout.LayoutParams(dp(a, sizeDp), dp(a, sizeDp))
+        layoutParams = LinearLayout.LayoutParams(dp(a, 24), dp(a, 24))
     }
 
 
+/** 列表项左侧图标：纯线条 22dp（无底） */
 internal fun Ui.iconBadgeRes(a: Activity, iconRes: Int, seed: Int = 0, sizeDp: Int = 40): ImageView =
     ImageView(a).apply {
         setImageResource(iconRes)
         scaleType = ImageView.ScaleType.CENTER_INSIDE
-        val pad = dp(a, if (sizeDp <= 40) 9 else 11)
-        setPadding(pad, pad, pad, pad)
         setColorFilter(Ui.TEXT)
-        background = Ui.roundedBorder(Ui.PRIMARY, 10, 2, a)
-        layoutParams = LinearLayout.LayoutParams(dp(a, sizeDp), dp(a, sizeDp))
+        layoutParams = LinearLayout.LayoutParams(dp(a, 22), dp(a, 22))
     }
 /** 列表项标题文字 */
 internal fun Ui.itemTitle(a: Activity, text: String): TextView = TextView(a).apply {
