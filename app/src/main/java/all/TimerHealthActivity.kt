@@ -158,12 +158,6 @@ class TimerHealthActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             addView(Ui.itemTitle(this@TimerHealthActivity, "常驻保活服务"))
-            addView(TextView(this@TimerHealthActivity).apply {
-                text = "开启后常驻前台通知，被系统清理后更快回位"
-                textSize = 12f
-                setTextColor(Ui.SUB)
-                setPadding(0, dp(3), 0, 0)
-            })
         })
         addView(Ui.switch(this@TimerHealthActivity).apply {
             isChecked = TimerKeepAliveService.keepAliveEnabled(this@TimerHealthActivity)
@@ -223,14 +217,6 @@ class TimerHealthActivity : Activity() {
             box.addView(taskCard(id, "已删除的岗位", byTask[id].orEmpty(), false))
             box.addView(View(this).apply {
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8))
-            })
-        }
-        if (runs.isEmpty()) {
-            box.addView(TextView(this).apply {
-                text = "近 7 天还没有执行记录。到点跑过之后，这里会按天留下成败。"
-                textSize = 12f
-                setTextColor(Ui.SUB)
-                setPadding(dp(4), dp(6), dp(4), dp(6))
             })
         }
     }
@@ -319,17 +305,12 @@ class TimerHealthActivity : Activity() {
                 topMargin = dp(8)
             })
             if (isExpanded && failures.isNotEmpty()) {
-                addView(View(this@TimerHealthActivity).apply {
-                    setBackgroundColor(Ui.DIVIDER)
-                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
-                    topMargin = dp(10)
-                })
                 failures.forEach { r ->
                     addView(TextView(this@TimerHealthActivity).apply {
                         text = TimerTaskUi.fmt(r.startTs) + " · " + (r.result ?: "失败(无摘要)")
                         textSize = 12f
                         setTextColor(Ui.DANGER)
-                        setPadding(0, dp(8), 0, 0)
+                        setPadding(0, dp(14), 0, 0)
                         maxLines = 2
                         ellipsize = android.text.TextUtils.TruncateAt.END
                     })
