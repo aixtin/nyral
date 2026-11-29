@@ -206,7 +206,7 @@ class MainActivity : Activity() {
     /** 单次提交全部附件解析文本总量上限(字符): 超过部分丢弃防上下文炸裂 */
     internal val MAX_DOC_TOTAL = 120000
     /** 单条消息注入 history 的长度上限(字符): 超长单条消息(如超长回答/粘贴)截断 */
-    private val MAX_MSG_HISTORY = 8000
+    internal val MAX_MSG_HISTORY = 8000
     /** 当前会话窗口化加载时, 窗口起点在 DB 中的全局 seq(=总条数-窗口条数); 非窗口化时为 0, 保存时据此保留窗口外旧消息 */
     internal var sessionBaseSeq = 0
     internal var pendingCameraFile: File? = null   // 拍照暂存文件, onActivityResult 消费
@@ -386,18 +386,28 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal fun drawerPanelOrNull(): LinearLayout? = if (::drawerPanel.isInitialized) drawerPanel else null
     internal fun browserPageOrNull(): BrowserPage? = if (::browserPage.isInitialized) browserPage else null
     internal fun inputBarOrNull(): LinearLayout? = if (::inputBar.isInitialized) inputBar else null
+    internal fun attachRowIsInit(): Boolean = ::attachRow.isInitialized
+    internal fun browserBarSegIsInit(): Boolean = ::browserBarSeg.isInitialized
+    internal fun chatAdapterIsInit(): Boolean = ::chatAdapter.isInitialized
+    internal fun inputIsInit(): Boolean = ::input.isInitialized
+    internal fun inputBarIsInit(): Boolean = ::inputBar.isInitialized
+    internal fun browserPageIsInit(): Boolean = ::browserPage.isInitialized
+    internal fun inputBarBgIsInit(): Boolean = ::inputBarBg.isInitialized
+    internal fun statusWrapBgIsInit(): Boolean = ::statusWrapBg.isInitialized
+    internal fun titleBarIsInit(): Boolean = ::titleBar.isInitialized
+    internal fun titleBarBgIsInit(): Boolean = ::titleBarBg.isInitialized
     lateinit var inputBar: LinearLayout
     // 浏览器入口(2026-10-30): 面板/接管两个胶囊挂在输入框上方状态带右侧, 常态隐藏, 浏览器打开才露出
-    internal lateinit var browserBarSeg: LinearLayout
+    lateinit var browserBarSeg: LinearLayout
     internal lateinit var browserBarTakeover: TextView
     internal lateinit var browserBarPanel: TextView
-    internal lateinit var input: EditText
+    lateinit var input: EditText
     internal lateinit var modelBtn: Button
     internal lateinit var attachBtn: ImageView
     internal lateinit var attachBtn2: ImageView   // 槽A(语音槽内)的门禁按钮, 输入文字时显示
     internal lateinit var attachWrap: FrameLayout
     /** 输入栏下方常驻的附件行(拍照/相册/文件), 始终可见 */
-    internal lateinit var attachRow: LinearLayout
+    lateinit var attachRow: LinearLayout
     internal lateinit var attachRowBg: GradientDrawable
     /** 相册入口(能力不支持时置灰) */
     internal var attachAlbumEntry: LinearLayout? = null
@@ -419,7 +429,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal val REQ_FILE = 1002
     internal val REQ_RECORD = 1005
     internal val REQ_NOTIF = 1006  // Android 13+ 通知权限(前台服务通知展示用)
-    private val REQ_GUIDE_PERMS = 1007  // 首启权限引导: 一次申请运行时权限
+    internal val REQ_GUIDE_PERMS = 1007  // 首启权限引导: 一次申请运行时权限
     internal val REQ_MEDIA = 1009  // 相册(图片+视频混合): 系统 Photo Picker, 低版本降级 DocumentsUI
     internal val REQ_CAMERA = 1010  // 拍照(2026-11-03 抽屉接入): ACTION_IMAGE_CAPTURE 写 cacheDir/camera/
     internal val REQ_CAMERA_PERM = 1011  // 拍照前申请 CAMERA 权限(声明后不持有会被系统拒绝启动相机)
@@ -468,14 +478,14 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal var imeShown = false  // 键盘弹起状态(提升为成员, 供抽屉联动冻结判断)
     // 抽屉联动: 主界面下沉进度(0=全尺寸 1=完全下沉), 由跟手/动画统一驱动
     internal var mainSinkP = 0f
-    private var hamburgerSinkBase = 0f
-    private var hamburgerSinkAnimator: android.animation.ValueAnimator? = null
-    private var drawerAnimator: ValueAnimator? = null
+    internal var hamburgerSinkBase = 0f
+    internal var hamburgerSinkAnimator: android.animation.ValueAnimator? = null
+    internal var drawerAnimator: ValueAnimator? = null
     // 顶栏/底栏对侧圆角背景(常驻内侧两角圆角, 抽屉联动时外侧两角随进度圆角化)
-    internal lateinit var titleBarBg: GradientDrawable
+    lateinit var titleBarBg: GradientDrawable
     /** 状态带胶囊背景: 跟随标题栏透明(外观设置滑条 alpha) */
-    internal lateinit var statusWrapBg: GradientDrawable
-    internal lateinit var inputBarBg: GradientDrawable
+    lateinit var statusWrapBg: GradientDrawable
+    lateinit var inputBarBg: GradientDrawable
     internal lateinit var swipeDetector: GestureDetector
     /** 抽屉跟手拖拽控制器(微信式): root 拦截水平边缘/遮罩手势, 1:1 跟随 + 抬手吸附 */
     internal lateinit var drawerDrag: DrawerDragController
@@ -487,10 +497,10 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     // 都抓不到, 只能靠肉眼反复试 -> 修了很多次仍在。这里用 Choreographer 每帧记录输入区位置
     // 与聊天区让位, 把瞬态变成可判定曲线(是否出现非单调位移/单帧跳变)。
     internal var uiTraceOn = false
-    private val uiTraceFrames = ArrayList<String>(1400)
-    private var uiTracePosted = false
-    private var uiTraceStartAt = 0L
-    private val uiTraceTick = object : android.view.Choreographer.FrameCallback {
+    internal val uiTraceFrames = ArrayList<String>(1400)
+    internal var uiTracePosted = false
+    internal var uiTraceStartAt = 0L
+    internal val uiTraceTick = object : android.view.Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
             uiTracePosted = false
             if (!uiTraceOn) return
@@ -514,70 +524,6 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         }
     }
 
-    /** 开启/关闭帧级探针(仅调试口): 开启即清空旧轨迹并开始逐帧采样 */
-    internal fun uiTraceSet(on: Boolean) {
-        uiTraceOn = on
-        if (!on) return
-        uiTraceFrames.clear()
-        uiTraceStartAt = android.os.SystemClock.uptimeMillis()
-        if (!uiTracePosted) {
-            uiTracePosted = true
-            android.view.Choreographer.getInstance().postFrameCallback(uiTraceTick)
-        }
-    }
-
-    /** 取轨迹(必须主线程): 返回 CSV 行, 表头见 DebugServer /v1/trace */
-    internal fun uiTraceDump(): List<String> = ArrayList(uiTraceFrames)
-
-    /**
-     * 主界面布局快照(供 DebugServer /v1/ui 读取, 必须主线程调用):
-     * 只读可见性/尺寸/窗口坐标, 供回归脚本断言"输入栏不被压扁/气泡区不重叠/dock 不被顶穿"等不变量。
-     */
-    internal fun uiLayoutSnapshot(): org.json.JSONObject {
-        fun snap(v: android.view.View?): org.json.JSONObject {
-            val o = org.json.JSONObject()
-            if (v == null) { o.put("null", true); return o }
-            o.put("vis", v.visibility)
-            o.put("w", v.width)
-            o.put("h", v.height)
-            val loc = IntArray(2)
-            v.getLocationInWindow(loc)
-            o.put("x", loc[0])
-            o.put("y", loc[1])
-            o.put("padT", v.paddingTop)
-            o.put("padB", v.paddingBottom)
-            return o
-        }
-        val o = org.json.JSONObject()
-        o.put("root", snap(root))
-        o.put("chatArea", snap(chatArea))
-        o.put("chatRec", snap(chatRec))
-        o.put("dockContent", snap(dockContent))
-        o.put("inputBar", snap(inputBar))
-        o.put("input", snap(input))
-        o.put("sendBtn", snap(sendBtn))
-        o.put("stopBtn", snap(stopBtn))
-        o.put("micBtn", snap(micBtn))
-        o.put("attachBtn", snap(attachBtn))
-        o.put("attachBtn2", snap(attachBtn2))
-        o.put("attachPreviewWrap", snap(attachPreviewWrap))
-        o.put("drawerPanel", snap(drawerPanel))
-        o.put("speakBar", snap(speakBar))
-        o.put("memDot", snap(memDot))
-        o.put("attachCount", attachPreviewRow.childCount)
-        o.put("attachRow", snap(attachRow))
-        o.put("gateMode", SecurityConfig.dangerMode(this))
-        o.put("gatePopupShowing", gatePopup?.isShowing == true)
-        // 键盘全高基准诊断: fullClean 应恒等于 bodyWrap 满高; 若偏小即"隐形抽屉"残留
-        o.put("bodyWrapFullClean", bodyWrapFullClean)
-        o.put("bodyWrapFullH", bodyWrapFullH)
-        o.put("bodyWrapH", bodyWrap.height)
-        o.put("imeShown", imeShown)
-        o.put("inputTextLen", input.text?.length ?: 0)
-        o.put("minInputBarH", dp(52))
-        o.put("density", resources.displayMetrics.density)
-        return o
-    }
 
     fun browserPageReady(): Boolean = ::browserPage.isInitialized
 
@@ -604,7 +550,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal var tokenPanel: LinearLayout? = null
     /** Token 面板展开时覆盖全屏的透明点击遮罩: 点空白处收起面板 */
     internal lateinit var tokenMask: View
-    internal lateinit var titleBar: LinearLayout
+    lateinit var titleBar: LinearLayout
     // 状态带(10-30 主页改造): 标题栏下常显"模型 · 上下文", 免开 ∑ 面板才知当前用量
     internal lateinit var statusModel: TextView
     internal lateinit var statusCtx: TextView
@@ -627,8 +573,8 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal val DRAWER_WIDTH by lazy { dp(280) }
 
     // 记忆分级: 短期=最近KEEP条直接进上下文; 更早的交给 MemoryKeeper(辅助AI) 后台压缩
-    private val KEEP = 20
-    private val INDEX_PAGE_LIMIT = 30      // 记忆索引页注入条数(约 1.2k token)
+    internal val KEEP = 20
+    internal val INDEX_PAGE_LIMIT = 30      // 记忆索引页注入条数(约 1.2k token)
 
     // 气泡配色: AI 侧 4 色(BUBBLE_AI/BUBBLE_AI_TEXT/THINK_TEXT/THINK_BG)已随 AiBubbleHolder 提取至文件级共享
     // 用户气泡配色: 随主题刷新(onCreate 时同步)
@@ -637,65 +583,8 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal val SYS_TEXT = Ui.SUB
 
     // 首启权限引导状态: 0=空闲 1=已弹运行时权限 2/3/4=等待从悬浮窗/所有文件/安装未知来源设置页返回
-    private var firstRunGuideState = 0
+    internal var firstRunGuideState = 0
 
-    // ========== 首启权限引导 ==========
-    /** 首次进入时一次性收取该要的权限; 只触发一次, 已收齐后不再打扰 */
-    private fun runFirstRunPermissionGuide() {
-        if (isFinishing || isDestroyed) return
-        val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
-        if (prefs.getBoolean("first_run_perms_done", false)) return
-        // 1) 运行时权限: 通知(Android 13+)/麦克风 合并一次弹出
-        val need = mutableListOf<String>()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-            need += Manifest.permission.POST_NOTIFICATIONS
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
-            need += Manifest.permission.RECORD_AUDIO
-        if (need.isNotEmpty()) {
-            firstRunGuideState = 1
-            try {
-                requestPermissions(need.toTypedArray(), REQ_GUIDE_PERMS)
-                return
-            } catch (e: Exception) {
-                firstRunGuideState = 0
-            }
-        }
-        // 2) 特殊权限依次引导(无需申请的自动跳过)
-        startNextSpecialPermission()
-    }
-
-    /** 按 悬浮窗->所有文件->安装未知来源 顺序, 逐个唤起未授权项的系统设置页; 全部满足后收尾 */
-    private fun startNextSpecialPermission() {
-        if (isFinishing || isDestroyed) return
-        // 2.1 悬浮窗(API 23+)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
-            firstRunGuideState = 2
-            try {
-                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
-            } catch (e: Exception) { firstRunGuideState = 0 }
-            return
-        }
-        // 2.2 所有文件访问权限(API 30+)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
-            firstRunGuideState = 3
-            try {
-                startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
-            } catch (e: Exception) { firstRunGuideState = 0 }
-            return
-        }
-        // 2.3 安装未知来源(API 26+, 用于 APP 内自更新安装)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
-            firstRunGuideState = 4
-            try {
-                startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
-            } catch (e: Exception) { firstRunGuideState = 0 }
-            return
-        }
-        // 全部满足/跳过: 收尾, 永不再引导
-        firstRunGuideState = 0
-        getSharedPreferences("app_prefs", MODE_PRIVATE).edit().putBoolean("first_run_perms_done", true).apply()
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -784,163 +673,6 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         refreshChatAvatars()
     }
 
-    /** 应用聊天背景: 预设渐变 / 自定义模糊图 / 默认纯色 */
-    internal fun applyChatBackground() {
-        val type = ChatBackgroundActivity.loadType(this)
-        val presets = arrayOf(
-            intArrayOf(0xFFF5F7FA.toInt(), 0xFFE4E9F2.toInt()),
-            intArrayOf(0xFFFDF6EC.toInt(), 0xFFF5E6D3.toInt()),
-            intArrayOf(0xFFF0F7F0.toInt(), 0xFFDCEBDC.toInt()),
-            intArrayOf(0xFFF0F4FB.toInt(), 0xFFDCE6F5.toInt()),
-            intArrayOf(0xFFFBF0F6.toInt(), 0xFFF0DCE8.toInt()),
-            intArrayOf(0xFFF4F0FA.toInt(), 0xFFE4DCF0.toInt())
-        )
-        // 挂到独立 bgLayer 上: 背景固定, 消息在背景上滚动(类微信)
-        bgLayer.background = when (type) {
-            "preset" -> {
-                val idx = ChatBackgroundActivity.loadPreset(this).coerceIn(0, presets.size - 1)
-                GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    intArrayOf(presets[idx][0], presets[idx][1]))
-            }
-            "custom" -> {
-                val f = java.io.File(filesDir, ChatBackgroundActivity.CUSTOM_FILE)
-                if (f.exists()) {
-                    try {
-                        val bmp = android.graphics.BitmapFactory.decodeFile(f.absolutePath)
-                        if (bmp != null) FixedBgDrawable(bmp) else null
-                    } catch (e: Exception) { null }
-                } else null
-            }
-            else -> android.graphics.drawable.ColorDrawable(Ui.BG)
-        }
-        // 顶栏/输入框栏透明化(普通透明 / 静态毛玻璃), 消息区不参与
-        applyBarStyle()
-        // 全局消息气泡透明度: 按聊天背景页滑条换算 alpha 并刷新已渲染气泡(文字类; 图片/视频/文件跳过)
-        msgBubbleAlpha = (100 - ChatBackgroundActivity.loadMsgAlpha(this)) * 255 / 100
-        Log.d("ALPHAFIX", "applyChatBackground msgBubbleAlpha=" + msgBubbleAlpha + " load=" + ChatBackgroundActivity.loadMsgAlpha(this))
-        refreshMsgAlphaOnBubbles()
-    }
-
-    /** 全局消息气泡透明度就地刷新: 遍历已渲染气泡背景, 统一写入全局 alpha;
-     *  图片(背景 null)/视频/文件(NO_FLOAT_TAG)跳过; 流式行 bubbleBox 常驻同样刷新 */
-    private fun refreshMsgAlphaOnBubbles() {
-        val alpha = msgBubbleAlpha
-        Log.d("ALPHAFIX", "refreshMsgAlphaOnBubbles alpha=" + alpha + " child=" + chatRec.childCount + " rows=" + chatAdapter.currentList.size)
-        fun apply(v: View) {
-            if (v.tag == NO_FLOAT_TAG) return
-            if (v.background != null) Log.d("ALPHAFIX", "applybg v=" + v.javaClass.simpleName + " tag=" + v.tag + " bg=" + v.background.javaClass.simpleName + " gd=" + (v.background is android.graphics.drawable.GradientDrawable))
-            (v.background as? android.graphics.drawable.GradientDrawable)?.let { d ->
-                val cur = d.color?.defaultColor ?: 0
-                if (cur != 0) {
-                    val g = d.mutate() as android.graphics.drawable.GradientDrawable
-                    g.setColor((cur and 0x00FFFFFF) or (alpha shl 24))
-                    Log.d("ALPHAFIX", "apply setColor cur=0x" + Integer.toHexString(cur) + " ->alpha=" + alpha)
-                }
-            }
-            if (v is ViewGroup) for (j in 0 until v.childCount) apply(v.getChildAt(j))
-        }
-        for (i in 0 until chatRec.childCount) {
-            val c = chatRec.getChildAt(i)
-            Log.d("ALPHAFIX", "child i=" + i + " pos=" + chatRec.getChildAdapterPosition(c) + " rootTag=" + c.tag + " rootBg=" + (c.background?.javaClass?.simpleName ?: "null"))
-            apply(c)
-        }
-        val list = chatAdapter.currentList
-        for (row in list) if (row is ChatRow.Streaming) {
-            row.bubbleBox?.let { apply(it) }
-            // 段级 dimBaseBg/dimAnim 同步: 就地刷新只改 View 背景, 段上缓存旧 alpha 会被渐亮动画打回
-            row.holder.refreshMsgAlpha()
-        }
-        // 池化缓存同步刷新: 分片 TextView/chatWrap 容器不在屏时处于池中,
-        // 不刷则滚回复用时背景仍是旧 alpha(气泡透明度"有的透明有的不透明"根因)
-        for (tv in aiRichSegPool) apply(tv)
-        for (wrap in aiRichWrapPool) apply(wrap)
-        // 离屏 holder 可绕过 onBind 直接复用旧树，清形态池后还须让 RecyclerView 缓存行全部重绑
-        if (::chatAdapter.isInitialized) {
-            chatAdapter.clearPool()
-            chatAdapter.notifyDataSetChanged()
-        }
-    }
-
-    /** 顶栏/输入框栏透明样式: 按聊天背景页设置重挂背景
-     *  none  -> Ui.SURFACE 纯色不透明
-     *  alpha -> Ui.SURFACE 带不透明度(透出下方聊天背景)
-     *  blur  -> 自定义图背景时用已模糊图做毛玻璃; 渐变/纯色背景退化 alpha 模式 */
-    private fun applyBarStyle() {
-        if (!::titleBarBg.isInitialized || !::inputBarBg.isInitialized || !::inputBar.isInitialized || !::titleBar.isInitialized || !::input.isInitialized) return
-        val mode = ChatBackgroundActivity.loadBarMode(this)
-        val alpha = ChatBackgroundActivity.loadBarAlpha(this) * 255 / 100
-        // 状态带胶囊(模型 · 上下文)跟随标题栏透明; 但至少保留 72% 玻璃底, 全透明时文字仍可读
-        fun syncFollowers(a: Int) {
-            if (::statusWrapBg.isInitialized) {
-                statusWrapBg.setColor(Ui.SURFACE)
-                statusWrapBg.alpha = maxOf(a, 0xB8)
-            }
-        }
-        val blurBmp: android.graphics.Bitmap? = if (mode == "blur") {
-            val type = ChatBackgroundActivity.loadType(this)
-            val f = java.io.File(filesDir, ChatBackgroundActivity.CUSTOM_FILE)
-            if (type == "custom" && f.exists()) {
-                try {
-                    android.graphics.BitmapFactory.decodeFile(f.absolutePath)
-                } catch (e: Exception) { null }
-            } else null
-        } else null
-        if (blurBmp != null) {
-            val r = dp(16).toFloat()
-            val all = floatArrayOf(r, r, r, r, r, r, r, r)
-            // 输入栏只圆上方两角, 底部与附件行拼平
-            val topOnly = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-            // 附件行顶部拼平, 底部保留圆角
-            val bottomOnly = floatArrayOf(0f, 0f, 0f, 0f, r, r, r, r)
-            titleBar.background = BlurBarDrawable(blurBmp).apply {
-                setCornerRadii(all); this.alpha = alpha
-            }
-            inputBar.background = BlurBarDrawable(blurBmp).apply {
-                setCornerRadii(topOnly); this.alpha = alpha
-            }
-            input.background = inputPillBg(Ui.INPUT_BG)
-            if (::attachRow.isInitialized) {
-                // 毛玻璃模式下附件行同样用模糊底, 不再强制不透明白条
-                attachRow.background = BlurBarDrawable(blurBmp).apply {
-                    setCornerRadii(bottomOnly); this.alpha = alpha
-                }
-            }
-            syncFollowers(alpha)
-            return
-        }
-        titleBar.background = titleBarBg
-        inputBar.background = inputBarBg
-        if (::attachRow.isInitialized) {
-            attachRow.background = attachRowBg
-            attachRowBg.setColor(Ui.SURFACE)
-            attachRowBg.alpha = if (mode == "alpha") alpha else 255
-        }
-        titleBarBg.setColor(Ui.SURFACE)
-        inputBarBg.setColor(Ui.SURFACE)
-        if (mode == "alpha") {
-            titleBarBg.alpha = alpha
-            inputBarBg.alpha = alpha
-            // 输入胶囊只让"填充"跟透明度, 描边保留: 全透明时仍能看到输入框边界
-            input.background = inputPillBg(
-                (Ui.INPUT_BG and 0x00FFFFFF) or (alpha shl 24), stroke = true)
-        } else {
-            titleBarBg.alpha = 255
-            inputBarBg.alpha = 255
-            input.background = inputPillBg(Ui.INPUT_BG)
-        }
-        syncFollowers(if (mode == "alpha") alpha else 255)
-    }
-
-    /** 输入框胶囊: 四角全圆角 */
-    internal fun inputPillBg(fill: Int, stroke: Boolean = false): GradientDrawable {
-        val r = dp(22).toFloat()
-        return GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadii = floatArrayOf(r, r, r, r, r, r, r, r)
-            setColor(fill)
-            if (stroke) setStroke(dp(1), Ui.STROKE)
-        }
-    }
 
     override fun onStop() {
         super.onStop()
@@ -1005,46 +737,6 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         LogStore.i(LogStore.MAIN, (if (reason == LocalEngine.CancelReason.SESSION_SWITCH) "切会话取消进行中请求" else "用户停止输出") + ", 代际=${session.epoch}")
     }
 
-    /** 递归刷新一棵 View 子树内所有头像 TextView(findViewWithTag 只返首个, Streaming/AiRich 行多段各带一个头像会漏刷) */
-    private fun refreshAvatarsIn(root: View) {
-        if (root is TextView) {
-            val tag = root.tag as? String
-            if (tag == AVATAR_AI_TAG) { bindAvatar(root, isAi = true); return }
-            if (tag == AVATAR_USER_TAG) { bindAvatar(root, isAi = false); return }
-        }
-        if (root is ViewGroup) {
-            for (i in 0 until root.childCount) refreshAvatarsIn(root.getChildAt(i))
-        }
-    }
-
-    /** 换头像后刷新当前会话旧气泡: 头像版本戳变化时按 messages 重建 chatRows(RecyclerView), 保留滚动位置 */
-    private fun refreshChatAvatars() {
-        val stamp = AvatarConfig.avatarStamp()
-        Log.d("AVFIX", "refresh enter stamp=" + stamp + " last=" + lastAvatarStamp + " busy=" + session.aiBusy + " msgs=" + messages.size)
-        if (stamp == lastAvatarStamp) { Log.d("AVFIX", "refresh skip: same stamp"); return }
-        lastAvatarStamp = stamp
-        // AI 正在输出时跳过, 避免打断流式渲染(其后的新气泡自然使用新头像)
-        // 清池不设前置守卫: 即使 AI 正在流式输出/列表为空, 也必须先让后续 bind 从空池新建(新配置),
-        // 否则池化复用旧头像导致"换头像后部分行不跟随"间歇性复现
-        if (::chatAdapter.isInitialized) chatAdapter.clearPool()
-        aiAvatarPool.clear()
-        Log.d("AVFIX", "refresh pools cleared")
-        if (session.aiBusy || messages.isEmpty()) { Log.d("AVFIX", "refresh early-return busy=" + session.aiBusy + " msgs=" + messages.size); return }
-        // DiffUtil 不感知头像(areContentsTheSame 只比较文本字段), 池化行 bind 也不更新头像,
-        // 重建列表无法让旧气泡换图, 只能遍历可见 ViewHolder 直接替换头像内容
-        // (此时形态池与 aiAvatarPool 已清, 未在屏的池化行滚回会走 buildRow 重建出新头像)
-        chatRec.post {
-            val lm = chatRec.layoutManager as? LinearLayoutManager ?: return@post
-            val first = lm.findFirstVisibleItemPosition()
-            val last = lm.findLastVisibleItemPosition()
-            Log.d("AVFIX", "refresh notify first=" + first + " last=" + last)
-            if (first < 0 || last < first) return@post
-            for (i in first..last) {
-                val root = chatRec.findViewHolderForAdapterPosition(i)?.itemView ?: continue
-                refreshAvatarsIn(root)
-            }
-        }
-    }
 
 
 
@@ -1078,48 +770,6 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
 
     // ===================== 发送与引擎 =====================
 
-    /** 当前模型是否支持语音输入: 预设=内置能力表, 手动=用户配置勾选(与附件弹窗能力判断同一来源) */
-    internal fun currentModelSupportsVoice(): Boolean =
-        ApiConfig.modelHasCap(ApiConfig.providerId(), ApiConfig.model(), ApiConfig.CAP_AUDIO)
-
-    /** 面板入口按钮: 展开右侧汉堡面板(引擎管理/登录数据/URL); 浏览器未开先开再展开, 已开直接展开, 已展开则收起 */
-    internal fun toggleBrowserPanel() {
-        if (browserPage.hamburgerOpen) {
-            browserPage.collapseHamburger()
-            return
-        }
-        if (!browserPage.open) {
-            browserPage.open()
-            statusWrap.postDelayed({ browserPage.expandHamburger() }, 320L)
-        } else {
-            browserPage.expandHamburger()
-        }
-    }
-
-    /** 浏览器窗口固定为中间区域(标题栏下 ~ 输入框顶); 手柄/控制条悬浮覆盖其上, 展开收起不顶起浏览器 */
-    internal fun adjustBrowserWindow() {
-        if (!browserPage.root.isAttachedToWindow) return
-        val tLoc = IntArray(2)
-        titleBar.getLocationInWindow(tLoc)
-        val gap = dp(10)
-        // 上下各留 gap 间距: 顶部下移 gap, 高度再扣 gap, 使窗口离标题栏/输入栏都远一点(底部同步上移)
-        val top = tLoc[1] + titleBar.height + gap
-        // 固定按"键盘未弹出"的完整高度计算: 键盘/输入框/抽屉浮在浏览器之上自然盖住窗口底部,
-        // 不跟随 inputBar 当前位置, 否则键盘弹起瞬间窗口被顶起变矮、收回时又残留半屏
-        // fix(2026-11-08): 原实现 try/catch(Exception) 拦不住 API<30 的 NoSuchMethodError(Error),
-        // vivo V2002A / Android 10 在首帧布局(本函数由 onGlobalLayout 触发)即闪退。
-        // 统一走 InsetsX(内部按 SDK 分支, API<30 用 systemWindowInsets)。
-        val sb = all.InsetsX.systemBars(window.decorView.rootWindowInsets)
-        val fullH = (root.height - top - sb.bottom).coerceAtLeast(dp(120))
-        val h = (fullH - inputBar.height - gap).coerceAtLeast(dp(120))
-        browserPage.setWindowRect(top, h)
-    }
-
-    internal fun setBrowserBarVisible(v: Boolean) {
-        // 2026-10-30: 控制条与手柄已废弃, 只切状态带右侧"面板/接管"两个入口
-        val vis = if (v) View.VISIBLE else View.GONE
-        if (::browserBarSeg.isInitialized) browserBarSeg.visibility = vis
-    }
 
     /** 会话流控制器(2026-10-03 自 MainActivity 抽出): 发送/流式回调/收尾编排见 ChatFlowController */
     internal val chatFlow by lazy { ChatFlowController(this, session, uiScope, executor) }
@@ -1131,56 +781,6 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
 
 
 
-    /** 记忆索引页(每次实时读库, 辅助AI后台可能已更新) + 短期最近 KEEP 条; 每条消息携带时间戳(如 user[23:05]: ...)让模型建立时间观念 */
-    internal fun buildHistory(): String {
-        summary = db.loadSummary() ?: summary
-        val sb = StringBuilder()
-        // 首轮/无历史时也提供时间锚点, 让模型始终有时间观念
-        sb.append("[当前时间]\n")
-            .append(java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date()))
-            .append("\n\n")
-        // v14: 索引页取代 summary 全量注入 —— 只注入「#id 时间 状态 标题」, 细节靠 memory_search 按需取回。
-        //      索引页尚未生成(刚升级/新装)时退回旧摘要, 避免长程记忆凭空消失。
-        val idxPage = try { db.loadIndexPage(INDEX_PAGE_LIMIT) } catch (e: Exception) { emptyList() }
-        if (idxPage.isNotEmpty()) {
-            sb.append("[记忆索引]\n")
-            for (row in idxPage) {
-                sb.append("#").append(row.memId).append(" ")
-                    .append(MemoryDb.fmtTs(row.ts)).append(" ")
-                val mark = indexStatusMark(row.status)
-                if (mark.isNotEmpty()) sb.append(mark).append(" ")
-                sb.append(row.title).append("\n")
-            }
-            sb.append("(以上为历史记忆索引, 需要具体细节时用 memory_search 检索对应主题)\n\n")
-        } else {
-            summary?.let { sb.append("[历史摘要]\n$it\n\n") }
-        }
-        val recent = messages.takeLast(KEEP)
-        sb.append(recent.joinToString("\n") { m ->
-            // DSML 净化(2026-09-18): 剥除历史消息中的 DSML 泄漏块(含半截脏数据),
-            // 防止其回流上下文引发模型模仿泄漏格式(恶性循环); 纯 DSML 消息以占位符保留角色时序
-            val stripped = LocalEngine.stripDsml(m.content)
-            val c = when {
-                stripped.isEmpty() -> "(历史工具调用记录)"
-                stripped.length > MAX_MSG_HISTORY -> stripped.take(MAX_MSG_HISTORY) + "\n…[该消息过长已截断]"
-                else -> stripped
-            }
-            val t = MemoryDb.fmtTs(m.ts)
-            if (t.isEmpty()) "${m.role}: $c" else "${m.role}[$t]: $c"
-        })
-        // 注意: 不再原地截断 messages —— 否则 onStop 保存时会把被截断的列表写回数据库, 造成旧消息永久丢失。
-        // 历史裁剪交给 buildHistory 的 takeLast 窗口即可, 完整历史始终保留在 messages/数据库里。
-        return sb.toString()
-    }
-
-    /** 索引页状态标记: 0 未分类(不标) / 1 进行中 / 2 待办 / 3 已完成 / 4 已废弃 */
-    private fun indexStatusMark(status: Int): String = when (status) {
-        1 -> "[进行中]"
-        2 -> "[待办]"
-        3 -> "[已完成]"
-        4 -> "[已废弃]"
-        else -> ""
-    }
 
     // ===================== 气泡渲染 =====================
     // ===== 滑动丝滑优化（09-28）：形态池化 =====
@@ -1270,68 +870,6 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
 
 
 
-    /** 长按进入"原文本模式": 弹窗展示该条消息的原始文本, 在该模式下自由选择/复制全文或片段;
-     *  AI 输出(打字机活跃)期间长按不弹窗(09-25): 打字中长按多为"想按住暂停/滑动阅读",
-     *  复制窗抢占触摸会打断滚动让位; 静态(输出完成)后再放行长按复制 */
-    internal fun makeCopyable(tv: TextView, textProvider: () -> String = { tv.text.toString() }) {
-        // 拦截长按, 进入原文本模式(不启用系统文本选择, 避免两套交互冲突)
-        tv.setOnLongClickListener {
-            if (activeAiHolder?.hasActiveTypewriter() == true) return@setOnLongClickListener false
-            openRawText(textProvider())
-            true
-        }
-    }
-
-    /** "原文本模式"对话框: 只读展示原始文本, 支持长按/手柄自由选择复制片段 */
-    internal fun openRawText(text: String, source: String? = activeRecallSource) { // RECALLSRC_V1
-        val tv = TextView(this).apply {
-            this.text = text
-            textSize = 14f
-            setTextColor(Ui.TEXT)
-            setTextIsSelectable(true)
-            setHighlightColor(0x6633B5E5)
-            setPadding(dp(Ui.SP4), dp(Ui.SP4), dp(Ui.SP4), dp(Ui.SP4))
-            typeface = Typeface.MONOSPACE
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        }
-        val bg = GradientDrawable().apply {
-            cornerRadius = dp(16).toFloat()
-            setColor(Ui.INPUT_BG)
-        }
-        val scroll = ScrollView(this).apply {
-            addView(tv) // 背景上移到 panel, 避免圆角叠加 RECALLSRC_V1
-        }
-        val panel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = bg
-        }
-        val src = source?.trim().orEmpty()
-        if (src.isNotEmpty()) {
-            val title = TextView(this).apply {
-                this.text = src
-                textSize = 12f
-                setTextColor((Ui.TEXT and 0x00FFFFFF) or 0x99000000.toInt())
-                setPadding(dp(14), dp(10), dp(14), 0)
-                maxLines = 2
-            }
-            panel.addView(title, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-        }
-        panel.addView(scroll, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-        val d = Dialog(this)
-        d.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        d.setContentView(panel)
-        d.window?.apply {
-            setBackgroundDrawable(ColorDrawable(0))
-            setLayout(
-                (resources.displayMetrics.widthPixels * 0.92f).toInt(),
-                (resources.displayMetrics.heightPixels * 0.7f).toInt())
-        }
-        Ui.blurBehind(this, d)
-        d.show()
-    }
 
     /** 切换语音模式: 胶囊 折叠(仅麦克风图标,无背景) <-> 向左果冻展开("按住 说话"胶囊+键盘图标); 录音中禁止切换; 不支持语音禁止进入 */
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -1445,127 +983,6 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         uris.take(MAX).forEach { attachmentSender.sendAttachmentFromUri(it) }
     }
 
-    /** 抽屉开合统一动画: 面板位移 + 遮罩深度 + 主界面下沉三路同帧驱动(点击开合/跟手吸附/手势取消共用) */
-    internal fun animateDrawer(open: Boolean, dur: Long) {
-        drawerAnimator?.cancel()
-        drawerOpen = open
-        val from = mainSinkP
-        val to = if (open) 1f else 0f
-        if (open) drawerMask.visibility = View.VISIBLE
-        var cancelled = false
-        drawerAnimator = ValueAnimator.ofFloat(from, to).apply {
-            duration = dur
-            interpolator = android.view.animation.DecelerateInterpolator(1.3f)
-            addUpdateListener {
-                val p = it.animatedValue as Float
-                drawerPanel.translationX = -DRAWER_WIDTH.toFloat() * (1f - p)
-                drawerMask.alpha = p
-                setMainSink(p)
-            }
-            addListener(object : android.animation.AnimatorListenerAdapter() {
-                override fun onAnimationCancel(a: android.animation.Animator) { cancelled = true }
-                override fun onAnimationEnd(a: android.animation.Animator) {
-                    if (open) drawerMask.alpha = 1f
-                    else {
-                        drawerMask.alpha = 0f
-                        drawerMask.visibility = View.GONE
-                    }
-                    drawerAnimator = null
-                    // 左抽屉展开到位轻震(与汉堡联动同款, 收起不震, 尊重系统触觉开关)
-                    if (open && !cancelled) {
-                        root.performHapticFeedback(
-                            if (android.os.Build.VERSION.SDK_INT >= 27)
-                                android.view.HapticFeedbackConstants.CLOCK_TICK
-                            else android.view.HapticFeedbackConstants.CONTEXT_CLICK
-                        )
-                    }
-                }
-            })
-            start()
-        }
-    }
-
-    internal fun cancelDrawerAnim() {
-        drawerAnimator?.cancel()
-        drawerAnimator = null
-    }
-
-    /** 主界面下沉联动: p∈[0,1] → scale 1→0.88, translationY 0→24dp, 圆角 0→20dp; 跟手与动画共用 */
-    internal fun setMainSink(p: Float) {
-        val pp = p.coerceIn(0f, 1f)
-        if (pp == mainSinkP) return
-        mainSinkP = pp
-        if (pp > 0.05f && pp < 0.95f) android.util.Log.i("NyralSink", "setMainSink p=$pp")
-        val s = 1f - 0.12f * pp
-        main.scaleX = s
-        main.scaleY = s
-        main.translationY = dp(24) * pp
-        main.invalidateOutline()
-        // 浏览器窗口挂 root 层(main 之下): 随 main 同步缩放/下沉, 抽屉联动时窗口与标题栏/输入框保持一致
-        // (窗口 top≈titleBar 底、pivot 中心缩放, 视觉偏差仅几像素; 网页内容随窗口一起缩小)
-        if (::browserPage.isInitialized && browserPage.open) {
-            browserPage.root.scaleX = s
-            browserPage.root.scaleY = s
-            browserPage.root.translationY = dp(24) * pp
-        }
-
-        // 顶栏/底栏外侧两角随下沉进度 0→16dp 圆角化, 与主界面圆角同相
-        if (::titleBarBg.isInitialized) {
-            val r = dp(16).toFloat()
-            val rr = floatArrayOf(r, r, r, r, r, r, r, r)
-            // 输入栏平时底部两角是直角; 下沉时整体圆角化, 收起后恢复直角
-            val rb = if (pp > 0f) r else 0f
-            val rrInput = floatArrayOf(r, r, r, r, rb, rb, rb, rb)
-            // 毛玻璃透明时背景是 BlurBarDrawable, 圆角走它自己的裁剪参数
-            if (titleBar.background is BlurBarDrawable) (titleBar.background as BlurBarDrawable).setCornerRadii(rr)
-            else titleBarBg.cornerRadii = rr
-            if (inputBar.background is BlurBarDrawable) (inputBar.background as BlurBarDrawable).setCornerRadii(rrInput)
-            else inputBarBg.cornerRadii = rrInput
-        }
-    }
-
-    /** 汉堡面板展开联动: 主界面随面板一起下沉(与左抽屉同一 setMainSink), 收起恢复展开前深度 */
-    /** 汉堡面板跟手拖动联动起点: 关->开方向拖动开始时记录基准下沉深度(供收起恢复), 已开时保留展开时记录的 base */
-    internal fun hamburgerDragBase() {
-        hamburgerSinkAnimator?.cancel()
-        // 跟手联动期间 main 缓存纹理: 缩放下沉不逐帧重绘(防背景闪烁/掉帧), 吸附动画结束后恢复
-        main.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
-        if (!browserPage.hamburgerOpen) hamburgerSinkBase = mainSinkP
-    }
-
-    /** 汉堡联动结束: 释放 main 硬件层, 恢复普通绘制 */
-    internal fun hamburgerDragEnd() {
-        main.setLayerType(android.view.View.LAYER_TYPE_NONE, null)
-    }
-
-    internal fun animateHamburgerSink(open: Boolean, recordBase: Boolean = true) {
-        android.util.Log.i("NyralSink", "animateHamburgerSink open=$open from=$mainSinkP")
-        hamburgerSinkAnimator?.cancel()
-        val from = mainSinkP
-        if (open && recordBase) hamburgerSinkBase = mainSinkP
-        val to = if (open) 1f else hamburgerSinkBase
-        var cancelled = false
-        hamburgerSinkAnimator = android.animation.ValueAnimator.ofFloat(from, to).apply {
-            duration = 240
-            interpolator = android.view.animation.DecelerateInterpolator(1.2f)
-            addUpdateListener { setMainSink(it.animatedValue as Float) }
-            addListener(object : android.animation.AnimatorListenerAdapter() {
-                override fun onAnimationCancel(a: android.animation.Animator) { cancelled = true }
-                override fun onAnimationEnd(a: android.animation.Animator) {
-                    hamburgerSinkAnimator = null
-                    if (!cancelled && open) {
-                        // 汉堡展开到位轻震(收起不震, 尊重系统触觉开关)
-                        root.performHapticFeedback(
-                            if (android.os.Build.VERSION.SDK_INT >= 27)
-                                android.view.HapticFeedbackConstants.CLOCK_TICK
-                            else android.view.HapticFeedbackConstants.CONTEXT_CLICK
-                        )
-                    }
-                }
-            })
-            start()
-        }
-    }
 
     internal fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 

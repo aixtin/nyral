@@ -3,6 +3,8 @@ package io.github.aixtin.nyral
 import android.view.MotionEvent
 import android.view.View
 import kotlin.math.abs
+import io.github.aixtin.nyral.hamburgerDragBase
+import io.github.aixtin.nyral.setMainSink
 
 
 /**
