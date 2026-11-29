@@ -18,6 +18,8 @@ internal fun MainActivity.enterBubble(v: View) {
 }
 
 internal fun MainActivity.appendUser(content: String) {
+    // D23: 发送即退场——首屏空态只在空会话展示, 用户气泡出现就移除欢迎卡(原先要等 AI 输出完全量重建才消失)
+    removeWelcomeIntro()
     // 阶段4 时间标签: 首条消息或距上条消息 >=30 分钟时, 先插分组标签(appendUser 前 messages 已含本条)
     val last = messages.getOrNull(messages.size - 2)
     val ts = System.currentTimeMillis()
@@ -52,7 +54,15 @@ internal fun MainActivity.appendError(msg: String, detail: String = "") {
 
 /** 新会话开场介绍卡片：首启/新建会话时展示（文案集中在 strings.xml 便于迭代，预留可进化接口） */
 internal fun MainActivity.appendWelcomeIntro() {
+    // D23: 幂等——浏览器关闭恢复等路径可能重复调用, 已有欢迎卡不再叠加
+    if (chatRows.any { it is ChatRow.Welcome }) return
     chatAdapter.add(ChatRow.Welcome(nextTempRowId())) { scrollToBottom() }
+}
+
+/** D23: 移除首屏欢迎卡(发送消息/打开浏览器时), 无欢迎卡时空跑 */
+internal fun MainActivity.removeWelcomeIntro() {
+    val w = chatRows.firstOrNull { it is ChatRow.Welcome } ?: return
+    chatAdapter.remove(w)
 }
 
 

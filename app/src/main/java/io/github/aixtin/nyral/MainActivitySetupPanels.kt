@@ -228,6 +228,8 @@ internal fun MainActivity.setupBrowserLayerAndCallbacks() {
     }
     browserPage.onOpenChange = { open ->
         if (open) {
+            // D23: 浏览器打开即移除首屏欢迎卡(空会话也被窗口占住大半屏, 空态卡失去意义)
+            removeWelcomeIntro()
             setChatFloatMode(true)
             browserPage.setBottomTakeoverVisible(false)  // 悬浮模式: 底部按钮让位于控制条
             // 兜底: 任何路径重开浏览器都按 taken 现状同步接管按钮文字, 防残留"交还"
@@ -247,6 +249,8 @@ internal fun MainActivity.setupBrowserLayerAndCallbacks() {
             main.visibility = View.VISIBLE
             chatRec.visibility = View.VISIBLE
             browserPage.setBottomTakeoverVisible(false)
+            // D23: 关闭浏览器时会话仍是空的(没发过消息)则恢复欢迎卡; 发过消息就不回来
+            if (messages.isEmpty()) appendWelcomeIntro()
             // 窗口尺寸常驻: 不还原全屏, 下次打开/手势拖动直接是中间尺寸, 消除"先全屏再跳变"
         }
     }
