@@ -174,27 +174,6 @@ import android.widget.Toast
             // 设备面板入口(2026-10-30 老板): 只读设备面板 —— CPU/温度/内存/电池实时读数 + 曲线,
             // 不做消费级体检打分。样式用浅底副按钮, 不与"新会话"主 CTA 抢位。
             addView(TextView(this@buildDrawer).apply {
-                text = "设备面板"
-                textSize = 14f
-                setTypeface(typeface, Typeface.BOLD)
-                setTextColor(Ui.PRIMARY)
-                gravity = Gravity.CENTER
-                background = rounded(dp(14), Ui.PRIMARY_LIGHT)
-                setPadding(0, dp(Ui.SP2), 0, dp(Ui.SP2))
-                isClickable = true
-                setOnClickListener {
-                    closeDrawer()
-                    this@buildDrawer.startActivity(
-                        android.content.Intent(this@buildDrawer, DiagnosticsActivity::class.java)
-                    )
-                }
-                Ui.press(this)
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = dp(Ui.SP2)
-                }
-            })
-            addView(TextView(this@buildDrawer).apply {
                 text = getString(R.string.mui_records)
                 textSize = 12f
                 setTextColor(Ui.SUB)

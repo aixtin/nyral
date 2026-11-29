@@ -141,16 +141,12 @@ class AppearanceActivity : Activity() {
                 }) { AskUserConfig.setEnabled(this@AppearanceActivity, !AskUserConfig.enabled(this@AppearanceActivity)) },
                     LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(3) })
             })
-            // 行3：AI 悬浮终端 / 行动轨道（方案A 原型开关）
+            // 行3：行动轨道 / 崩溃上报
             addView(LinearLayout(this@AppearanceActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = dp(8) }
-                addView(gridSwitch(R.drawable.ic_appr_terminal, 21, getString(R.string.appr_25), {
-                    terminalStatusText()
-                }) { toggleTerminal() },
-                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
                 addView(gridSwitch(R.drawable.ic_appr_track, 23, getString(R.string.appr_39), {
                     if (ModeConfig.actionTrack()) getString(R.string.appr_33) else getString(R.string.appr_34)
                 }) { ModeConfig.setActionTrack(!ModeConfig.actionTrack()) },
@@ -357,41 +353,6 @@ class AppearanceActivity : Activity() {
             addView(statusTv)
             Ui.press(this)
             setOnClickListener { onClick() }
-        }
-    }
-
-    /** 悬浮终端宫格状态文案：开启→已开启；关闭且有权限→已关闭；关闭且无权限→需授权 */
-    private fun terminalStatusText(): String {
-        if (!AITerminal.isEnabled(this)) {
-            return if (android.provider.Settings.canDrawOverlays(this)) getString(R.string.appr_34)
-            else getString(R.string.appr_35)
-        }
-        return getString(R.string.appr_33)
-    }
-
-    /** 悬浮终端宫格点击：开启时关闭；关闭时先校验悬浮窗权限（无权限跳授权页），通过后启动服务 */
-    private fun toggleTerminal() {
-        if (AITerminal.isEnabled(this)) {
-            AITerminal.setEnabled(this, false)
-            try { AITerminalService.stop(this) } catch (e: Exception) { }
-            Toast.makeText(this, getString(R.string.appr_24), Toast.LENGTH_SHORT).show()
-        } else {
-            if (!android.provider.Settings.canDrawOverlays(this)) {
-                Toast.makeText(this, getString(R.string.appr_22), Toast.LENGTH_SHORT).show()
-                try {
-                    startActivity(Intent(
-                        android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                        Uri.parse("package:$packageName")))
-                } catch (e: Exception) {
-                    startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
-                }
-            } else {
-                AITerminal.setEnabled(this, true)
-                try { AITerminalService.start(this) } catch (e: Exception) {
-                    LogStore.e(LogStore.MAIN, "悬浮终端服务启动失败: ${e.message}")
-                }
-                Toast.makeText(this, getString(R.string.appr_23), Toast.LENGTH_SHORT).show()
-            }
         }
     }
 

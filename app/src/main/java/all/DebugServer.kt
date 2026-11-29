@@ -496,8 +496,6 @@ object DebugServer {
     /**
      * /v1/ui: UI 态快照(减少对截图/OCR 的依赖):
      *  - window: DA 前台态 + 当前前台 Activity 简单类名
-     *  - overlay: 悬浮终端可见性/尺寸/行数(主线程真实读)
-     *  - terminal: 悬浮终端开关 + 服务运行态
      *  - permissions: 关键运行时权限/特殊权限快照
      */
     private fun uiJson(c: Context): JSONObject {
@@ -505,9 +503,9 @@ object DebugServer {
         try {
             val win = JSONObject()
             val act = main
-            if (act != null) {
-                win.put("da_in_foreground", TerminalGate.daInForeground())
-                win.put("activity", TerminalGate.foregroundActivityName() ?: JSONObject.NULL)
+            if (act != null && !act.isFinishing && !act.isDestroyed) {
+                win.put("da_in_foreground", true)
+                win.put("activity", act.javaClass.simpleName)
             } else {
                 win.put("da_in_foreground", false)
                 win.put("activity", JSONObject.NULL)
@@ -515,17 +513,6 @@ object DebugServer {
             }
             o.put("window", win)
         } catch (e: Exception) { o.put("window_error", e.message) }
-
-        try {
-            o.put("overlay", AITerminalService.overlayInfo())
-        } catch (e: Exception) { o.put("overlay_error", e.message) }
-
-        try {
-            val term = JSONObject()
-            term.put("enabled", AITerminal.isEnabled(c))
-            term.put("service_running", AITerminal.serviceRunning)
-            o.put("terminal", term)
-        } catch (e: Exception) { o.put("terminal_error", e.message) }
 
         try {
             val perms = JSONObject()

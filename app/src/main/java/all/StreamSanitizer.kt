@@ -137,6 +137,21 @@ class StreamSanitizer(
         private val ARG_KEY_RE = Regex("<\\s*arg_key\\s*>(.*?)<\\s*/\\s*arg_key\\s*>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
         private val ARG_VALUE_RE = Regex("<\\s*arg_value\\s*>(.*?)<\\s*/\\s*arg_value\\s*>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
 
+        /**
+         * Qwen/MiMo 系 XML 壳(2026-11-23): <function=tool_detail> / <function name="x"> / <function>x</function>
+         * 真机实测 MiMo v2.6 在原生 tools 下仍按自家模板吐 `=` 直连属性语法; 旧解析器只认
+         * <tool_name> 与 <invoke name="x">, 整块被判 unparsable 丢弃 -> 工具未执行, 用户只看到空气泡。
+         */
+        private val FUNC_EQ_NAME_RE = Regex("<\\s*(?:antml:)?function\\s*=\\s*\"?([A-Za-z_][\\w.\\-]*)\"?", RegexOption.IGNORE_CASE)
+        private val FUNC_ATTR_NAME_RE = Regex("<\\s*(?:antml:)?function\\b[^>]*\\bname\\s*=\\s*\"([^\"]+)\"", RegexOption.IGNORE_CASE)
+        private val FUNC_TAG_NAME_RE = Regex("<\\s*(?:antml:)?function\\s*>\\s*([A-Za-z_][\\w.\\-]*)\\s*<\\s*/\\s*(?:antml:)?function\\s*>", RegexOption.IGNORE_CASE)
+
+        /** <parameter=name>v</parameter> / <parameter name="x">v</parameter> 两种直连写法 */
+        private val EQ_PARAM_RE = Regex("<\\s*parameter\\s*=\\s*([A-Za-z_][\\w\\-]*)\\s*>(.*?)<\\s*/\\s*parameter\\s*>",
+            setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+        private val ATTR_PARAM_RE = Regex("<\\s*parameter\\b[^>]*\\bname\\s*=\\s*\"([^\"]+)\"[^>]*>(.*?)<\\s*/\\s*parameter\\s*>",
+            setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+
         /** DSML <｜｜DSML｜｜ parameter name="x" ...>v</...> */
         private val DSML_PARAM_RE = Regex(
             "<[^<>]*?parameter\\b[^>]*?\\bname\\s*=\\s*\"([^\"]+)\"[^>]*>(.*?)<\\s*/[^<>]*?parameter\\s*>",
@@ -530,6 +545,27 @@ class StreamSanitizer(
         TOOL_NAME_TAG_RE.find(s)?.let { name = it.groupValues[1].trim() }
         if (name.isEmpty()) {
             INVOKE_NAME_RE.find(s)?.let { name = it.groupValues[1].trim() }
+        }
+        if (name.isEmpty()) {
+            FUNC_EQ_NAME_RE.find(s)?.let { name = it.groupValues[1].trim() }
+        }
+        if (name.isEmpty()) {
+            FUNC_ATTR_NAME_RE.find(s)?.let { name = it.groupValues[1].trim() }
+        }
+        if (name.isEmpty()) {
+            FUNC_TAG_NAME_RE.find(s)?.let { name = it.groupValues[1].trim() }
+        }
+        // 参数形态: <parameter=name>v</parameter> / <parameter name="x">v</parameter>(MiMo/Qwen XML)
+        if (args == null && s.contains("parameter", ignoreCase = true)) {
+            val merged = EQ_PARAM_RE.findAll(s).toList() + ATTR_PARAM_RE.findAll(s).toList()
+            if (merged.isNotEmpty()) {
+                val o = JSONObject()
+                for (m in merged) {
+                    val k = m.groupValues[1].trim()
+                    if (k.isNotEmpty() && !o.has(k)) o.put(k, coerce(m.groupValues[2].trim()))
+                }
+                if (o.length() > 0) args = o.toString()
+            }
         }
 
         val json = extractBalancedJson(s)

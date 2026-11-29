@@ -41,7 +41,8 @@
         android:theme="@style/Theme.Nyral"
         android:networkSecurityConfig="@xml/network_security_config"
         android:allowBackup="false"
-        android:fullBackupContent="false">
+        android:fullBackupContent="false"
+        android:largeHeap="true">
 
         <!-- 首启引导页作为 launcher：全新安装先看引导，点"开始授权"后进主界面 -->
         <activity
@@ -309,11 +310,6 @@
             android:label="权限管理"
             android:theme="@style/Theme.Nyral.NoActionBar" />
         <activity
-            android:name=".DiagnosticsActivity"
-            android:exported="false"
-            android:label="手机体检"
-            android:theme="@style/Theme.Nyral.NoActionBar" />
-        <activity
             android:name=".FirstRunSetupActivity"
             android:exported="false"
             android:label="完成授权与设置"
@@ -354,12 +350,6 @@
             android:exported="false"
             android:label="MCP 服务"
             android:theme="@style/Theme.Nyral.NoActionBar" />
-
-        <!-- AI 悬浮迷你终端前台服务: 半透明终端实时显示 AI 执行状态 -->
-        <service
-            android:name=".AITerminalService"
-            android:exported="false"
-            android:foregroundServiceType="dataSync" />
 
         <activity
             android:name=".KnowledgeBaseActivity"

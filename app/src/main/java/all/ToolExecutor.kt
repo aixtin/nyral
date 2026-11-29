@@ -205,19 +205,6 @@ object ToolExecutor {
                     "错误: 剪贴板写入失败: ${e.message}"
                 }
             }
-            "device_snapshot" -> {
-                val jo = try { JSONObject(arg.trim()) } catch (e: Exception) { null }
-                val fields = ArrayList<String>()
-                val arr = jo?.optJSONArray("fields")
-                if (arr != null) for (i in 0 until arr.length()) fields.add(arr.optString(i))
-                DeviceMetrics.snapshot(context, fields).toString(2)
-            }
-            "device_probe" -> {
-                val jo = try { JSONObject(arg.trim()) } catch (e: Exception) { null }
-                val target = jo?.optString("target", "")?.trim().orEmpty()
-                if (target.isEmpty()) "错误: 缺少 target(包名或进程名, 如 com.tencent.mm / system_server)"
-                else DeviceMetrics.probe(context, target).toString(2)
-            }
             "get_time" -> MemoryTools.getTime()
             "calc" -> MemoryTools.calc(arg)
             "memory_search" -> MemoryTools.search(context, arg)
@@ -311,7 +298,7 @@ object ToolExecutor {
                 }
                 val textExts = setOf("txt", "md", "markdown", "log", "csv", "json", "xml", "html", "htm", "css", "js", "mjs", "ts", "java", "kt", "kts", "c", "cpp", "cc", "h", "hpp", "sh", "bash", "zsh", "py", "rb", "php", "go", "rs", "sql", "yml", "yaml", "toml", "ini", "cfg", "conf", "env", "properties", "bat", "cmd", "ps1", "gradle", "lock")
                 if (!mime.startsWith("text/") && !mime.startsWith("application/json") && !mime.startsWith("application/xml") && ext !in textExts) {
-                    return@run "[attach_read] 附件 $name 类型为 $mime，非 UTF-8 文本附件，attach_read 无法读取。请按类型使用对应工具：视频→video_frame、图片→image_view、音频→audio_read、PDF→pdf_page，或 file_export 导出到工作目录后处理。"
+                    return@run "[attach_read] 附件 $name 类型为 $mime，非 UTF-8 文本附件，attach_read 无法读取。请按类型使用对应工具：图片→image_view、音频→audio_read、PDF→pdf_page，或 file_export 导出到工作目录后处理。"
                 }
                 val offset = jo?.optInt("offset", 0) ?: 0
                 val limit = jo?.optInt("limit", 4000) ?: 4000
@@ -354,55 +341,6 @@ object ToolExecutor {
                     if (bytes == null) return@run "错误: 第 $page 页渲染失败: $rawName"
                     val b64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
                     "[pdf_page] $rawName 第 $page/$total 页已渲染, 页图已注入本轮供查看 FRAME:data:image/jpeg;base64,$b64"
-                }
-            }
-            "video_frame" -> run {
-                val jo = try { JSONObject(arg.trim()) } catch (e: Exception) { null }
-                val rawName = (jo?.optString("name") ?: arg.trim()).removePrefix("att://")
-                if (rawName.isBlank()) return@run "错误: 缺少 name(附件视频文件名)"
-                val f = AttachmentStore.fileOf(context, rawName) ?: return@run "错误: 附件未落盘(超预算大视频落库后才可抽帧): $rawName"
-                if (jo?.has("timeMs") == true) {
-                    // 单帧: 模型显式指定 timeMs; 超限请求必须拦截, 否则 MediaMetadataRetriever 会返回最后一帧并按传入 timeMs 伪造 @sec 标签(10s 视频抽出 14s/20s 的根因)
-                    val timeMs = jo.optLong("timeMs", 0L)
-                    val durationMs = videoDurationMs(f)
-                    if (durationMs > 0L && (timeMs < 0L || timeMs >= durationMs)) {
-                        return@run "错误: timeMs=$timeMs 超出视频时长 ${durationMs / 1000}s(${durationMs}ms), 该视频共 ${durationMs / 1000}s, 请传 0~${((durationMs - 1).coerceAtLeast(0L)) / 1000}s 内取帧"
-                    }
-                    val frame = videoFrameAt(f, timeMs) ?: return@run "错误: 取帧失败(时间点超出范围或解码不支持): $rawName"
-                    val w = frame.width; val h = frame.height
-                    val maxSide = maxOf(w, h)
-                    val scale = if (maxSide > 640) 640f / maxSide else 1f
-                    val bmp = if (scale < 1f) Bitmap.createScaledBitmap(frame, (w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1), true) else frame
-                    if (bmp != frame) frame.recycle()
-                    val out = ByteArrayOutputStream()
-                    bmp.compress(Bitmap.CompressFormat.JPEG, 70, out)
-                    val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
-                    bmp.recycle()
-                    val sec = (timeMs + 500) / 1000
-                    "[video_frame] $rawName @${sec}s (视频共${durationMs / 1000}s) 已抽帧(${w}x${h}), 帧图已注入本轮供查看 FRAME:data:image/jpeg;base64,$b64"
-                } else {
-                    // 多帧采样(默认): 0s/30%/60%/95% 全注入, 根治"抽一帧判全程"
-                    val durationMs = videoDurationMs(f)
-                    // 时长信息一并回报, 让模型知道视频实际长度, 防止编造时长
-                    val times = autoFrameTimes(durationMs)
-                    val frames = videoFramesAt(f, times)
-                    val ok = frames.mapIndexedNotNull { i, bm -> if (bm != null) i to bm else null }
-                    if (ok.isEmpty()) return@run "错误: 取帧失败(解码不支持或文件损坏): $rawName"
-                    val w = ok.first().second.width; val h = ok.first().second.height
-                    val secs = ok.map { (i, _) -> (times[i] + 500) / 1000 }
-                    val parts = ArrayList<String>(ok.size)
-                    for ((_, frame) in ok) {
-                        val maxSide = maxOf(w, h)
-                        val scale = if (maxSide > 640) 640f / maxSide else 1f
-                        val bmp = if (scale < 1f) Bitmap.createScaledBitmap(frame, (w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1), true) else frame
-                        if (bmp != frame) frame.recycle()
-                        val out = ByteArrayOutputStream()
-                        bmp.compress(Bitmap.CompressFormat.JPEG, 70, out)
-                        val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
-                        bmp.recycle()
-                        parts.add("FRAME:data:image/jpeg;base64,$b64")
-                    }
-                    "[video_frame] $rawName 多帧采样@${secs.joinToString("/")}s (视频共${durationMs / 1000}s) 共${ok.size}/${times.size}帧(${w}x${h}), 帧图已注入本轮供查看 ${parts.joinToString(" ")}"
                 }
             }
             "image_view" -> run {

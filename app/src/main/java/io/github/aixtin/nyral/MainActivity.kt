@@ -255,6 +255,13 @@ class MainActivity : Activity() {
     internal val mdHeightCache = LruCache<String, Int>(2048)
     /** 预渲染测量队列: prewarm 后台渲染完成的长文分片排队, 主线程用探测 TextView 测最终高度入 mdHeightCache */
     internal val mdMeasureQueue = java.util.concurrent.ConcurrentLinkedQueue<Pair<String, Spanned>>()
+
+    /** 危急缓存回收: OOM 兜底路径由 MemGuard.trimAll() 调用, 清空 Markdown 渲染链 LruCache 释放堆 */
+    fun trimCachesNow() {
+        try { mdCache.evictAll() } catch (_: Throwable) {}
+        try { mdHeightCache.evictAll() } catch (_: Throwable) {}
+        try { mdMeasureQueue.clear() } catch (_: Throwable) {}
+    }
     @Volatile internal var mdMeasureBusy = false
     internal var mdProbeTv: TextView? = null
     // 预热代数(openSession 主线程自增): 切走会话后旧预热任务检测代数不符即自杀, 不空耗CPU不占编译线程
@@ -737,8 +744,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         // 2026-09-14 废弃启动强制权限引导: 权限全权交给 FirstRunSetupActivity 逐项授权页
         // (去授权/已完成 + 进入APP) + 功能按需请求, 不再在启动时把全部权限轰炸一遍。
         // window.decorView.post { runFirstRunPermissionGuide() }
-        // 悬浮终端显隐门控: DA 前台(应用内)隐藏悬浮窗, 切到其他 APP/回桌面自动显示
-        TerminalGate.register(application)
+        // 悬浮终端已移除(2026-11-29): 相关文件 AITerminal.kt/TerminalGate.kt/AITerminalService.kt 已删除
         SecurityUi.register(this)
         // 安全确认队列回调(2026-10-04): 气泡行同步 + 聊天区背景微暗
         SecurityUi.onQueueChanged = { list ->
@@ -2277,8 +2283,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         if (canOpen) {
             openSession(recent[0].id)
         }
-        // 设备面板「问 AI」唤入(2026-10-30): 绑定会话 + 自动带读数提问
-        consumePanelIntent(intent)
+        // 设备面板「问 AI」唤入已移除(DeviceAssist.kt 已删除, 相关 intent 不再分发)
         // 开发者调试服务: 默认关闭; 设置开启且为 debug 构建时在 onCreate 末尾拉起
         DebugServer.init(this)
         // 保活: 前台服务防止退后台后进程被冻结, DebugServer accept 线程停摆
@@ -2528,12 +2533,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     /** 胶囊交互卡: 重试动作(通知 Action 携带 ACTION_RETRY 拉起本页) */
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
-        // 设备面板「问 AI」唤入(2026-10-30): 已在前台时走这里, 绑定同一条会话 + 自动提问
-        if (intent != null && intent.getStringExtra(DeviceAssist.EXTRA_ASK) != null) {
-            setIntent(intent)
-            consumePanelIntent(intent)
-            return
-        }
+        // 设备面板 DeviceAssist 已移除, 相关 intent 检查不再需要
         if (intent?.action == TaskService.ACTION_RETRY) {
             // 重试语义: 先取消当前请求(若在跑), 再重发最后一条用户消息
             cancelActiveRequest()
@@ -2738,12 +2738,6 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         else -> ""
     }
 
-    /** 历史兼容(2026-11-19 表情功能已整体切除): 剥除老会话/老回复里残留的 [表情:名] 标记, 只留纯文本;
-     * 无标记的文本原样返回, 零开销。表情抽屉与 AI 表情气泡渲染均已移除, 这里只保证历史脏数据上屏不漏方括号。 */
-    private val MarkRegex = Regex("\\[表情:[^\\]]{1,24}\\]")
-    internal fun sanitizeEmojiMarks(text: String): String =
-        if (!text.contains("[表情:")) text else MarkRegex.replace(text, "")
-
     // ===================== 气泡渲染 =====================
 
     /** 流式行气泡盒入场: v8.7 去掉"上移+淡入"蹦出动画(用户反馈消息是'蹦'出来的), 直接显示 */
@@ -2802,7 +2796,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     // 行形态稳定且创建成本高的纯文本类行进入形态池：滚出滚回复用同一 View 树，bind 只 setText
     private fun chatRowPoolType(row: ChatRow): Int = when (row) {
         is ChatRow.User -> if (isPoolableUserText(row.content)) ChatAdapter.PT_USER_TEXT else ChatAdapter.PT_NONE
-        is ChatRow.Ai -> if (!row.content.contains("att://") && !row.content.contains("[表情:") && !row.content.contains("emoji_lib/"))
+        is ChatRow.Ai -> if (!row.content.contains("att://"))
             ChatAdapter.PT_AI_TEXT else ChatAdapter.PT_NONE
         is ChatRow.Sys -> ChatAdapter.PT_SYS
         is ChatRow.TimeTag -> ChatAdapter.PT_NONE   // 胶囊容器形态, 不入池(池化 bind 只认 TextView)
@@ -2815,8 +2809,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
 
     // 保守等价 bubble() 富媒体分支：含富媒体标记一律不池化（维持原重建路径），纯文本才池化
     private fun isPoolableUserText(content: String): Boolean =
-        !content.contains("[表情:") && !content.contains("emoji_lib/") &&
-            !content.contains("[视频:") && !content.contains("[图片]") &&
+        !content.contains("[视频:") && !content.contains("[图片]") &&
             !content.contains("[音频]") && !content.contains("[文件:")
 
     // 池化命中时的原地内容更新（View 树不复建，只刷新数据）

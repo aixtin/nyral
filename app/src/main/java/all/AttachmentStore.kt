@@ -55,15 +55,6 @@ object AttachmentStore {
         val base = File(context.filesDir, DIR)
         val f = File(base, File(fileName).name)
         if (f.exists() && f.parentFile?.absolutePath == base.absolutePath) return f
-        // 表情库引用兼容(AI 表情气泡 2026-09-20): splitAiEmojiReply 拆分时按白名单 file 原样
-        // 拼 att://emoji_lib/xxx 落库, 实体文件在 filesDir/emoji_lib/ 下; 这里做二次解析,
-        // 否则 fileOf 只认 attachments/ 目录导致 AI 表情气泡解析失败回退文本渲染。
-        // 仅当引用前缀确为 emoji_lib/ 且目标文件存在时放行, 不影响原防路径穿越语义。
-        if (fileName.startsWith("emoji_lib/")) {
-            val libBase = File(context.filesDir, "emoji_lib")
-            val lib = File(libBase, File(fileName).name)
-            if (lib.exists() && lib.parentFile?.absolutePath == libBase.absolutePath) return lib
-        }
         return null
     }
 
