@@ -20,6 +20,8 @@
     <string name="toast_no_camera">No usable camera found; cannot take a photo</string>
     <string name="toast_camera_no_photo">No photo captured; the camera may be unavailable</string>
     <string name="toast_att_max_trim">Max %1$d files at once; kept the first %2$d</string>
+    <string name="toast_att_video_too_long">Skipped %1$d video(s) over %2$d min</string>
+    <string name="toast_att_video_trim_both">Skipped %1$d video(s) over %2$d min; max %3$d at once, kept %3$d</string>
     <string name="toast_att_max_drop">Max %1$d files at once; extra dropped</string>
     <string name="toast_att_empty">File is empty or corrupted, not supported</string>
     <string name="toast_att_unk_fmt">Cannot detect real file format, not supported</string>
@@ -123,7 +125,7 @@
     <string name="settings_upload_size">Upload Size Limit</string>
     <string name="settings_upload_size_sub">Attachment limit · current %1$d MB</string>
     <string name="settings_video_direct">Send Video Directly</string>
-    <string name="settings_video_direct_sub">Videos ≤15MB and ≤60s are sent as-is to video-capable models · enabling ignores limits</string>
+    <string name="settings_video_direct_sub">Videos ≤30MB and ≤2min (H.264) are sent as-is to video-capable models · enabling ignores size/duration</string>
     <string name="settings_video_direct_on">Video direct send on: size/duration limits ignored</string>
     <string name="settings_video_direct_off">Off: videos sent within limits, otherwise frame extraction</string>
     <string name="settings_token">Token Stats</string>

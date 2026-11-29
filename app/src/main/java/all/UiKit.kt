@@ -256,16 +256,6 @@ object ExoGate {
  *  从 MainActivity 移出为公开顶层变量: 弹窗预览在名额满时可直接踢最老内嵌腾解码器。 */
 val sBubblePlayers = java.util.Collections.synchronizedList(ArrayList<ExoPlayer>())
 
-/** 表情气泡专用活跃播放器集合(独立于 sBubblePlayers):
- *  表情动图与普通视频互不干扰——视频对账(reconcileVideoBubbles)只遍历 sBubblePlayers,
- *  表情若混入会被当"离屏视频"统一 killSelf 导致全部黑屏(09-19 真机: 第3个表情起全黑);
- *  表情生命周期由其自身 attach/detach 看门狗管理, ExoGate 全局名额仍共用兜底防 OOM */
-val sEmojiPlayers = java.util.Collections.synchronizedList(ArrayList<ExoPlayer>())
-
-/** 表情气泡播放器 -> 自我终结函数(killSelf)注册表: 与 sBubbleKillHooks 同机制, 供表情对账
- *  (reconcileEmojiBubbles)按配额踢超限实例, 统一收口释放+名额+视图 */
-val sEmojiKillHooks = java.util.Collections.synchronizedMap(HashMap<ExoPlayer, () -> Unit>())
-
 /** 内嵌气泡播放器 -> 自我终结函数(killSelf)注册表: 弹窗优先级"请让位"时走统一收口,
  *  实例释放+名额归还+视图降级三件事由播放器自己的监听器完成——此前外部直接 victim.release()
  *  + ExoGate.release(), 被踢者自己的 detach 监听之后又 release 一次 → 名额双重归还计数漂移 */
@@ -278,6 +268,18 @@ fun killOldestBubblePlayer(): Boolean {
     val hook = sBubbleKillHooks.remove(victim) ?: return false
     try { hook() } catch (_: Throwable) {}
     return true
+}
+
+/** 危急时刻全部清退: OOM 兜底路径调用, 遍历所有内嵌视频气泡播放器统一终结 */
+fun killAllBubblePlayers() {
+    val all = synchronized(sBubblePlayers) { ArrayList(sBubblePlayers) }
+    for (p in all) {
+        val hook = sBubbleKillHooks.remove(p)
+        try { hook?.invoke() } catch (_: Throwable) {}
+        try { p.release() } catch (_: Throwable) {}
+    }
+    sBubblePlayers.clear()
+    sBubbleKillHooks.clear()
 }
 
 // ---- 视频异步取帧缓存与回调(系统栈取帧失败时的 ExoPlayer 兜底) ----

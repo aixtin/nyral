@@ -20,14 +20,12 @@ object CapabilityScope {
     /** 只读工具白名单: 纯查询, 无副作用。未列出的工具一律按 WRITE 处理(保守默认) */
     private val READONLY_TOOLS = setOf(
         "web", "get_time", "calc", "memory_search",
-        "image_view", "video_frame", "audio_read", "attach_read", "pdf_page",
+        "image_view", "audio_read", "attach_read", "pdf_page",
         "tool_detail", "ask_user"
     )
 
     /** 特权工具: 永不下发给 App 内模型(体检采集会跑 shell, security_set 能自开门禁) */
-    private val PRIVILEGED_TOOLS = setOf(
-        "phone_diag_list", "phone_diag_run", "phone_diag_setup", "security_set"
-    )
+    private val PRIVILEGED_TOOLS = setOf("security_set")
 
     /** 当前会话类型(仅内存): 0 普通 / 1 定时任务 / 2 体检 */
     @Volatile private var sessionKind = MemoryDb.KIND_NORMAL

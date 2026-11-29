@@ -28,39 +28,6 @@ import android.widget.Toast
         closeDrawer()
     }
 
-    /**
-     * 设备面板「问 AI」唤入(2026-10-30 老板拍定): 不每次新开一条会话 ——
-     * 固定绑定「设备分析」这一条, 空白会话当新会话用, 有历史则续接; 带进来的只有本次真实读数。
-     */
-    internal fun MainActivity.consumePanelIntent(i: android.content.Intent?) {
-        val ask = i?.getStringExtra(DeviceAssist.EXTRA_ASK) ?: return
-        val sid = i.getLongExtra(DeviceAssist.EXTRA_SESSION, 0L)
-        if (sid <= 0L) return
-        i.removeExtra(DeviceAssist.EXTRA_ASK)
-        if (db.loadSessionMessages(sid).isEmpty()) {
-            cancelActiveRequest(LocalEngine.CancelReason.SESSION_SWITCH)
-            maybeSaveCurrent()
-            messages.clear()
-            MemoryGate.resetSession() // RECALLSRC_V1:ms.reset
-            sessionBaseSeq = 0
-            chatRows.clear(); chatAdapter.notifyDataSetChanged()
-            currentSaved = true
-            currentSessionId = sid
-            currentSessionTitle = db.sessionTitleOf(sid) ?: DeviceAssist.TITLE
-            CapabilityScope.setSessionKind(MemoryDb.KIND_NORMAL)
-            scrollUserScrolled = false
-            session.resetStreamUi()
-            updateJumpFab()
-            refreshSessionList()
-            closeDrawer()
-        } else if (currentSessionId != sid) {
-            openSession(sid)
-        }
-        input.setText(ask)
-        input.setSelection(input.text.length)
-        window.decorView.post { onSend() }
-    }
-
     internal fun MainActivity.openSession(id: Long, locateSeq: Int? = null) {
         // AI 正在输出时切会话: 取消引擎 + 失效代际, 防止其把未完成的回复写进新会话历史
         cancelActiveRequest(LocalEngine.CancelReason.SESSION_SWITCH)
@@ -94,11 +61,8 @@ import android.widget.Toast
         currentSessionTitle = db.sessionTitleOf(id)
         db.touchSessionUsed(id)   // 最近使用排序(2026-10-30 第三批): 打开即回到抽屉组内顶部
         // 能力域(2026-10-30 P3): 体检会话只读, 普通/任务会话恢复常规执行域
-        // 设备面板绑定会话(2026-10-30): 库里仍是普通会话(要出现在会话列表), 但能力域降为只读,
-        // 面板问 AI 只做排查不写盘/不跑 shell, 避免每轮弹安全确认
-        CapabilityScope.setSessionKind(
-            if (DeviceAssist.isPanelSession(this, id)) MemoryDb.KIND_DIAG else db.sessionKindOf(id)
-        )
+        // 吸底修复: 切会话重置用户滚动标记(旧会话的"正在阅读"不应带入新会话), 新会话默认追底
+        CapabilityScope.setSessionKind(db.sessionKindOf(id))
         // 吸底修复: 切会话重置用户滚动标记(旧会话的"正在阅读"不应带入新会话), 新会话默认追底
         scrollUserScrolled = false
         activeAiHolder?.resumeTypewriter()   // 切会话: 恢复慢打(09-25)
@@ -205,13 +169,8 @@ import android.widget.Toast
     internal fun MainActivity.maybeSaveCurrent(mode: Int = ModeConfig.modeValue()) {
         if (!currentSaved && messages.isNotEmpty()) {
             val sid0 = currentSessionId
-            // 面板绑定会话(2026-10-30): 不按首条消息改名, 否则抽屉标题会变成 "[设备] 22041216UC ..." 认不出来
-            val title = if (sid0 != null && DeviceAssist.isPanelSession(this, sid0)) {
-                DeviceAssist.TITLE
-            } else {
-                messages.firstOrNull { it.role == "user" }?.content
-                    ?.replace("\n", " ")?.take(20) ?: getString(R.string.ma_unnamed_session)
-            }
+            val title = messages.firstOrNull { it.role == "user" }?.content
+                ?.replace("\n", " ")?.take(20) ?: getString(R.string.ma_unnamed_session)
             val sid = currentSessionId
             // fix(2026-11-15): 当前会话可能在别处被删掉(抽屉删除/任务会话被清), 悬空 id 下 updateSession
             // 影响 0 行, 界面看着有内容、库里一条没有。落库前校验存在性, 缺失就另起新会话承载本次内容。

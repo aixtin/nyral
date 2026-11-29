@@ -35,8 +35,10 @@ internal class AttachmentSender(private val host: MainActivity) {
 
     private val MAX_IMAGE_SIDE = 2048
     private val MAX_VIDEO_BYTES = 37 * 1024 * 1024 // MiMo 视频 base64 ≤50MB(原始约 ≤37MB); 用于 GIF 转 MP4 产物校验
-    private val SMALL_VIDEO_BYTES = 15 * 1024 * 1024 // 视频直发阈值: ≤15MB 且 ≤60s 直发(video_url), 超限落库抽帧
-    private val SMALL_VIDEO_SEC = 60 * 1000L
+    private val SMALL_VIDEO_BYTES = 30 * 1024 * 1024 // 视频直发阈值(2026-11-23 双链路): ≤30MB 且 ≤120s 且 H.264 直发(video_url), 超限落库抽帧
+    private val SMALL_VIDEO_SEC = 120 * 1000L
+    /** 服务端可解码的直发编码: 仅 H.264(avc); HEVC/AV1/VP9 未实测, 一律走本地抽帧链路 */
+    private val DIRECT_VIDEO_CODEC = "video/avc"
     private val MAX_AUDIO_DIRECT_BYTES = 10 * 1024 * 1024 // 音频直发阈值: ≤10MB 且 ≤120s 直发(input_audio)
     private val MAX_AUDIO_DIRECT_SEC = 120 * 1000L
     private val MAX_AUDIO_SEC = 10 * 60 * 1000L // 音频直发时长阈值: >10min 不再直发, 改落库交 AI
@@ -121,6 +123,28 @@ internal class AttachmentSender(private val host: MainActivity) {
         } catch (e: Exception) { /* meta 失败不阻断发送 */ }
     }
 
+    /**
+     * 视频编码 mime(如 video/avc、video/hevc), 取不到返回空串。
+     * 直发链路只认 H.264: HEVC/AV1/VP9 服务端解码未实测, 强行直发会 400 或被静默丢弃。
+     */
+    private fun videoCodecMime(uri: Uri): String {
+        var ex: android.media.MediaExtractor? = null
+        return try {
+            ex = android.media.MediaExtractor()
+            val afd = host.contentResolver.openAssetFileDescriptor(uri, "r") ?: return ""
+            afd.use { ex!!.setDataSource(it.fileDescriptor, it.startOffset, it.declaredLength) }
+            for (i in 0 until ex!!.trackCount) {
+                val mime = try { ex!!.getTrackFormat(i).getString(android.media.MediaFormat.KEY_MIME) } catch (t: Throwable) { null }
+                if (mime != null && mime.startsWith("video/")) return mime
+            }
+            ""
+        } catch (t: Throwable) {
+            ""
+        } finally {
+            try { ex?.release() } catch (_: Throwable) {}
+        }
+    }
+
     private fun buildVideoAttachment(uri: Uri, mime: String, name: String, failHintRes: Int): LocalEngine.Attachment? {
         // 统一落库(附件+meta 同生共死): 直发被服务端拒绝时可降级为 video_frame 抽帧, 需附件在库
         val durMs = videoDurationMs(uri)
@@ -145,7 +169,10 @@ internal class AttachmentSender(private val host: MainActivity) {
         val canVideo = ApiConfig.modelHasCap(ApiConfig.providerId(), ApiConfig.model(), ApiConfig.CAP_VIDEO)
         val sizeOk = size in 1..SMALL_VIDEO_BYTES
         val durOk = durMs <= 0L || durMs <= SMALL_VIDEO_SEC // 时长未知(retriever 失败)时以大小为准
-        if (canVideo && (UploadConfig.videoDirectAlways() || (sizeOk && durOk))) {
+        // 编码闸门(2026-11-23): 仅 H.264 直发; HEVC/AV1/VP9/取不到编码 一律走本地抽帧链路, 避免服务端 400
+        val codecMime = videoCodecMime(uri)
+        val codecOk = codecMime == DIRECT_VIDEO_CODEC
+        if (canVideo && codecOk && (UploadConfig.videoDirectAlways() || (sizeOk && durOk))) {
             // 读落库后的附件(而不是原 uri): 保证直发字节与附件库一致, 且已被阈值保护
             val bytes = try {
                 AttachmentStore.fileOf(host, key)?.let { MediaFileUtils.readAll(host.contentResolver, Uri.fromFile(it), SMALL_VIDEO_BYTES) }
@@ -155,6 +182,7 @@ internal class AttachmentSender(private val host: MainActivity) {
                 return LocalEngine.Attachment(mime, Base64.encodeToString(bytes, Base64.NO_WRAP), key)
             }
         }
+        android.util.Log.i("AttachmentSender", "video direct skipped: canVideo=$canVideo codec=$codecMime size=$size durMs=$durMs -> 走抽帧链路")
         toast(io.github.aixtin.nyral.R.string.toast_video_stored_lib, host.getString(failHintRes))
         return LocalEngine.Attachment(mime, "", key, stored = true)
     }
@@ -176,31 +204,6 @@ internal class AttachmentSender(private val host: MainActivity) {
                 .put("size", bytes.size.toLong()).put("createdAt", System.currentTimeMillis())
             val key = AttachmentStore.save(host, name, "image/jpeg", bytes, meta.toString())
             return listOf(imageAtt(bytes, key))
-        }
-        if (real == FormatSniffer.IMAGE_GIF) {
-            val mp4Att: List<LocalEngine.Attachment>? = try {
-                val gifBytes = MediaFileUtils.readAll(host.contentResolver, uri, GIF_ANIM_MAX_BYTES)
-                if (gifBytes.size in 6..GIF_ANIM_MAX_BYTES && GifToMp4.isAnimated(gifBytes)) {
-                    val f = File(host.cacheDir, "anim_${System.currentTimeMillis()}.mp4")
-                    try {
-                        val frames = GifToMp4.convert(gifBytes, f)
-                        if (frames > 0 && f.length() in 1..MAX_VIDEO_BYTES.toLong()) {
-                            val mp4Name = name.replace(Regex("\\.gif$", RegexOption.IGNORE_CASE), ".mp4")
-                            val meta = videoMetaJson(uri, mp4Name, f.length(), "video/mp4", 0L)
-                            val key = try {
-                                f.inputStream().use { ins -> AttachmentStore.saveStream(host, mp4Name, "video/mp4", ins, meta?.toString()) }
-                            } catch (e: Exception) { null }
-                            f.delete()
-                            if (key != null) return listOf(LocalEngine.Attachment("video/mp4", "", key, stored = true))
-                            null
-                        } else { f.delete(); null }
-                    } catch (e: Exception) {
-                        try { f.delete() } catch (_: Exception) {}
-                        null
-                    }
-                } else null
-            } catch (e: Exception) { null }
-            if (mp4Att != null) return mp4Att
         }
         // 普通图片/压缩失败回退: 统一压缩 JPEG 落库
         val bytes = MediaFileUtils.compressImage(host.contentResolver, uri, MAX_IMAGE_SIDE)

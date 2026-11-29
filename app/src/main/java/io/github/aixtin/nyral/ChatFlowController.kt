@@ -86,7 +86,6 @@ internal class ChatFlowController(
                     // 落库附件取 meta 原名(文件名含时间戳/UUID 前缀), 非落库直接用原名
                     val dispName = if (a.stored) AttachmentStore.displayName(activity, a.name) else a.name
                     when {
-                        a.isEmoji -> "[表情:$dispName]$link"             // 表情库项: 独立表情气泡(96dp小图, 动图循环)
                         a.mime.startsWith("image/") -> "[图片]$link"
                         a.isVoice -> "[音频]$link"                       // 本地录音: 保留语音气泡形态
                         a.mime.startsWith("audio/") -> "[文件:$dispName]$link"  // 上传音频文件: 按文件卡片展示
@@ -244,7 +243,6 @@ internal class ChatFlowController(
                         val link = if (fileName != null) "(att://$fileName)" else ""
                         val dispName = if (a.stored) AttachmentStore.displayName(activity, a.name) else a.name
                         when {
-                            a.isEmoji -> "[表情:$dispName]$link"
                             a.mime.startsWith("image/") -> "[图片]$link"
                             a.isVoice -> "[音频]$link"
                             a.mime.startsWith("audio/") -> "[文件:$dispName]$link"

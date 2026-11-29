@@ -45,7 +45,7 @@ internal class StreamUiBridge(
     private fun dispatch(holder: AiBubbleHolder, think: String?, content: String?) {
         think?.let { holder.appendThinking(it) }
         if (content != null && !LocalEngine.cancelRequested) {
-            val body = activity.sanitizeEmojiMarks(content)
+            val body = content
             // 正文块开始(首个 token): 阶段推进, 正文默认停滚(视口停留, 一键到底按钮接管)
             if (session.aiStage != ChatSessionState.AI_STAGE_CONTENT) {
                 session.setAiStage(ChatSessionState.AI_STAGE_CONTENT)
@@ -102,7 +102,6 @@ internal class StreamUiBridge(
                     session.setAiStage(1)
                     activity.updateJumpFab()
                     TaskService.updateStage(activity, activity.getString(R.string.ts_stage_thinking))
-                    AITerminal.push("thinking", "开始思考…")
                     holder.showThinking()
                 }
             }
@@ -112,7 +111,6 @@ internal class StreamUiBridge(
                 scheduleFlush(epoch, holder)
             }
             override fun onThinkingEnd() {
-                AITerminal.push("thinking", "思考结束，进入作答")
                 activity.debugSseSink?.invoke("thinking_end", "")
                 uiScope.launch {
                     if (!session.isCurrent(epoch)) return@launch
@@ -133,7 +131,6 @@ internal class StreamUiBridge(
                 // 上游只发心跳/空帧时的进度提示(2026-11-15): 只进日志与 AI 终端,
                 // 不写正文/思考区, 避免等待文案落库污染上下文
                 LogStore.w(LogStore.MAIN, "上游静默等待 ${elapsedSec}s(已收字节但无有效增量)")
-                AITerminal.push("waiting", "已等待上游 ${elapsedSec}s")
                 activity.debugSseSink?.invoke("waiting", elapsedSec.toString())
             }
             override fun onTool(name: String, arg: String) {
@@ -146,7 +143,6 @@ internal class StreamUiBridge(
                     session.setAiStage(2)
                     activity.updateJumpFab()
                     TaskService.updateStage(activity, activity.getString(R.string.ts_stage_tool))
-                    AITerminal.push("tool", "$name $arg")
                     holder.showTool(name, arg)
                     // 进入工具调用即表示本段思考已结束: 折叠思考区, 避免一直停在"思考中"
                     holder.collapseThinking()
@@ -154,7 +150,6 @@ internal class StreamUiBridge(
             }
             override fun onToolResult(name: String, result: String) {
                 LogStore.i(LogStore.MAIN, "工具结果: $name")
-                AITerminal.push("tool_result", "$name → ${result.trim()}")
                 activity.debugSseSink?.invoke("tool_result", "$name|$result")
                 uiScope.launch { if (!session.isCurrent(epoch)) return@launch; holder.setToolResult(name, result) }
             }
@@ -162,7 +157,6 @@ internal class StreamUiBridge(
                 // 2026-10-31: 停止后连接虽已断, 但已排队的 token 仍会到达; 取消态一律丢弃, 不渲染
                 if (LocalEngine.cancelRequested) return
                 android.util.Log.i("Nyral", "onDelta len=${text.length} (M6 脱敏)")
-                AITerminal.push("delta", text)
                 activity.debugSseSink?.invoke("delta", text)
                 synchronized(bufLock) { pendingContent.append(text) }
                 scheduleFlush(epoch, holder)
@@ -180,10 +174,8 @@ internal class StreamUiBridge(
                         else -> "用户停止输出"
                     }
                     LogStore.w(LogStore.MAIN, "$label len=${reply.length}")
-                    AITerminal.push("stop", label)
                 } else {
                     LogStore.i(LogStore.MAIN, "回复完成 len=${reply.length} 会话=${activity.replySessionId}")
-                    AITerminal.push("done", "回复完成 len=${reply.length}")
                 }
                 uiScope.launch {
                     // 代际校验(阶段2): 切会话/新请求已接管, 迟到回调直接丢弃, 不碰 holder/不写库/不动状态
@@ -271,7 +263,7 @@ internal class StreamUiBridge(
                         if (activity.replySessionId == activity.currentSessionId) {
                             // 表情气泡已切除(2026-11-19): 回复统一单条落库; 仅剥除历史脏数据/模型残留的
                             // [表情:名] 标记, 防止裸标记上屏
-                            val replyText = activity.sanitizeEmojiMarks(reply)
+                            val replyText = reply
                             replyPartCount = 1
                             contentIdx = activity.messages.size
                             val snap = Triple(holder.thinkingSnapshot(), holder.toolsSnapshot(), holder.timelineSnapshot())
@@ -328,7 +320,6 @@ internal class StreamUiBridge(
             override fun onError(msg: String) {
                 LogStore.e(LogStore.MAIN, "错误: $msg")
                 ChatProbe.onError(msg)   // 缺陷2(2026-11-07): 错误文案进观测口, 回归可断言错误确实上屏
-                AITerminal.push("error", msg)
                 val human = ErrorText.humanize(msg)
                 uiScope.launch {
                     if (!session.isCurrent(epoch)) return@launch
