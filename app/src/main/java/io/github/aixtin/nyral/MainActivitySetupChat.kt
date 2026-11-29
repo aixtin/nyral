@@ -135,7 +135,7 @@ internal fun MainActivity.setupRootLayout() {
         setPadding(dp(Ui.SP3), dp(Ui.SP2), dp(Ui.SP3), dp(Ui.SP2))
         setOnClickListener { toggleTokenPanel() }
         Ui.press(this)
-        post { setImageResource(R.drawable.lucide_sigma) }
+        post { setImageResource(R.drawable.lucide_gauge) }
     })
     main.addView(titleBar)
     // 状态带: 24dp 细条, 左"模型 · 上下文 tok", 右侧圆点(输出中主色/空闲灰色)
