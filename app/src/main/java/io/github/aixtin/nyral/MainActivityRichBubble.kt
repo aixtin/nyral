@@ -288,6 +288,9 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 // 2026-10-25: 同流式壳, 历史恢复摘要也设最小宽度=图标宽兜底, 防转静态瞬间被斩
                 minimumWidth = this@fillAiRich.dp(42)
+                // 限宽(2026-11-29): 摘要文字最长可达 22 字+字数, 超 chatMaxW 会撑宽整行,
+                // 导致展开面板宽度 clamp 区间反序崩溃(coerceIn min>max), 限宽走省略号
+                maxWidth = this@fillAiRich.chatMaxW() - this@fillAiRich.dp(24)
                 // 轻量版形态: 首行摘要+字数(与流式收尾同形态); 无思考纯工具时保留原计数文案
                 val thinkEvt = events.firstOrNull { it.type == "think" && it.text.isNotBlank() }
                 val toolCnt = events.count { it.type == "tool" }

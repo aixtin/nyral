@@ -46,7 +46,8 @@ internal fun MainActivity.toggleStatusDrop(summary: View, events: List<StatusEve
     val naturalW = panel.measuredWidth.coerceAtLeast(dp(120))
     val rightLimit = (chatArea.width - dp(12) - left).coerceAtLeast(dp(120))
     val wMaxLimit = minOf(chatMaxW(), rightLimit)
-    val wMax = naturalW.coerceIn(summary.width.coerceAtLeast(dp(120)), wMaxLimit)
+    val wMin = summary.width.coerceAtLeast(dp(120)).coerceAtMost(wMaxLimit)   // 下限不超上限, 防区间反序
+    val wMax = naturalW.coerceIn(wMin, wMaxLimit)
     // 最终宽度重测高度(宽度 clamp 后文本换行变化, 高度需按最终宽重算)
     panel.measure(
         View.MeasureSpec.makeMeasureSpec(wMax, View.MeasureSpec.AT_MOST),
