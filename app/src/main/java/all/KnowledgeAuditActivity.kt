@@ -73,7 +73,6 @@ class KnowledgeAuditActivity : Activity() {
                     setPadding(0, dp(2), 0, 0)
                 })
             })
-            container.addView(Ui.divider(this))
         }
     }
 

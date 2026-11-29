@@ -125,10 +125,8 @@ class TimerTaskDetailActivity : Activity() {
                     }
                 })
             })
-            addView(Ui.divider(this@TimerTaskDetailActivity, 16))
             statusRow("下次运行", if (t.enabled) nextRunText(t) else "已停用",
                 if (t.enabled) Ui.TEXT else Ui.SUB)
-            addView(Ui.divider(this@TimerTaskDetailActivity, 16))
             val ok = TimerTaskUi.lastOk(t)
             statusRow(
                 "上次结果",
@@ -201,7 +199,6 @@ class TimerTaskDetailActivity : Activity() {
                 })
             } else {
                 runs.forEachIndexed { i, r ->
-                    if (i > 0) addView(Ui.divider(this@TimerTaskDetailActivity, 16))
                     addView(runRow(r))
                 }
             }

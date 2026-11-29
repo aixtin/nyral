@@ -147,12 +147,6 @@ internal fun FileListActivity.fileCard(f: File): LinearLayout {
             }
         })
     })
-    addView(Ui.divider(this@fileCard, 12).apply {
-        layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
-            setMargins(dp(12), 0, 0, 0)
-        }
-    })
         addView(LinearLayout(this@fileCard).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END

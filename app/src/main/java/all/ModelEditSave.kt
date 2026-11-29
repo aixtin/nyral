@@ -120,7 +120,6 @@ internal fun ModelEditActivity.showSaveMenu() {
     val labelApply = getString(R.string.menu_save_apply)
     val labelOnly = if (isNew) getString(R.string.menu_add_only) else getString(R.string.menu_save_only)
     item(labelApply) { saveAndApply() }
-    col.addView(Ui.divider(this))
     item(labelOnly) { saveOnly() }
 
     // 弹窗宽度：按文本实测宽度 + 左右 padding 贴合内容。

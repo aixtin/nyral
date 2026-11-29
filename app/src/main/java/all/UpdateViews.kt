@@ -176,7 +176,6 @@ internal fun UpdateActivity.buildHistory(snap: UpdateChecker.Snapshot, latestTag
     column.addView(Ui.groupLabel(this, getString(R.string.upd_history)))
     val card = cardView()
     history.forEachIndexed { idx, r ->
-        if (idx > 0) card.addView(Ui.divider(this, 0))
         card.addView(historyRow(r))
     }
     column.addView(card)

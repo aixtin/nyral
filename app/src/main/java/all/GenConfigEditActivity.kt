@@ -79,19 +79,12 @@ class GenConfigEditActivity : Activity() {
                 setPadding(dp(12), dp(10), dp(12), dp(10))
             }
             col.addView(field("显示名", "如 腾讯混元") { etName = it })
-            col.addView(Ui.divider(this@GenConfigEditActivity))
             col.addView(field("请求端点", "POST 完整 URL") { etEndpoint = it })
-            col.addView(Ui.divider(this@GenConfigEditActivity))
             col.addView(field("异步提交端点", "异步模式才填; 同步留空") { etSubmit = it })
-            col.addView(Ui.divider(this@GenConfigEditActivity))
             col.addView(field("轮询端点", "含 {task_id} 占位; 同步留空") { etPoll = it })
-            col.addView(Ui.divider(this@GenConfigEditActivity))
             col.addView(field("模型名", "如 wanx2.1-t2i-turbo / hy-image-v3") { etModel = it })
-            col.addView(Ui.divider(this@GenConfigEditActivity))
             col.addView(field("鉴权方式", "bearer / header / none") { etAuth = it })
-            col.addView(Ui.divider(this@GenConfigEditActivity))
             col.addView(field("取图路径", "data[0].url / choices[0].delta.image.url") { etImagePath = it })
-            col.addView(Ui.divider(this@GenConfigEditActivity))
             col.addView(field("尺寸分隔符", "* 或 x") { etSep = it })
             addView(col)
         })
@@ -161,7 +154,6 @@ class GenConfigEditActivity : Activity() {
                 return row
             }
             addView(rowOf("启用该厂商") { swEnable = it })
-            addView(Ui.divider(this@GenConfigEditActivity))
             addView(rowOf("设为默认厂商") { swDefault = it })
         })
 
