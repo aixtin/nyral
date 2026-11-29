@@ -193,7 +193,7 @@ class MainActivity : Activity() {
             .build()
     }
     // role, content, thinking(assistant 思考内容, 持久化到会话以便切回时恢复思考区), tools(工具调用序列 JSON)
-    private var lastModeValue = -1
+    internal var lastModeValue = -1
     internal val messages = mutableListOf<MemoryDb.SessionMsg>()
     // 记忆来源标记(甲方案: 仅内存, 重启即失效); key = messages 内索引 RECALLSRC_V1
     internal var activeRecallSource: String? = null
@@ -212,7 +212,7 @@ class MainActivity : Activity() {
     internal var pendingCameraFile: File? = null   // 拍照暂存文件, onActivityResult 消费
     internal var pendingCameraUri: Uri? = null     // 拍照 MediaStore 输出(优先路径), 消费后删除
     /** 上次检测的头像版本戳, 换头像返回时比对变化以刷新旧气泡 */
-    private var lastAvatarStamp = 0L
+    internal var lastAvatarStamp = 0L
     internal val chatRows = ArrayList<ChatRow>()
     internal lateinit var chatAdapter: ChatAdapter
     lateinit var chatRec: RecyclerView
@@ -229,9 +229,9 @@ class MainActivity : Activity() {
     internal val pendingMdReplacements = ArrayList<Runnable>()
     internal val FLUSH_BATCH = 6   // IDLE 后每帧最多执行的挂起替换数(09-28 第二波分批)
     // 触摸即冻结(09-25): 记录 DOWN 坐标, UP 按位移区分轻按(恢复慢打)/滑动(保持接管)
-    private var touchDownX = 0f
-    private var touchDownY = 0f
-    private val touchSlopPx by lazy { android.view.ViewConfiguration.get(this).scaledTouchSlop }
+    internal var touchDownX = 0f
+    internal var touchDownY = 0f
+    internal val touchSlopPx by lazy { android.view.ViewConfiguration.get(this).scaledTouchSlop }
     // AI 输出阶段/正文跟随模式已抽离至 ChatSessionState
     internal var jumpFab: android.widget.TextView? = null
     internal var activeAiHolder: AiBubbleHolder? = null   // 当前流式会话的 AiBubbleHolder: scrollToBottom 打字期滚动分支判据
@@ -282,7 +282,7 @@ class MainActivity : Activity() {
     /** 返回退出二次确认: 上一次触发"再滑动一次退出"提示的时间戳(2秒窗口) */
     private var lastExitPressTime = 0L
     // 独立固定全屏背景层: 壁纸/渐变背景挂此层(不随键盘压缩上移), root 为透明壳
-    private lateinit var bgLayer: FrameLayout
+    internal lateinit var bgLayer: FrameLayout
     internal lateinit var bodyWrap: LinearLayout
     // 层级: bodyWrap = 消息区(chatArea)+输入框整体(dockContent)+表情抽屉(占位, 展开顶起输入框)
     /** 输入框整体(attachPreviewWrap+inputBar), 基础层, 只被键盘 insets 顶起/回落 */
@@ -307,7 +307,7 @@ class MainActivity : Activity() {
      * (API29 键盘顶起 / 面板收起的掉底主因)。-1 表示无挂起。 */
     internal var pendingBottomPad = -1
     /** dockContent 布局回调内置位: 本轮允许写收缩值 */
-    private var padShrinkAllowed = false
+    internal var padShrinkAllowed = false
     /** 键盘目标态(fix 11-21): insets 派发的是动画目标值, 用它判断"键盘正在弹出"
      * 而不必等 imeShown 落地; 快速连点时 showAttachPanel 不再把正在弹的键盘误判为未开 */
     internal var imeTargetShown = false
@@ -378,25 +378,27 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     // 消息区独立 FrameLayout: browserBar 悬浮 overlay 不占位, 聊天区高度恒定防气泡抖动
     internal lateinit var chatArea: FrameLayout
     /** 浮层容器(10-30 第二批): 消息区 + 悬浮输入栏同层叠放 */
-    private lateinit var overlayHost: FrameLayout
+    internal lateinit var overlayHost: FrameLayout
     /** 安全确认微暗遮罩(2026-10-04): 有待确认申请时聊天区背景暗化提示 */
     internal lateinit var securityDim: View
     // 扩展函数文件中直接读 lateinit 成员会触发 K2 字段可见性限制, 统一走此访问器
     internal fun securityDimOrNull(): View? = if (::securityDim.isInitialized) securityDim else null
     internal fun drawerPanelOrNull(): LinearLayout? = if (::drawerPanel.isInitialized) drawerPanel else null
-    internal lateinit var inputBar: LinearLayout
+    internal fun browserPageOrNull(): BrowserPage? = if (::browserPage.isInitialized) browserPage else null
+    internal fun inputBarOrNull(): LinearLayout? = if (::inputBar.isInitialized) inputBar else null
+    lateinit var inputBar: LinearLayout
     // 浏览器入口(2026-10-30): 面板/接管两个胶囊挂在输入框上方状态带右侧, 常态隐藏, 浏览器打开才露出
-    private lateinit var browserBarSeg: LinearLayout
-    private lateinit var browserBarTakeover: TextView
-    private lateinit var browserBarPanel: TextView
+    internal lateinit var browserBarSeg: LinearLayout
+    internal lateinit var browserBarTakeover: TextView
+    internal lateinit var browserBarPanel: TextView
     internal lateinit var input: EditText
     internal lateinit var modelBtn: Button
     internal lateinit var attachBtn: ImageView
     internal lateinit var attachBtn2: ImageView   // 槽A(语音槽内)的门禁按钮, 输入文字时显示
-    private lateinit var attachWrap: FrameLayout
+    internal lateinit var attachWrap: FrameLayout
     /** 输入栏下方常驻的附件行(拍照/相册/文件), 始终可见 */
-    private lateinit var attachRow: LinearLayout
-    private lateinit var attachRowBg: GradientDrawable
+    internal lateinit var attachRow: LinearLayout
+    internal lateinit var attachRowBg: GradientDrawable
     /** 相册入口(能力不支持时置灰) */
     internal var attachAlbumEntry: LinearLayout? = null
     /** 拍照入口(模型不支持识图时置灰, 与相册同款) */
@@ -404,7 +406,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     /** 左抽屉里的"安全模式"状态文字, 门禁切换后同步刷新 */
     internal var gateStatusTv: TextView? = null
     /** 门禁档位变化监听(SecurityConfig 单例回调): 统一刷新底栏锁图标/抽屉文字/首屏分段控件 */
-    private var gateModeListener: ((String) -> Unit)? = null
+    internal var gateModeListener: ((String) -> Unit)? = null
     /** 首屏门禁分段控件的刷新回调, 由卡片构建时赋值 */
     internal var welcomeGateRefresh: (() -> Unit)? = null
     // 附件预览条: 选中附件先进入输入框上方预览, 补文字后一并发送(仿主流IM)
@@ -465,21 +467,21 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal var drawerOpen = false
     internal var imeShown = false  // 键盘弹起状态(提升为成员, 供抽屉联动冻结判断)
     // 抽屉联动: 主界面下沉进度(0=全尺寸 1=完全下沉), 由跟手/动画统一驱动
-    private var mainSinkP = 0f
+    internal var mainSinkP = 0f
     private var hamburgerSinkBase = 0f
     private var hamburgerSinkAnimator: android.animation.ValueAnimator? = null
     private var drawerAnimator: ValueAnimator? = null
     // 顶栏/底栏对侧圆角背景(常驻内侧两角圆角, 抽屉联动时外侧两角随进度圆角化)
-    private lateinit var titleBarBg: GradientDrawable
+    internal lateinit var titleBarBg: GradientDrawable
     /** 状态带胶囊背景: 跟随标题栏透明(外观设置滑条 alpha) */
-    private lateinit var statusWrapBg: GradientDrawable
-    private lateinit var inputBarBg: GradientDrawable
-    private lateinit var swipeDetector: GestureDetector
+    internal lateinit var statusWrapBg: GradientDrawable
+    internal lateinit var inputBarBg: GradientDrawable
+    internal lateinit var swipeDetector: GestureDetector
     /** 抽屉跟手拖拽控制器(微信式): root 拦截水平边缘/遮罩手势, 1:1 跟随 + 抬手吸附 */
-    private lateinit var drawerDrag: DrawerDragController
+    internal lateinit var drawerDrag: DrawerDragController
     /** 右侧整屏浏览器操作页(自研 Agent 浏览器雏形): 全屏 WebView + AI 状态条/高亮圈/思考摘要 */
     internal lateinit var browserPage: BrowserPage
-    private val autoSavedHinted = java.util.HashSet<String>()
+    internal val autoSavedHinted = java.util.HashSet<String>()
     // ================= 帧级布局轨迹探针 (fix 11-21) =================
     // 存在意义: "切换时消息掉一下/闪一下"是 1~2 帧的瞬态, 截图与 /v1/ui 轮询(几十毫秒一次)
     // 都抓不到, 只能靠肉眼反复试 -> 修了很多次仍在。这里用 Choreographer 每帧记录输入区位置
@@ -582,7 +584,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     /** 浏览器是否处于打开状态(供扩展文件判断浏览器控制条显隐) */
     internal fun browserOpen(): Boolean = browserPageReady() && browserPage.open
     /** 浏览器页右侧跟手滑入控制器(镜像抽屉): 右缘左滑整页推入, 左缘右滑/✕/返回键推回 */
-    private lateinit var browserSlide: BrowserSlideController
+    internal lateinit var browserSlide: BrowserSlideController
     internal var summary: String? = null
     internal lateinit var db: MemoryDb
     // AI 忙标记已抽离至 ChatSessionState
@@ -610,7 +612,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     /** 状态带容器: 2026-10-30 从标题栏下移到输入栏上方(浮动胶囊), 需跨函数引用故提为字段 */
     internal lateinit var statusWrap: LinearLayout
     internal var statusStripReady = false
-    private lateinit var mainTitleText: TextView
+    internal lateinit var mainTitleText: TextView
     internal lateinit var drawerTitleText: TextView
     internal lateinit var drawerNoteText: TextView
     /** 汉堡页知识库入口按钮(2026-10-19): 默认隐藏, 外观快捷开关开启知识库后 openDrawer 显示 */
@@ -733,1181 +735,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     }
 
 
-    private fun initThemeAndWindow() {
-        // 应用当前主题（默认=现有视觉零变化）：全局语义色 + 气泡色
-        val theme = ThemeManager.current(this)
-        Ui.applyTheme(theme)
-        applyBubbleTheme(theme)
-        BUBBLE_USER = theme.bubbleUser
-        BUBBLE_USER_TEXT = theme.bubbleUserText
-        instance = this
-        // 视频气泡并发配额: 按设备内存动态定级; 名额让出广播挂"对账补建", 弹窗关闭/被踢行不滚动也自愈
-        ExoGate.initByDevice(this)
-        ExoGate.sOnGateReleased = { chatRec?.post { reconcileVideoBubbles(chatRec) } }
-        // 2026-09-14 废弃启动强制权限引导: 权限全权交给 FirstRunSetupActivity 逐项授权页
-        // (去授权/已完成 + 进入APP) + 功能按需请求, 不再在启动时把全部权限轰炸一遍。
-        // window.decorView.post { runFirstRunPermissionGuide() }
-        // 悬浮终端已移除(2026-11-29): 相关文件 AITerminal.kt/TerminalGate.kt/AITerminalService.kt 已删除
-        SecurityUi.register(this)
-        // 安全确认队列回调(2026-10-04): 气泡行同步 + 聊天区背景微暗
-        SecurityUi.onQueueChanged = { list ->
-            chatRec?.post { syncSecurityRows(list) }
-        }
-        // 自动检查更新：启动首次立即查，之后 6 小时节流；命中新版本走 Toast 轻提示
-        UpdateChecker.checkIfDue(this)
-        // 键盘模式: 全局 adjustNothing, 窗口永不被键盘压缩;
-        // 通过 WindowInsets.ime()(API30+) 精确取键盘高度, 手动驱动 bodyWrap 平移上移(同微信),
-        // 标题栏与背景(挂 root.background)不动。adjustResize 下窗口被系统压缩, ime insets 会被吸收为0无法检测
-        // 键盘模式分版本: API30+ 有 WindowInsets.Type.ime(), 窗口保持 adjustNothing(不被压缩),
-        // 由我们自己按 insets 精确压缩 bodyWrap(见 setupKeyboardInsets);
-        // Android 10 及以下拿不到 ime insets(实测 ADJUST_NOTHING 下 getWindowVisibleDisplayFrame 也不变),
-        // 只能把让位交回系统: adjustResize 让窗口被键盘缩短, bodyWrap 权重自适应变矮, 输入栏自然贴键盘顶。
-        // 背景挂独立 bgLayer 并已锁定全屏高度, 窗口压缩时壁纸不会跟着抬起。
-        window.setSoftInputMode(
-            if (Build.VERSION.SDK_INT >= 30) {
-                android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
-            } else {
-                android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-            }
-        )
-        window.statusBarColor = Ui.SURFACE
-        window.navigationBarColor = Ui.SURFACE
-        // 状态栏/导航栏图标明暗随主题底亮度自适应: 浅底深图标, 深底浅图标
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            val dark = (Color.red(Ui.SURFACE) + Color.green(Ui.SURFACE) + Color.blue(Ui.SURFACE)) / 3 < 128
-            var vis = if (dark) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-            if (Build.VERSION.SDK_INT >= 26 && !dark) vis = vis or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-            window.decorView.systemUiVisibility = vis
-        }
-    }
-    private fun initConfigs() {
-        ApiConfig.init(this)
-        MemoryApiConfig.init(this)   // 辅助模型配置: 冷启动必须先初始化, 否则归档读不到独立配置, 回退主对话
-        TitleConfig.init(this)
-        UploadConfig.init(this)
-        PersonaConfig.init(this)
-        ModeConfig.init(this)
-        AvatarConfig.init(this)
-        lastAvatarStamp = AvatarConfig.avatarStamp()
-        Log.d("AVFIX", "init lastAvatarStamp=" + lastAvatarStamp)
-        LogStore.init(this)
-        MemoryKeeper.init(this)
-        db = MemoryDb(this)
-        summary = db.loadSummary()
-        lastModeValue = ModeConfig.modeValue()
-        // 记忆落库时快照当前会话标题, 长期记忆卡片按会话名分组展示
-        MemoryTools.sessionTitleProvider = { currentSessionTitle }
-
-    }
-    private fun setupBrowserControllers() {
-        // 抽屉跟手拖拽: root 拦截水平边缘/遮罩手势, 1:1 跟随 + 抬手吸附(替代旧 fling 固定动画)
-        drawerDrag = DrawerDragController(this)
-        // 右侧整屏浏览器页 + 右缘滑入控制器
-        browserPage = BrowserPage(this)
-        browserSlide = BrowserSlideController(this)
-        // AI open_browser 工具桥接: 主线程打开全屏浏览器页
-        LocalEngine.onOpenBrowser = { url ->
-            runOnUiThread { browserPage.open(url) }
-            // 等待页面加载完成并同步扫描回填, 确保后续 browser_scan/click 拿到新页元素(慢网/重站点防串页)
-            if (browserPage.waitLoaded(10_000)) browserPage.scanSync(4000)
-        }
-        LocalEngine.onBrowserScan = { val c = browserPage.scanSync(4000); browserPage.elementsSnapshot().toString() }
-        LocalEngine.onBrowserText = { browserPage.fetchTextSync(4000) }
-        LocalEngine.onBrowserScroll = { d -> browserPage.scrollBySync(d) }
-        LocalEngine.onBrowserClick = { i -> browserPage.clickIndex(i) }
-        LocalEngine.onBrowserType = { i, t -> browserPage.typeIndex(i, t) }
-        LocalEngine.onBrowserUpload = { i, local -> browserPage.uploadIndex(i, local) }
-        LocalEngine.onBrowserClear = { full -> browserPage.clearCacheForAi(full) }
-        LocalEngine.onBrowserSaveCookies = { site -> browserPage.cookieStringFor(site) }
-        // AI ask_user 澄清桥接: 主线程弹原生选择框等待用户点选, work 线程阻塞同步返回用户选择回注模型
-        LocalEngine.onAskUser = { question, options, allowCustom ->
-            val latch = CountDownLatch(1)
-            val answer = arrayOfNulls<String>(1)
-            val picked = java.util.concurrent.atomic.AtomicBoolean(false)
-            runOnUiThread {
-                try {
-                    showAskUserDialog(question, options, allowCustom) { sel ->
-                        if (picked.compareAndSet(false, true)) {
-                            answer[0] = sel
-                            latch.countDown()
-                        }
-                    }
-                } catch (e: Exception) {
-                    if (picked.compareAndSet(false, true)) {
-                        answer[0] = "弹窗失败: ${e.message}"
-                        latch.countDown()
-                    }
-                }
-            }
-            // 阻塞等待用户点选(对话框取消/关闭即返回, 此超时仅为极端兜底)
-            latch.await(120, TimeUnit.SECONDS)
-            val sel = answer[0] ?: "用户未作答(超时/取消)"
-            // 交互留痕: 系统气泡 + 记入 session_msgs(主线程)
-            val finalSel = sel
-            runOnUiThread {
-                appendSys(getString(R.string.ask_user_trace, question, finalSel))
-                messages.add(MemoryDb.SessionMsg(
-                    "system",
-                    getString(R.string.ask_user_trace, question, finalSel),
-                    "", "", "", System.currentTimeMillis(), -1))
-                currentSaved = false
-                maybeSaveCurrent()
-            }
-            sel
-        }
-        // 自动落盘: 页面加载后检测到当前域 Cookie 变化即写入 site_auth.json(浏览器登录一次, 静默通道自动带登录态)
-        browserPage.autoSaveCookie = { host, cookie ->
-            val ok = runCatching {
-                val jo = org.json.JSONObject()
-                    .put("action", "set").put("site", host).put("cookie", cookie)
-                WebTools.siteAuth(this, jo.toString())
-            }.getOrNull()?.contains("已保存") == true
-            if (ok && autoSavedHinted.add(host)) {
-                Toast.makeText(this, getString(R.string.ma_site_saved, host), Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-    private fun setupSwipeDetector() {
-        swipeDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
-            override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
-                if (drawerDrag.isDragging() || browserSlide.isDragging()) return false
-                val dx = e2.x - (e1?.x ?: e2.x)
-                val dy = e2.y - (e1?.y ?: e2.y)
-                if (abs(dx) > abs(dy) * 1.5f && abs(dx) > dp(60).toFloat() && abs(velocityX) > 500f) {
-                    // 兜底 fling 与控制器方向一致: 展开态仅反方向快甩才收(汉堡=右滑, 抽屉=左滑);
-                    // 控制器拖拽中(isDragging)时让位, 避免兜底 fling 与 snap 动画打架(收到半路又弹出)
-                    // 2026-10-08 手势规则重定义: 关闭态不再用滑动手势展开(抽屉/浏览器/汉堡均走控件), 仅保留展开态反向快甩关闭兜底
-                    if (browserPage.hamburgerOpen && dx > 0) browserPage.collapseHamburger()
-                    else if (drawerOpen && dx < 0) closeDrawer()
-                    return true
-                }
-                return false
-            }
-        })
-    }
-    private fun setupRootLayout() {
-        root = object : FrameLayout(this) {
-            override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
-                if (browserSlide.onIntercept(ev)) return true
-                if (drawerDrag.onIntercept(ev)) return true
-                return super.onInterceptTouchEvent(ev)
-            }
-            override fun onTouchEvent(ev: MotionEvent): Boolean {
-                if (browserSlide.onTouch(ev)) return true
-                if (drawerDrag.onTouch(ev)) return true
-                return super.onTouchEvent(ev)
-            }
-            override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-                // 门禁弹窗是非 focusable 浮层, 外部点击不会自动 dismiss: 在这里收口。
-                // 点在弹窗内放行; 点在门禁按钮上则消费本次手势(等价于再点一次收起);
-                // 点其它地方先关弹窗, 再让事件继续分发。
-                if (ev.action == MotionEvent.ACTION_DOWN && gatePopup?.isShowing == true) {
-                    val p = gatePopup
-                    val pr = android.graphics.Rect()
-                    p?.contentView?.getGlobalVisibleRect(pr)
-                    val x = ev.rawX.toInt(); val y = ev.rawY.toInt()
-                    if (p != null && !pr.contains(x, y)) {
-                        val gr = android.graphics.Rect()
-                        val anchor = if (attachBtn2.visibility == View.VISIBLE) attachBtn2 else attachBtn
-                        anchor.getGlobalVisibleRect(gr)
-                        dismissGatePopup()
-                        if (gr.contains(x, y)) return true
-                    }
-                }
-                swipeDetector.onTouchEvent(ev)
-                // 键盘弹起时, 点击输入区以外(消息区/背景/标题栏)收起键盘并清光标; 未弹键盘或点击输入框/按钮时不影响
-                // 优化(2026-09-18 全面扫描): hideSoftInput 的 binder 同步调用会阻塞 UP 分发链, post 到下一帧执行
-                if (ev.action == MotionEvent.ACTION_UP && ::inputBar.isInitialized &&
-                    !isTouchInsideAttachPreview(ev.rawX, ev.rawY)) {
-                    val i3 = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
-                    if (i3?.isActive == true) {
-                        val loc = IntArray(2)
-                        inputBar.getLocationInWindow(loc)
-                        val inInputBar = ev.rawY.toInt() >= loc[1] - dp(8)
-                        if (!inInputBar) {
-                            post {
-                                i3.hideSoftInputFromWindow(input.windowToken, 0)
-                                if (input.isFocused) input.clearFocus()
-                            }
-                        }
-                    }
-                }
-                return super.dispatchTouchEvent(ev)
-            }
-        }.apply {
-            // root 作为透明壳: 壁纸改挂独立 bgLayer, 避免 adjustResize 下窗口被键盘压缩时背景跟随抬起
-            setBackgroundColor(Color.TRANSPARENT)
-        }
-        // 独立固定背景层: 全屏高度锁死, 键盘弹出压缩 root 时背景保持顶部不动(壁纸不跟随抬起)
-        bgLayer = FrameLayout(this).apply {
-            setBackgroundColor(Color.TRANSPARENT)
-        }
-        root.addView(bgLayer, 0, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        main = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            // 透明: 让挂在 bgLayer 的聊天背景(预设渐变/自定义图)透出来, 否则不透明底色会盖住背景
-            setBackgroundColor(Color.TRANSPARENT)
-        }
-        // 抽屉展开联动: 主界面整体作为"下沉卡片", 圆角 0→20dp 由 outline 驱动(进度 0 时直角不裁剪)
-        main.clipToOutline = true
-        main.outlineProvider = object : ViewOutlineProvider() {
-            override fun getOutline(view: View, outline: Outline) {
-                outline.setRoundRect(0, 0, view.width, view.height, mainSinkP * dp(20))
-            }
-        }
-
-        // 标题栏
-        titleBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2))
-            // 对侧圆角: 顶栏左下/右下两角圆角(内侧两角), 左上/右上直角贴屏顶; 抽屉联动时外侧两角圆角化
-            background = GradientDrawable().apply {
-                setColor(Ui.SURFACE)
-                val r = dp(16).toFloat()
-                cornerRadii = floatArrayOf(r, r, r, r, r, r, r, r)
-            }.also { titleBarBg = it }
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        titleBar.addView(ImageView(this).apply {
-            setColorFilter(Ui.TEXT)
-            setPadding(dp(Ui.SP3), dp(Ui.SP2), dp(Ui.SP3), dp(Ui.SP2))
-            setOnClickListener { openDrawer() }
-            Ui.press(this)
-            // 冷启动不在 onCreate 同步链解析 vector(华为 Android 10 上 getComplexColor 可卡数秒), 延迟一帧加载
-            post { setImageResource(R.drawable.ic_menu) }
-        })
-        titleBar.addView(TextView(this).apply {
-            text = TitleConfig.mainTitle()
-            textSize = 17f
-            setTypeface(typeface, Typeface.BOLD)
-            setTextColor(Ui.TEXT)
-            gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            // 点击主页标题进入外观设置（原设置页入口已移除）
-            setOnClickListener { startActivity(Intent(this@MainActivity, AppearanceActivity::class.java)) }
-            Ui.press(this)
-        }.also { mainTitleText = it })
-        titleBar.addView(ImageView(this).apply {
-            setColorFilter(Ui.TEXT)
-            setPadding(dp(Ui.SP3), dp(Ui.SP2), dp(Ui.SP3), dp(Ui.SP2))
-            setOnClickListener { toggleTokenPanel() }
-            Ui.press(this)
-            post { setImageResource(R.drawable.lucide_sigma) }
-        })
-        main.addView(titleBar)
-        // 状态带: 24dp 细条, 左"模型 · 上下文 tok", 右侧圆点(输出中主色/空闲灰色)
-        statusWrap = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            // 2026-11-10: 右侧不留内边距, 右侧"面板/接管"胶囊右缘与状态带底色右缘齐平
-            setPadding(dp(Ui.SP3), 0, 0, 0)
-            // 浮动胶囊: 与输入卡片同色, 圆角独立, 不再贴顶做满宽色条
-            background = GradientDrawable().apply {
-                setColor(Ui.SURFACE)
-                cornerRadius = dp(11).toFloat()
-            }.also { statusWrapBg = it }
-        }
-        statusDot = View(this).apply {
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(Ui.SUB)
-            }
-            layoutParams = LinearLayout.LayoutParams(dp(Ui.SP1), dp(Ui.SP1)).apply { rightMargin = dp(Ui.SP2) }
-        }
-        statusWrap.addView(statusDot)
-        // 模型名: 唯一可压缩的一段, weight=1; 超长走中间省略, 保住尾部版本号
-        statusModel = TextView(this).apply {
-            textSize = 10.5f
-            setTextColor(Ui.SUB)
-            isSingleLine = true
-            ellipsize = TextUtils.TruncateAt.MIDDLE
-            letterSpacing = 0.02f
-            // 2026-11-10: 不再 weight=1 撑到右端; 模型名瘦身后让「上下文」紧跟其后
-            maxWidth = dp(200)
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            // 点状态带 = 展开 token 明细面板(与右上角 ∑ 同入口)
-            setOnClickListener { toggleTokenPanel() }
-            Ui.press(this)
-        }
-        statusWrap.addView(statusModel)
-        // 上下文用量: wrap_content 不参与压缩, 模型名再长也挤不掉它(2026-11-10 修: 曾整条单 TextView, 长模型名把用量省略掉)
-        statusCtx = TextView(this).apply {
-            textSize = 10.5f
-            setTextColor(Ui.SUB)
-            isSingleLine = true
-            letterSpacing = 0.02f
-            setPadding(dp(Ui.SP2), 0, 0, 0)
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            setOnClickListener { toggleTokenPanel() }
-            Ui.press(this)
-        }
-        statusWrap.addView(statusCtx)
-        statusStripReady = true
-    }
-    private fun setupChatList() {
-        // 消息区: RecyclerView 可回收传送带——只保留屏幕内可见的气泡, 滚出屏幕即回收销毁,
-        // 滚回复用同一框架塞新内容, 不随聊天变长无限堆叠 View(解决 ScrollView+LinearLayout 长会话卡顿/内存增长)
-        chatAdapter = ChatAdapter(chatRows, { row -> buildRowView(row) },
-            { row -> chatRowPoolType(row) }, { v, row -> bindPooledView(v, row) })
-        chatRec = NyralRecyclerView(this).apply {
-            layoutManager = NyralLayoutManager(this@MainActivity)
-            adapter = chatAdapter
-            setPadding(dp(Ui.SP3), dp(Ui.SP3), dp(Ui.SP3), dp(30))
-            clipToPadding = false
-            clipChildren = false   // item 气泡阴影不被列表裁剪
-            overScrollMode = View.OVER_SCROLL_ALWAYS
-            // 修复1: 关闭 item 变化动画(流式中气泡高度增长触发重排动画=跳动) + 加大离屏缓存
-            itemAnimator = null
-            setItemViewCacheSize(20)
-            // 用户一旦手动滑动(上翻阅读), 标记后不再被自动滚动打断
-            // 触摸即冻结(09-25 方案2.1): DOWN 立即冻结打字机渲染使布局稳定, 上滑实时跟手
-            setOnTouchListener { _, ev ->
-                when (ev.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> {
-                        touchDownX = ev.x
-                        touchDownY = ev.y
-                        scrollUserScrolled = true
-                        activeAiHolder?.freezeTypewriter()
-                    }
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                        // 轻按(位移 <= touchSlop)视为"暂停一下想看", 松手恢复慢打;
-                        // 滑动(>= touchSlop)视为上翻阅读, 保持冻结布局稳定
-                        val dx = ev.x - touchDownX
-                        val dy = ev.y - touchDownY
-                        if (dx * dx + dy * dy <= touchSlopPx * touchSlopPx) {
-                            activeAiHolder?.resumeTypewriter()
-                        }
-                    }
-                }
-                false
-            }
-            // 用户滚回底部附近时恢复自动追底(上翻阅读仅在离开底部期间让位, 复活旧 ScrollView 版 scrollUserScrolled 语义)
-            addOnScrollListener(object : RecyclerView.OnScrollListener() {
-                // fix6: Telegram 式拖动列表时收起键盘(用户翻阅历史意图明确), 文字保留不清空
-                override fun onScrollStateChanged(rv: RecyclerView, newState: Int) {
-                    // QQ 式滚动暂停: 滚动起即暂停所有内嵌播放器(冻结帧停解码省资源),
-                    // 松手先"原地恢复"在屏播放器(不重建不从头重播), 再错峰补建无播放器的视频行。
-                    // 此前松手无条件 notify 所有可见视频行——连正在播的行也整行重建 → 从头重播闪变
-                    // + 整行重绑卡顿(09-19 用户反馈"概率性播放、卡顿依旧"主因之一)
-                    val wasScrolling = sScrolling
-                    sScrolling = newState != RecyclerView.SCROLL_STATE_IDLE
-                    if (sScrolling && !wasScrolling) {
-                        for (p in sBubblePlayers.toList()) { try { p.pause() } catch (_: Exception) {} }
-                    }
-                    if (newState == RecyclerView.SCROLL_STATE_IDLE && wasScrolling) {
-                        // QQ 式统一对账: 以当前可见行为唯一真相, 杀离屏/续播可见/按序补建,
-                        // 名额只发可见行, 不再有"离屏行抢名额"的打架(09-19 15 视频连续发送反馈重构)
-                        // 补建放下一帧: 避免松手帧同步连建多个 ExoPlayer prepare 硬解码卡顿
-                        rv.post { reconcileVideoBubbles(rv) }
-                    }
-                    if (newState == RecyclerView.SCROLL_STATE_DRAGGING) {
-                        // 静态上滑时刷新一键到底显隐(09-24): 输出中按钮隐藏后, 显隐刷新只剩
-                        // 输出中的高频调用点, 静态滚动后无人调 -> 按钮永远不出现
-                        updateJumpFab()
-                        // 修复10: 包在 post 里——hideSoftInput 的 binder 同步调用会阻塞 touch 分发链,
-                        // 拖动起始帧被卡 = "停顿一瞬才继续滚动"; post 到下一帧执行避开关键帧
-                        rv.post {
-                            val act = context as? android.app.Activity
-                            val imm = context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
-                            act?.currentFocus?.let { f ->
-                                imm?.hideSoftInputFromWindow(f.windowToken, 0)
-                                f.clearFocus()
-                            }
-                        }
-                    }
-                    if (newState == RecyclerView.SCROLL_STATE_IDLE) {
-                        updateJumpFab()   // 惯性滚动停: 按最终位置刷新显隐(09-24)
-                        // 根治(09-27): 滚动停止后统一执行滑动中挂起的 markdown 替换,
-                        // 此刻 sScrolling=false, watchHeightDrift 逐帧补偿钉住阅读位置,
-                        // 滑动中不再出现占位→替换的高度突变推挤(多气泡跳)
-                        if (pendingMdReplacements.isNotEmpty()) {
-                            Log.d("DRIFTDBG", "flush-pending start n=" + pendingMdReplacements.size + " (idle replace defer, batched)")
-                            flushPendingMdReplacements()
-                        }
-                    }
-                }
-                override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
-                    // 覆盖式下拉面板不随 item 滚动: 一滚动立即收起(09-25)
-                    // 09-25 崩溃修复: onScrolled 可能在 RV 布局帧内同步回调, 直接 removeView
-                    // 会破坏 chatArea 正在进行的 layoutChildren 遍历(child.getVisibility NPE on null);
-                    // post 延迟到布局遍历完成后移除, 幂等(removeDropPanel 已判 parent)
-                    if (statusDropPanel != null) {
-                        chatArea.post { if (statusDropPanel != null) dismissStatusDrop(false) }
-                    }
-                    // 正文跟随中用户手动上翻 -> 让位停滚, 一键到底按钮重新出现
-                    if (scrollUserScrolled && session.contentFollow) {
-                        session.setContentFollow(false)
-                        updateJumpFab()
-                    }
-                    // FAB 显隐兜底(09-24): 显隐刷新点不全(视口冻结恢复等程序滚动后无人调),
-                    // 每帧轻量比对期望态, 不一致才刷新(程序/用户滚动全覆盖)
-                    val fabV = jumpFab
-                    if (fabV != null && (fabV.visibility == View.VISIBLE) !=
-                        (!session.aiBusy && !session.contentFollow && rv.canScrollVertically(1))) {
-                        updateJumpFab()
-                    }
-                    if (!scrollUserScrolled) return
-                    // 吸底修复: 原判据 findLastVisibleItemPosition >= count-2 在长气泡场景恒真
-                    // (末条比视口高时上翻中视口底端始终"看得见"末条) → 误翻 false → 程序拉底畅通;
-                    // 改用 canScrollVertically(1): 真的无法再向下滚才算贴底
-                    // 吸底复发修复(2026-09-18 录屏13s形态): 占位→渲染替换使列表高度瞬时变化,
-                    // RV clamp 滚动位置会出现单帧"伪贴底"(canScrollVertically(1) 瞬时 false),
-                    // 旧逻辑一帧即解除 scrollUserScrolled 守卫, 随后流式/迟到拉底畅通无阻
-                    // = 上翻历史被瞬间抽到最新消息(快速吸底);
-                    // 改为 postOnAnimation 下一动画帧(当帧布局完成后)二次确认, 布局挤动的
-                    // 单帧误判被滤除, 只有真稳定贴底才恢复自动追底
-                    // 修复2(09-27): 渲染在途(mdRenderPending>0)期间列表高度偏小会造成
-                    // 跨多帧的"伪贴底"(占位高度 < 渲染后高度), 旧二次确认照样放行;
-                    // 渲染替换完成那一下高度增长 + 守卫已解除 = 自动追底猛推跳变,
-                    // 故在途期间冻结贴底判定, 渲染完成且真贴底才恢复
-                    if (!rv.canScrollVertically(1) && mdRenderPending.get() == 0) {
-                        rv.postOnAnimation {
-                            if (!rv.canScrollVertically(1) && mdRenderPending.get() == 0) {
-                                scrollUserScrolled = false
-                                activeAiHolder?.resumeTypewriter()   // 滚回底部: 恢复慢打(09-25)
-                                updateJumpFab()   // 贴底恢复追底: 按需隐藏按钮(09-24)
-                            }
-                        }
-                    }
-                }
-            })
-        }
-        chatAdapter.recyclerView = chatRec
-        applyChatBackground()
-    }
-    private fun setupBodyAndInputArea() {
-        // 内容容器: chatRec+inputBar 整体, 键盘弹出时高度动画缩小 = 消息+输入框上移, 标题栏与背景不动(同微信)
-        bodyWrap = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        // 消息区独立 FrameLayout: browserBar 悬浮 overlay 不占位, 聊天区高度恒定防气泡抖动
-        chatArea = FrameLayout(this)
-        chatArea.addView(chatRec, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        // 安全确认微暗遮罩: 盖在消息区上(低于输入框), 有待确认申请时可见
-        securityDim = View(this).apply {
-            setBackgroundColor(Color.argb(70, 15, 15, 20))
-            visibility = View.GONE
-        }
-        chatArea.addView(securityDim, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        // 浮层结构(10-30 第二批): 消息区与输入栏同层叠放, 输入栏悬浮在消息区之上,
-        // 气泡可从输入栏底下滚过(配合底部渐隐), 不再被切成上下两块互不相干的矩形
-        overlayHost = FrameLayout(this)
-        overlayHost.addView(chatArea, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        bodyWrap.addView(overlayHost, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-
-        // 竞品式正文一键到底: 正文输出默认停滚(视口停留, 内容在屏外增长), 右下角悬浮按钮
-        // 提示"有新内容", 点击后跳到底部并恢复正文跟随(锚底接管原地生长), 上翻阅读再次让位
-        jumpFab = android.widget.TextView(this).apply {
-            text = "↓"
-            textSize = 18f
-            setTextColor(0xFFFFFFFF.toInt())
-            gravity = Gravity.CENTER
-            background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                // 主题主色 + 80% 透明度: 暗色主题(OLED 纯黑)下不再隐身, 浅色下作点缀
-                setColor((Ui.PRIMARY and 0x00FFFFFF) or 0xCC000000.toInt())
-            }
-            visibility = View.GONE
-            elevation = dp(6).toFloat()
-            setOnClickListener {
-                // 一键到底(09-24 定稿): 仅静态出现(输出中隐藏), 点击=一次性回最新消息,
-                // 无跟随语义(跟随=看打字动画非阅读); 输出中想看进度直接手动滚到底即可
-                scrollUserScrolled = false   // 解除上翻守卫, 允许回底
-                activeAiHolder?.resumeTypewriter()   // 一键到底: 恢复慢打(09-25)
-                scrollToBottom(true, force = true)
-                updateJumpFab()
-            }
-        }
-        chatArea.addView(jumpFab, FrameLayout.LayoutParams(dp(44), dp(44), Gravity.BOTTOM or Gravity.END).apply {
-            marginEnd = dp(Ui.SP4)
-            bottomMargin = dp(Ui.SP4)
-        })
-
-        // 输入框整体(dockContent)直接挂 bodyWrap 底部(基础层), 表情抽屉在其下占位,
-        // 抽屉展开时输入框被顶到抽屉上方(微信式)
-        dockContent = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            // 双指同时点"输入框 + 附件按钮"时, 默认的分发会让两个子控件在一次手势里各收一路
-            // 触摸 -> 同一帧执行"开抽屉"和"关抽屉+弹键盘", 状态机被打乱(抽屉和键盘同时可见)。
-            // 关闭后整条手势只归第一个落点的控件, 同帧不可能触发两个动作。
-            isMotionEventSplittingEnabled = false
-        }
-
-        // 状态带(2026-10-30): 移到输入框上方, 作为与输入卡片同层的浮动胶囊,
-        // 跟着 dockContent 一起被键盘顶起, 附件预览条/输入栏依次在其下方
-        dockContent.addView(statusWrap, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(22)).apply {
-            leftMargin = dp(Ui.SP4)
-            rightMargin = dp(Ui.SP4)
-            bottomMargin = dp(Ui.SP2)
-        })
-
-        // 附件预览条: 选中附件出现在输入框上方, 可补文字后一并发送; 默认隐藏, 有附件才显示
-        attachPreviewWrap = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            visibility = View.GONE
-        }
-        attachPreviewRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(Ui.SP3), dp(Ui.SP2), dp(Ui.SP3), dp(Ui.SP2))
-        }
-        attachPreviewWrap.addView(attachPreviewRow, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        dockContent.addView(attachPreviewWrap, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-
-        // 输入区: 按钮在输入框右侧, 底对齐固定在右下角
-        inputBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            // 同 dockContent: 双指分别落在输入框与附件按钮时只认第一落点, 堵死"同帧双动作"
-            isMotionEventSplittingEnabled = false
-            setPadding(dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2))
-            // 对侧圆角: 底栏左上/右上两角圆角(内侧两角), 左下/右下直角贴屏底; 抽屉联动时外侧两角圆角化
-            background = GradientDrawable().apply {
-                setColor(Ui.SURFACE)
-                val r = dp(16).toFloat()
-                // 左上/右上圆角, 左下/右下直角(输入栏与下方附件行拼成一整块)
-                cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-            }.also { inputBarBg = it }
-        }
-        input = object : EditText(this) {
-            // 回车去重: DOWN 放行后系统默认 KeyListener 已插入 \n; 若 IME 再 commitText 纯 "\n" 则丢弃,
-            // 防微信输入法(sendKeyEvent + commitText 双路径)导致的一次回车双换行
-            var downPassed = false
-            override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
-                val base = super.onCreateInputConnection(outAttrs) ?: return null
-                val self = this
-                return object : InputConnectionWrapper(base, true) {
-                    override fun commitText(text: CharSequence?, newCursorPosition: Int): Boolean {
-                        val t = text?.toString() ?: ""
-                        if ((t == "\n" || t == "\r\n") && self.downPassed) {
-                            self.downPassed = false
-                            return true
-                        }
-                        return super.commitText(text, newCursorPosition)
-                    }
-                }
-            }
-        }.apply {
-            var lastEnterInsert = 0L
-            var nlCount = 0
-            hint = getString(R.string.ma_hint_input)
-            textSize = 15f
-            // 显式声明多行文本类型: 未设 MULTI_LINE 时部分输入法会错误地把回车按两次插入
-            setInputType(EditorInfo.TYPE_CLASS_TEXT or EditorInfo.TYPE_TEXT_FLAG_MULTI_LINE)
-            setSingleLine(false)
-            minLines = 1
-            maxLines = 4
-            setPadding(dp(Ui.SP4), dp(Ui.SP3), dp(Ui.SP4), dp(Ui.SP3))
-            background = inputPillBg(Ui.INPUT_BG)
-            setTextColor(Ui.TEXT)
-            setHintTextColor(Ui.SUB)
-            setOnEditorActionListener { _, actionId, _ ->
-                if (actionId == EditorInfo.IME_ACTION_SEND) { onSend(); true } else false
-            }
-            imeOptions = EditorInfo.IME_ACTION_SEND
-            // 回车放行 DOWN(系统默认 KeyListener 插入 \n, 百度 sendKeyEvent 路径); 吞掉 UP/MULTIPLE 防重复。
-            // 微信输入法在 DOWN 系统插入后还会 commitText("\n"), 由 InputConnection 包装层去重丢弃, 避免双换行。
-            setOnKeyListener { v, keyCode, e ->
-                if (keyCode != KeyEvent.KEYCODE_ENTER) return@setOnKeyListener false
-                when (e.action) {
-                    KeyEvent.ACTION_DOWN -> {
-                        downPassed = true
-                        false
-                    }
-                    KeyEvent.ACTION_UP -> true
-                    KeyEvent.ACTION_MULTIPLE -> true
-                    else -> false
-                }
-            }
-            // 键盘收起(光标已清)后再次点击: 只恢复焦点与键盘; 不再强制 setSelection 到末尾,
-            // 光标定位交给系统默认(点哪光标哪), 否则无法点击定位到任意文本位置
-            setOnClickListener { view ->
-                view.requestFocus()
-                // 键盘目标态已置位时不再重复 showSoftInput(重复请求会打断正在跑的 insets 动画 -> 闪一下)
-                if (!imeTargetShown) {
-                    (getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager)
-                        ?.showSoftInput(view, 0)
-                }
-            }
-            // 底栏交互: 输入文字时隐藏麦克风显示发送按钮, 清空后恢复麦克风
-            addTextChangedListener(object : TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-                // 曾在此把 \n\n 归一为单个 \n 兜底"输入法双行"——但会吞掉用户刻意连续换行/空行分段，
-                // 导致回车只能换一行; 现 MULTI_LINE 输入类型 + Enter 深度拦截已防双行, 删除归一以支持自由多行
-                override fun afterTextChanged(s: Editable?) {
-                    val n = s?.count { it == '\n' } ?: 0
-                    if (n > nlCount) lastEnterInsert = android.os.SystemClock.uptimeMillis()
-                    nlCount = n
-                    updateInputMode()
-                }
-            })
-            layoutParams = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        }
-        // 输入区容器: 输入框与"按住说话"胶囊叠放在同一 FrameLayout 内, speakBar 作为浮层盖在 input 上
-        // 语音模式下 input 用 INVISIBLE(仍占位不重排), 收起结束 INVISIBLE->VISIBLE 不触发 layout, 杜绝闪框
-        val inputArea = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        inputArea.addView(input)
-        val modelWrap = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        }
-        modelBtn = Button(this).apply {
-            text = ""
-            // 图标画进 background: 圆角底+居中箭头, 天然居中不偏左
-            background = modelIconBg(resources.displayMetrics.density)
-            isAllCaps = false
-            minHeight = 0
-            minWidth = 0
-            setPadding(0, 0, 0, 0)
-            layoutParams = FrameLayout.LayoutParams(dp(36), dp(36), Gravity.BOTTOM).apply {
-                marginEnd = dp(Ui.SP2)
-                bottomMargin = dp(Ui.SP3)
-            }
-            setOnClickListener { showModelList() }
-            Ui.press(this)
-        }
-        modelWrap.addView(modelBtn)
-        inputBar.addView(modelWrap)
-        inputBar.addView(inputArea)
-        // 按住说话条: 语音模式下以浮层盖在输入框上, 长按录音松手发送, 上滑取消, <1秒不发送
-        speakBar = TextView(this).apply {
-            text = getString(R.string.ma_hold_to_speak)
-            textSize = 15f
-            gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            background = rounded(dp(22), Ui.SUB)
-            setPadding(dp(Ui.SP4), dp(Ui.SP3), dp(Ui.SP4), dp(Ui.SP3))
-            layoutParams = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-            visibility = View.GONE
-            setOnTouchListener { _, ev -> handleSpeakTouch(ev); true }
-        }
-        inputArea.addView(speakBar)
-        // 录音入口(麦克风): 点击在 麦克风图标(文字输入) 与 键盘图标(语音模式) 间切换
-        // 槽A: 固定 36dp, 与槽B(attachWrap)共同保证输入框左右宽距恒定
-        // 无字→语音按钮; 输入文字→切换为附件按钮(原地替换, 不移动)
-        val micWrap = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                dp(36), ViewGroup.LayoutParams.MATCH_PARENT).apply {
-                marginStart = dp(Ui.SP2)
-            }
-        }
-        micBtn = Button(this).apply {
-            text = ""
-            background = micIconBg(false, density = resources.displayMetrics.density)
-            isAllCaps = false
-            minHeight = 0
-            minWidth = 0
-            setPadding(0, 0, 0, 0)
-            layoutParams = FrameLayout.LayoutParams(dp(36), dp(36), Gravity.BOTTOM).apply {
-                // 底边距由下方 onGlobalLayout 统一精确计算, 此处只给初始占位值
-                bottomMargin = dp(Ui.SP3)
-            }
-            // 仅当前模型支持语音时展示(预设查内置表, 手动按配置勾选)
-            visibility = if (currentModelSupportsVoice()) View.VISIBLE else View.GONE
-            setOnClickListener { toggleVoiceMode() }
-        }
-        micWrap.addView(micBtn)
-        attachBtn2 = ImageView(this).apply {
-            setImageResource(R.drawable.ic_perm_lock)
-            scaleType = ImageView.ScaleType.CENTER_INSIDE
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-            background = glass(dp(16), dp(1))
-            setColorFilter(Ui.PRIMARY)
-            layoutParams = FrameLayout.LayoutParams(dp(36), dp(36), Gravity.BOTTOM).apply {
-                bottomMargin = dp(Ui.SP3)
-            }
-            // 默认隐藏: 输入文字后由 updateInputMode 切换为显示(语音槽让位给门禁)
-            isFocusable = false
-            visibility = View.GONE
-            setOnClickListener { showGateMenu(this) }
-        }
-        micWrap.addView(attachBtn2)
-        inputBar.addView(micWrap)
-        // 附件入口(+): 输入框与发送按钮之间, 点击弹出相册/文件/音频
-        attachWrap = FrameLayout(this).apply {
-            // 固定 36dp 槽位: 附件/发送/停止 三按钮叠放共用此位置, 原地替换内容,
-            // 输入框左右宽距与按钮位置全程恒定, 不再随文字状态跳动
-            layoutParams = LinearLayout.LayoutParams(
-                dp(36), ViewGroup.LayoutParams.MATCH_PARENT).apply {
-                marginStart = dp(Ui.SP2)
-            }
-        }
-        attachBtn = ImageView(this).apply {
-            setImageResource(R.drawable.ic_perm_lock)
-            scaleType = ImageView.ScaleType.CENTER_INSIDE
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-            background = glass(dp(16), dp(1))
-            setColorFilter(Ui.PRIMARY)
-            layoutParams = FrameLayout.LayoutParams(dp(36), dp(36), Gravity.BOTTOM).apply {
-                // 底边距由 onGlobalLayout 统一计算, 此处只给初始占位值
-                bottomMargin = dp(Ui.SP3)
-            }
-            isFocusable = false
-            setOnClickListener { showGateMenu(this) }
-        }
-        attachWrap.addView(attachBtn)
-        sendBtn = ImageView(this).apply {
-            setImageResource(R.drawable.ic_send)
-            scaleType = ImageView.ScaleType.CENTER_INSIDE
-            setColorFilter(Color.WHITE)
-            background = rounded(dp(16), Ui.PRIMARY)
-            setPadding(dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2))
-            layoutParams = FrameLayout.LayoutParams(dp(36), dp(36), Gravity.BOTTOM).apply {
-                bottomMargin = dp(Ui.SP3)
-            }
-            // 默认隐藏发送按钮, 输入文字时切换显示 (见 updateInputMode); 与附件按钮原地替换
-            visibility = View.GONE
-            setOnClickListener {
-                // 发送轻震确认(与左抽屉同款, 尊重系统触觉开关, 无需 VIBRATE 权限)
-                // 空输入且无附件时不震(与 doSend 判空一致)
-                val hasContent = input.text.toString().trim().isNotEmpty() || pendingAttachments.isNotEmpty()
-                if (hasContent) {
-                    performHapticFeedback(
-                        if (android.os.Build.VERSION.SDK_INT >= 27)
-                            android.view.HapticFeedbackConstants.CLOCK_TICK
-                        else android.view.HapticFeedbackConstants.CONTEXT_CLICK
-                    )
-                }
-                onSend()
-            }
-            Ui.press(this)
-        }
-        attachWrap.addView(sendBtn)
-        stopBtn = ImageView(this).apply {
-            setImageResource(R.drawable.lucide_square)
-            scaleType = ImageView.ScaleType.CENTER_INSIDE
-            setColorFilter(Color.WHITE)
-            background = rounded(dp(18), Ui.PRIMARY)
-            setPadding(dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2))
-            visibility = View.GONE
-            // 固定 36dp, 与附件/发送同槽位叠放
-            layoutParams = FrameLayout.LayoutParams(dp(36), dp(36), Gravity.BOTTOM).apply {
-                bottomMargin = dp(Ui.SP3)
-            }
-            setOnClickListener {
-                // 2026-10-31 三态停止: 第一击=软停(断链+进程组终止), 按钮保留可点并置灰;
-                // 第二击=硬停(说明第一击没刹住, 直接 KILL 进程组重来一遍), 不再出现"点一次就死按钮"
-                if (!LocalEngine.cancelRequested) {
-                    LocalEngine.requestCancel()
-                    stopBtn.alpha = 0.45f
-                    android.util.Log.i("Nyral", "stop clicked(soft)")
-                } else {
-                    LocalEngine.requestCancelHard()
-                    stopBtn.alpha = 0.25f
-                    android.util.Log.i("Nyral", "stop clicked(hard, repeat)")
-                }
-            }
-            Ui.press(this)
-        }
-        attachWrap.addView(stopBtn)
-
-        // 记忆预取指示点(2026-11-15): 叠在发送按钮左上角外侧, 默认全透明不打扰
-        memDot = View(this).apply {
-            background = rounded(dp(3), Ui.SUB)
-            layoutParams = FrameLayout.LayoutParams(dp(6), dp(6), Gravity.TOP or Gravity.START)
-            alpha = 0f
-            visibility = View.GONE
-        }
-        attachWrap.addView(memDot)
-        memDotReady = true
-        inputBar.addView(attachWrap)
-    }
-    private fun setupBrowserBar() {
-        // 2026-10-30 改版: 取消输入框上方的 ⌃ 折叠手柄与悬浮控制条(展开面板/遮罩那套全废),
-        // 只留"面板""接管"两个入口, 挂在状态带右侧; 常态 GONE, 浏览器打开时才显示
-        // 2026-11-10: 两个入口合并为一枚分段胶囊(左"面板"/右"接管"), 圆角由外层 clipToOutline 统一裁出,
-        // 两段紧密贴合无间隙; 接管态文案固定两字"交还"(不再带 AI), 宽度不跳动
-        browserBarSeg = LinearLayout(this).apply {
-            // 2026-11-10: 高度撑满状态带底色(22dp), 圆角取底色半径 11dp, 与状态带轮廓完全重合
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            // 外层底色提供完整胶囊轮廓: 主色 20% 叠在状态带上呈淡蓝, 左段透出它, 右段实色压上,
-            // 两段色差即分界线, 无需额外间隙(圆角取半高, 子段不带圆角, 由 clipToOutline 统一裁出)
-            background = GradientDrawable().apply {
-                setColor((Ui.PRIMARY and 0x00FFFFFF) or (0x33 shl 24))
-                cornerRadius = dp(11).toFloat()
-            }
-            clipToOutline = true
-            visibility = View.GONE
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        }
-        // 左段: 面板(浅底主色字)
-        browserBarPanel = TextView(this).apply {
-            text = "面板"
-            textSize = 11f
-            setTextColor(Ui.PRIMARY)
-            gravity = Gravity.CENTER
-            setTypeface(typeface, Typeface.BOLD)
-            includeFontPadding = false
-            setPadding(dp(Ui.SP3), 0, dp(Ui.SP3), 0)
-            minWidth = dp(40)
-            setOnClickListener { toggleBrowserPanel() }
-            Ui.press(this)
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        }
-        // 右段: 接管/交还(主色底白字), 两态均两字且 minWidth 一致, 切换不畸变
-        browserBarTakeover = TextView(this).apply {
-            text = "接管"
-            textSize = 11f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            setTypeface(typeface, Typeface.BOLD)
-            includeFontPadding = false
-            background = GradientDrawable().apply { setColor(Ui.PRIMARY) }
-            setPadding(dp(Ui.SP3), 0, dp(Ui.SP3), 0)
-            minWidth = dp(40)
-            setOnClickListener { browserPage.toggleTakeover() }
-            Ui.press(this)
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        }
-        browserBarSeg.addView(browserBarPanel)
-        browserBarSeg.addView(browserBarTakeover)
-        // 2026-11-10: 右侧对齐——弹性占位吃掉模型名与胶囊之间的空隙, 胶囊始终贴状态带右端
-        statusWrap.addView(View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
-        })
-        statusWrap.addView(browserBarSeg)
-    }
-
-    private fun setupAttachPanelAndSideDrawer() {
-        dockContent.addView(inputBar)
-        // 常驻附件行: 输入框下方, 拍照/相册/文件三个小按钮, 点击直接调系统入口
-        attachRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(Ui.SP3), 0, dp(Ui.SP3), dp(Ui.SP2))
-            background = GradientDrawable().apply {
-                setColor(Ui.SURFACE)
-                val r = dp(16).toFloat()
-                cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, r, r, r, r)
-            }.also { attachRowBg = it }
-        }
-        fun entry(icon: Int, onClick: () -> Unit): LinearLayout {
-            val item = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                isClickable = true
-                setPadding(0, dp(Ui.SP1), 0, dp(Ui.SP1))
-                layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f)
-                Ui.press(this)
-                setOnClickListener { onClick() }
-            }
-            item.addView(ImageView(this).apply {
-                setImageResource(icon)
-                // 玻璃底 + 次级灰图标: 透明底栏压在壁纸上也看得清
-                setColorFilter(Ui.SUB)
-                background = glass(dp(10), dp(1))
-                setPadding(dp(7), dp(7), dp(7), dp(7))
-                layoutParams = LinearLayout.LayoutParams(dp(32), dp(32))
-            })
-            return item
-        }
-        // 拍照只产出图片: 模型不支持识图时与相册同样置灰, 点击再判一次防切换模型后状态过期
-        val camera = entry(R.drawable.ic_upload_camera) {
-            val caps = ApiConfig.modelCapabilities(ApiConfig.providerId(), ApiConfig.model())
-            if (ApiConfig.CAP_IMAGE in caps) {
-                launchCamera()
-            } else {
-                Toast.makeText(this, getString(R.string.mui_toast_cap_unsupported), Toast.LENGTH_SHORT).show()
-            }
-        }
-        attachCameraEntry = camera
-        attachRow.addView(camera)
-        val album = entry(R.drawable.ic_upload_image) {
-            val caps = ApiConfig.modelCapabilities(ApiConfig.providerId(), ApiConfig.model())
-            if (ApiConfig.CAP_IMAGE in caps || ApiConfig.CAP_VIDEO in caps) {
-                pickMedia()
-            } else {
-                Toast.makeText(this, getString(R.string.mui_toast_cap_unsupported), Toast.LENGTH_SHORT).show()
-            }
-        }
-        attachAlbumEntry = album
-        attachRow.addView(album)
-        attachRow.addView(entry(R.drawable.ic_upload_file) { pickFile() })
-        dockContent.addView(attachRow)
-        refreshAttachRowCapability()
-        refreshGateButtons()
-        // 门禁档位全局唯一: 任一处(设置页/首屏卡片/底栏弹窗)改档后统一刷新所有入口显示
-        val modeListener: (String) -> Unit = {
-            runOnUiThread {
-                refreshGateButtons()
-                welcomeGateRefresh?.invoke()
-            }
-        }
-        gateModeListener = modeListener
-        SecurityConfig.addModeListener(modeListener)
-        // 键盘/输入框交接处分割线: 颜色取浏览器主页黑蓝渐变(linear-gradient 160deg #0d1b2a→#1b2a4a→#274060)
-        dockContent.addView(View(this).apply {
-            background = GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(0xFF0d1b2a.toInt(), 0xFF1b2a4a.toInt(), 0xFF274060.toInt())
-            )
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(2)).apply {
-            // 分割线两端向中间缩 16dp: 让开 inputBar 圆角弧线, 避免直角改圆角后线端悬空露缝
-            leftMargin = dp(Ui.SP4)
-            rightMargin = dp(Ui.SP4)
-        })
-        // 一体式(定稿): dockContent 只挂输入条整体(状态带/附件预览/输入栏), 由键盘 insets 顶起。
-        // 附件选择改为 PopupWindow 弹窗, 不再有底部抽屉占位高度。
-        // 输入栏浮层: 挂在 overlayHost 底部浮在消息区上, elevation 保证气泡滚过时压在其上
-        dockContent.elevation = dp(6).toFloat()
-        overlayHost.addView(dockContent, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
-        // 列表底部留出输入栏高度: 最后一条气泡能完整停在栏上方, 滚动过程则可穿到栏下(渐隐吃掉)
-        // 底部让位(padding)由布局回调兜底校正(输入栏高度变化/多行输入时跟随)。
-        dockContent.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            padShrinkAllowed = true
-            pendingBottomPad = -1
-            applyBottomOcclusion(0)
-            padShrinkAllowed = false
-        }
-        main.addView(bodyWrap, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-    // 旧系统(Android 10-)走 adjustResize: 键盘让位由系统压缩窗口实现, bodyWrap 权重自适应变矮。
-    // 视口高度变化后按新视口贴底, 语义与 API30 的键盘压缩路径一致(否则键盘弹起后消息不跟随)
-    if (Build.VERSION.SDK_INT < 30) {
-        bodyWrap.addOnLayoutChangeListener { v, _, top, _, bottom, _, oldTop, _, oldBottom ->
-            if (bottom - top != oldBottom - oldTop) {
-                bodyWrap.post { alignChatToViewport() }
-            }
-        }
-        setupLegacyImeBridge()
-    }
-        // 左侧抽屉: 遮罩 + 面板
-        drawerMask = View(this).apply {
-            setBackgroundColor(Color.parseColor("#66000000"))
-            alpha = 0f
-            visibility = View.GONE
-            elevation = dp(8).toFloat()
-            setOnClickListener { closeDrawer() }
-        }
-        root.addView(drawerMask, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        buildDrawer()
-        // 全局已 adjustNothing(见 onCreate 开头): 键盘始终纯悬浮, 主界面与抽屉底部都不被顶起, 无需按焦点切换
-        root.addView(drawerPanel, FrameLayout.LayoutParams(
-            DRAWER_WIDTH, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START))
-    }
-    private fun setupBrowserLayerAndCallbacks() {
-        // 浏览器作底层内容层: 先于 main 挂载(同父容器后 addView 在上), 聊天层悬浮其上
-        root.addView(browserPage.root, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END))
-        root.addView(main)
-        // 悬浮聊天模式: 浏览器打开时 main 底部让出接管按钮区并半透明化; 接管时聊天层沉底(GONE)
-        fun setChatFloatMode(float: Boolean) {
-            // 接管按钮/欢迎文字已上移到输入框上方控制条, main 不再让出底部空间(输入框贴底)
-            val lp = main.layoutParams as FrameLayout.LayoutParams
-            lp.bottomMargin = 0
-            main.layoutParams = lp
-            // 面板/接管入口只在浏览器打开时出现在状态带右侧, 浏览器关闭即隐藏
-            val v = if (float) View.VISIBLE else View.GONE
-            browserBarSeg.visibility = v
-        }
-        // 动画开始前先收缩浏览器窗口到中间区域(标题栏下~输入框上), 消除"先全屏再跳变"闪一下
-        browserPage.onPreOpen = {
-            setChatFloatMode(true)
-            browserPage.setBottomTakeoverVisible(false)
-            adjustBrowserWindow()
-        }
-        browserPage.onOpenChange = { open ->
-            if (open) {
-                setChatFloatMode(true)
-                browserPage.setBottomTakeoverVisible(false)  // 悬浮模式: 底部按钮让位于控制条
-                // 兜底: 任何路径重开浏览器都按 taken 现状同步接管按钮文字, 防残留"交还"
-                browserBarTakeover.text = if (browserPage.taken) "交还" else "接管"
-                browserBarSeg.visibility = View.VISIBLE
-                adjustBrowserWindow()
-                // 抽屉展开中打开浏览器: 窗口按当前 sink 缩放/下沉, 与 main 保持一致, 防整屏错位
-                if (mainSinkP > 0f) {
-                    val s = 1f - 0.12f * mainSinkP
-                    browserPage.root.scaleX = s
-                    browserPage.root.scaleY = s
-                    browserPage.root.translationY = dp(24) * mainSinkP
-                }
-            } else {
-                setChatFloatMode(false)
-                main.visibility = View.VISIBLE
-                chatRec.visibility = View.VISIBLE
-                browserPage.setBottomTakeoverVisible(false)
-                // 窗口尺寸常驻: 不还原全屏, 下次打开/手势拖动直接是中间尺寸, 消除"先全屏再跳变"
-            }
-        }
-        browserPage.onTakeoverChange = { taken ->
-            // 窗口化交互: 接管仅隐藏消息区, 标题栏/输入框/控制条保留, 浏览器窗口尺寸不变
-            chatRec.visibility = if (taken) View.INVISIBLE else View.VISIBLE
-            browserBarTakeover.text = if (taken) "交还" else "接管"
-            browserPage.setBottomTakeoverVisible(false)
-        }
-        browserPage.onHamburgerChange = { open ->
-            // 汉堡面板已提升到 root 最顶层, 直接覆盖聊天层; 接管时消息区已隐藏, 无需再 GONE main
-            browserPage.setBottomTakeoverVisible(false)
-        }
-    }
-    private fun setupTokenAndHamburgerPanels() {
-        // Token 面板外点遮罩: 全屏透明, 面板展开时可见, 点击即收起; 置于面板之下、聊天内容之上
-        tokenMask = View(this).apply {
-            setBackgroundColor(Color.TRANSPARENT)
-            visibility = View.GONE
-            setOnClickListener { hideTokenPanel() }
-        }
-        root.addView(tokenMask, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        // Token 统计面板改为 root 悬浮层: 锚定标题栏右侧下方, 不参与 main 布局流, 展开时不会推挤聊天记录
-        root.addView(buildTokenPanel(), FrameLayout.LayoutParams(
-            resources.displayMetrics.widthPixels / 2,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            Gravity.TOP or Gravity.END))
-        // 汉堡面板提升到 root 最顶层(覆盖聊天层): 从 browserPage.root 移除并挂到 root 最上, 展开时聊天层不再 GONE(消除闪白)
-        browserPage.root.removeView(browserPage.hamburgerMask)
-        browserPage.root.removeView(browserPage.hamburgerPanel)
-        root.addView(browserPage.hamburgerMask, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        root.addView(browserPage.hamburgerPanel, FrameLayout.LayoutParams(
-            dp(300), (resources.displayMetrics.heightPixels * 78 / 100), Gravity.CENTER))
-        browserPage.hamburgerPanel.translationX = (resources.displayMetrics.widthPixels + dp(300)) / 2f
-        // 右缘也注册系统手势排除区: 避免手势导航把"右缘左滑"误判为系统返回, 与左缘抽屉同策略
-        if (Build.VERSION.SDK_INT >= 29) {
-            browserPage.root.addOnLayoutChangeListener { _, l, _, r, b, _, _, _, _ ->
-                if (browserPage.root.isAttachedToWindow && r - l > 0 && b > 0) {
-                    try {
-                        browserPage.root.setSystemGestureExclusionRects(listOf(
-                            android.graphics.Rect(r - l - dp(72), 0, r - l, b)))
-                    } catch (_: Exception) {}
-                }
-            }
-        }
-    }
-    private var hamburgerExclusionActive = false
-
-    /** 汉堡面板展开时屏蔽整屏系统返回手势: 右缘左滑不再被当返回收起面板; 收起时恢复抽屉/浏览器默认排除区 */
-    fun setHamburgerGestureExclusion(enabled: Boolean) {
-        if (Build.VERSION.SDK_INT >= 29) {
-            hamburgerExclusionActive = enabled
-            try {
-                root.systemGestureExclusionRects = if (enabled) {
-                    listOf(Rect(0, 0, root.width, root.height))
-                } else {
-                    listOf(
-                        Rect(0, 0, DRAWER_WIDTH, root.height),
-                        Rect(root.width - root.width / 3, 0, root.width, root.height)
-                    )
-                }
-            } catch (_: Exception) {}
-        }
-    }
-    private fun setupSystemGestures() {
-        setContentView(root)
-        // 全面屏手势导航(Android10+): 左边缘横滑默认是系统"返回", 会抢走抽屉跟手手势。
-        // 学 AndroidX DrawerLayout / QQ 侧边栏: 把整块抽屉区域(左缘 0..280dp 宽, 全屏高)声明为系统手势排除区,
-        // 该区域内系统返回全程让位, 边缘慢拖 1:1 跟手; 区域之外(屏幕右侧/中间)系统返回照常。
-        // (系统文档称每边沿边长度限 200dp, 但 DrawerLayout 式整块排除在 Android12+ 及国产 ROM 实践中全屏有效, 微信/QQ 同款)
-        if (Build.VERSION.SDK_INT >= 29) {
-            root.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
-                if (v.height > 0) {
-                    // 汉堡展开期间保持全屏排除(由 setHamburgerGestureExclusion 管理); 否则恢复默认排除区
-                    v.systemGestureExclusionRects = if (hamburgerExclusionActive) {
-                        listOf(Rect(0, 0, v.width, v.height))
-                    } else {
-                        listOf(
-                            Rect(0, 0, DRAWER_WIDTH, v.height),
-                            Rect(v.width - v.width / 3, 0, v.width, v.height)
-                        )
-                    }
-                }
-            }
-        }
-        // 背景层只允许"变大"到当前完整窗口高度: 首次布局若赶上窗口还没完全展开/键盘动画中,
-        // 记录到的高度会偏小, 以前只锁一次就永久裁掉底部(键盘收起后输入栏下面全白);
-        // 这里持续监听, 只在 root 变高时抬高, 键盘压缩时保持不动(壁纸不跟随抬起)。
-        root.viewTreeObserver.addOnGlobalLayoutListener(object : android.view.ViewTreeObserver.OnGlobalLayoutListener {
-            override fun onGlobalLayout() {
-                val rh = root.height
-                if (rh <= 0) return
-                val lp = bgLayer.layoutParams as FrameLayout.LayoutParams
-                if (rh > lp.height) {
-                    lp.height = rh
-                    lp.gravity = Gravity.TOP
-                    bgLayer.layoutParams = lp
-                }
-            }
-        })
-        // 首次布局完成即预锁定浏览器窗口尺寸(浏览器初始在屏幕外, 不可见): 打开/手势拖动时已是中间尺寸, 消灭"先全屏再跳变"
-        root.viewTreeObserver.addOnGlobalLayoutListener(object : android.view.ViewTreeObserver.OnGlobalLayoutListener {
-            override fun onGlobalLayout() {
-                if (::browserPage.isInitialized && titleBar.height > 0 && inputBar.height > 0) {
-                    adjustBrowserWindow()
-                    root.viewTreeObserver.removeOnGlobalLayoutListener(this)
-                }
-            }
-        })
-        // 布局完成后(OnGlobalLayout保证高度已测量): 按单行输入框中心精确计算按钮bottomMargin, 只执行一次;
-        // 之后输入多行margin不变 -> 按钮相对屏幕底部位置固定, 与输入框居中
-        // 所有底栏按钮(micBtn/attachBtn/modelBtn/sendBtn/stopBtn)统一走同一套计算, 不再各自硬编码偏移
-        inputBar.viewTreeObserver.addOnGlobalLayoutListener(object : android.view.ViewTreeObserver.OnGlobalLayoutListener {
-            override fun onGlobalLayout() {
-                val ibh = inputBar.height
-                val ih = input.height
-                if (ibh > 0 && ih > 0) {
-                    val bh = dp(36)
-                    // 以输入框中心为基准算出底边距, 再统一微调 7dp 抵消视觉偏上(作用于全部按钮)
-                    val bm = (ibh - inputBar.paddingTop - ih / 2f - bh / 2f).toInt() - dp(7)
-                    val setMargin = { btn: View ->
-                        btn.layoutParams = (btn.layoutParams as FrameLayout.LayoutParams).apply {
-                            gravity = Gravity.BOTTOM
-                            bottomMargin = bm
-                        }
-                    }
-                    setMargin(modelBtn)
-                    setMargin(micBtn)
-                    setMargin(attachBtn2)
-                    setMargin(attachBtn)
-                    setMargin(sendBtn)
-                    setMargin(stopBtn)
-                    inputBar.viewTreeObserver.removeOnGlobalLayoutListener(this)
-                }
-            }
-        })
-    }
-    private fun finishCreate() {
-        TypewriterCenter.initFromSystem(this)   // 气泡打字机慢放倍数跟随系统动画缩放(09-24)
-        if (SlowBall.isEnabled(this)) SlowBall.show(this)   // 重启后恢复悬浮慢放球(09-24)
-        summary?.let { appendSys(getString(R.string.ma_sys_loaded_summary)) }
-        appendWelcomeIntro()
-        // 恢复最近一次会话，避免杀后台后聊天记录与列表丢失
-        val recent = db.listSessions(1, ModeConfig.modeValue())
-        val canOpen = recent.isNotEmpty() && db.loadSessionMessages(recent[0].id).isNotEmpty()
-        Log.d("SCROLLDBG", "finishCreate recent=" + recent.size + " canOpen=" + canOpen + " attached=" + chatRec.isAttachedToWindow + " h=" + chatRec.height + " itemCount=" + chatAdapter.itemCount)
-        if (canOpen) {
-            openSession(recent[0].id)
-        }
-        // 设备面板「问 AI」唤入已移除(DeviceAssist.kt 已删除, 相关 intent 不再分发)
-        // 开发者调试服务: 默认关闭; 设置开启且为 debug 构建时在 onCreate 末尾拉起
-        DebugServer.init(this)
-        // 保活: 前台服务防止退后台后进程被冻结, DebugServer accept 线程停摆
-        DebugService.start(this)
-        // 工作目录 MediaStore 索引自愈: adb push 等非 MediaStore 落盘的文件默认不在索引,
-        // 启动时后台触发系统媒体扫描, 让 workdir_list/read 立即可见(修复 site_auth 读取失效)
-        Thread { WorkDir.rescan(this) }.start()
-    }
+    internal var hamburgerExclusionActive = false
 
     override fun onResume() {
         super.onResume()
@@ -1957,7 +785,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     }
 
     /** 应用聊天背景: 预设渐变 / 自定义模糊图 / 默认纯色 */
-    private fun applyChatBackground() {
+    internal fun applyChatBackground() {
         val type = ChatBackgroundActivity.loadType(this)
         val presets = arrayOf(
             intArrayOf(0xFFF5F7FA.toInt(), 0xFFE4E9F2.toInt()),
@@ -2104,7 +932,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     }
 
     /** 输入框胶囊: 四角全圆角 */
-    private fun inputPillBg(fill: Int, stroke: Boolean = false): GradientDrawable {
+    internal fun inputPillBg(fill: Int, stroke: Boolean = false): GradientDrawable {
         val r = dp(22).toFloat()
         return GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
