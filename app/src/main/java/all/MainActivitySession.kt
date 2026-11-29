@@ -143,6 +143,12 @@ import android.widget.Toast
         } else {
             streamDraftIndex = messages.size
             messages.add(MemoryDb.SessionMsg("assistant", body, thinking, tools, timeline, now))
+            // D29: 流式消息头时间对齐草稿时间戳, 防收尾重建后分钟位跳变(如 02:52->02:53)
+            (session.streamingRow?.bubbleBox as? ViewGroup)?.findViewWithTag<View>(MSG_HEADER_TAG)?.let { hdr ->
+                ((hdr as? ViewGroup)?.getChildAt(1) as? TextView)?.let { tv ->
+                    tv.text = "  " + formatTimeTag(now)
+                }
+            }
         }
         currentSaved = false
     }

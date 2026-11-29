@@ -59,7 +59,8 @@ internal fun AiBubbleHolder.attachContentView(b: AiBubbleHolder.ContentBlock): T
                 bottomMargin = host.dp(Ui.SP2)
             }
         } else {
-            setPadding(0, host.dp(2), 0, host.dp(2))   // D2: Discord 行式, 正文无底色
+            // D29: 垂直 padding 对齐静态恢复(SP2), 消除收尾显现/重建时正文下跳 6dp
+            setPadding(0, host.dp(Ui.SP2), 0, host.dp(Ui.SP2))   // D2: Discord 行式, 正文无底色
             maxWidth = maxW
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -113,7 +114,8 @@ internal fun AiBubbleHolder.sealContentPlaceholder(b: AiBubbleHolder.ContentBloc
                 bottomMargin = host.dp(Ui.SP2)
             }
         } else {
-            setPadding(0, host.dp(2), 0, host.dp(2))   // D2: Discord 行式, 正文无底色
+            // D29: 垂直 padding 对齐静态恢复(SP2), 消除收尾显现/重建时正文下跳 6dp
+            setPadding(0, host.dp(Ui.SP2), 0, host.dp(Ui.SP2))   // D2: Discord 行式, 正文无底色
             maxWidth = maxW
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -209,7 +211,8 @@ internal fun AiBubbleHolder.ensureBlocksView(b: AiBubbleHolder.ContentBlock, tv:
             setPadding(host.dp(Ui.SP1), host.dp(2), host.dp(Ui.SP1), host.dp(2))
             layoutParams = tv.layoutParams
         } else {
-            setPadding(0, host.dp(2), 0, host.dp(2))   // D2: Discord 行式, 块容器无底色
+            // D29: 垂直 padding 对齐静态恢复(SP2), 消除收尾显现/重建时正文下跳 6dp
+            setPadding(0, host.dp(Ui.SP2), 0, host.dp(Ui.SP2))   // D2: Discord 行式, 块容器无底色
             layoutParams = tv.layoutParams
         }
     }
