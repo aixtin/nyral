@@ -165,5 +165,6 @@ internal fun ChatBackgroundActivity.saveState() {
         .putString(ChatBackgroundActivity.KEY_BAR_MODE, currentBarMode)
         .putInt(ChatBackgroundActivity.KEY_BAR_ALPHA, currentBarAlpha)
         .putInt(ChatBackgroundActivity.KEY_MSG_ALPHA, currentMsgAlpha)
+        .putBoolean(ChatBackgroundActivity.KEY_WASH, currentWash)
         .apply()
 }

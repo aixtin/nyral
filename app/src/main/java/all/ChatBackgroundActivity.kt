@@ -36,6 +36,7 @@ class ChatBackgroundActivity : Activity() {
         const val KEY_PRESET = "bg_preset"   // 0..N
         const val KEY_BLUR = "bg_blur"       // 1-48: 1原图 48最重(旧数据曾存 0-48 / 旧三档 0/1/2)
         const val KEY_BLUR_V2 = "bg_blur_v2" // true=新格式(1-48直存), 用于区分旧数据, 防止新值被旧兼容逻辑误转
+        const val KEY_WASH = "bg_wash"       // D5-10: 自定义背景整体提亮开关, 默认开启
         const val CUSTOM_FILE = "chat_bg_custom.png"
         const val ORIG_FILE = "chat_bg_custom_orig.png"  // 上传原图(未模糊), 调整强度时从它重算, 避免对已模糊图叠加失效
         const val REQ_PICK = 1001
@@ -49,6 +50,10 @@ class ChatBackgroundActivity : Activity() {
             c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_TYPE, "none") ?: "none"
         fun loadPreset(c: Context): Int =
             c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_PRESET, 0)
+
+        /** D5-10: 主界面读取提亮开关(仅 custom 背景生效) */
+        fun loadWash(c: Context): Boolean =
+            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_WASH, true)
 
         /** 顶栏/输入框栏透明模式: none 不透明 / alpha 普通透明 / blur 静态毛玻璃 */
         fun loadBarMode(c: Context): String =
@@ -88,6 +93,7 @@ class ChatBackgroundActivity : Activity() {
     internal var currentBarMode = "none"
     internal var currentBarAlpha = 100
     internal var currentMsgAlpha = 45
+    internal var currentWash = true
 
     // UI 就绪探测(供拆出的扩展文件使用: isInitialized 只能在类体内访问 backing field)
     internal val blurTextReady get() = ::blurValText.isInitialized
@@ -106,6 +112,7 @@ class ChatBackgroundActivity : Activity() {
         currentBarMode = prefs.getString(KEY_BAR_MODE, "none") ?: "none"
         currentBarAlpha = prefs.getInt(KEY_BAR_ALPHA, 100).coerceIn(0, 100)
         currentMsgAlpha = prefs.getInt(KEY_MSG_ALPHA, 45).coerceIn(0, 100)
+        currentWash = prefs.getBoolean(KEY_WASH, true)
         if (!prefs.getBoolean(KEY_BLUR_V2, false)) {
             // 旧数据迁移到 1-48: 旧三档 0/1/2 -> 0/16/32; 0(原图) -> 1; 其余直取
             if (currentBlur <= 2) currentBlur = currentBlur * 16
@@ -185,6 +192,8 @@ class ChatBackgroundActivity : Activity() {
         addBarCard(content)
 
         addMsgAlphaCard(content)
+
+        addWashCard(content)
 
         root.addView(ScrollView(this).apply {
             addView(content)
