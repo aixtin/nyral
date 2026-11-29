@@ -42,8 +42,7 @@ internal fun MainActivity.applyChatBackground() {
                 } catch (e: Exception) { null }
             } else null
         }
-        else -> GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            intArrayOf(presets[0][0], presets[0][1]))
+        else -> android.graphics.drawable.ColorDrawable(Ui.BG)
     }
     // 顶栏/输入框栏透明化(普通透明 / 静态毛玻璃), 消息区不参与
     applyBarStyle()
