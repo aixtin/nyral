@@ -3,6 +3,7 @@ import io.github.aixtin.nyral.R
 
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
 import android.view.View
 import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
@@ -16,7 +17,9 @@ internal fun MainActivity.buildTokenPanel(): LinearLayout {
         setPadding(dp(Ui.SP4), dp(Ui.SP3), dp(Ui.SP4), dp(Ui.SP3))
         background = GradientDrawable().apply {
         // D5-3: Discord 浅色菜单=白底+细描边, 靠阴影与描边和白底聊天区分层
+        // D6-6: 补回圆角(用户反馈面板圆角不见了)
                 setColor(Ui.BG)
+                cornerRadius = dp(16).toFloat()
                 setStroke(dp(1), Ui.STROKE)
             }
         elevation = dp(4).toFloat()
@@ -26,6 +29,7 @@ internal fun MainActivity.buildTokenPanel(): LinearLayout {
         text = title
         textSize = 13f
         setTextColor(Ui.SUB)
+        gravity = Gravity.CENTER
         setPadding(0, dp(2), 0, dp(2))
     }
     panel.addView(row(getString(R.string.mui_row_ctx_usage)))
@@ -33,6 +37,7 @@ internal fun MainActivity.buildTokenPanel(): LinearLayout {
         textSize = 20f
         setTypeface(typeface, Typeface.BOLD)
         setTextColor(Ui.TEXT)
+        gravity = Gravity.CENTER
         setPadding(0, 0, 0, dp(Ui.SP3))
     }
     panel.addView(tokenPanelCtx)
@@ -41,14 +46,9 @@ internal fun MainActivity.buildTokenPanel(): LinearLayout {
         textSize = 20f
         setTypeface(typeface, Typeface.BOLD)
         setTextColor(Ui.TEXT)
+        gravity = Gravity.CENTER
     }
     panel.addView(tokenPanelSess)
-    panel.addView(TextView(this).apply {
-        text = getString(R.string.mui_token_stat_hint)
-        textSize = 11f
-        setTextColor(Ui.SUB)
-        setPadding(0, dp(Ui.SP3), 0, 0)
-    })
     tokenPanel = panel
     return panel
 }
