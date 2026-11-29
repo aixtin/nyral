@@ -12,6 +12,7 @@ object ThemeManager {
 
     /** 全部可用主题（有序，顺序即设置页展示顺序；首位为默认主题） */
     val themes: List<AppTheme> = listOf(
+        DiscordTheme,
         DefaultTheme,
         WhiteTheme,
         IconTheme,
@@ -23,9 +24,10 @@ object ThemeManager {
 
     /** 当前主题（无记录时默认使用默认主题） */
     fun current(ctx: Context): AppTheme {
+        // D1(2026-11-29): 无记录时默认 Discord 主题
         val id = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getInt(KEY_THEME_ID, DefaultTheme.id)
-        return themes.firstOrNull { it.id == id } ?: DefaultTheme
+            .getInt(KEY_THEME_ID, DiscordTheme.id)
+        return themes.firstOrNull { it.id == id } ?: DiscordTheme
     }
 
     /** 切换并持久化主题 */
