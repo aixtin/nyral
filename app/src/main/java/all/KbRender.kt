@@ -178,7 +178,7 @@ internal fun KnowledgeBaseActivity.rowCard(
         })
         addView(TextView(this@rowCard).apply {
             text = "›"
-            textSize = 22f
+            textSize = 20f
             setTextColor(Ui.SUB)
         })
     }

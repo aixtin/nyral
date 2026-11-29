@@ -122,7 +122,7 @@ class TimerHealthActivity : Activity() {
     private fun LinearLayout.bigStat(label: String, color: Int): TextView {
         val num = TextView(this@TimerHealthActivity).apply {
             text = "0"
-            textSize = 24f
+            textSize = 26f
             setTextColor(color)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER

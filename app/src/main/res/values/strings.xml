@@ -622,7 +622,7 @@
 <string name='mui_think_intensity'>思考强度</string>
 <string name="mui_col_session">会话</string>
 <string name="mui_col_ai_think">AI思考</string>
-<string name='ma_hint_input'>输入消息...</string>
+<string name='ma_hint_input'>输入消息…</string>
 <string name='ma_hold_to_speak'>按住 说话</string>
 <string name='ma_send'>发送</string>
 <string name='ma_stopping'>停止中...</string>

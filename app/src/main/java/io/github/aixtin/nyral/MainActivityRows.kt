@@ -186,7 +186,7 @@ internal fun MainActivity.chatMsgHeader(name: String, ts: Long, isUser: Boolean)
         }
         addView(TextView(this@chatMsgHeader).apply {
             text = name
-            textSize = 14.5f
+            textSize = 14f
             setTypeface(Typeface.DEFAULT_BOLD)
             setTextColor(if (isUser) Ui.TEXT else Ui.PRIMARY)
         })
@@ -242,7 +242,7 @@ internal fun MainActivity.buildRowView(row: ChatRow): View = when (row) {
         setPadding(0, dp(Ui.SP3), 0, dp(Ui.SP1))
         addView(TextView(this@buildRowView).apply {
             text = row.text
-            textSize = 10.5f
+            textSize = 11f
             setTextColor(SYS_TEXT)
             letterSpacing = 0.03f
             background = rounded(dp(9), Ui.INPUT_BG)

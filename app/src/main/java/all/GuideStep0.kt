@@ -49,7 +49,7 @@ internal fun GuideActivity.buildStep0(c: LinearLayout, bottom: LinearLayout) {
         })
         addView(TextView(this@buildStep0).apply {
             text = getString(R.string.guide_app_name)
-            textSize = 28f
+            textSize = 26f
             typeface = Typeface.DEFAULT_BOLD
             letterSpacing = 0.06f
             setTextColor(Ui.TEXT)

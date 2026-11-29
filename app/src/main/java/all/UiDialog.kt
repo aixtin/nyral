@@ -247,7 +247,7 @@ internal fun Ui.ghostBtn(a: Activity, text: String, onClick: () -> Unit): TextVi
 /** 自绘勾选圆点：选中=绿底白●，未选中=浅灰圆底 */
 internal fun Ui.check(a: Activity, checked: Boolean): TextView = TextView(a).apply {
     gravity = Gravity.CENTER
-    textSize = 8f
+    textSize = 9f
     includeFontPadding = false
     text = "●"
     setTextColor(if (checked) GREEN else SUB)

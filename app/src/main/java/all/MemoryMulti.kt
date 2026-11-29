@@ -86,7 +86,7 @@ internal fun MemoryListActivity.dismissMorePopup() {
 internal fun MemoryListActivity.enterMultiMode() {
     multiMode = true
     selectedIds.clear()
-    moreBtn.textSize = 17f
+    moreBtn.textSize = 16f
     moreBtn.typeface = android.graphics.Typeface.DEFAULT_BOLD
     moreBtn.setPadding(dp(12), dp(0), dp(6), dp(0))
     moreBtn.text = getString(R.string.dialog_cancel)

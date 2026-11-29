@@ -77,7 +77,7 @@ internal fun MainActivity.showGateMenu(anchor: View) {
         })
         col.addView(TextView(this).apply {
             text = desc
-            textSize = 10f
+            textSize = 11f
             setTextColor(Ui.SUB)
             setPadding(dp(Ui.SP3), 0, dp(Ui.SP3), dp(Ui.SP1))
         })
