@@ -233,14 +233,14 @@ class MainActivity : Activity() {
     private var touchDownY = 0f
     private val touchSlopPx by lazy { android.view.ViewConfiguration.get(this).scaledTouchSlop }
     // AI 输出阶段/正文跟随模式已抽离至 ChatSessionState
-    private var jumpFab: android.widget.TextView? = null
+    internal var jumpFab: android.widget.TextView? = null
     internal var activeAiHolder: AiBubbleHolder? = null   // 当前流式会话的 AiBubbleHolder: scrollToBottom 打字期滚动分支判据
     /** 流式草稿在 messages 中的下标(2026-11-06): 切后台/销毁前兜底落库的占位 AI 条; -1=本轮无草稿 */
     internal var streamDraftIndex = -1
     /** 内存草稿同步上次时间戳(2026-11-06): 纯内存更新, 500ms 节流, 不写库 */
     internal var lastDraftSyncMs = 0L
-    private var pendingAlign = 0             // scrollToBottom 的 preDraw 对齐待执行计数(防重复注册泄漏)
-    private var lastAutoScrollTs = 0L        // 流式追底去抖时间戳
+    internal var pendingAlign = 0             // scrollToBottom 的 preDraw 对齐待执行计数(防重复注册泄漏)
+    internal var lastAutoScrollTs = 0L        // 流式追底去抖时间戳
 
     /** 历史 markdown 气泡预编译缓存(2026-09-18 长气泡吸底跳跃修复):
      *  根因: 上翻历史首次 bind 长气泡时 onBindViewHolder 里同步 markwon.setMarkdown(全文),
@@ -290,9 +290,9 @@ class MainActivity : Activity() {
     /** 最近一次键盘高度(px): 档位B基准, 键盘收回后小抽屉按键盘高度档展开 */
     internal var imeHeightField = 0
     /** fix(11-21): imeHeightField 突变待确认值(防动画中途值/打断帧污染基准) */
-    private var imeHeightPending = 0
+    internal var imeHeightPending = 0
     /** fix(11-21): 静息态(键盘关闭)采样的 bodyWrap 清洁全高(px), 键盘态压缩目标唯一可信基准 */
-    private var bodyWrapFullClean = 0
+    internal var bodyWrapFullClean = 0
     /** fix(11-21 抖动): 键盘态 bodyWrap 满高基准(px)。提升为成员, 供面板高度按
      * "视口被键盘占用多少" 同帧派生 —— 面板与视口必须共用同一基准, 否则收尾补帧会让输入栏单帧下跳。 */
     internal var bodyWrapFullH = 0
@@ -376,13 +376,14 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
 
     internal var inImeAnim = false  // 系统键盘 insets 动画进行中(提升为成员, 供抽屉转头判断 inImeAnim)
     // 消息区独立 FrameLayout: browserBar 悬浮 overlay 不占位, 聊天区高度恒定防气泡抖动
-    private lateinit var chatArea: FrameLayout
+    internal lateinit var chatArea: FrameLayout
     /** 浮层容器(10-30 第二批): 消息区 + 悬浮输入栏同层叠放 */
     private lateinit var overlayHost: FrameLayout
     /** 安全确认微暗遮罩(2026-10-04): 有待确认申请时聊天区背景暗化提示 */
     internal lateinit var securityDim: View
     // 扩展函数文件中直接读 lateinit 成员会触发 K2 字段可见性限制, 统一走此访问器
     internal fun securityDimOrNull(): View? = if (::securityDim.isInitialized) securityDim else null
+    internal fun drawerPanelOrNull(): LinearLayout? = if (::drawerPanel.isInitialized) drawerPanel else null
     internal lateinit var inputBar: LinearLayout
     // 浏览器入口(2026-10-30): 面板/接管两个胶囊挂在输入框上方状态带右侧, 常态隐藏, 浏览器打开才露出
     private lateinit var browserBarSeg: LinearLayout
@@ -405,7 +406,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     /** 门禁档位变化监听(SecurityConfig 单例回调): 统一刷新底栏锁图标/抽屉文字/首屏分段控件 */
     private var gateModeListener: ((String) -> Unit)? = null
     /** 首屏门禁分段控件的刷新回调, 由卡片构建时赋值 */
-    private var welcomeGateRefresh: (() -> Unit)? = null
+    internal var welcomeGateRefresh: (() -> Unit)? = null
     // 附件预览条: 选中附件先进入输入框上方预览, 补文字后一并发送(仿主流IM)
     internal lateinit var attachPreviewWrap: HorizontalScrollView
     internal lateinit var attachPreviewRow: LinearLayout
@@ -457,7 +458,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal var memDotReady = false
     internal var memDotState = MemDotState.HIDDEN
     internal var memDotAnim: ValueAnimator? = null
-    internal lateinit var drawerPanel: LinearLayout
+    lateinit var drawerPanel: LinearLayout
     internal lateinit var drawerMask: View
     internal lateinit var sessionList: LinearLayout
     internal lateinit var main: LinearLayout
@@ -1886,393 +1887,6 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
             }
         })
     }
-    /** API29 及以下: ADJUST_RESIZE 只压缩窗口、不派发 IME inset, 应用侧拿不到键盘高度信号。
-     * 这里用 decorView 高度差(fullH - curH)反推键盘高, 补上 API30+ 的 imeH 语义(否则表情抽屉的
-     * 键盘/抽屉互斥公式、键盘态判断全部失效: 抽屉收不回、与输入法上下重叠)。
-     * 1) 键盘弹起 -> 记录 imeHeightField, 并无条件收起表情区(等价 API30 的 startPanelDropSync)
-     * 2) 键盘收起且抽屉待展开 -> 撑起表情区(等价 API30 的 startPanelPopSync)
-     * 3) 视口变化后末条贴底(窗口被压缩后消息需跟随上移) */
-    private fun setupLegacyImeBridge() {
-        if (Build.VERSION.SDK_INT >= 30) return
-        // 键盘信号源: bodyWrap 高度。
-        // 实测(AEmulator API29): ADJUST_RESIZE 下 decorView.height 恒为 960 不跟随 resize,
-        // 真正被压缩的是 bodyWrap(权重吃满窗口剩余高), 因此只能用子视图高度反推键盘高。
-        // bodyWrap 变矮 -> 键盘顶起; 复原 -> 键盘收回。
-        var bodyFullH = 0
-        var lastBodyH = -1
-        bodyWrap.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
-            val bh = bottom - top
-            if (bh <= 0) return@addOnLayoutChangeListener
-            if (bh > bodyFullH) bodyFullH = bh
-            if (bh == lastBodyH) return@addOnLayoutChangeListener
-            lastBodyH = bh
-            val kb = (bodyFullH - bh).coerceAtLeast(0)
-            // fix(11-20 冷启动假键盘): 首帧到稳态的布局差(实测 26px)会被反推成"键盘高", preDraw 的
-            // 键盘让位分支随即把刚展开的面板压回 0 -> 冷启动首点面板"弹出即收回"(panelOpen 残留 true),
-            // 二次点击才走切键盘分支。只接受"无键盘(<=4dp)"与"真实键盘量级(>80dp)"两种信号,
-            // 中间灰区视为布局抖动, 并把全高基准重基到当前值(否则偏大值永久污染后续反推)。
-            if (kb > dp(4) && kb <= dp(80)) {
-                if (legacyImeH <= dp(4)) bodyFullH = bh
-                return@addOnLayoutChangeListener
-            }
-            if (Math.abs(kb - legacyImeH) > dp(4)) {
-                val prev = legacyImeH
-                legacyImeH = kb
-                onLegacyImeChanged(prev, kb)
-            }
-        }
-    }
-
-    /**
-     * fix(11-21 输入框悬空/抽屉顶过头): imeHeightField 是"键盘满高基准", 面板目标高(tgt)与
-     * bodyWrap 压缩、面板互斥公式全部由它派生。一旦被异常派发(动画中途值、键盘被交叉点击打断
-     * 的中间 insets、键盘态 systemBars 膨胀)写成偏大值(实测 1078 vs 真实 738), 之后每次点抽屉/
-     * 点输入框都按脏基准撑高, 输入框会整体悬空约 (脏值-真值), 且不会自行恢复。
-     * 收口写入: 超出屏幕 55% 直接丢弃; 与已知基准差异 >60dp 时需连续两次一致才采纳。
-     */
-    private fun setImeHeightVal(v: Int) {
-        if (v <= dp(80)) return
-        if (v > (root.height * 0.55f).toInt()) return
-        if (imeHeightField > dp(80) && kotlin.math.abs(v - imeHeightField) > dp(60)) {
-            if (kotlin.math.abs(v - imeHeightPending) <= dp(8)) {
-                imeHeightField = v
-                imeHeightPending = v
-            } else {
-                imeHeightPending = v
-            }
-            return
-        }
-        imeHeightField = v
-        imeHeightPending = v
-    }
-
-    private fun onLegacyImeChanged(prev: Int, kb: Int) {
-        val nowUp = kb > dp(80)
-        imeTargetShown = nowUp   // fix(11-21): API29 无 insets 动画, 反推值即目标态
-        if (nowUp) {
-            setImeHeightVal(kb)
-            // 纯键盘路径贴底: ADJUST_RESIZE 下窗口被压缩 (kb-prev), RecyclerView 保持旧滚动锚点,
-            // 末条会被裁在键盘下方(现场即"直接点输入框, 消息不上移"; 只有抽屉路径因改 padding 才带动)。
-            // 按压缩量直接补偿滚动, 与 API30 的 onProgress 逐帧压缩驱动同语义。
-            compensateViewportChange(kb - prev)
-        }
-        chatRec.post { alignChatToViewport() }
-        chatRec.postDelayed({ alignChatToViewport() }, 80)
-    }
-
-    /** 视口变矮 delta px 后按同量上移内容(末条仍在可视区才跟随, 用户翻历史时不打扰)。
-     * 用"压缩量直接补偿"而不是回读 lv.bottom 算 gap: 布局尚未完成时 lv.bottom 仍是旧值,
-     * gap 会算成 0 从而漏滚 —— 这正是"直接点输入框弹键盘, 消息不上移"的现场。 */
-    internal fun compensateViewportChange(delta: Int) {
-        val lastPos = (chatRec.adapter?.itemCount ?: 0) - 1
-        if (lastPos < 0) return
-        if (scrollUserScrolled) return
-        // 关键: 内容比视口短时 RV 没有滚动余量, 按 dlta 推算的 scrollBy 会等于空操作
-        // (末条被键盘裁掉 = "消息不跟着推上去")。统一改用 scrollToBottom 的 preDraw 精确对齐:
-        // 布局完成后以末条子 View 底边与视口底(paddingBottom 之上)的真实像素差一次拉齐。
-        if (delta != 0) scrollToBottom(auto = false, force = true)
-        chatRec.post { if (!scrollUserScrolled) scrollToBottom(auto = false, force = true) }
-        chatRec.postDelayed({ if (!scrollUserScrolled) scrollToBottom(auto = false, force = true) }, 60)
-    }
-
-    private fun setupKeyboardInsets() {
-        // 键盘检测: WindowInsets.ime()(API30+) 精确报告键盘高度(adjustNothing 下不被窗口吸收)。
-        // setDecorFitsSystemWindows(false) 让系统不自动消化 insets, 完整派发到内容层(含 IME), 我们统一处理:
-        // 主内容避开状态栏/导航栏(fitsSystemWindows 的替代), 键盘弹起 bodyWrap 高度压缩到键盘顶,
-        // 键盘收起(返回键/下滑/点空白) bodyWrap 恢复满高且输入框光标跟随关闭, 再次点击输入框可恢复继续输入
-        if (android.os.Build.VERSION.SDK_INT >= 30) {
-            window.setDecorFitsSystemWindows(false)
-            var imeFloating = false  // QQ 式悬浮模式: 惯性滚动中弹键盘, bodyWrap 不压缩, 仅输入区悬浮到键盘顶
-            var imeAnimator: android.animation.ValueAnimator? = null
-            // bodyWrapFullH 已提升为成员(面板高度需与视口共用同一满高基准)
-            var lastImeH = 0
-            var prevCompressH = 0  // 压缩模式上一帧 bodyWrap 高度, 用于末条不可见时按压缩增量滚动
-            var lastProgressImeH = 0  // onProgress 最后一帧键盘高度, onEnd 据此判断动画方向(收起方向需兜底恢复)
-            var animSbBottom = 0  // 动画开始前导航栏高快照: 动画期间 systemBars 读数会漂移(实测 sb 48->248), 恢复基准需用快照
-            var animStartImeH = 0  // 动画开始前 ime 高快照: onEnd 判断动画方向(弹出/收回), 收回结束立即恢复不等最终 insets 回调
-            var imeFloatingListener: RecyclerView.OnScrollListener? = null
-            // 键盘收回时 bodyWrap 平滑补完剩余距离: 系统 insets 动画最后几帧 onProgress 可能提前停止,
-            // bodyWrap 停在中间高度, 直接恢复权重会从中间跳变到满高(停顿卡一下);
-            // 用短动画把剩余高度补完再还原权重, 与键盘收回观感无缝衔接
-            fun smoothRestoreBodyWrap() {
-                // 补完动画已在跑: 不重启, 交给它收尾(insets 回调与 onEnd post 可能双触发)
-                if (imeAnimator?.isRunning == true) return
-                val lp0 = bodyWrap.layoutParams as LinearLayout.LayoutParams
-                if (lp0.weight == 1f) return
-                val remain = bodyWrapFullH - lp0.height
-                android.util.Log.i("NyralIme", "smoothRestore remain=$remain bwH=${lp0.height} full=$bodyWrapFullH anim=${imeAnimator?.isRunning}")
-                if (remain <= dp(8)) {
-                    lp0.height = 0; lp0.weight = 1f
-                    bodyWrap.layoutParams = lp0
-                    prevCompressH = bodyWrapFullH
-                    // fix(09-22): 键盘收回 bodyWrap 恢复全高后聊天区视口变高,
-                    // 末条若在压缩态贴底则恢复后底部多出空白, 末条贴底对齐(翻历史时不动)
-                    alignChatToViewport()
-                    return
-                }
-                val startH = lp0.height
-                imeAnimator?.cancel()
-                imeAnimator = android.animation.ValueAnimator.ofInt(startH, bodyWrapFullH).apply {
-                    duration = 60
-                    interpolator = android.view.animation.DecelerateInterpolator()
-                    addUpdateListener {
-                        val lp2 = bodyWrap.layoutParams as LinearLayout.LayoutParams
-                        val v = animatedValue as Int
-                        lp2.height = v
-                        bodyWrap.layoutParams = lp2
-                        prevCompressH = v
-                    }
-                    addListener(object : android.animation.AnimatorListenerAdapter() {
-                        override fun onAnimationEnd(a: android.animation.Animator) {
-                            val lp3 = bodyWrap.layoutParams as LinearLayout.LayoutParams
-                            lp3.height = 0; lp3.weight = 1f
-                            bodyWrap.layoutParams = lp3
-                            prevCompressH = bodyWrapFullH
-                            if (imeAnimator === a) imeAnimator = null
-                            // fix(09-22): 平滑恢复动画结束后视口恢复变高, 末条贴底对齐
-                            alignChatToViewport()
-                        }
-                    })
-                    start()
-                }
-            }
-            root.setOnApplyWindowInsetsListener { v, insets ->
-                val sb = insets.getInsets(android.view.WindowInsets.Type.systemBars())
-                main.setPadding(0, sb.top, 0, sb.bottom)
-                // 抽屉悬浮于 root 上, 不参与 main 的 insets 派发, 需自行避开状态栏/导航栏,
-                // 否则 setDecorFitsSystemWindows(false) 下顶部标题栏被状态栏遮挡、底部被导航栏顶低
-                if (::drawerPanel.isInitialized) drawerPanel.setPadding(0, sb.top, 0, sb.bottom)
-                // 汉堡面板悬浮于 root 最顶层: 顶/底不设 padding, URL 底栏贴面板底边(用户要求无黑边)
-                // 表情抽屉同样贴底避开导航栏(顶起式, 同键盘)
-                val imeH = insets.getInsets(android.view.WindowInsets.Type.ime()).bottom
-                lastImeH = imeH
-                // fix(11-21): insets 派发的是动画目标值 -> 直接用作用"键盘目标态",
-                // 供面板开关判断(键盘正在弹出也算开), 避免动画未落地时的误判
-                imeTargetShown = imeH > dp(80)
-                if (imeH > dp(80)) setImeHeightVal(imeH)  // fix(11-21): 收口写入, 防异常派发污染基准
-                // fix(11-21 抽屉残留): 全高基准改由 bodyWrap 布局回调采样(见下方 addOnLayoutChangeListener)。
-                // insets 回调里读到的 height 是"上一次布局"的旧值(main 底部导航 padding 尚未生效),
-                // 会采到偏大的窗口高; 曾导致键盘弹起后多压一截/少压一截(表现为键盘上方"隐形抽屉")。
-                android.util.Log.i("NyralIme", "insets imeH=$imeH shown=$imeShown w=${(bodyWrap.layoutParams as LinearLayout.LayoutParams).weight} h=${(bodyWrap.layoutParams as LinearLayout.LayoutParams).height}")
-                val lp = bodyWrap.layoutParams as LinearLayout.LayoutParams
-                if (imeH > dp(80)) {
-                    // 补完动画在跑(键盘收回补尾中): 尊重动画不重新压缩, 防"掉下去又上来又下去"震荡
-                    if (imeAnimator?.isRunning == true) return@setOnApplyWindowInsetsListener insets
-                    if (!imeShown) {
-                        // bodyWrapFullH 全高基准必须用公式计算(与 insets targetH 同款),
-                        // 不能用 bodyWrap.height: 抽屉切键盘时 bodyWrap 仍顶在抽屉顶位(压缩态),
-                        // 记录压缩高度当全高 -> 键盘收回按错误基准恢复: 输入框先被压到接近顶部、
-                        // 再停在中间高度卡顿、恢复权重才回底("收回键后跑到顶部又掉中间" bug)
-                        val tbF = IntArray(2)
-                        titleBar.getLocationInWindow(tbF)
-                        bodyWrapFullH = if (bodyWrapFullClean > dp(200)) bodyWrapFullClean
-                            else (root.height - animSbBottom - (tbF[1] + titleBar.height)).coerceAtLeast(dp(60))
-                        // fix8/9: 键盘弹出瞬间若列表还在滚动(惯性 SETTLING), 直接打断滚动走压缩分支(QQ 式"滚停即顶"):
-                        // 悬浮分支有"输入框一帧顶到最终位与键盘动画分家 + 惯性停止后切压缩掉落重合"两段瞬态,
-                        // 用户意图本就是点输入框打字, 惯性打断符合预期; 消息顶起由 onProgress 逐帧跟随, 无跳变
-                        if (chatRec.scrollState != RecyclerView.SCROLL_STATE_IDLE) {
-                            chatRec.stopScroll()
-                        }
-                        imeFloating = false   // fix8: 悬浮分支彻底禁用(硬编码), 统一走压缩分支
-                        lp.weight = 0f; lp.height = bodyWrapFullH
-                        bodyWrap.layoutParams = lp
-                        prevCompressH = bodyWrapFullH
-                    }
-                    imeShown = true
-                    // 键盘 insets 动画期间高度由 WindowInsetsAnimation.Callback 逐帧驱动(与键盘弹起同帧);
-                    // 此处仅在无动画(键盘瞬时出现/动画结束后最终 insets 兜底)时设置最终高度, 避免提前跳变
-                    if (!inImeAnim) {
-                        // fix(09-22) 转头跳变根因之稳基: 键盘 insets 稳定(无动画)弹到位时记录满高,
-                        // 供压缩/恢复基准。onPrepare 的 animStartImeH 在"弹出动画中途被切换打断"时
-                        // 是动画中途值, 不能作为满高(见 onPrepare 保护注释)
-                        // fix(11-21 自愈): 键盘稳定满态是唯一可信真值, 无条件覆盖基准;
-                        // 否则一次脏写入(如 1078)会让之后每次压缩都过头, 输入框悬空。
-                        imeHeightField = imeH
-                        imeHeightPending = imeH
-                        val tb = IntArray(2)
-                        titleBar.getLocationInWindow(tb)
-                        val titleBottom = tb[1] + titleBar.height
-                        // 底部占用=键盘高度(占位模型: 键盘弹出时抽屉已同步收起, 输入框只随键盘顶起)
-                        val bottomOccupy = imeH
-                        // fix(11-21 输入框悬空 340px): 键盘态下 titleBar.getLocationInWindow 读到的是
-                        // 窗口收缩瞬间的中间位置(实测反推 titleBottom 偏大 340), 用它反推 bodyWrap 全高
-                        // 会把内容区多压 340 -> 输入框悬在键盘上方。改用静息态采样的清洁全高,
-                        // 压缩量按"键盘高 - 导航栏"计算(内容区本就在导航栏上方)。
-                        val fullH = if (bodyWrapFullClean > dp(200)) bodyWrapFullClean
-                        else ((root.height - kotlin.math.max(bottomOccupy, sb.bottom)) - titleBottom)
-                        val targetH = (fullH - kotlin.math.max(imeH - sb.bottom, 0)).coerceAtLeast(dp(60))
-                        val lpp = bodyWrap.layoutParams as LinearLayout.LayoutParams
-                        prevCompressH = targetH
-                        if (lpp.height != targetH) {
-                            lpp.height = targetH
-                            bodyWrap.layoutParams = lpp
-                        }
-                        // 顶起: 布局稳定后贴底跟随(09-24 静态键盘贴底: 最新消息底贴输入框顶, 仅!aiBusy)
-                        imeLiftToBottom()
-                    }
-                } else if (imeShown) {
-                    // 键盘收起动画期间 insets 可能中途回调, 高度已由 WindowInsetsAnimation 逐帧恢复, 此处等动画结束后最终 insets 再收尾
-                    // 注意: onApplyWindowInsets 在动画开始时即派发目标值(imeH=0), 不代表键盘已收完;
-                    // 若此时提前恢复会让输入框比键盘先到位(动画慢放时明显)。恢复跟随 onProgress 逐帧, onEnd 兜底补尾。
-                    if (inImeAnim) return@setOnApplyWindowInsetsListener insets
-                    imeShown = false
-                    imeFloatingListener?.let { chatRec.removeOnScrollListener(it) }
-                    imeFloatingListener = null
-                    if (imeFloating) {
-                        // 收起悬浮模式: 输入区落回原位, 列表视口从未变化无需恢复
-                        imeFloating = false
-                        inputBar.animate().translationY(0f).setDuration(180)
-                            .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
-                        if (attachPreviewWrap.visibility == View.VISIBLE)
-                            attachPreviewWrap.animate().translationY(0f).setDuration(180)
-                                .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
-                    } else {
-                        // 收起同步: insets 动画期间每帧已随 imeH 递减同步恢复 bodyWrap 高度
-                        if (imeAnimator?.isRunning == true) {
-                            // 补完动画进行中, 不动, onAnimationEnd 会恢复权重
-                        } else {
-                            smoothRestoreBodyWrap()
-                        }
-                    }
-                    // 键盘已收起: 输入框光标跟随关闭
-                    if (input.isFocused) input.clearFocus()
-                }
-                insets
-            }
-            // 键盘 insets 动画逐帧驱动(API30+): 与系统键盘动画精确同帧, 替代独立压缩动画(延迟)与直接跟随(跳变)
-            window.decorView.setWindowInsetsAnimationCallback(object : android.view.WindowInsetsAnimation.Callback(android.view.WindowInsetsAnimation.Callback.DISPATCH_MODE_STOP) {
-                override fun onPrepare(animation: android.view.WindowInsetsAnimation) {
-                    if ((animation.typeMask and android.view.WindowInsets.Type.ime()) == 0) return
-                    inImeAnim = true
-                    animSbBottom = try {
-                        window.decorView.rootWindowInsets?.getInsets(android.view.WindowInsets.Type.systemBars())?.bottom ?: 0
-                    } catch (e: Exception) { 0 }
-                    animStartImeH = try {
-                        window.decorView.rootWindowInsets?.getInsets(android.view.WindowInsets.Type.ime())?.bottom ?: 0
-                    } catch (e: Exception) { 0 }
-                    android.util.Log.i("NyralIme", "onPrepare dur=${animation.durationMillis} shown=$imeShown sb=$animSbBottom")
-                    // 键盘收回开始: 记录收回前键盘高, 供表情区撑高基准(一体式: 表情区目标高=键盘高)
-                    // fix(09-22) 转头跳变根因: 键盘弹出动画中途被 hideSoftInput 打断时, 系统启动的
-                    // 收回动画 animStartImeH 是"动画中途值"(非满高), 若覆盖 imeHeightField 会让互斥
-                    // 基准变小 -> 抽屉撑不满/输入框位移(用户现场: 键盘上半闪原位、下半闪底再上来)。
-                    // 保护: 只有起点不低于已记录满高(容差 24dp)才更新, 中途值保留旧满高;
-                    // 满高兜底由 onApplyWindowInsets 无动画稳定分支持续刷新
-                    if (animStartImeH > dp(80) && animStartImeH + dp(24) >= imeHeightField) setImeHeightVal(animStartImeH)
-                    // 键盘开始弹出(animStartImeH<=80): 无条件进入压缩初始状态。
-                    // fix(09-22) 悬空根因: 转头/打断时 imeShown 可能残留 true, 旧逻辑 !imeShown 分支
-                    // 不执行 -> weight 保持 1f -> onProgress 设 height 无效(weight 主导分配)
-                    // -> bodyWrap 全高 + 键盘弹满 = 键盘比输入框低、输入框悬空可上下滑
-                    if (animStartImeH <= dp(80)) {
-                        // fix9: onPrepare 先于 onApplyWindowInsets 执行, 只改 insets 侧会被这里绕过
-                        // (悬浮挂起 bh 不压缩、惯性停后输入框才被拉起又掉下 = 用户"分家"现场);
-                        // 此处同样 stopScroll + 禁用悬浮, 与 insets 侧两处同步拦截
-                        if (chatRec.scrollState != RecyclerView.SCROLL_STATE_IDLE) {
-                            chatRec.stopScroll()
-                        }
-                        imeShown = true
-                        // 全高基准用公式计算(同 insets 回调注释): 抽屉切键盘时 bodyWrap 仍处压缩态,
-                        // bodyWrap.height 会记录到抽屉顶压缩高度 -> 键盘收回输入框先顶到顶再卡中间
-                        val tbF = IntArray(2)
-                        titleBar.getLocationInWindow(tbF)
-                        bodyWrapFullH = if (bodyWrapFullClean > dp(200)) bodyWrapFullClean
-                            else (root.height - animSbBottom - (tbF[1] + titleBar.height)).coerceAtLeast(dp(60))
-                        imeFloating = false
-                        // fix(11-21 抖动): 键盘开始弹出后 bodyWrap 必须由 onProgress 独占驱动;
-                        // 若上一轮的 60ms 补完动画还在跑, 它会继续写中间旧值, 与逐帧压缩互相覆盖
-                        // = 输入栏上下抖。先取消(其 onEnd 已由 inImeAnim 守卫, 不会抢恢复权重)。
-                        imeAnimator?.cancel()
-                        imeAnimator = null
-                        val lp0 = bodyWrap.layoutParams as LinearLayout.LayoutParams
-                        lp0.weight = 0f; lp0.height = bodyWrapFullH
-                        bodyWrap.layoutParams = lp0
-                        prevCompressH = bodyWrapFullH
-                    }
-                }
-                override fun onProgress(insets: android.view.WindowInsets, runningAnimations: MutableList<android.view.WindowInsetsAnimation>): android.view.WindowInsets {
-                    val imeAnim = runningAnimations.firstOrNull { (it.typeMask and android.view.WindowInsets.Type.ime()) != 0 } ?: return insets
-                    // 当前帧真实 ime 高度(动画中间值), 与键盘视觉逐帧同步
-                    val imeH = insets.getInsets(android.view.WindowInsets.Type.ime()).bottom
-                    val sb = insets.getInsets(android.view.WindowInsets.Type.systemBars())
-                    val prevImeH = lastProgressImeH  // 上一帧 ime 高度(方向判断用, 不覆盖原 last 日志语义)
-                    lastProgressImeH = imeH
-                    android.util.Log.i("NyralIme", "onProgress imeH=$imeH last=$lastProgressImeH shown=$imeShown")
-                    if (imeShown) {
-                        // 压缩顶起/恢复: 高度随键盘动画进度逐帧同步, 锚定末条保留底部留白
-                        val tb = IntArray(2)
-                        titleBar.getLocationInWindow(tb)
-                        val titleBottom = tb[1] + titleBar.height
-                        // 占位式: bodyWrap 只随键盘高度压缩(输入框 dockContent 直接挂 bodyWrap 底部,
-                        // 随 bodyWrap 底部贴键盘顶; 表情抽屉已随键盘动画收起让位)
-                        val targetH = (bodyWrapFullH - (imeH - animSbBottom).coerceAtLeast(0)).coerceAtLeast(dp(60))
-                        val lpp = bodyWrap.layoutParams as LinearLayout.LayoutParams
-                        prevCompressH = targetH
-                        if (lpp.height != targetH) {
-                            lpp.height = targetH
-                            bodyWrap.layoutParams = lpp
-                        }
-                        // 09-24 静态键盘贴底: 动画逐帧压缩视口, 每帧 post 下一帧按真实视口算 gap 贴底(仅!aiBusy)
-                        imeLiftToBottom()
-                    }
-                    return insets
-                }
-                override fun onEnd(animation: android.view.WindowInsetsAnimation) {
-                    if ((animation.typeMask and android.view.WindowInsets.Type.ime()) == 0) return
-                    inImeAnim = false
-                    // 反悔打断保护: 系统取消本动画并启动反向新动画(键盘收回中切回抽屉/抽屉下滑中切回键盘),
-                    // 旧 onEnd 的收尾若按过时状态执行(恢复权重/收抽屉)会与反向动画打架,
-                    // 表现为键盘视觉"闪下去再出来"(键盘在下半时)或"闪上去再开始"(键盘在上半时)。
-                    // 收尾延迟 16ms 执行(见下), 让反向新动画 onPrepare 的 inImeAnim=true 抢先拦截。
-                    // 收起动画结束: 最终 insets 回调常被动画期间挡掉(imeShown 仍 true), bodyWrap 可能停在固定高度。
-                    // 补完交给最终 insets 回调(imeH=0 确认)执行 smoothRestoreBodyWrap, 不在 onEnd 立即补:
-                    // 立即补会与随后到达的 insets 回调(可能带中间残值>80)竞态 -> 补下去又被压回, 来回震荡
-                    // root.post 仅作兜底(最终 insets 回调被吞时)
-                    // v8 曾按 lastProgressImeH<=80 判断方向, 但动画被中途打断(如点击视频弹窗抢焦点)时
-                    // lastProgressImeH 停在中间值判定不恢复 -> 输入框卡在压缩中间位悬浮半空。
-                    // 改为立即复查真实键盘状态: 键盘已收(insets≈0)或输入框已失焦(键盘必然在收/已收) => 强制恢复权重撑满。
-                    // 立即执行(下一帧)而非延迟, 避免 bodyWrap 在中间高度停 300ms 造成"两段式"掉底观感。
-                    // 反悔打断收尾延迟: post 下一帧可能仍抢在反向新动画 onPrepare 之前执行(旧收尾误伤),
-                    // 延迟 16ms 让 onPrepare 先置 inImeAnim=true, 上方 !inImeAnim 检查即可拦截过时收尾。
-                    root.postDelayed({
-                        android.util.Log.i("NyralIme", "onEnd.post imeShown=$imeShown inAnim=$inImeAnim focused=${input.isFocused} bwH=${(bodyWrap.layoutParams as LinearLayout.LayoutParams).height}")
-                        // fix(09-22) 转头竞态: 键盘动画强打断已由 requestIme(insetsController) 保证反向
-                        // 动画立即 onPrepare, 此处仅需 inImeAnim 拦截过时收尾(闪底/闪没再被拉回)
-                        if (!imeShown || inImeAnim) return@postDelayed
-                        val curImeH = try {
-                            window.decorView.rootWindowInsets?.getInsets(android.view.WindowInsets.Type.ime())?.bottom ?: 0
-                        } catch (e: Exception) { 0 }
-                        // 用动画方向判据提前恢复: 动画从高位开始且末帧已到低位 => 收回, 不等最终回调
-                        val closing = lastProgressImeH <= dp(240) && animStartImeH > dp(240)
-                        // fix(09-22) 悬空误收尾: 键盘弹满时若输入框恰好失焦(收尾 clearFocus / 系统抢焦),
-                        // 旧 !focused 分支会把 bodyWrap 恢复全高 -> 键盘比输入框低。失焦分支也要求
-                        // 键盘确实收到底(curImeH 低位)才允许恢复全高
-                        if (curImeH <= dp(80) || (!input.isFocused && curImeH <= dp(240)) || (closing && curImeH <= dp(240))) {
-                            if (imeFloating) {
-                                imeFloating = false
-                                inputBar.translationY = 0f
-                                if (attachPreviewWrap.visibility == View.VISIBLE) attachPreviewWrap.translationY = 0f
-                            }
-                            // 平滑补完剩余距离(内部自判 weight), 消除中间高度跳变
-                            smoothRestoreBodyWrap()
-                            imeShown = false
-                            if (input.isFocused) input.clearFocus()
-                        }
-                    }, 16L)
-                }
-            })
-            // 全高基准自愈(抽屉残留): 只在"键盘关闭且已恢复权重"的布局落地后采样,
-            // 此时 height 就是真实满高。压缩态(约 60% 窗口高)不会命中 75% 阈值;
-            // 无条件覆盖而非取最大值, 保证导航栏/窗口尺寸变化后能双向纠正。
-            bodyWrap.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-                val l = bodyWrap.layoutParams as LinearLayout.LayoutParams
-                if (l.weight > 0f && root.height > 0 &&
-                    bodyWrap.height > (root.height * 0.75f).toInt()
-                ) {
-                    bodyWrapFullClean = bodyWrap.height
-                }
-            }
-        }
-        // 键盘弹起时点击输入区以外收起键盘: 在 root.dispatchTouchEvent 实现(见 root 定义处), 无其它点击监听
-    }
     private fun finishCreate() {
         TypewriterCenter.initFromSystem(this)   // 气泡打字机慢放倍数跟随系统动画缩放(09-24)
         if (SlowBall.isEnabled(this)) SlowBall.show(this)   // 重启后恢复悬浮慢放球(09-24)
@@ -2741,51 +2355,6 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     }
 
     // ===================== 气泡渲染 =====================
-
-    /** 流式行气泡盒入场: v8.7 去掉"上移+淡入"蹦出动画(用户反馈消息是'蹦'出来的), 直接显示 */
-    internal fun enterBubble(v: View) {
-        v.post { v.alpha = 1f; v.translationY = 0f }
-    }
-
-    internal fun appendUser(content: String) {
-        // 阶段4 时间标签: 首条消息或距上条消息 >=30 分钟时, 先插分组标签(appendUser 前 messages 已含本条)
-        val last = messages.getOrNull(messages.size - 2)
-        val ts = System.currentTimeMillis()
-        if (last == null || ts - last.ts >= TIME_TAG_GAP) {
-            // 稳定 id: 用消息时间戳 ms 作 rowId, 与重建公式一致, 全量重建后 DiffUtil 视为同一行不再"删+增"闪跳
-            chatAdapter.add(ChatRow.TimeTag(ts, formatTimeTag(ts)))
-        }
-        // 稳定 id: 本条在 messages 中的索引(messages.add 在 appendUser 之后), 与重建公式一致;
-        // fix4: 追底挂到 diff 提交后(onCommitted), itemCount 已是新值, 否则 skip 判断用旧值误跳过拉底
-        chatAdapter.add(ChatRow.User(sessionBaseSeq + messages.size.toLong(), content)) {
-            scrollToBottom()   // 用户气泡照常拉底
-        }
-    }
-
-    /** 一键到底按钮显隐: 正文阶段(未跟随)且可向下滚动时显示 */
-    internal fun updateJumpFab() {
-        val fab = jumpFab ?: return
-        // 09-24 定稿: AI 输出中隐藏(跟随=看打字动画不是读消息, 输出中滚到底只是瞄进度,
-        // 无按钮语义); 仅静态显示"跳到最新", 点击一次性回底, 无跟随
-        val show = !session.aiBusy && !session.contentFollow && chatRec.canScrollVertically(1)
-        fab.visibility = if (show) View.VISIBLE else View.GONE
-    }
-
-    internal fun appendSys(content: String) {
-        chatAdapter.add(ChatRow.Sys(nextTempRowId(), content)) { scrollToBottom(true) }
-    }
-
-    /** 温和错误卡(带重试): 流式出错入行, 取代原红字 Sys 行(2026-10-29) */
-    internal fun appendError(msg: String, detail: String = "") {
-        chatAdapter.add(ChatRow.Error(nextTempRowId(), msg, detail)) { scrollToBottom(true) }
-    }
-
-    /** 新会话开场介绍卡片：首启/新建会话时展示（文案集中在 strings.xml 便于迭代，预留可进化接口） */
-    internal fun appendWelcomeIntro() {
-        chatAdapter.add(ChatRow.Welcome(nextTempRowId())) { scrollToBottom() }
-    }
-
-    /** RecyclerView 行渲染分发: 每条 ChatRow 对应一个气泡(复用既有 bubble/aiBubbleWithThinking 渲染, 不重造轮子) */
     // ===== 滑动丝滑优化（09-28）：形态池化 =====
     // 气泡定位标记：chatWrap 容器内唯一标识气泡 View（User/Ai 池化行使用）
     internal val POOLED_BUBBLE_TAG = "nyral_pooled_bubble_" + System.identityHashCode(this)
@@ -2796,245 +2365,12 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal val aiRichWrapPool = ArrayList<LinearLayout>() // AiRich chatWrap(横向容器)池
     internal val aiAvatarPool = ArrayList<View>()           // AiRich chatWrap 的 AI 头像池
 
-
-    /**
-     * 空会话欢迎区(2026-11-14 二版)。
-     *
-     * 空会话本身就是一个"整屏空态", 再套一层描边卡片会显得多余;
-     * 这一版去掉卡片壳, 内容直接坐在聊天背景上、垂直居中, 与 APP 融为一体:
-     *  - 一句标题 + 一行副标题, 只回答"这里能干嘛"
-     *  - 三条起手式(只填充输入框, 不自动发送, 避免误触产生调用)
-     *  - 门禁三档用分段控件, 选中态唯一
-     * 介绍类内容已由引导页承担, 这里不再重复。
-     */
-    internal fun welcomeCardView(): View {
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(24), dp(16), dp(24), dp(16))
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-            addView(LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.VERTICAL
-                addView(TextView(this@MainActivity).apply {
-                    text = "有什么可以帮你？"
-                    textSize = 20f
-                    typeface = Typeface.DEFAULT_BOLD
-                    setTextColor(Ui.TEXT)
-                    gravity = Gravity.CENTER
-                })
-                addView(TextView(this@MainActivity).apply {
-                    text = "直接提问，或从下面挑一个开始"
-                    textSize = 13f
-                    setTextColor(Ui.SUB)
-                    gravity = Gravity.CENTER
-                    setPadding(0, dp(8), 0, 0)
-                })
-
-                // 起手式: 点击只填入输入框, 不直接发送
-                listOf("帮我做一次手机体检", "创建一个每天 9 点的岗位", "总结一下最近的聊天").forEachIndexed { i, s ->
-                    addView(LinearLayout(this@MainActivity).apply {
-                        orientation = LinearLayout.HORIZONTAL
-                        gravity = Gravity.CENTER_VERTICAL
-                        background = rounded(dp(14), Ui.INPUT_BG)
-                        setPadding(dp(Ui.SP3), dp(Ui.SP2) + dp(2), dp(Ui.SP3), dp(Ui.SP2) + dp(2))
-                        isClickable = true
-                        Ui.press(this)
-                        setOnClickListener {
-                            input.setText(s)
-                            input.setSelection(input.text.length)
-                            input.requestFocus()
-                        }
-                        addView(TextView(this@MainActivity).apply {
-                            text = s
-                            textSize = 14f
-                            setTextColor(Ui.TEXT)
-                            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                        })
-                        addView(TextView(this@MainActivity).apply {
-                            text = "›"
-                            textSize = 16f
-                            setTextColor(Ui.SUB)
-                            setPadding(dp(Ui.SP2), 0, 0, 0)
-                        })
-                    }, LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                        topMargin = if (i == 0) dp(28) else dp(10)
-                    })
-                }
-
-                // ===== 危险操作门禁三档快捷切换(保留原逻辑, 视觉改分段控件) =====
-                addView(TextView(this@MainActivity).apply {
-                    text = "危险操作门禁"
-                    textSize = 12f
-                    setTextColor(Ui.SUB)
-                    typeface = Typeface.DEFAULT_BOLD
-                    gravity = Gravity.CENTER
-                }, LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = dp(30)
-                })
-                val modeHint = TextView(this@MainActivity).apply {
-                    textSize = 11f
-                    setTextColor(Ui.SUB)
-                    gravity = Gravity.CENTER
-                    setPadding(0, dp(4), 0, 0)
-                }
-                addView(modeHint)
-                val modeBtns = LinkedHashMap<String, TextView>()
-                var currentMode = SecurityConfig.dangerMode(this@MainActivity)
-                fun refreshModeBtns() {
-                    modeBtns.forEach { (k, b) ->
-                        val sel = k == currentMode
-                        b.setTextColor(if (sel) Color.WHITE else Ui.SUB)
-                        b.background = if (sel) rounded(dp(9), Ui.PRIMARY) else null
-                    }
-                    modeHint.text = when (currentMode) {
-                        "strict" -> "每次危险操作都要你确认"
-                        "auto" -> "低风险自动放行，高风险仍要确认"
-                        else -> "全部放行，风险自负"
-                    }
-                }
-                // 其它入口(设置页/底栏弹窗)改档时, 同步刷新首屏分段控件选中态与说明
-                welcomeGateRefresh = {
-                    currentMode = SecurityConfig.dangerMode(this@MainActivity)
-                    refreshModeBtns()
-                }
-                fun applyMode(m: String) {
-                    SecurityConfig.setDangerMode(this@MainActivity, m)
-                    SecurityConfig.audit(this@MainActivity, "security_mode", m, "ui_user", "welcome_card")
-                    currentMode = m
-                    refreshModeBtns()
-                }
-                addView(LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    background = rounded(dp(12), Ui.INPUT_BG)
-                    setPadding(dp(3), dp(3), dp(3), dp(3))
-                    val modes = listOf("strict" to "严格", "auto" to "自动", "off" to "放行")
-                    modes.forEachIndexed { i, (key, label) ->
-                        val b = TextView(this@MainActivity).apply {
-                            text = label
-                            textSize = 13f
-                            gravity = Gravity.CENTER
-                            isClickable = true
-                            setPadding(0, dp(Ui.SP2), 0, dp(Ui.SP2))
-                            Ui.press(this)
-                            setOnClickListener {
-                                if (key == currentMode) return@setOnClickListener
-                                if (key == "off") {
-                                    SecurityUi.confirmDisableGate(this@MainActivity, onConfirm = { applyMode("off") })
-                                } else {
-                                    applyMode(key)
-                                }
-                            }
-                        }
-                        modeBtns[key] = b
-                        addView(b, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                            if (i > 0) leftMargin = dp(3)
-                        })
-                    }
-                    refreshModeBtns()
-                }, LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = dp(10)
-                })
-            }, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        }
-    }
-
-    /** AI ask_user 澄清对话框: 标题+问题正文+候选选项按钮(全宽浅色), 可选自定义输入; 点外部/返回视为取消 */
-    private fun showAskUserDialog(question: String, options: List<String>, allowCustom: Boolean, onPick: (String) -> Unit) {
-        val picked = AtomicBoolean(false)
-        val (dlg, box) = Ui.dialog(this, getString(R.string.ask_user_title), maxHeightRatio = 0.75)
-        dlg.setOnDismissListener {
-            if (!picked.get()) {
-                picked.set(true)
-                onPick(getString(R.string.ask_user_cancel))
-            }
-        }
-        box.addView(Ui.dialogText(this, question))
-        options.forEach { opt ->
-            box.addView(TextView(this).apply {
-                text = opt
-                textSize = 15f
-                gravity = Gravity.CENTER
-                isClickable = true
-                setTextColor(Ui.PRIMARY)
-                background = Ui.rounded(Ui.PRIMARY_LIGHT, 12, this@MainActivity)
-                setPadding(dp(Ui.SP3), dp(Ui.SP3), dp(Ui.SP3), dp(Ui.SP3))
-                Ui.press(this)
-                setOnClickListener {
-                    picked.set(true)
-                    dlg.dismiss()
-                    onPick(getString(R.string.ask_user_pick, opt))
-                }
-            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(Ui.SP2)
-            })
-        }
-        if (allowCustom) {
-            val edit = Ui.input(this, getString(R.string.ask_user_custom_hint))
-            box.addView(edit)
-            box.addView(LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER
-                setPadding(0, dp(Ui.SP3), 0, 0)
-                addView(Ui.dialogCancelBtn(this@MainActivity, getString(R.string.ask_user_submit), {
-                    val t = edit.text.toString().trim()
-                    if (t.isEmpty()) {
-                        Toast.makeText(this@MainActivity, getString(R.string.ask_user_empty), Toast.LENGTH_SHORT).show()
-                        return@dialogCancelBtn
-                    }
-                    picked.set(true)
-                    dlg.dismiss()
-                    onPick(getString(R.string.ask_user_typed, t))
-                }))
-            })
-        }
-        dlg.show()
-    }
-
-
-
-
-    internal var pendingFlushScheduled = false
-
-
-
-
-
-
-    /** 键盘弹起贴底跟随(09-24): 静态(非 AI 输出)时键盘顶起压缩视口, 列表同帧上滚让
-     *  最新消息底部始终贴住输入框顶; 强制拉回底(翻阅历史中途点输入框也追底——复制粘贴
-     *  发送场景必须能看到最新消息)。AI 输出中(aiBusy)完全不响应, 输出结束键盘还开着也
-     *  不补抬(保正文阅读位)。post 到下一帧按压缩后真实视口算 gap(同表情抽屉 alignChatToViewport) */
-    private fun imeLiftToBottom(force: Boolean = false) {
-        if (session.aiBusy) return
-        if (chatAdapter.itemCount == 0) return
-        chatRec.post {
-            val lmA = chatRec.layoutManager as? LinearLayoutManager ?: return@post
-            val n = chatAdapter.itemCount
-            if (n == 0) return@post
-            val lastChild = lmA.findViewByPosition(n - 1)
-            if (lastChild != null) {
-                val gap = lastChild.bottom - (chatRec.height - chatRec.paddingBottom)
-                // 默认仅内容溢出视口底时下滚贴底; force(输出完成重建后)则无论正负都滚到贴底,
-                // 消除"重建后视口留白未滚到底"造成的空隙(09-25)
-                if (gap > 0 || (force && gap != 0)) chatRec.scrollBy(0, gap)
-            } else {
-                lmA.scrollToPosition(n - 1)   // 翻阅历史中: 强制拉回最新
-                LogStore.i(LogStore.MAIN, "imeLift jump-to-bottom n=$n")
-            }
-        }
-    }
-
     // ===== 打字机帧合并锚底(2026-09-23, 对齐竞品/Kuikly 同帧 diff) =====
     // 打字期间内容每帧增长(stepBlock setText), 本帧 preDraw(布局完成后、绘制前)里
     // scrollBy 补偿该帧增长量 -> 视口锚底, 视觉上内容在底部原地生长、无追滚滞后;
     // 用户上翻阅读(scrollUserScrolled)或打字结束自动停。
-    private var typeAnchorActive = false
-    private val typeAnchorPreDraw = object : android.view.ViewTreeObserver.OnPreDrawListener {
+    internal var typeAnchorActive = false
+    internal val typeAnchorPreDraw = object : android.view.ViewTreeObserver.OnPreDrawListener {
         override fun onPreDraw(): Boolean {
             if (!typeAnchorActive) {
                 chatRec.viewTreeObserver.removeOnPreDrawListener(this)
@@ -3088,288 +2424,23 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         }
     }
 
-    /** 打字机每帧内容增长回调(AiBubbleHolder.tickFrame -> 本方法): 启用同帧锚底;
-     *  finished=true 表示本帧刚收尾排版(短正文推完即收尾), typing 已结束也放行注册一次,
-     *  由 preDraw 先补偿后停兜住最后一次增长 */
-    internal fun onTypeGrownFrame(finished: Boolean = false) {
-        // 输出完成已置空(09-25): 收尾帧不再注册锚底, 中间态补偿交给 onDone 重建后统一贴底
-        if (activeAiHolder == null) return
-        if (typeAnchorActive || scrollUserScrolled || chatAdapter.itemCount == 0) return
-        // 09-24 追底回填: 删"正文默认停滚"拦截(思考自动滚动已退役, 无闪烁源), 正文打字恢复锚底;
-        // 用户上滑守卫(scrollUserScrolled)仍在前一行生效, 上翻阅读即停不互相打扰
-        if (activeAiHolder?.hasActiveTypewriter() != true && !finished) return
-        typeAnchorActive = true
-        chatRec.viewTreeObserver.addOnPreDrawListener(typeAnchorPreDraw)
-    }
-
-    /** 思考/工具状态行增长回调(AiBubbleHolder 状态行更新 -> 本方法): 启用同帧锚底,
-     *  与打字锚底同机制; 思考/工具阶段无打字机驱动, 单独注册入口(09-24) */
-    internal fun onStatusGrown() {
-        if (typeAnchorActive || scrollUserScrolled || chatAdapter.itemCount == 0) return
-        if (activeAiHolder?.hasStatusRow() != true) return
-        typeAnchorActive = true
-        chatRec.viewTreeObserver.addOnPreDrawListener(typeAnchorPreDraw)
-    }
-
-    /** 用户接管滚动(09-24): 点击状态行展开/收起思考/工具时间线时, 点击落在可点击子 view 上,
-     *  RV 的 onTouch(ACTION_DOWN 置 scrollUserScrolled)不触发, 自动滚动源畅通会把视口拉底;
-     *  展开/收起点击视同用户接管, 置标记掐断一切自动拉底(贴底或下轮发送时自动复位) */
-    internal fun markUserTakeover() {
-        scrollUserScrolled = true
-    }
-
-    /** 流式状态行展开/收起后的滚动补偿(09-24): 状态行 col 高度变化引起 RV 布局漂移,
-     *  用 getLocationInWindow 实测展开前后 col 顶部窗口位移差, 反向 scrollBy 钉住原位 */
-    internal fun compensateStatusToggle(col: View, colH0: Int, colBaseY: Int = -1) {
-        chatRec.post {
-            val loc = IntArray(2)
-            col.getLocationInWindow(loc)
-            val delta = if (colBaseY >= 0) loc[1] - colBaseY else col.height - colH0
-            if (delta != 0) chatRec.scrollBy(0, delta)
-        }
-    }
-
     // ==== 历史状态行窗帘式下拉面板(09-25): 覆盖式挂 chatArea, 不参与 RV 布局流, 杜绝锚点漂移 ====
-    private var statusDropPanel: ScrollView? = null    // 当前展开的历史状态行下拉面板(带滚动)
-    private var statusDropAnchor: View? = null          // 触发锚点(summary), 同一锚点再点=收起
-    private var statusDropAnim: ValueAnimator? = null   // 展开/收起动画
-    private var statusDropToken = 0   // 动画代际(09-25 连点竞态修复): 每次新操作递增, 旧动画回调 token 不匹配一律忽略
+    internal var statusDropPanel: ScrollView? = null    // 当前展开的历史状态行下拉面板(带滚动)
+    internal var statusDropAnchor: View? = null          // 触发锚点(summary), 同一锚点再点=收起
+    internal var statusDropAnim: ValueAnimator? = null   // 展开/收起动画
+    internal var statusDropToken = 0   // 动画代际(09-25 连点竞态修复): 每次新操作递增, 旧动画回调 token 不匹配一律忽略
 
-    internal fun toggleStatusDrop(summary: View, events: List<StatusEvent>) {
-        markUserTakeover()   // 展开/收起视同用户接管, 防自动滚动追底(09-24)
-        if (statusDropPanel != null && statusDropAnchor === summary) {
-            dismissStatusDrop(true)
-            return
-        }
-        // 已有面板先移除(换锚点)
-        dismissStatusDrop(false)
-        val token = ++statusDropToken   // 本代展开动画标识: 取代一切旧动画回调
-        val host = this
-        val tl = buildStatusTimeline(host, events)
-        val panel = ScrollView(host).apply {
-            isFillViewport = true   // 内容宽铺满面板
-            setPadding(dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2))
-            background = rounded(dp(12), floatBubbleColor(THINK_BG))
-            elevation = dp(8).toFloat()
-            isClickable = true   // 拦截点击不穿透到底层
-        }
-        panel.addView(tl, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        // 定位: summary 窗口坐标 -> chatArea 内坐标(锚点正下方, 窗帘向下垂)
-        val sLoc = IntArray(2); summary.getLocationInWindow(sLoc)
-        val cLoc = IntArray(2); chatArea.getLocationInWindow(cLoc)
-        val left = sLoc[0] - cLoc[0]
-        val gap = dp(8)   // 面板与气泡间距(09-27 用户反馈: 顶部边框贴太近)
-        val top = sLoc[1] - cLoc[1] + summary.height + gap
-        // 目标高度: 内容全高 clamp 到聊天区可视下边界(dp(12) 留白), 超高时面板内 ScrollView 可滚动
-        // 宽度解耦(2026-10-20): 展开面板不固定跟随 summary 宽; 先按内容自然宽测量,
-        // 再 clamp 到 [max(summary宽,120dp), 各模式最大宽 chatMaxW] 之间, 宽度随内容自适应
-        panel.measure(
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
-        val naturalW = panel.measuredWidth.coerceAtLeast(dp(120))
-        val rightLimit = (chatArea.width - dp(12) - left).coerceAtLeast(dp(120))
-        val wMaxLimit = minOf(chatMaxW(), rightLimit)
-        val wMax = naturalW.coerceIn(summary.width.coerceAtLeast(dp(120)), wMaxLimit)
-        // 最终宽度重测高度(宽度 clamp 后文本换行变化, 高度需按最终宽重算)
-        panel.measure(
-            View.MeasureSpec.makeMeasureSpec(wMax, View.MeasureSpec.AT_MOST),
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
-        val contentH = panel.measuredHeight.coerceAtLeast(1)
-        val availBottom = cLoc[1] + chatArea.height - dp(12)
-        val maxH = (availBottom - (sLoc[1] + summary.height + gap)).coerceAtLeast(dp(80))
-        val targetH = contentH.coerceAtMost(maxH)
-        val lp = FrameLayout.LayoutParams(wMax, 0).apply {
-            gravity = Gravity.TOP or Gravity.START
-            leftMargin = left
-            topMargin = top
-        }
-        chatArea.addView(panel, lp)
-        statusDropPanel = panel
-        statusDropAnchor = summary
-        val dur = (220L * TypewriterCenter.slowMul()).toLong().coerceAtLeast(1L)
-        statusDropAnim = ValueAnimator.ofInt(0, targetH).apply {
-            duration = dur
-            interpolator = DecelerateInterpolator()
-            addUpdateListener { va ->
-                if (token != statusDropToken) { va.cancel(); return@addUpdateListener }   // 旧代帧: 自停, 不碰新状态
-                lp.height = va.animatedValue as Int
-                panel.requestLayout()
-            }
-            addListener(object : android.animation.AnimatorListenerAdapter() {
-                override fun onAnimationEnd(a: android.animation.Animator) {
-                    if (token != statusDropToken) return   // 已被新代取代: 状态归新代管
-                    lp.height = targetH   // 保持 clamp 后高度, 防 ScrollView wrap 回内容全高超屏
-                    statusDropAnim = null
-                }
-            })
-            start()
-        }
-    }
 
-    internal fun dismissStatusDrop(animate: Boolean) {
-        val panel = statusDropPanel ?: return
-        val lp = panel.layoutParams as? FrameLayout.LayoutParams ?: return
-        val token = ++statusDropToken   // 本代操作: 旧动画回调(token 不匹配)全部失效, 防连点竞态
-        val startH = lp.height
-        statusDropAnim?.cancel()
-        statusDropAnim = null
-        if (!animate || startH <= 0) {
-            removeDropPanel(panel)
-            return
-        }
-        val dur = (180L * TypewriterCenter.slowMul()).toLong().coerceAtLeast(1L)
-        statusDropAnim = ValueAnimator.ofInt(startH, 0).apply {
-            duration = dur
-            interpolator = DecelerateInterpolator()
-            addUpdateListener { va ->
-                if (token != statusDropToken) { va.cancel(); return@addUpdateListener }   // 旧代帧: 自停
-                lp.height = va.animatedValue as Int
-                panel.requestLayout()
-            }
-            addListener(object : android.animation.AnimatorListenerAdapter() {
-                override fun onAnimationEnd(a: android.animation.Animator) {
-                    if (token != statusDropToken) return   // 已被新代取代: 不碰状态
-                    removeDropPanel(panel)
-                }
-            })
-            start()
-        }
-    }
 
-    /** 幂等移除下拉面板(09-25 连点竞态修复): 仅当仍在 chatArea 才移除, 同步清状态引用 */
-    private fun removeDropPanel(panel: View) {
-        if (panel.parent === chatArea) chatArea.removeView(panel)
-        if (statusDropPanel === panel) {
-            statusDropPanel = null
-            statusDropAnchor = null
-        }
-        statusDropAnim = null
-    }
 
-    /** 状态行展开/收起锚点位移补偿(09-24): RV 布局锚点行为(贴底时保持 item 底部)会把
-     *  状态行顶出视口(向上展开); 用 getLocationInWindow 测展开前后状态行顶部屏幕位移差,
-     *  反向 scrollBy 补偿, 状态行原位不动、时间线原地向下展开。中间阅读态位移≈0 自动不滚 */
-    internal fun scrollToBottom(auto: Boolean = false, force: Boolean = false) {
-        Log.d("SCROLLDBG", "scrollToBottom auto=" + auto + " force=" + force + " itemCount=" + chatAdapter.itemCount + " attached=" + chatRec.isAttachedToWindow + " h=" + chatRec.height + " uScroll=" + scrollUserScrolled + " lastVis=" + ((chatRec.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager)?.findLastVisibleItemPosition()))
-        if (auto && scrollUserScrolled) {
-            return
-        }
-        if (chatAdapter.itemCount == 0) return
-        // 流式追底去抖: 高频 delta 合并, 避免滚动请求堆积与反复重定位
-        // force=true 用于收尾/静默渲染等低频关键帧: 文本变高后必须重新对齐, 不能被去抖吞掉
-        if (auto && !force) {
-            val now = System.currentTimeMillis()
-            if (now - lastAutoScrollTs < 25) return
-            lastAutoScrollTs = now
-        }
-        // 同步设 pending 位置(抢在会话打开首个数据布局帧之前生效, 消除"先顶后底"闪跳);
-        // 先杀惯性: 滑动途中切会话时 fling 会持续覆盖新锚点导致"停在中间"
-        val lmX = chatRec.layoutManager as? LinearLayoutManager
-        val lastVisX = lmX?.findLastVisibleItemPosition() ?: -1
-        chatRec.stopScroll()
-        // 用 != 精确匹配: 切会话时 lastVis 是旧列表布局残留(如旧 72 行的 65), 若用 < 比较会误判
-        // "已在新末条"而跳过重定位, RV 锚点错乱先渲染中间位置再被 align 拉底 = 打开长消息会话闪一次
-        if (lastVisX != chatAdapter.itemCount - 1) {
-            chatRec.scrollToPosition(chatAdapter.itemCount - 1)
-        }
-        // 修复(2026-09-18): 原先整段包在 chatRec.post{} 里, scrollToPosition 的
-        // 顶锚布局帧会先渲染一帧, preDraw 注册晚一帧才补拉底 = 长气泡两帧位置天差地别(顶锚→底部
-        // 大跳); 短气泡 gap≈0 无感, 这正是"特定长度才触发"的原因。现在同步注册 preDraw:
-        // 本帧 layout(顶锚)完成后、绘制前同帧执行 align 拉底, 单帧直达底部无中间态上屏
-        if (chatAdapter.itemCount == 0) return
-        val n = chatAdapter.itemCount
-        // 绝对底部对齐: 末条长文高度>视口时 scrollToPosition 只能让其可见无法贴底,
-        // 布局完成后按差值一次拉齐; 用末条子 View 真实像素差而非 range 估算
-        // (变高消息下 computeVerticalScrollRange 基于平均行高, 估算严重失真会拉错位置)
-        val align = Runnable {
-            if (auto && scrollUserScrolled) return@Runnable
-            if (chatAdapter.itemCount != n) return@Runnable
-            pendingAlign--
-            val lmA = chatRec.layoutManager as? LinearLayoutManager
-            val lastChild = lmA?.findViewByPosition(n - 1)
-                ?: lmA?.getChildAt((lmA?.childCount ?: 1) - 1)
-            val gap = if (lastChild != null) {
-                lastChild.bottom - (chatRec.height - chatRec.paddingBottom)
-            } else {
-                val target = chatRec.computeVerticalScrollRange() - chatRec.computeVerticalScrollExtent()
-                target - chatRec.computeVerticalScrollOffset()
-            }
-            if (gap != 0) {
-                Log.d("SCROLLDBG", "align gap=" + gap + " n=" + n + " lastChild=" + (lastChild != null) + " h=" + chatRec.height + " lastVis=" + (lmA?.findLastVisibleItemPosition()))
-                chatRec.scrollBy(0, gap)
-            } else {
-                Log.d("SCROLLDBG", "align gap=0 n=" + n + " lastChild=" + (lastChild != null) + " h=" + chatRec.height + " lastVis=" + (lmA?.findLastVisibleItemPosition()))
-            }
-        }
-        pendingAlign++
-        val vto = chatRec.viewTreeObserver
-        val preDraw = object : android.view.ViewTreeObserver.OnPreDrawListener {
-            override fun onPreDraw(): Boolean {
-                chatRec.viewTreeObserver.removeOnPreDrawListener(this)
-                if (pendingAlign > 0) align.run()
-                return true
-            }
-        }
-        vto.addOnPreDrawListener(preDraw)
-        // 兜底: preDraw 未触发时 200ms 后对齐一次(并清掉监听)
-        chatRec.postDelayed({
-            chatRec.viewTreeObserver.removeOnPreDrawListener(preDraw)
-            if (pendingAlign > 0) align.run()
-        }, 200)
-    }
 
-    /** AI 是否正在打字输出: 供块容器长按复制守卫(与 makeCopyable 打字中不弹窗一致, 2026-10-02) */
-    internal fun aiTypewriting(): Boolean = activeAiHolder?.hasActiveTypewriter() == true
+    internal var pendingFlushScheduled = false
 
-    /** 流式收尾定位(2026-10-27 用户反馈): 旧行为收尾无条件贴底, 长回答会把视口拽到回答末尾,
-     *  用户想从头读却被丢到结尾。现长短分流:
-     *  - 回答整体能在一屏内完整放下(短回复) → 照旧贴底(防末行被输入框遮挡)
-     *  - 超长 → 定位到回答开头(首条 AI 行顶对齐列表顶, 开卷即读)
-     *  firstIdx = 本轮回答首条 AI 行下标。 */
-    internal fun scrollAnswerFinish(firstIdx: Int) {
-        if (scrollUserScrolled) return
-        val n = chatAdapter.itemCount
-        if (n == 0) return
-        val lm = chatRec.layoutManager as? LinearLayoutManager ?: return
-        chatRec.stopScroll()
-        // 先滚到末条让布局撑开, preDraw 里量首尾可见性决定贴底还是置顶
-        chatRec.scrollToPosition(n - 1)
-        val decide = Runnable {
-            if (scrollUserScrolled) return@Runnable
-            if (chatAdapter.itemCount != n) return@Runnable
-            val bottomEdge = chatRec.height - chatRec.paddingTop - chatRec.paddingBottom
-            val first = lm.findViewByPosition(firstIdx)
-            val last = lm.findViewByPosition(n - 1)
-            val fits = first != null && last != null &&
-                first.top >= chatRec.paddingTop && last.bottom <= bottomEdge + chatRec.paddingTop
-            if (fits) {
-                // 短回复: 照旧贴底(含 150ms 延迟补一次, 覆盖渲染后增高的末行)
-                scrollToBottom(auto = true, force = true)
-                chatRec.postDelayed({
-                    if (!scrollUserScrolled) scrollToBottom(auto = true, force = true)
-                }, 150)
-            } else {
-                // 长回复: 首条 AI 行顶对齐列表顶(scrollToPositionWithOffset 一次性精确到位)
-                lm.scrollToPositionWithOffset(firstIdx, chatRec.paddingTop)
-                // 程序化滚动后刷新回到底部悬浮球; scrollToPositionWithOffset 下一帧才布局,
-                // 立即判断 canScrollVertically 仍是旧位置, 延迟到布局完成后刷新
-                chatRec.postDelayed({ updateJumpFab() }, 120)
-            }
-        }
-        val vto = chatRec.viewTreeObserver
-        val preDraw = object : android.view.ViewTreeObserver.OnPreDrawListener {
-            override fun onPreDraw(): Boolean {
-                chatRec.viewTreeObserver.removeOnPreDrawListener(this)
-                decide.run()
-                return true
-            }
-        }
-        vto.addOnPreDrawListener(preDraw)
-        chatRec.postDelayed({
-            chatRec.viewTreeObserver.removeOnPreDrawListener(preDraw)
-        }, 200)
-    }
+
+
+
+
+
 
     /** 长按进入"原文本模式": 弹窗展示该条消息的原始文本, 在该模式下自由选择/复制全文或片段;
      *  AI 输出(打字机活跃)期间长按不弹窗(09-25): 打字中长按多为"想按住暂停/滑动阅读",
