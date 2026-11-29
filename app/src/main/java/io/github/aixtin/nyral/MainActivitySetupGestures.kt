@@ -173,7 +173,8 @@ internal fun MainActivity.setupSystemGestures() {
             if (ibh > 0 && ih > 0) {
                 val bh = dp(36)
                 // 以输入框中心为基准算出底边距, 再统一微调 7dp 抵消视觉偏上(作用于全部按钮)
-                val bm = (ibh - ih / 2f - bh / 2f).toInt() - dp(7)
+                // D5-4 fix2: 输入行不含底栏底部 padding, 补回以保持与旧基准(整栏高-顶padding)等价
+                val bm = (ibh + inputBar.paddingBottom - ih / 2f - bh / 2f).toInt() - dp(7)
                 val setMargin = { btn: View ->
                     btn.layoutParams = (btn.layoutParams as FrameLayout.LayoutParams).apply {
                         gravity = Gravity.BOTTOM
