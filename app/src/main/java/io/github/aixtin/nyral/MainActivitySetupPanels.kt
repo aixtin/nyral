@@ -144,7 +144,6 @@ internal fun MainActivity.setupAttachPanelAndSideDrawer() {
     val modeListener: (String) -> Unit = {
         runOnUiThread {
             refreshGateButtons()
-            welcomeGateRefresh?.invoke()
         }
     }
     gateModeListener = modeListener
