@@ -144,11 +144,7 @@ internal fun MainActivity.setupRootLayout() {
         gravity = Gravity.CENTER_VERTICAL
         // 2026-11-10: 右侧不留内边距, 右侧"面板/接管"胶囊右缘与状态带底色右缘齐平
         setPadding(dp(Ui.SP3), 0, 0, 0)
-        // 浮动胶囊: 与输入卡片同色, 圆角独立, 不再贴顶做满宽色条
-        background = GradientDrawable().apply {
-            setColor(Ui.SURFACE)
-            cornerRadius = dp(11).toFloat()
-        }.also { statusWrapBg = it }
+        // D5-4: 状态带收进底栏(输入行上方), 融入底栏底色, 不再是独立浮动胶囊
     }
     statusDot = View(this).apply {
         background = GradientDrawable().apply {
