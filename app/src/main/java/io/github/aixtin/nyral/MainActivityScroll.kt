@@ -147,10 +147,10 @@ internal fun MainActivity.scrollToBottom(auto: Boolean = false, force: Boolean =
 /** AI 是否正在打字输出: 供块容器长按复制守卫(与 makeCopyable 打字中不弹窗一致, 2026-10-02) */
 internal fun MainActivity.aiTypewriting(): Boolean = activeAiHolder?.hasActiveTypewriter() == true
 
-/** 流式收尾定位(2026-10-27 用户反馈): 旧行为收尾无条件贴底, 长回答会把视口拽到回答末尾,
- *  用户想从头读却被丢到结尾。现长短分流:
- *  - 回答整体能在一屏内完整放下(短回复) → 照旧贴底(防末行被输入框遮挡)
- *  - 超长 → 定位到回答开头(首条 AI 行顶对齐列表顶, 开卷即读)
+/** 流式收尾定位(2026-10-27 长短分流; 2026-11-30 封顶跟随改造):
+ *  打字期间视口最多顶到回答开头(封顶跟随), 收尾时长短回复各就各位:
+ *  - 回答整体能在一屏内完整放下(短回复) → 贴底(防末行被输入框遮挡)
+ *  - 超长 → 回答开头顶对齐列表顶(封顶后通常已在该位, 此调用为兜底)
  *  firstIdx = 本轮回答首条 AI 行下标。 */
 internal fun MainActivity.scrollAnswerFinish(firstIdx: Int) {
     if (scrollUserScrolled) return
@@ -158,8 +158,8 @@ internal fun MainActivity.scrollAnswerFinish(firstIdx: Int) {
     if (n == 0) return
     val lm = chatRec.layoutManager as? LinearLayoutManager ?: return
     chatRec.stopScroll()
-    // 先滚到末条让布局撑开, preDraw 里量首尾可见性决定贴底还是置顶
-    chatRec.scrollToPosition(n - 1)
+    // 封顶跟随(2026-11-30)后收尾不再"先跳底再回顶": 长回复视口已停在回答开头,
+    // 短回复本就贴底; 此处仅作兜底测量, 首尾行按当前布局可见性分流
     val decide = Runnable {
         if (scrollUserScrolled) return@Runnable
         if (chatAdapter.itemCount != n) return@Runnable
