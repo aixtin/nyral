@@ -59,17 +59,16 @@ internal fun MainActivity.appendWelcomeIntro() {
 
 /**
  * 空会话首屏(2026-11-29 三版): 极简品牌空态。
- * 起手式已删(手机体检功能下线, 文案过期); 不再放标题文案, 仅居中品牌图标。
+ * 起手式已删(手机体检功能下线, 文案过期); 不再放标题文案, 仅居中艺术 n 标志。
+ * D6-3: 换用透明底艺术 n 图(桌面图标原图带米色圆角底, app 内白底上有贴纸感), 去圆角底。
  */
 internal fun MainActivity.welcomeCardView(): View {
     return android.widget.FrameLayout(this).apply {
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         addView(android.widget.ImageView(this@welcomeCardView).apply {
-            setImageResource(R.mipmap.ic_launcher)
-            background = Ui.rounded(Ui.SURFACE, 24, this@welcomeCardView)
-            clipToOutline = true
-            layoutParams = android.widget.FrameLayout.LayoutParams(dp(80), dp(80), Gravity.CENTER)
+            setImageResource(R.drawable.welcome_logo)
+            layoutParams = android.widget.FrameLayout.LayoutParams(dp(120), dp(120), Gravity.CENTER)
         })
     }
 }
