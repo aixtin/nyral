@@ -35,6 +35,8 @@ import java.util.concurrent.CountDownLatch
 import android.widget.Toast
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import io.github.aixtin.nyral.animateHamburgerSink
+import io.github.aixtin.nyral.hamburgerDragEnd
 
 
 /* ===================== 底部导航栏 / 引擎管理 / 本地数据 ===================== */
