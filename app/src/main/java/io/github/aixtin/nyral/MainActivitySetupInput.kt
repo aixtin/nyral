@@ -212,11 +212,11 @@ internal fun MainActivity.setupBodyAndInputArea() {
     modelBtn = Button(this).apply {
         // D5-5: 模型名移到附件行与拍照/相册/文件同列(挂载在 setupAttachPanelAndSideDrawer)
         // D5-5 fix: 去胶囊底, 次级灰模型名+下拉箭头, 与附件行无底图标同一视觉层级
-        // D6-6: 补回圆角胶囊底(白底+描边, 与锁按钮同语言), 用户反馈圆角不见了
+        // D6-6b: 胶囊底保留但淡化(若隐若现): 半透明白底+描边降透明度
         background = GradientDrawable().apply {
-            setColor(Color.WHITE)
+            setColor(0x59FFFFFF)
             cornerRadius = dp(16).toFloat()
-            setStroke(dp(1), Ui.STROKE)
+            setStroke(dp(1), (0x4D shl 24) or (Ui.STROKE and 0x00FFFFFF))
         }
         isAllCaps = false
         minHeight = 0
