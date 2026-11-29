@@ -435,7 +435,6 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     /** 门禁档位变化监听(SecurityConfig 单例回调): 统一刷新底栏锁图标/抽屉文字/首屏分段控件 */
     internal var gateModeListener: ((String) -> Unit)? = null
     /** 首屏门禁分段控件的刷新回调, 由卡片构建时赋值 */
-    internal var welcomeGateRefresh: (() -> Unit)? = null
     // 附件预览条: 选中附件先进入输入框上方预览, 补文字后一并发送(仿主流IM)
     internal lateinit var attachPreviewWrap: HorizontalScrollView
     internal lateinit var attachPreviewRow: LinearLayout
@@ -915,7 +914,6 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         super.onDestroy()
         gateModeListener?.let { SecurityConfig.removeModeListener(it) }
         gateModeListener = null
-        welcomeGateRefresh = null
         if (instance == this) instance = null
         // 安全确认桥持有的 Activity 静态引用必须清理, 否则 Activity 销毁后仍被单例强引用导致泄漏
         SecurityUi.unregister()
