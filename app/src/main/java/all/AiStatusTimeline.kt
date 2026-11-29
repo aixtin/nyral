@@ -46,7 +46,8 @@ internal class StatusEvent(val type: String, val text: String, val name: String,
 internal fun makeStatusShell(host: MainActivity): LinearLayout = LinearLayout(host).apply {
     orientation = LinearLayout.HORIZONTAL
     gravity = Gravity.CENTER_VERTICAL
-    setPadding(host.dp(12), host.dp(8), host.dp(12), host.dp(8))
+    // 左内边距收窄(2026-11-29 用户反馈: 扁平化后头像与思考文字间空当太大), 向头像靠拢
+    setPadding(host.dp(4), host.dp(8), host.dp(12), host.dp(8))
     // 2026-10-25 用户修复思路: 最小宽度=一个图标宽(18dp)+两侧 padding(24dp)=42dp,
     // 防转静态瞬间行宽塌缩把左侧图标竖斩一半; 覆盖流式状态行与历史恢复壳两条路径
     minimumWidth = host.dp(42)
