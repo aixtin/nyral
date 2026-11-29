@@ -67,7 +67,7 @@ class ChatBackgroundActivity : Activity() {
     }
 
     // 内置浅色预设: 柔和渐变, 不干扰文字可读性
-    private val presets = arrayOf(
+    internal val presets = arrayOf(
         intArrayOf(0xFFF5F7FA.toInt(), 0xFFE4E9F2.toInt()),
         intArrayOf(0xFFFDF6EC.toInt(), 0xFFF5E6D3.toInt()),
         intArrayOf(0xFFF0F7F0.toInt(), 0xFFDCEBDC.toInt()),
@@ -76,18 +76,24 @@ class ChatBackgroundActivity : Activity() {
         intArrayOf(0xFFF4F0FA.toInt(), 0xFFE4DCF0.toInt())
     )
 
-    private lateinit var blurSeek: SeekBar
-    private lateinit var blurValText: TextView
-    private lateinit var presetCells: Array<TextView>
-    private lateinit var barCells: Array<TextView>
-    private lateinit var barAlphaText: TextView
-    private lateinit var msgAlphaText: TextView
-    private var currentType = "none"
-    private var currentPreset = 0
-    private var currentBlur = 16
-    private var currentBarMode = "none"
-    private var currentBarAlpha = 100
-    private var currentMsgAlpha = 45
+    internal lateinit var blurSeek: SeekBar
+    internal lateinit var blurValText: TextView
+    internal lateinit var presetCells: Array<TextView>
+    internal lateinit var barCells: Array<TextView>
+    internal lateinit var barAlphaText: TextView
+    internal lateinit var msgAlphaText: TextView
+    internal var currentType = "none"
+    internal var currentPreset = 0
+    internal var currentBlur = 16
+    internal var currentBarMode = "none"
+    internal var currentBarAlpha = 100
+    internal var currentMsgAlpha = 45
+
+    // UI 就绪探测(供拆出的扩展文件使用: isInitialized 只能在类体内访问 backing field)
+    internal val blurTextReady get() = ::blurValText.isInitialized
+    internal val barCellsReady get() = ::barCells.isInitialized
+    internal val barAlphaReady get() = ::barAlphaText.isInitialized
+    internal val msgAlphaReady get() = ::msgAlphaText.isInitialized
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -375,155 +381,6 @@ class ChatBackgroundActivity : Activity() {
         }
     }
 
-    /** 自定义入口弹窗: 从相册选择图片 / 恢复默认背景 */
-    private fun showCustomDialog() {
-        val (dlg, box) = Ui.dialog(this, getString(R.string.cb_custom_dialog_title), jellyOvershoot = 1.4f, animate = false)
-        val vstack = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(10), 0, 0)
-        }
-        val pickBtn = Ui.dialogCancelBtn(this, getString(R.string.persona_pick_album), {
-            dlg.dismiss()
-            val i = Intent(Intent.ACTION_GET_CONTENT).apply { type = "image/*" }
-            try {
-                startActivityForResult(i, REQ_PICK)
-            } catch (e: Exception) {
-                Toast.makeText(this@ChatBackgroundActivity, getString(R.string.cb_err_fail, e.message), Toast.LENGTH_SHORT).show()
-            }
-        })
-        pickBtn.layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        vstack.addView(pickBtn)
-        val restoreBtn = Ui.dangerBtn(this@ChatBackgroundActivity, getString(R.string.cb_reset_title), {
-            dlg.dismiss()
-            currentType = "none"
-            saveState()
-            File(filesDir, CUSTOM_FILE).delete()
-            File(filesDir, ORIG_FILE).delete()
-            Toast.makeText(this@ChatBackgroundActivity, getString(R.string.cb_toast_restored), Toast.LENGTH_SHORT).show()
-            refreshAll()
-        })
-        restoreBtn.layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(10)
-        }
-        vstack.addView(restoreBtn)
-        box.addView(vstack)
-        dlg.show()
-    }
-
-    private fun presetCell(idx: Int): TextView {
-        val tv = TextView(this).apply {
-            gravity = Gravity.CENTER
-            textSize = 9f
-            setTextColor(Color.WHITE)
-            isClickable = true
-            setOnClickListener {
-                currentType = "preset"
-                currentPreset = idx
-                saveState()
-                refreshAll()
-                Toast.makeText(this@ChatBackgroundActivity, getString(R.string.cb_toast_preset), Toast.LENGTH_SHORT).show()
-            }
-            Ui.press(this)
-        }
-        val gd = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            intArrayOf(presets[idx][0], presets[idx][1]))
-        gd.cornerRadius = dp(10).toFloat()
-        tv.background = gd
-        return tv
-    }
-
-    private fun refreshBlurText(p: Int) {
-        if (!::blurValText.isInitialized) return
-        blurValText.text = if (p <= 1) getString(R.string.cb_original) else p.toString()
-    }
-
-    /** 强度 1-48: 1=原图(不模糊), 48=最重; 滑块值即真实半径 */
-
-    /** 滑条颜色跟随当前主题 */
-    private fun styleSeek(sb: SeekBar) {
-        val primary = Ui.PRIMARY
-        sb.progressTintList = ColorStateList.valueOf(primary)
-        sb.thumbTintList = ColorStateList.valueOf(primary)
-    }
-
-    private fun refreshAll() {
-        refreshBlurText(currentBlur)
-        for (i in presetCells.indices) {
-            val checked = currentType == "preset" && currentPreset == i
-            presetCells[i].text = if (checked) "●" else ""
-            // 选中项加深边框提示
-            val gd = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(presets[i][0], presets[i][1]))
-            gd.cornerRadius = dp(10).toFloat()
-            gd.setStroke(if (checked) dp(3) else 0, Ui.PRIMARY)
-            presetCells[i].background = gd
-        }
-        // 顶栏/输入框栏模式选中态
-        if (::barCells.isInitialized) {
-            val modes = arrayOf("none", "alpha", "blur")
-            for (i in barCells.indices) {
-                val checked = currentBarMode == modes[i]
-                val gd = GradientDrawable()
-                gd.cornerRadius = dp(10).toFloat()
-                gd.setStroke(if (checked) dp(2) else 1,
-                    if (checked) Ui.PRIMARY else 0x22000000.toInt())
-                barCells[i].background = gd
-            }
-        }
-        refreshBarAlphaText(100 - currentBarAlpha)
-        refreshMsgAlphaText(currentMsgAlpha)
-    }
-
-    private fun refreshBarAlphaText(p: Int) {
-        if (!::barAlphaText.isInitialized) return
-        // p 为透明度: 0=完全不透明, 100=全透明
-        barAlphaText.text = "$p%"
-    }
-
-    private fun refreshMsgAlphaText(p: Int) {
-        if (!::msgAlphaText.isInitialized) return
-        msgAlphaText.text = "$p%"
-    }
-
-    private fun applyCustomImage(uri: Uri) {
-        try {
-            val src = decodeSampledUri(uri, 720)
-            if (src == null) { Toast.makeText(this, getString(R.string.cb_err_read), Toast.LENGTH_SHORT).show(); return }
-            // 保存未模糊原图, 供后续滑块重算模糊使用(修复: 返回主页后再次调整无效)
-            saveCustom(src.copy(Bitmap.Config.ARGB_8888, false), ORIG_FILE)
-            val blured = stackBlur(src, currentBlur)
-            saveCustom(blured)
-            currentType = "custom"
-            saveState()
-            refreshAll()
-            Toast.makeText(this, getString(R.string.cb_toast_custom), Toast.LENGTH_SHORT).show()
-        } catch (e: Exception) {
-            Toast.makeText(this, getString(R.string.cb_err_fail, e.message), Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun saveCustom(bmp: Bitmap, fileName: String = CUSTOM_FILE) {
-        val f = File(filesDir, fileName)
-        FileOutputStream(f).use { out ->
-            bmp.compress(Bitmap.CompressFormat.PNG, 90, out)
-        }
-        bmp.recycle()
-    }
-
-    private fun saveState() {
-        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(KEY_TYPE, currentType)
-            .putInt(KEY_PRESET, currentPreset)
-            .putInt(KEY_BLUR, currentBlur)
-            .putBoolean(KEY_BLUR_V2, true)   // 标记新格式(1-48), 下次进入不再走旧迁移
-            .putString(KEY_BAR_MODE, currentBarMode)
-            .putInt(KEY_BAR_ALPHA, currentBarAlpha)
-            .putInt(KEY_MSG_ALPHA, currentMsgAlpha)
-            .apply()
-    }
-
     // ---------- 图片解码 + StackBlur ----------
 
     private fun decodeSampledUri(uri: Uri, target: Int): Bitmap? =
@@ -605,5 +462,4 @@ class ChatBackgroundActivity : Activity() {
         return Bitmap.createBitmap(pix, w, h, Bitmap.Config.ARGB_8888)
     }
 
-    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 }
