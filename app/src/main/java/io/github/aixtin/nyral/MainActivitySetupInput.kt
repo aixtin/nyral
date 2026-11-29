@@ -209,27 +209,25 @@ internal fun MainActivity.setupBodyAndInputArea() {
         layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
     }
     inputArea.addView(input)
-    val modelWrap = FrameLayout(this).apply {
-        layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT)
-    }
     modelBtn = Button(this).apply {
-        text = ""
-        // 图标画进 background: 圆角底+居中箭头, 天然居中不偏左
-        background = modelIconBg(resources.displayMetrics.density)
+        // D5-5: 模型名文字胶囊, 移到附件行与拍照/相册/文件同列(挂载在 setupAttachPanelAndSideDrawer)
+        background = rounded(dp(14), Ui.INPUT_BG)
         isAllCaps = false
         minHeight = 0
         minWidth = 0
-        setPadding(0, 0, 0, 0)
-        layoutParams = FrameLayout.LayoutParams(dp(36), dp(36), Gravity.BOTTOM).apply {
+        setPadding(dp(Ui.SP3), 0, dp(Ui.SP3), 0)
+        textSize = 11f
+        setTextColor(Ui.TEXT)
+        isSingleLine = true
+        ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
+        maxWidth = dp(110)
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, dp(32)).apply {
             marginEnd = dp(Ui.SP2)
-            bottomMargin = dp(Ui.SP3)
         }
         setOnClickListener { showModelList() }
         Ui.press(this)
     }
-    modelWrap.addView(modelBtn)
-    inputRow.addView(modelWrap)
     inputRow.addView(inputArea)
     // 按住说话条: 语音模式下以浮层盖在输入框上, 长按录音松手发送, 上滑取消, <1秒不发送
     speakBar = TextView(this).apply {
