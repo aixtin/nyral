@@ -55,9 +55,6 @@ internal const val LIVE_TICK_MS = 200L
 
 /** 思考摘要节流(2026-11-06): 句末即时切, 其余按此间隔节流, 胶囊文字不再逐字闪 */
 internal const val THINK_TITLE_THROTTLE_NS = 600_000_000L
-/** 思考就地展开全文刷新节流 */
-internal const val THINK_INLINE_THROTTLE_NS = 300_000_000L
-
 // ==== 单行状态行(09-24 重构) ====
 /** 片段轮播停留时长(ms): 展示→停约1s→切下一片段(快速刷新形态) */
 internal const val STATUS_CAROUSEL_MS = 1000L
@@ -130,7 +127,6 @@ internal class AiBubbleHolder(private val host: MainActivity) : TypewriterTickab
     private var instFill = 0
     private var charBudget = 0.0         // 浮点字符预算累积器(严格按速率推进, 消除"每帧+1"的强制快打)
     private var lastTitleNs = 0L         // 思考摘要上次刷新时间(句末即时切, 其余 600ms 节流)
-    private var lastInlineNs = 0L        // 就地展开全文上次刷新时间(300ms 节流)
 
     // 帧级节流: 高频 delta 合并到 16ms 一帧刷新一次, 避免全量 setText + 滚动积压导致卡顿/拖影
     private val uiHandler = Handler(Looper.getMainLooper())
@@ -175,10 +171,6 @@ internal class AiBubbleHolder(private val host: MainActivity) : TypewriterTickab
         var collapsed = false   // 该段思考是否已封段
         var tlView: TextView? = null   // 脉络时间线里的全文块(展开状态下流式实时刷新)
         var titleView: TextView? = null   // 行动轨道: 标题行(尾部摘要, 实时刷新)
-        var capsule: LinearLayout? = null   // 单轨折叠流(2026-10-25): 折叠胶囊行(Agent 模式)
-        var capTitle: TextView? = null      // 单轨折叠流: 胶囊摘要文本(尾部摘要实时刷新)
-        var inlineWrap: LinearLayout? = null   // 自适应就地展开(2026-10-31): 胶囊下方展开容器(短思考)
-        var inlineView: TextView? = null       // 自适应就地展开: 全文块(流式实时刷新)
         val count: Int get() = text.codePointCount(0, text.length)
     }
 
@@ -187,8 +179,6 @@ internal class AiBubbleHolder(private val host: MainActivity) : TypewriterTickab
         var result: String? = null
         var tlView: TextView? = null   // 脉络时间线里的详情块(展开状态下结果回填实时刷新)
         var titleView: TextView? = null   // 行动轨道: 标题行(工具名)
-        var capsule: LinearLayout? = null   // 单轨折叠流(2026-10-25): 折叠胶囊行(Agent 模式)
-        var capTitle: TextView? = null      // 单轨折叠流: 胶囊摘要文本
         fun expandedText(): String = buildString {
             append("工具：$name")
             if (arg.isNotBlank()) append("\n参数：$arg")
@@ -445,67 +435,12 @@ internal class AiBubbleHolder(private val host: MainActivity) : TypewriterTickab
     }
 
     // ===================== Agent 单轨折叠流(2026-10-25) =====================
-
-    /** Agent 折叠流开关(2026-11-16 停用): 老板要求 Agent 模式思考/工具展现回归聊天模式同款
-     *  (单行状态行 + 片段轮播 + 点击就地展开), 折叠胶囊 + 底部抽屉方案整段保留, 置 true 可一键恢复 */
-    private val AGENT_FOLD_ENABLED = false
-
-    /** Agent 折叠流判定: 开关打开且非聊天模式(无头像模式)才走折叠流; 聊天模式原气泡形态不动 */
-    private fun agentFold(): Boolean = AGENT_FOLD_ENABLED && !ModeConfig.chatMode()
+    // (2026-11-29 清除: 折叠胶囊+就地展开方案 2026-11-16 停用后已死代码, 整段删除;
+    //  行动轨道(方案A)已扶正为 Agent 模式默认形态, 历史见 git)
 
     /** Agent 正文全宽无框判定(2026-11-16 从 agentFold 拆出): 思考/工具形态与正文形态解耦,
      *  非聊天模式正文仍全宽直排无气泡 */
     private fun agentWideBody(): Boolean = !ModeConfig.chatMode()
-
-    /** 折叠胶囊行: [图标 + 单行摘要 + 查看] 深色圆角行, 点击弹底部抽屉时间线 */
-    private fun makeAgentCapsule(
-        icon: android.graphics.drawable.Drawable, summary: String,
-        onClick: () -> Unit
-    ): Pair<LinearLayout, TextView> {
-        val tv = TextView(host).apply {
-            textSize = 13f
-            setTextColor(THINK_TEXT)
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-        }
-        val cap = LinearLayout(host).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(host.dp(Ui.SP3), host.dp(Ui.SP3), host.dp(Ui.SP3), host.dp(Ui.SP3))
-            background = rounded(host.dp(12), floatBubbleColor(THINK_BG))
-            elevation = host.dp(1).toFloat()
-            isClickable = true
-            isFocusable = true
-            setOnClickListener {
-                host.markUserTakeover()   // 打开抽屉视同用户接管, 防自动滚动追底
-                onClick()
-            }
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = host.dp(Ui.SP2)
-                bottomMargin = host.dp(2)
-            }
-            // 宽度必须 WRAP_CONTENT: bubbleBox 是 WRAP_CONTENT 父容器, LinearLayout 会把
-            // MATCH_PARENT 子视图按其终测宽度做第二轮 EXACTLY 重测——一旦某帧父容器测出窄宽度,
-            // 胶囊被强制压窄, 0dp+weight 的摘要 TextView 被压成 0, 右侧眼睛图标被裁出界
-            // (用户看到思考/工具胶囊只剩半个图标)。WRAP 后胶囊宽度只由内容决定, 链路断开。
-        }
-        cap.addView(ImageView(host).apply {
-            setImageDrawable(icon)
-            contentDescription = "事件"
-        }, LinearLayout.LayoutParams(host.dp(18), host.dp(18)))
-        cap.addView(tv, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-            marginStart = host.dp(Ui.SP2)
-        })
-        cap.addView(ImageView(host).apply {
-            setImageDrawable(Ui.lucideEye(host, THINK_TEXT, 16))
-            contentDescription = "查看"
-        }, LinearLayout.LayoutParams(host.dp(20), host.dp(20)).apply {
-            marginStart = host.dp(Ui.SP2)
-        })
-        tv.text = summary
-        return cap to tv
-    }
 
     /** 点击思考入口: 打开底部抽屉, 按该事件在时间线中的 index 定位并高亮(target 为空取最新事件) */
     private fun openTimelineSheet(target: Any?) {
@@ -516,92 +451,9 @@ internal class AiBubbleHolder(private val host: MainActivity) : TypewriterTickab
         TimelineSheet(host).show(pairs.map { it.first }, focus.coerceAtLeast(0))
     }
 
-    /** 思考入口点击分流(2026-10-31): ≤THINK_INLINE_MAX 就地展开, 超出弹底部抽屉 */
-    private fun openThinkingAt(target: Any?) {
-        host.markUserTakeover()   // 点击视同用户接管, 防自动滚动追底
-        val len = when (target) {
-            is ThinkingBlock -> target.text.length
-            else -> statusEvents().sumOf { it.first.text.length + it.first.name.length + it.first.arg.length + it.first.result.length }
-        }
-        if (len <= THINK_INLINE_MAX) toggleInline(target as? ThinkingBlock) else openTimelineSheet(target)
-    }
-
-    /** Agent 模式短思考就地展开/收起: 胶囊下方插入全文块(≤阈值), 再点收起 */
-    private fun toggleInline(blk: ThinkingBlock?) {
-        val b = blk ?: return
-        val cap = b.capsule ?: return
-        val box = bubbleBox ?: return
-        val wrap = b.inlineWrap
-        if (wrap != null && wrap.parent === box) {
-            box.removeView(wrap)
-            b.inlineWrap = null
-            b.inlineView = null
-            return
-        }
-        val tv = TextView(host).apply {
-            textSize = 14f
-            setTextColor(THINK_TEXT)
-            maxWidth = host.chatMaxW()
-            setPadding(host.dp(Ui.SP3), host.dp(Ui.SP2), host.dp(Ui.SP3), host.dp(Ui.SP2))
-            background = rounded(host.dp(10), floatBubbleColor(THINK_BG))
-            elevation = host.dp(2).toFloat()
-            text = b.text.toString()
-            setTextIsSelectable(true)
-            breakStrategy = android.graphics.text.LineBreaker.BREAK_STRATEGY_SIMPLE
-            hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
-            tag = NO_FLOAT_TAG
-        }
-        val w = LinearLayout(host).apply {
-            orientation = LinearLayout.VERTICAL
-            clipChildren = false
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        }
-        w.addView(tv, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = host.dp(2)
-        })
-        val idx = box.indexOfChild(cap)
-        box.addView(w, idx + 1)
-        b.inlineWrap = w
-        b.inlineView = tv
-        host.onStatusGrown()   // 展开块上屏: 通知主层锚底跟随
-    }
-
     /** 思考段开始: 新建思考块(多轮思考按真实顺序进脉络时间线), 状态行切 💭 态启动片段轮播 */
     fun showThinking() {
         sealCurrentContent()   // 先冻结当前正文段, 后续正文新起气泡(思考/工具与正文交错时正文拆段)
-        if (agentFold()) {
-            // 单轨折叠流: 思考折叠成胶囊行直接上屏, 不建状态行/轮播/行动轨道
-            removeStatus()
-            stopLoading()
-            waitStage = "思考"
-            waitStartMs = System.currentTimeMillis()
-            statusSealed = true
-            var b = activeThinking
-            if (b == null || b.collapsed) {
-                b = ThinkingBlock()
-                thinkingBlocks.add(b)
-                timelineEvents.add(b)
-                activeThinking = b
-            } else {
-                // 同段内续写: 追加分隔
-                b.text.append("\n\n")
-                b.tailStart = b.text.length
-            }
-            if (b.capsule == null) {
-                val blk = b   // 捕获前固定引用: var b 在 lambda 内不可智能转换
-                val (cap, tv) = makeAgentCapsule(Ui.lucideBrain(host, THINK_TEXT, 14), "思考中…") {
-                    openThinkingAt(blk)
-                }
-                b.capsule = cap
-                b.capTitle = tv
-                bubbleBox?.addView(cap)
-            }
-            scheduleRefresh()
-            host.onStatusGrown()
-            return
-        }
         removeStatus()
         stopLoading()
         waitStage = "思考"
@@ -651,25 +503,7 @@ internal class AiBubbleHolder(private val host: MainActivity) : TypewriterTickab
 
     /** 思考视图刷新分流(2026-11-06): 单轨折叠流/行动轨道各自独立小函数, 控制复杂度 */
     private fun updateThinkingViews(b: ThinkingBlock) {
-        if (agentFold()) {
-            updateFoldThinkingViews(b)
-            return
-        }
         if (ModeConfig.actionTrack()) updateTrackThinkingViews(b)
-    }
-
-    /** 单轨折叠流: 胶囊摘要句末即时切/其余节流, 就地展开全文按 300ms 节流 */
-    private fun updateFoldThinkingViews(b: ThinkingBlock) {
-        val nowNs = System.nanoTime()
-        updateThinkingTitle(b, nowNs) { title ->
-            b.capTitle?.let { if (it.text.toString() != title) it.text = title }
-        }
-        b.inlineView?.let { iv ->
-            if (nowNs - lastInlineNs > THINK_INLINE_THROTTLE_NS) {
-                lastInlineNs = nowNs
-                if (iv.text.toString() != b.text.toString()) iv.text = b.text.toString()
-            }
-        }
     }
 
     /** 行动轨道: 标题行摘要同节奏刷新, 时间线详情块仅在可见时刷新(收起态零开销) */
@@ -1135,27 +969,6 @@ internal class AiBubbleHolder(private val host: MainActivity) : TypewriterTickab
     fun showTool(name: String, arg: String) {
         clearToolPending()   // 参数生成完毕, 进入真实工具阶段
         sealCurrentContent()   // 工具调用同样先冻结当前正文段, 与恢复时间线一致
-        if (agentFold()) {
-            // 单轨折叠流: 工具折叠成胶囊行直接上屏, 点击弹抽屉看参数/结果
-            removeStatus()
-            stopLoading()
-            waitStage = "工具"
-            waitStartMs = System.currentTimeMillis()
-            statusSealed = true
-            val b = ToolBlock(name, arg)
-            toolBlocks.add(b)
-            timelineEvents.add(b)
-            val summary = snippet(if (arg.isNotBlank()) "$name · ${arg.replace("\n", " ").trim()}" else name)
-            val (cap, tv) = makeAgentCapsule(Ui.lucideWrench(host, THINK_TEXT, 14), summary) {
-                openTimelineSheet(b)
-            }
-            b.capsule = cap
-            b.capTitle = tv
-            bubbleBox?.addView(cap)
-            scheduleRefresh()
-            host.onStatusGrown()
-            return
-        }
         removeStatus()
         stopLoading()
         statusSealed = false
@@ -1179,15 +992,6 @@ internal class AiBubbleHolder(private val host: MainActivity) : TypewriterTickab
         val b = toolBlocks.lastOrNull() ?: return
         b.result = result
         b.tlView?.let { it.text = b.expandedText() }
-        if (agentFold()) {
-            // 折叠流: 结果回填只更新胶囊(工具名+完成标记), 完整结果在抽屉
-            b.capTitle?.let { tv ->
-                val s = if (result.isBlank()) snippet(b.name) else snippet(b.name + " ✓")
-                if (tv.text.toString() != s) tv.text = s
-            }
-            host.onStatusGrown()
-            return
-        }
         if (ModeConfig.actionTrack()) {
             // 行动轨道: 标题加完成标记(右侧 badge-check 图标), 详情含结果(展开可见)
             b.titleView?.let { tv ->
