@@ -88,15 +88,6 @@ internal fun MainActivity.setupBodyAndInputArea() {
         isMotionEventSplittingEnabled = false
     }
 
-    // 状态带(2026-10-30): 移到输入框上方, 作为与输入卡片同层的浮动胶囊,
-    // 跟着 dockContent 一起被键盘顶起, 附件预览条/输入栏依次在其下方
-    dockContent.addView(statusWrap, LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT, dp(22)).apply {
-        leftMargin = dp(Ui.SP4)
-        rightMargin = dp(Ui.SP4)
-        bottomMargin = dp(Ui.SP2)
-    })
-
     // 附件预览条: 选中附件出现在输入框上方, 可补文字后一并发送; 默认隐藏, 有附件才显示
     attachPreviewWrap = HorizontalScrollView(this).apply {
         isHorizontalScrollBarEnabled = false
@@ -113,7 +104,8 @@ internal fun MainActivity.setupBodyAndInputArea() {
 
     // 输入区: 按钮在输入框右侧, 底对齐固定在右下角
     inputBar = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
+        // D5-4: 底栏改纵向, 上=状态带(模型/上下文+面板接管), 下=输入行
+        orientation = LinearLayout.VERTICAL
         // 同 dockContent: 双指分别落在输入框与附件按钮时只认第一落点, 堵死"同帧双动作"
         isMotionEventSplittingEnabled = false
         setPadding(dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2))
@@ -125,6 +117,15 @@ internal fun MainActivity.setupBodyAndInputArea() {
             cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
         }.also { inputBarBg = it }
     }
+    // D5-4: 状态带收进底栏, 原输入行降级为内层水平容器
+    val inputRow = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+    }
+    inputBar.addView(statusWrap, LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+        bottomMargin = dp(2)
+    })
+    inputBar.addView(inputRow)
     input = object : EditText(this) {
         // 回车去重: DOWN 放行后系统默认 KeyListener 已插入 \n; 若 IME 再 commitText 纯 "\n" 则丢弃,
         // 防微信输入法(sendKeyEvent + commitText 双路径)导致的一次回车双换行
@@ -227,8 +228,8 @@ internal fun MainActivity.setupBodyAndInputArea() {
         Ui.press(this)
     }
     modelWrap.addView(modelBtn)
-    inputBar.addView(modelWrap)
-    inputBar.addView(inputArea)
+    inputRow.addView(modelWrap)
+    inputRow.addView(inputArea)
     // 按住说话条: 语音模式下以浮层盖在输入框上, 长按录音松手发送, 上滑取消, <1秒不发送
     speakBar = TextView(this).apply {
         text = getString(R.string.ma_hold_to_speak)
@@ -283,7 +284,7 @@ internal fun MainActivity.setupBodyAndInputArea() {
         setOnClickListener { showGateMenu(this) }
     }
     micWrap.addView(attachBtn2)
-    inputBar.addView(micWrap)
+    inputRow.addView(micWrap)
     // 附件入口(+): 输入框与发送按钮之间, 点击弹出相册/文件/音频
     attachWrap = FrameLayout(this).apply {
         // 固定 36dp 槽位: 附件/发送/停止 三按钮叠放共用此位置, 原地替换内容,
@@ -371,5 +372,5 @@ internal fun MainActivity.setupBodyAndInputArea() {
     }
     attachWrap.addView(memDot)
     memDotReady = true
-    inputBar.addView(attachWrap)
+    inputRow.addView(attachWrap)
 }
