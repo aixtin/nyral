@@ -42,7 +42,6 @@ internal fun KnowledgeBaseActivity.renderBooks() {
                     .putExtra("bookId", b.id))
             }
         ))
-        if (i < books.size - 1) card.addView(Ui.divider(this))
     }
     container.addView(card)
 }
@@ -72,7 +71,6 @@ internal fun KnowledgeBaseActivity.renderSearch() {
                     .putExtra("entryId", hit.entry.id))
             }
         ))
-        if (i < hits.size - 1) card.addView(Ui.divider(this))
     }
     container.addView(card)
 }
@@ -101,7 +99,6 @@ internal fun KnowledgeBaseActivity.renderChapters() {
                     .putExtra("chapterId", c.id))
             }
         ))
-        if (i < chapters.size - 1) card.addView(Ui.divider(this))
     }
     container.addView(card)
 }
@@ -126,7 +123,6 @@ internal fun KnowledgeBaseActivity.renderEntries() {
                     .putExtra("entryId", e.id))
             }
         ))
-        if (i < entries.size - 1) card.addView(Ui.divider(this))
     }
     container.addView(card)
 }

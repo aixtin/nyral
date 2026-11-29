@@ -32,7 +32,6 @@ internal fun FirstRunSetupActivity.refreshPerms() {
     box.removeAllViews()
     var first = true
     items().forEach { item ->
-        if (!first) box.addView(Ui.divider(this))
         first = false
         box.addView(buildPermRow(item))
     }
