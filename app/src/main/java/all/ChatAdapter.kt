@@ -15,8 +15,8 @@ import androidx.recyclerview.widget.RecyclerView
  */
 internal sealed class ChatRow(val id: Long) {
     // data class: areContentsTheSame 才能真正比较内容, 避免全量重建时所有行被误判 changed 触发整表重绘闪跳
-    data class User(val rowId: Long, val content: String) : ChatRow(rowId)
-    data class AiRich(val rowId: Long, val thinking: String, val content: String, val tools: String, val timeline: String, val rendered: String = "") : ChatRow(rowId)
+    data class User(val rowId: Long, val content: String, val ts: Long = 0L) : ChatRow(rowId)
+    data class AiRich(val rowId: Long, val thinking: String, val content: String, val tools: String, val timeline: String, val rendered: String = "", val ts: Long = 0L) : ChatRow(rowId)
     data class Sys(val rowId: Long, val text: String) : ChatRow(rowId)
     /** 温和错误卡行(2026-10-29): 流式出错替代红字系统行——圆角卡片(图标+简述+详情)+重试按钮;
      *  临时行不落库, 全量重建时自然消失(与 Sys 行同生命周期) */

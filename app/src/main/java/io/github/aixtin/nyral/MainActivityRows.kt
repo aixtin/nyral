@@ -143,6 +143,54 @@ internal fun MainActivity.isPoolableUserText(content: String): Boolean =
     !content.contains("[视频:") && !content.contains("[图片]") &&
         !content.contains("[音频]") && !content.contains("[文件:")
 
+
+// ===== Discord 行式布局(D2, 2026-11-29): 消息头与连续消息分组 =====
+internal const val MSG_HEADER_TAG = "nyral_msg_header"
+
+/** 是否为连续消息组首条: 上一行为时间标签或另一发送者时开新组 */
+internal fun MainActivity.chatGroupStart(row: ChatRow): Boolean {
+    val idx = chatRows.indexOfFirst { it.id == row.id }
+    if (idx <= 0) return true
+    return when (chatRows[idx - 1]) {
+        is ChatRow.TimeTag -> true
+        is ChatRow.User -> row !is ChatRow.User
+        is ChatRow.AiRich -> row !is ChatRow.AiRich
+        else -> true
+    }
+}
+
+/** Discord 消息头: 发送者名 + 时间, 聊天模式缩进头像列右侧与正文对齐 */
+internal fun MainActivity.chatMsgHeader(row: ChatRow): View {
+    val isUser = row is ChatRow.User
+    val ts = when (row) {
+        is ChatRow.User -> row.ts
+        is ChatRow.AiRich -> row.ts
+        else -> 0L
+    }
+    val name = if (isUser) UserConfig.userName().ifBlank { "我" } else "Nyral"
+    return LinearLayout(this).apply {
+        tag = MSG_HEADER_TAG
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            marginStart = if (ModeConfig.chatMode()) dp(48) else 0   // 头像40+间距8, 与正文列对齐
+            topMargin = dp(Ui.SP2)
+        }
+        addView(TextView(this@chatMsgHeader).apply {
+            text = name
+            textSize = 14.5f
+            setTypeface(Typeface.DEFAULT_BOLD)
+            setTextColor(if (isUser) Ui.TEXT else Ui.PRIMARY)
+        })
+        addView(TextView(this@chatMsgHeader).apply {
+            text = if (ts > 0L) "  " + formatTimeTag(ts) else ""
+            textSize = 11f
+            setTextColor(Ui.SUB)
+        })
+    }
+}
+
 // 池化命中时的原地内容更新（View 树不复建，只刷新数据）
 // 注意：User/Ai 行 buildRowView 返回 chatWrap 容器（含头像布局），气泡本身打了
 // POOLED_BUBBLE_TAG 标记，这里 findViewWithTag 穿透容器定位 TextView 再更新
@@ -152,10 +200,17 @@ internal fun MainActivity.bindPooledView(v: View, row: ChatRow) {
             val b = v.findViewWithTag<View>(POOLED_BUBBLE_TAG)
             if (b is TextView) {
                 b.text = renderUserContent(row.content)
-                val userMaxW = if (ModeConfig.chatMode()) chatMaxW()
-                else (chatMaxW() - dp(24)).coerceAtLeast(dp(120))
-                (b.layoutParams as? LinearLayout.LayoutParams)?.width =
-                    if (row.content.length > 60) userMaxW else ViewGroup.LayoutParams.WRAP_CONTENT
+                // D2: 行式左对齐, 宽度始终自适应(maxWidth 封顶)
+                (b.layoutParams as? LinearLayout.LayoutParams)?.width = ViewGroup.LayoutParams.WRAP_CONTENT
+            }
+            // D2: 消息头随行刷新(名字/时间/分组可见性)
+            v.findViewWithTag<View>(MSG_HEADER_TAG)?.let { h ->
+                val show = chatGroupStart(row)
+                h.visibility = if (show) View.VISIBLE else View.GONE
+                if (show && h is ViewGroup && h.childCount > 1) {
+                    (h.getChildAt(0) as? TextView)?.text = UserConfig.userName().ifBlank { "我" }
+                    (h.getChildAt(1) as? TextView)?.text = if (row.ts > 0L) "  " + formatTimeTag(row.ts) else ""
+                }
             }
         }
         is ChatRow.Sys -> if (v is TextView) v.text = row.text
@@ -168,7 +223,15 @@ internal fun MainActivity.bindPooledView(v: View, row: ChatRow) {
 // ===== 安全确认气泡行(2026-10-04): 红色警示头 + 工具/参数摘要 + ✔/✘ 决策按钮 =====
 
 internal fun MainActivity.buildRowView(row: ChatRow): View = when (row) {
-    is ChatRow.User -> chatWrap(bubble(row.content, isUser = true).also { it.tag = POOLED_BUBBLE_TAG }, true)
+    is ChatRow.User -> {
+        val wrap = chatWrap(bubble(row.content, isUser = true).also { it.tag = POOLED_BUBBLE_TAG }, true)
+        // D2: Discord 行式——外层纵向容器承载消息头(池化形态统一, bind 时切换可见性/内容)
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(chatMsgHeader(row))
+            addView(wrap)
+        }
+    }
     is ChatRow.AiRich -> aiBubbleWithThinking(row.thinking, row.content, row.tools, row.timeline, row.rendered, { spanned -> writeBackRendered(row.id, spanned) }, row.id) // RECALLSRC_FIX
     is ChatRow.Sys -> TextView(this).apply {
         text = row.text

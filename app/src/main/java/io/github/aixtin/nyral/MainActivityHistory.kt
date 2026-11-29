@@ -145,13 +145,13 @@ internal fun MainActivity.buildRowsFromMessages(onCommitted: (() -> Unit)? = nul
         // 重建后 DiffUtil 视为同一行(仅内容变化), 不再"删除+新增"导致滚动闪跳
         chatRows.add(
             when {
-                m.role == "user" -> ChatRow.User(sessionBaseSeq + msgIdx.toLong(), m.content)
+                m.role == "user" -> ChatRow.User(sessionBaseSeq + msgIdx.toLong(), m.content, m.ts)
                 m.thinking.isNotBlank() || m.tools.isNotBlank() || m.timeline.isNotBlank() ->
-                    ChatRow.AiRich(sessionBaseSeq + msgIdx.toLong(), m.thinking, m.content, m.tools, m.timeline, m.rendered)
+                    ChatRow.AiRich(sessionBaseSeq + msgIdx.toLong(), m.thinking, m.content, m.tools, m.timeline, m.rendered, m.ts)
                 // 渲染路径合并R1(2026-11-29): 所有 AI 消息统一走 AiRich 块化渲染,
                 // 与流式收尾(MdToBlocks 方案B)同源, 消除收尾瞬间 span->块化形态跳变;
                 // 原"含表格才路由 AiRich"特判随之失效删除; ChatRow.Ai 渲染链路暂留待 R2 清理
-                else -> ChatRow.AiRich(sessionBaseSeq + msgIdx.toLong(), m.thinking, m.content, m.tools, m.timeline, m.rendered)
+                else -> ChatRow.AiRich(sessionBaseSeq + msgIdx.toLong(), m.thinking, m.content, m.tools, m.timeline, m.rendered, m.ts)
             })
         msgIdx++
     }

@@ -72,7 +72,7 @@ internal fun AiBubbleHolder.keepBubbleWidth(b: AiBubbleHolder.ContentBlock, tv: 
 internal fun AiBubbleHolder.dimBlock(b: AiBubbleHolder.ContentBlock, tv: TextView) {
     if (b.dimmed) return
     b.dimmed = true
-    b.dimBaseBg = floatBubbleColor(BUBBLE_AI)
+    b.dimBaseBg = Color.TRANSPARENT  // D2: 正文无底色, 打字机只暗文字
     b.dimBaseText = BUBBLE_AI_TEXT
     // 速率映射: 慢模型重暗+长缓出, 快模型轻暗+短过渡; modelRate 未建立(0)时取中间默认
     val mr = modelRate.toFloat()
@@ -91,7 +91,7 @@ internal fun AiBubbleHolder.refreshMsgAlpha() {
     Log.d("ALPHAFIX", "holder refreshMsgAlpha blocks=" + contentBlocks.size + " dimmed=" + contentBlocks.count { it.dimBaseBg != 0 })
     for (b in contentBlocks) {
         if (b.dimBaseBg == 0) continue
-        b.dimBaseBg = floatBubbleColor(BUBBLE_AI)
+        b.dimBaseBg = Color.TRANSPARENT  // D2: 透明基色, alpha 刷新无需重算
         b.dimBg?.setColor(dimColor(b.dimBaseBg, b.dimFactor))
         b.dimAnim?.cancel()
     }

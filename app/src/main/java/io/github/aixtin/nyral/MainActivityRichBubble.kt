@@ -152,6 +152,7 @@ internal fun MainActivity.recycleAiRichChildren(container: LinearLayout) {
     while (container.childCount > 0) {
         val child = container.getChildAt(0)
         container.removeViewAt(0)
+        if (child.tag == MSG_HEADER_TAG) continue   // D2: 消息头不池化, 直接丢弃
         if (child is LinearLayout && child.orientation == LinearLayout.HORIZONTAL) {
             // chatWrap(AI 侧): [头像, content]; content 可能是分片 TextView 或状态行 col
             for (i in 0 until child.childCount) {
@@ -180,6 +181,10 @@ internal fun MainActivity.recycleAiRichChildren(container: LinearLayout) {
 
 /** AiRich 容器原地填充（原 aiBubbleWithThinking apply 体）：分片 TextView/AI 头像/chatWrap 从池取用 */
 internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, content: String, toolsJson: String, timelineJson: String, rendered: String = "", writeback: ((Spanned) -> Unit)? = null, rowSeq: Long = -1L) { // RECALLSRC_V1
+    // D2(2026-11-29): Discord 消息头——连续消息组首条显示 名字+时间
+    (chatRows.firstOrNull { it.id == rowSeq } as? ChatRow.AiRich)?.let { hdrRow ->
+        if (chatGroupStart(hdrRow)) container.addView(chatMsgHeader(hdrRow))
+    }
     // 正文独立气泡(浅色背景, 不折叠), 与流式 appendContent 一致; 阶段2 分片: 超长正文按段落切多段渲染
     // 方案B(2026-10-01): 含表格的消息走块化(独立 MdTableView), 不再走 markwon span 表格
     /** 历史正文 TextView 池化获取(含池复用清理) */
@@ -188,10 +193,9 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
         setLineSpacing(dp(3).toFloat(), 1f)
         includeFontPadding = false
         setTextColor(BUBBLE_AI_TEXT)
-        setPadding(dp(Ui.SP3), dp(Ui.SP3), dp(Ui.SP3), dp(Ui.SP3))
+        setPadding(0, dp(Ui.SP2), 0, dp(Ui.SP2))   // D2: Discord 行式, 正文无底色收紧内边距
         maxWidth = chatMaxW()
-        background = rounded(dp(8), floatBubbleColor(BUBBLE_AI))
-        elevation = 0f   // 微信式扁平气泡(与流式一致)
+        background = null
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(Ui.SP2)
@@ -212,9 +216,8 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
             val blocks = MdToBlocks.render(renderContent)
             if (blocks.isEmpty()) return null
             val bv = MdBlocksView(this@fillAiRich).apply {
-                setPadding(dp(Ui.SP3), dp(Ui.SP3), dp(Ui.SP3), dp(Ui.SP3))
-                background = rounded(dp(8), floatBubbleColor(BUBBLE_AI))
-                elevation = 0f   // 微信式扁平气泡(与流式一致)
+                setPadding(0, dp(Ui.SP2), 0, dp(Ui.SP2))   // D2: 块容器无底色
+                background = null
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                     topMargin = dp(Ui.SP2)

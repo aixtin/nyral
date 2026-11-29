@@ -27,7 +27,7 @@ internal fun MainActivity.appendUser(content: String) {
     }
     // 稳定 id: 本条在 messages 中的索引(messages.add 在 appendUser 之后), 与重建公式一致;
     // fix4: 追底挂到 diff 提交后(onCommitted), itemCount 已是新值, 否则 skip 判断用旧值误跳过拉底
-    chatAdapter.add(ChatRow.User(sessionBaseSeq + messages.size.toLong(), content)) {
+    chatAdapter.add(ChatRow.User(sessionBaseSeq + messages.size.toLong(), content, System.currentTimeMillis())) {
         scrollToBottom()   // 用户气泡照常拉底
     }
 }
