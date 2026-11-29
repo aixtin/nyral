@@ -142,11 +142,11 @@ internal fun MainActivity.applyBarStyle() {
     inputBar.background = inputBarBg
     if (attachRowIsInit()) {
         attachRow.background = attachRowBg
-        attachRowBg.setColor(Ui.SURFACE)
+        attachRowBg.setColor(Ui.BG)
         attachRowBg.alpha = if (mode == "alpha") alpha else 255
     }
-    titleBarBg.setColor(Ui.SURFACE)
-    inputBarBg.setColor(Ui.SURFACE)
+    titleBarBg.setColor(Ui.BG)
+    inputBarBg.setColor(Ui.BG)
     if (mode == "alpha") {
         titleBarBg.alpha = alpha
         inputBarBg.alpha = alpha

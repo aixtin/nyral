@@ -119,7 +119,7 @@ internal fun MainActivity.setupBodyAndInputArea() {
         setPadding(dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2))
         // 对侧圆角: 底栏左上/右上两角圆角(内侧两角), 左下/右下直角贴屏底; 抽屉联动时外侧两角圆角化
         background = GradientDrawable().apply {
-            setColor(Ui.SURFACE)
+            setColor(Ui.BG)
             val r = dp(16).toFloat()
             // 左上/右上圆角, 左下/右下直角(输入栏与下方附件行拼成一整块)
             cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
