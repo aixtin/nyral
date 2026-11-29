@@ -96,6 +96,8 @@ internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTicka
         var chunkStart = 0              // 已切块上屏的文本长度(b.text 前缀游标)
         var chunked = false             // 已进入块级增量模式(块容器已在屏)
         var chunkIdle: Runnable? = null // 闲置兜底切块任务(停顿不满阈值也上屏)
+        var lastIdleEmitNs = 0L         // D26: 上次闲置兜底切块时刻(追平停顿期至多 800ms 一块)
+        var everVisible = false         // D26: 段是否曾上屏可见(超屏冲刺只对曾可见后滚出的段生效)
     }
     internal val contentBlocks = ArrayList<ContentBlock>()
     internal var activeContent: ContentBlock? = null   // 当前正在接收 delta 的正文段
@@ -228,20 +230,15 @@ internal val liveTick = object : Runnable {
     override fun run() {
         val b = activeContent
         if (done || b == null || b.done || b.isTable) { liveTicking = false; return }
-        if (b.chunked) {
-            // 活尾巴(2026-11-06): chunked 模式下块容器末尾的未定尾部 raw 文本持续上屏,
-            // 消除"最后一块切出后到下一切块/闲置兜底之间的僵住感"
-            if (!userTakeover) b.blocksView?.updateLiveTail(liveTailText(b))
-        } else {
-            val tv = b.view
-            // 触摸冻结(同旧打字机): 用户拖动列表时不改布局, 松手后下一 tick 自动追平
-            if (tv != null && b.blocksView == null && !userTakeover) {
-                val raw = suppressCards(ModeConfig.stripChatProtocolPrefix(b.text.toString()))
-                if (tv.text?.toString() != raw) {
-                    tv.text = raw
-                    keepBubbleWidth(b, tv)
-                    host.onTypeGrownFrame(false)   // 内容增长同帧锚底(用户上翻时自动让位)
-                }
+        // D26: chunked 活尾巴改由打字机帧循环逐字驱动(stepBlock), 200ms 整段糊出退役
+        val tv = b.view
+        // 触摸冻结(同旧打字机): 用户拖动列表时不改布局, 松手后下一 tick 自动追平
+        if (tv != null && b.blocksView == null && !userTakeover) {
+            val raw = suppressCards(ModeConfig.stripChatProtocolPrefix(b.text.toString()))
+            if (tv.text?.toString() != raw) {
+                tv.text = raw
+                keepBubbleWidth(b, tv)
+                host.onTypeGrownFrame(false)   // 内容增长同帧锚底(用户上翻时自动让位)
             }
         }
         uiHandler.postDelayed(this, LIVE_TICK_MS)

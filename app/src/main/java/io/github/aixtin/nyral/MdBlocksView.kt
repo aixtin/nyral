@@ -184,8 +184,11 @@ internal class MdBlocksView(context: Context) : LinearLayout(context) {
             liveTail = this
         }
         if (tv.text?.toString() != text.toString()) tv.text = text
-        if (tv.parent === this) removeView(tv)
-        addView(tv)
+        // D26: 逐字上屏每帧调用, 已是末位时不重挂(避免逐帧 remove/add 触发全容器重排)
+        if (indexOfChild(tv) != childCount - 1) {
+            if (tv.parent === this) removeView(tv)
+            addView(tv)
+        }
     }
 
     private fun dp(v: Float): Int = (v * resources.displayMetrics.density).toInt()
