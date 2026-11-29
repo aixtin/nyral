@@ -41,8 +41,11 @@ class ArcRingDrawable(private val size: Int, stroke: Int, color: Int) : android.
 
 
 /** 固定背景: 按位图宽高比固定绘制高度, 输入法弹起窗口变矮时只裁切不拉伸不平铺(类微信) */
-class FixedBgDrawable(private val bmp: android.graphics.Bitmap) : android.graphics.drawable.Drawable() {
+class FixedBgDrawable(private val bmp: android.graphics.Bitmap, private val wash: Boolean = true) : android.graphics.drawable.Drawable() {
     private val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+    // D5-10 自定义背景整体提亮(2026-11-29 用户拍板, 参考竞品做法): 画完位图罩一层白,
+    // 扁平文字(思考行等)直接铺在上面也可读; 只用于 custom 类型, 不影响预设渐变/纯色
+    private val washPaint = android.graphics.Paint().apply { color = 0xC8FFFFFF.toInt() }
     override fun draw(canvas: android.graphics.Canvas) {
         // centerCrop: 按比例放大至完全覆盖窗口, 多余裁掉, 居中 -> 任意尺寸图片都不留空白(同微信)
         val vw = bounds.width().coerceAtLeast(1)
@@ -55,6 +58,8 @@ class FixedBgDrawable(private val bmp: android.graphics.Bitmap) : android.graphi
         val left = (vw - dw) / 2
         val top = (vh - dh) / 2
         canvas.drawBitmap(bmp, null, android.graphics.Rect(left, top, left + dw, top + dh), paint)
+        if (wash) canvas.drawRect(bounds.left.toFloat(), bounds.top.toFloat(),
+            bounds.right.toFloat(), bounds.bottom.toFloat(), washPaint)
     }
     override fun setAlpha(a: Int) { paint.alpha = a }
     override fun setColorFilter(cf: android.graphics.ColorFilter?) { paint.colorFilter = cf }

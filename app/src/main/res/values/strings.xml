@@ -348,6 +348,9 @@
     <string name="cb_group_msg_alpha">消息气泡透明度</string>
     <string name="cb_msg_alpha_title">透明度</string>
     <string name="cb_msg_alpha_hint">0 = 完全不透明，100 = 全透明，默认 45；图片、视频、文件气泡不跟随</string>
+    <string name="cb_wash_group">自定义图片背景</string>
+    <string name="cb_wash_title">整体提亮</string>
+    <string name="cb_wash_hint">背景罩一层白，文字更清楚；关闭后显示原图，思考行等扁平文字可能不易读。默认开启</string>
     <string name="cb_toast_preset">已应用预设背景</string>
     <string name="cb_original">原图</string>
     <string name="cb_err_read">无法读取图片</string>

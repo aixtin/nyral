@@ -37,7 +37,7 @@ internal fun MainActivity.applyChatBackground() {
             if (f.exists()) {
                 try {
                     val bmp = android.graphics.BitmapFactory.decodeFile(f.absolutePath)
-                    if (bmp != null) FixedBgDrawable(bmp) else null
+                    if (bmp != null) FixedBgDrawable(bmp, ChatBackgroundActivity.loadWash(this)) else null
                 } catch (e: Exception) { null }
             } else null
         }

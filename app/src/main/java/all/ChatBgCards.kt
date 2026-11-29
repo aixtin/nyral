@@ -4,6 +4,7 @@ import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.SeekBar
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import java.io.File
@@ -197,4 +198,30 @@ internal fun ChatBackgroundActivity.addMsgAlphaCard(content: LinearLayout) {
         addView(Ui.itemSub(this@addMsgAlphaCard, getString(R.string.cb_msg_alpha_hint)))
     })
     content.addView(cardMsgAlpha)
+}
+
+// D5-10: 自定义背景整体提亮开关(默认开启): 白罩一层保证扁平文字可读, 关闭显示原图
+internal fun ChatBackgroundActivity.addWashCard(content: LinearLayout) {
+    content.addView(Ui.groupLabel(this, getString(R.string.cb_wash_group)))
+    val cardWash = Ui.card(this)
+    cardWash.addView(LinearLayout(this@addWashCard).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(12), dp(14), dp(12), dp(14))
+        addView(LinearLayout(this@addWashCard).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(Ui.itemTitle(this@addWashCard, getString(R.string.cb_wash_title)).apply {
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            addView(Switch(this@addWashCard).apply {
+                isChecked = currentWash
+                setOnCheckedChangeListener { _, checked ->
+                    currentWash = checked
+                    saveState()
+                }
+            })
+        })
+        addView(Ui.itemSub(this@addWashCard, getString(R.string.cb_wash_hint)))
+    })
+    content.addView(cardWash)
 }
