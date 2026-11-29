@@ -37,8 +37,9 @@ object ModeConfig {
     /** 渲染层统一判断：是否应按纯文本处理正文（聊天模式且关闭 MD 时才剥；Agent 模式/开 MD 均按 Markdown 渲染） */
     fun chatPlainText(): Boolean = chatMode() && !chatMarkdown()
 
-    /** 行动轨道开关(方案A 原型): AI 流式输出以时间轴行动轨道+无框文本轨道呈现, 替代气泡形态 */
-    fun actionTrack(): Boolean = prefs.getBoolean(KEY_ACTION_TRACK, false)
+    /** 行动轨道开关(方案A): AI 流式输出以时间轴行动轨道+无框文本轨道呈现, 替代气泡形态。
+     *  默认值随模式: Agent 模式(干活)默认开, 聊天模式(微信感气泡)默认关; 手动开关显式覆盖。 */
+    fun actionTrack(): Boolean = prefs.getBoolean(KEY_ACTION_TRACK, !chatMode())
 
     /** 切换行动轨道 */
     fun setActionTrack(on: Boolean) {
