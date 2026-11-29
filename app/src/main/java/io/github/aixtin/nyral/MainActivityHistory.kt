@@ -148,10 +148,10 @@ internal fun MainActivity.buildRowsFromMessages(onCommitted: (() -> Unit)? = nul
                 m.role == "user" -> ChatRow.User(sessionBaseSeq + msgIdx.toLong(), m.content)
                 m.thinking.isNotBlank() || m.tools.isNotBlank() || m.timeline.isNotBlank() ->
                     ChatRow.AiRich(sessionBaseSeq + msgIdx.toLong(), m.thinking, m.content, m.tools, m.timeline, m.rendered)
-                else -> if (containsTableSyntax(ModeConfig.stripChatProtocolPrefix(m.content)))
-                    // 方案B(2026-10-01): 无 thinking/tools 的纯正文消息若含表格, 路由到 AiRich 走块化渲染
-                    ChatRow.AiRich(sessionBaseSeq + msgIdx.toLong(), "", m.content, "", "", m.rendered)
-                else ChatRow.Ai(sessionBaseSeq + msgIdx.toLong(), m.content, m.rendered)
+                // 渲染路径合并R1(2026-11-29): 所有 AI 消息统一走 AiRich 块化渲染,
+                // 与流式收尾(MdToBlocks 方案B)同源, 消除收尾瞬间 span->块化形态跳变;
+                // 原"含表格才路由 AiRich"特判随之失效删除; ChatRow.Ai 渲染链路暂留待 R2 清理
+                else -> ChatRow.AiRich(sessionBaseSeq + msgIdx.toLong(), m.thinking, m.content, m.tools, m.timeline, m.rendered)
             })
         msgIdx++
     }
