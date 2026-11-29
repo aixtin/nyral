@@ -323,8 +323,17 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
                 drawer.tag = "thinkDrawer"
                 val before = IntArray(2)
                 anchor.getLocationOnScreen(before)
+                // 预测量: 用 col 实际内容宽度 EXACTLY 测高后固定高度添加,
+                // 规避 LinearLayout 双阶段测量(临时宽度与最终宽度换行数不同,
+                // 父容器按第一遍高度提交, 实际布局超出被裁剪, 底角圆角变方角)
+                drawer.measure(
+                    View.MeasureSpec.makeMeasureSpec(col.width - col.paddingLeft - col.paddingRight, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+                )
+                val targetH = drawer.measuredHeight.coerceAtLeast(1)
+                    .coerceAtMost(this@fillAiRich.dp(200))   // 轻量版: 抽屉限高 200dp, 超出内部滚动
                 col.addView(drawer, LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    ViewGroup.LayoutParams.MATCH_PARENT, targetH).apply {
                     topMargin = this@fillAiRich.dp(4)
                 })
                 arrow?.animate()?.rotation(90f)?.setDuration(200)?.start()

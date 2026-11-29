@@ -10,6 +10,13 @@ internal class MaxHeightScrollView(context: Context) : ScrollView(context) {
     private val maxHeightPx = (200 * resources.displayMetrics.density).toInt()
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        // 父容器给定 EXACTLY 高度(固定高度 LayoutParams/动画帧)时必须照测:
+        // 此前无条件改测 AT_MOST maxHeight, 两遍测量高度随宽度漂移
+        // (宽 864->372px, 窄 724->429px), 父容器锁定第一遍高度后底部被裁成方角
+        if (View.MeasureSpec.getMode(heightMeasureSpec) == View.MeasureSpec.EXACTLY) {
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            return
+        }
         super.onMeasure(
             widthMeasureSpec,
             View.MeasureSpec.makeMeasureSpec(maxHeightPx, View.MeasureSpec.AT_MOST),
