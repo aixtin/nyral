@@ -109,7 +109,6 @@ class AppearanceActivity : Activity() {
             ref = { et -> mainTitleInput = et }
         ))
         // 侧栏标题
-        cardTitle.addView(Ui.divider(this))
         cardTitle.addView(sectionTitle(getString(R.string.appr_06)))
         cardTitle.addView(flatInput(
             hint = getString(R.string.appr_07),
@@ -118,7 +117,6 @@ class AppearanceActivity : Activity() {
             ref = { et -> drawerTitleInput = et }
         ))
         // 侧栏便签
-        cardTitle.addView(Ui.divider(this))
         cardTitle.addView(sectionTitle(getString(R.string.appr_09)))
         cardTitle.addView(flatInput(
             hint = getString(R.string.appr_10),
