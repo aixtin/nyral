@@ -118,9 +118,10 @@ internal fun MainActivity.setupBodyAndInputArea() {
         }.also { inputBarBg = it }
     }
     // D5-4: 状态带收进底栏, 原输入行降级为内层水平容器
-    val inputRow = LinearLayout(this).apply {
+    inputRowBar = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
     }
+    val inputRow = inputRowBar
     inputBar.addView(statusWrap, LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
         bottomMargin = dp(2)

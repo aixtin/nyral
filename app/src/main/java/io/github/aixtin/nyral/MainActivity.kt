@@ -410,6 +410,8 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal fun titleBarIsInit(): Boolean = ::titleBar.isInitialized
     internal fun titleBarBgIsInit(): Boolean = ::titleBarBg.isInitialized
     lateinit var inputBar: LinearLayout
+    // D5-4: 底栏纵向化后的内层输入行(按钮垂直对齐的基准)
+    lateinit var inputRowBar: LinearLayout
     // 浏览器入口(2026-10-30): 面板/接管两个胶囊挂在输入框上方状态带右侧, 常态隐藏, 浏览器打开才露出
     lateinit var browserBarSeg: LinearLayout
     internal lateinit var browserBarTakeover: TextView
