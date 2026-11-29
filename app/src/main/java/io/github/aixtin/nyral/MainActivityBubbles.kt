@@ -164,14 +164,9 @@ internal fun MainActivity.bubble(content: String, isUser: Boolean, rendered: Str
         setLineSpacing(if (edgeImage) 0f else dp(3).toFloat(), 1f)
         // 纯图片/纯视频气泡关掉系统字体上下留白, 行高紧贴内容, 消除残余细边
         includeFontPadding = !edgeImage
-        // D2(2026-11-29): Discord 行式——纯文本无底色近黑正文; 文件卡/语音保留气泡底与原配色
-        val plainText = isUser && !isFileCard && !pureAudio && !edgeImage
-        setTextColor(when {
-            plainText -> Ui.TEXT
-            else -> if (isUser) BUBBLE_USER_TEXT else BUBBLE_AI_TEXT
-        })
-        val padH = if (pureAudio) dp(Ui.SP5) else if (edgeImage || plainText) dp(0) else dp(Ui.SP4)
-        val padV = if (pureAudio) dp(Ui.SP3) else if (edgeImage || plainText) dp(Ui.SP2) else dp(Ui.SP3)
+        setTextColor(if (isUser) BUBBLE_USER_TEXT else BUBBLE_AI_TEXT)
+        val padH = if (pureAudio) dp(Ui.SP5) else if (edgeImage) dp(0) else dp(Ui.SP4)
+        val padV = if (pureAudio) dp(Ui.SP3) else if (edgeImage) dp(0) else dp(Ui.SP3)
         setPadding(padH, padV, padH, padV)
         if (pureAudio) minWidth = dp(132)
         // 纯语音气泡: 整块点击 播放/暂停 切换; 注册到列表, 状态变化时统一刷新图标
@@ -184,13 +179,10 @@ internal fun MainActivity.bubble(content: String, isUser: Boolean, rendered: Str
         // 纯图/纯视频气泡: 背景改透明, 气泡形态完全由图片圆角(dp14)体现, 彻底消除四角蓝色边线
         // 文件气泡不跟随全局透明度: 打 NO_FLOAT_TAG + 原色背景, 刷新遍历跳过
         if (isFileCard) tag = NO_FLOAT_TAG
-        // D2: 纯文本行式无底色; 文件卡/语音保留气泡底
-        background = when {
-            edgeImage || plainText -> null
-            isFileCard -> rounded(dp(8), if (isUser) BUBBLE_USER else BUBBLE_AI)
-            else -> rounded(dp(8), floatBubbleColor(if (isUser) BUBBLE_USER else BUBBLE_AI))
-        }
-        if (!edgeImage && !plainText) elevation = 0f   // 微信式扁平气泡(无投影)
+        background = if (edgeImage) null else rounded(dp(8),
+            if (isFileCard) (if (isUser) BUBBLE_USER else BUBBLE_AI)
+            else floatBubbleColor(if (isUser) BUBBLE_USER else BUBBLE_AI))
+        if (!edgeImage) elevation = 0f   // 微信式扁平气泡(无投影)
         maxWidth = if (isUser) userMaxW else maxW
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -199,9 +191,11 @@ internal fun MainActivity.bubble(content: String, isUser: Boolean, rendered: Str
             // 纯图片/纯视频气泡(edgeImage): 必须 WRAP_CONTENT —— 宽度由图片 span 决定,
             // 否则长文件名(content>60)触发 maxW 固定宽, 图片 span 在 TextView 内默认左对齐,
             // 整个图片气泡会被推到屏幕左侧(右对齐被固定宽度架空)
-            // D2: 行式左对齐, 宽度始终自适应(maxWidth 封顶)
-            width = ViewGroup.LayoutParams.WRAP_CONTENT
-            gravity = Gravity.START
+            width = when {
+                isUser && content.length > 60 && !isFileCard && !edgeImage -> userMaxW
+                else -> ViewGroup.LayoutParams.WRAP_CONTENT
+            }
+            gravity = if (isUser) Gravity.END else Gravity.START
             topMargin = dp(Ui.SP2)
         }
         // 附件消息(含图片 span)不能用 setTextIsSelectable: 该模式下 ReplacementSpan 图片不绘制;
@@ -291,7 +285,7 @@ internal fun MainActivity.bindAvatar(v: TextView, isAi: Boolean) {
     }
 }
 
-/** 聊天模式: Discord 行式——头像一律居左, 内容列右侧行式排布; Agent 模式原样返回 */
+/** 聊天模式: 混合形态(D2b)——用户消息右侧气泡+头像居右, AI 消息行式通栏+头像居左; Agent 模式原样返回 */
 internal fun MainActivity.chatWrap(content: View, isUser: Boolean): View {
     if (!ModeConfig.chatMode()) return content
     val row = LinearLayout(this).apply {
@@ -301,12 +295,12 @@ internal fun MainActivity.chatWrap(content: View, isUser: Boolean): View {
         // 禁用 baseline 对齐: 气泡与头像均为 TextView, 默认会按文字基线对齐,
         // 导致无文本头像被下推, 短气泡时头像底部超出行边界被裁剪(下边缺角)
         isBaselineAligned = false
-        // D2: 头像一律居左, 固定顶部
-        gravity = Gravity.START or Gravity.TOP
+        // 用户气泡右对齐, AI 行式左对齐; 头像固定顶部
+        gravity = if (isUser) (Gravity.END or Gravity.TOP) else (Gravity.START or Gravity.TOP)
         val lp = content.layoutParams as? LinearLayout.LayoutParams
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            gravity = Gravity.START
+            gravity = if (isUser) Gravity.END else Gravity.START
             topMargin = lp?.topMargin ?: dp(Ui.SP2)
             bottomMargin = lp?.bottomMargin ?: 0
         }
@@ -316,10 +310,16 @@ internal fun MainActivity.chatWrap(content: View, isUser: Boolean): View {
     // 保留内容的显式高度(如 videoLoopBubble 算出的视频框高 568px):
     // 若改成 WRAP_CONTENT, PlayerView(MATCH_PARENT) 在 WRAP_CONTENT 下无固有高度 → 塌缩成 1px, 气泡整体不可见
     val ch = lp?.height ?: ViewGroup.LayoutParams.WRAP_CONTENT
-    // D2(2026-11-29): 用户消息头像也居左, 与 AI 同构
-    row.addView(if (isUser) userAvatar() else aiAvatar(), LinearLayout.LayoutParams(dp(40), dp(40)).apply {
-        rightMargin = dp(Ui.SP2)
-    })
-    row.addView(content, LinearLayout.LayoutParams(cw, ch))
+    if (isUser) {
+        row.addView(content, LinearLayout.LayoutParams(cw, ch).apply {
+            rightMargin = dp(Ui.SP2)
+        })
+        row.addView(userAvatar(), LinearLayout.LayoutParams(dp(40), dp(40)))
+    } else {
+        row.addView(aiAvatar(), LinearLayout.LayoutParams(dp(40), dp(40)).apply {
+            rightMargin = dp(Ui.SP2)
+        })
+        row.addView(content, LinearLayout.LayoutParams(cw, ch))
+    }
     return row
 }
