@@ -214,12 +214,19 @@ import android.widget.Toast
         normal.forEach { addSessionRow(sessionList, it) }
     }
 
-    /** 单条会话行(标题 + 时间), 渲染到指定容器, 末尾带分隔线 */
+    /** 单条会话行(标题 + 时间), D8c: 无分隔线, 圆角行, 当前会话浅灰高亮 */
     internal fun MainActivity.addSessionRow(box: LinearLayout, s: MemoryDb.SessionInfo) {
         val act = this
         box.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(12), dp(20), dp(12))
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            if (s.id == currentSessionId) {
+                background = rounded(dp(10), Ui.INPUT_BG)
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                setMargins(dp(8), 0, dp(8), 0)
+            }
             isClickable = true
             setOnClickListener { openSession(s.id) }
             isLongClickable = true
@@ -241,16 +248,13 @@ import android.widget.Toast
                 setPadding(0, dp(2), 0, 0)
             })
         })
-        box.addView(View(this).apply {
-            setBackgroundColor(Ui.DIVIDER)
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
-        })
     }
 
     /** 分组头 + 折叠子列表(2026-10-30 P1): 状态存内存不落盘; 空组也渲染, 避免入口消失 */
     internal fun MainActivity.addSessionGroup(title: String, kind: Int, list: List<MemoryDb.SessionInfo>) {
         val act = this
+        // D8c: 空分组整组隐藏, 不再显示「0 / 暂无」占位
+        if (list.isEmpty()) return
         val collapsed = kind in sessionCollapsedKinds
         val children = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -289,21 +293,6 @@ import android.widget.Toast
         }
         sessionList.addView(header)
         sessionList.addView(children)
-        sessionList.addView(View(this).apply {
-            setBackgroundColor(Ui.DIVIDER)
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
-        })
-        if (list.isEmpty()) {
-            children.addView(TextView(this).apply {
-                text = "暂无"
-                textSize = 12f
-                setTextColor(Ui.SUB)
-                alpha = 0.6f
-                setPadding(dp(34), dp(8), dp(20), dp(10))
-            })
-            return
-        }
         list.forEach { addSessionRow(children, it) }
     }
 
