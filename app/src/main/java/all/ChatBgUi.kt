@@ -96,7 +96,7 @@ internal fun ChatBackgroundActivity.refreshAll() {
     refreshBlurText(currentBlur)
     for (i in presetCells.indices) {
         val checked = currentType == "preset" && currentPreset == i
-        presetCells[i].text = if (checked) "●" else ""
+        presetCells[i].text = ""
         // 选中项加深边框提示
         val gd = GradientDrawable(GradientDrawable.Orientation.TL_BR,
             intArrayOf(presets[i][0], presets[i][1]))
@@ -109,11 +109,7 @@ internal fun ChatBackgroundActivity.refreshAll() {
         val modes = arrayOf("none", "alpha", "blur")
         for (i in barCells.indices) {
             val checked = currentBarMode == modes[i]
-            val gd = GradientDrawable()
-            gd.cornerRadius = dp(10).toFloat()
-            gd.setStroke(if (checked) dp(2) else 1,
-                if (checked) Ui.PRIMARY else 0x22000000.toInt())
-            barCells[i].background = gd
+            Ui.chip(barCells[i], checked, this)
         }
     }
     refreshBarAlphaText(100 - currentBarAlpha)

@@ -190,13 +190,7 @@ class ChatBackgroundActivity : Activity() {
         })
         content.addView(presetWrap)
 
-        addBlurCard(content)
-
-        addBarCard(content)
-
-        addMsgAlphaCard(content)
-
-        addWashCard(content)
+        addEffectsCard(content)
 
         root.addView(ScrollView(this).apply {
             addView(content)
