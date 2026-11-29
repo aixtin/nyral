@@ -157,7 +157,10 @@ object MdToSpans {
                 if (sb.isNotEmpty() && !sb.endsWith("\n")) sb.append("\n\n")
                 val qStart = sb.length
                 walkChildren(node, sb, spans)
-                val qEnd = sb.length
+                // 收拢 span 末端: 内部段落自带的尾随换行不计入 QUOTE 区间,
+                // 否则 convert() trimEnd 后 span.end 越界被有效性过滤器丢弃, 引用样式整体失效
+                var qEnd = sb.length
+                while (qEnd > qStart && sb[qEnd - 1] == '\n') qEnd--
                 if (qEnd > qStart) {
                     spans += MdSpan(qStart, qEnd, MdSpanType.QUOTE)
                 }

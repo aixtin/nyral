@@ -72,13 +72,22 @@ internal object MdToBlocks {
     /** 切出 [s,e) 区间内的文本块: 过滤表格 span, 偏移重映射后走同一 Spannable 渲染 */
     private fun textSegment(parsed: MdSpans, s: Int, e: Int): MdRenderBlock.TextBlock? {
         if (s >= e) return null
-        val sub = parsed.displayText.substring(s, e)
-        if (sub.isBlank()) return null
+        // 裁掉切段边缘换行: 块间分隔的 \n\n 留在文本块里会渲染成整行空白(标题/表格/引用间大空隙),
+        // 只裁两端, 段落内部换行保留
+        var a = s
+        var b = e
+        while (a < b && parsed.displayText[a] == '\n') a++
+        while (b > a && parsed.displayText[b - 1] == '\n') b--
+        if (a >= b) return null
+        val sub = parsed.displayText.substring(a, b)
         val clipped = ArrayList<MdSpan>(4)
         for (sp in parsed.spans) {
             if (sp.type == MdSpanType.TABLE_BLOCK || sp.type == MdSpanType.TABLE_ROW) continue
-            if (sp.start >= s && sp.end <= e) {
-                clipped.add(MdSpan(sp.start - s, sp.end - s, sp.type, sp.extra))
+            // 与裁边后的区间求交: 跨越边缘换行的 span(如 HEADING 含尾随空行)裁剪而非丢弃
+            val ns = maxOf(sp.start, a)
+            val ne = minOf(sp.end, b)
+            if (ns < ne) {
+                clipped.add(MdSpan(ns - a, ne - a, sp.type, sp.extra))
             }
         }
         val spanned = MdSpannable.toSpannable(MdSpans(sub, clipped))
