@@ -58,14 +58,14 @@ internal fun Ui.pageRoot(a: Activity): LinearLayout = LinearLayout(a).apply {
     }
 }
 
-/** 自绘白色标题栏：左返回 + 标题 + 可选右侧操作 */
+/** 页面标题栏：左返回 + 标题 + 可选右侧操作（底色随页面，Discord 扁平） */
 internal fun Ui.titleBar(a: Activity, title: String, onBack: () -> Unit = { a.finish() },
              right: ((LinearLayout) -> Unit)? = null): LinearLayout =
     LinearLayout(a).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(a, 4), dp(a, 8), dp(a, 12), dp(a, 8))
-        setBackgroundColor(Ui.SURFACE)
+        setBackgroundColor(Ui.BG)
         addView(ImageView(a).apply {
             setImageResource(R.drawable.lucide_arrow_left)
             setColorFilter(TEXT)
