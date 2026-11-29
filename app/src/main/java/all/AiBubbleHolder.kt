@@ -1700,8 +1700,8 @@ internal class AiBubbleHolder(private val host: MainActivity) : TypewriterTickab
                 }
             } else {
                 setPadding(host.dp(Ui.SP3), host.dp(Ui.SP3), host.dp(Ui.SP3), host.dp(Ui.SP3))
-                background = rounded(host.dp(12), floatBubbleColor(BUBBLE_AI))
-                elevation = host.dp(3).toFloat()   // AI 气泡/表格块阴影(3dp 主级)
+                background = rounded(host.dp(8), floatBubbleColor(BUBBLE_AI))
+                elevation = 0f   // 微信式扁平气泡(无投影)
                 maxWidth = maxW
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -1756,8 +1756,8 @@ internal class AiBubbleHolder(private val host: MainActivity) : TypewriterTickab
                 }
             } else {
                 setPadding(host.dp(Ui.SP3), host.dp(Ui.SP3), host.dp(Ui.SP3), host.dp(Ui.SP3))
-                background = rounded(host.dp(12), floatBubbleColor(BUBBLE_AI))
-                elevation = host.dp(3).toFloat()   // AI 气泡/表格块阴影(3dp 主级)
+                background = rounded(host.dp(8), floatBubbleColor(BUBBLE_AI))
+                elevation = 0f   // 微信式扁平气泡(无投影)
                 maxWidth = maxW
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -1854,8 +1854,8 @@ internal class AiBubbleHolder(private val host: MainActivity) : TypewriterTickab
                 layoutParams = tv.layoutParams
             } else {
                 setPadding(host.dp(Ui.SP3), host.dp(Ui.SP3), host.dp(Ui.SP3), host.dp(Ui.SP3))
-                background = rounded(host.dp(12), floatBubbleColor(BUBBLE_AI))
-                elevation = host.dp(3).toFloat()   // AI 气泡/表格块阴影(3dp 主级)
+                background = rounded(host.dp(8), floatBubbleColor(BUBBLE_AI))
+                elevation = 0f   // 微信式扁平气泡(无投影)
                 layoutParams = tv.layoutParams
             }
         }

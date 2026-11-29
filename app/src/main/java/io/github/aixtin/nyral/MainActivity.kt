@@ -3450,10 +3450,10 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
             // 纯图/纯视频气泡: 背景改透明, 气泡形态完全由图片圆角(dp14)体现, 彻底消除四角蓝色边线
             // 文件气泡不跟随全局透明度: 打 NO_FLOAT_TAG + 原色背景, 刷新遍历跳过
             if (isFileCard) tag = NO_FLOAT_TAG
-            background = if (edgeImage) null else rounded(dp(14),
+            background = if (edgeImage) null else rounded(dp(8),
                 if (isFileCard) (if (isUser) BUBBLE_USER else BUBBLE_AI)
                 else floatBubbleColor(if (isUser) BUBBLE_USER else BUBBLE_AI))
-            if (!edgeImage) elevation = dp(3).toFloat()   // 历史气泡阴影(媒体气泡无背景不投影)
+            if (!edgeImage) elevation = 0f   // 微信式扁平气泡(无投影)
             maxWidth = if (isUser) userMaxW else maxW
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
