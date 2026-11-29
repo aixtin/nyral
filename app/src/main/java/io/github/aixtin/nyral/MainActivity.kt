@@ -4093,8 +4093,8 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
             setTextColor(BUBBLE_AI_TEXT)
             setPadding(dp(Ui.SP3), dp(Ui.SP3), dp(Ui.SP3), dp(Ui.SP3))
             maxWidth = chatMaxW()
-            background = rounded(dp(12), floatBubbleColor(BUBBLE_AI))
-            elevation = dp(3).toFloat()   // 历史 AiRich 气泡/表格块阴影(3dp 主级)
+            background = rounded(dp(8), floatBubbleColor(BUBBLE_AI))
+            elevation = 0f   // 微信式扁平气泡(与流式一致)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(Ui.SP2)
@@ -4116,8 +4116,8 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
                 if (blocks.isEmpty()) return null
                 val bv = MdBlocksView(this@MainActivity).apply {
                     setPadding(dp(Ui.SP3), dp(Ui.SP3), dp(Ui.SP3), dp(Ui.SP3))
-                    background = rounded(dp(12), floatBubbleColor(BUBBLE_AI))
-                    elevation = dp(3).toFloat()   // 历史 AiRich 表格块阴影(3dp 主级)
+                    background = rounded(dp(8), floatBubbleColor(BUBBLE_AI))
+                    elevation = 0f   // 微信式扁平气泡(与流式一致)
                     layoutParams = LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                         topMargin = dp(Ui.SP2)

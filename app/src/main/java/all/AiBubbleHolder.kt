@@ -1853,7 +1853,7 @@ internal class AiBubbleHolder(private val host: MainActivity) : TypewriterTickab
         val t = if (mr <= 0f) 0.5f else ((mr - 10f) / 30f).coerceIn(0f, 1f)
         b.dimFactor = TYPE_DIM_FACTOR_SLOW + (TYPE_DIM_FACTOR_FAST - TYPE_DIM_FACTOR_SLOW) * t
         b.brightenMs = TYPE_BRIGHTEN_MS_SLOW + ((TYPE_BRIGHTEN_MS_FAST - TYPE_BRIGHTEN_MS_SLOW) * t).toLong()
-        val bg = rounded(host.dp(12), dimColor(b.dimBaseBg, b.dimFactor))
+        val bg = rounded(host.dp(8), dimColor(b.dimBaseBg, b.dimFactor))
         b.dimBg = bg
         tv.background = bg
         tv.setTextColor(dimColor(b.dimBaseText, b.dimFactor))
