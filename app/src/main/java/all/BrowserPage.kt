@@ -97,7 +97,6 @@ internal class BrowserPage(internal val act: MainActivity) {
     internal lateinit var tabEngine: TextView
     internal lateinit var tabData: TextView
     internal lateinit var thinkTab: TextView
-    internal lateinit var engineTitle: TextView
     internal lateinit var addTab: TextView
     internal lateinit var tabSpacer: View
     internal lateinit var engineScroll: ScrollView

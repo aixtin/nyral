@@ -223,8 +223,10 @@ internal fun BrowserPage.setStatus(s: String) { paintStatus(s) }
 internal fun BrowserPage.setThink(s: String) {
     act.runOnUiThread {
         thinkBody.text = s
+        thinkBody.setTextColor(Ui.TEXT)
         thinkLog = if (thinkLog.isEmpty()) s else thinkLog + "\n" + s
         thinkAll.text = thinkLog
+        thinkAll.visibility = View.VISIBLE
         thinkScrollBox.visibility = View.VISIBLE
     }
 }

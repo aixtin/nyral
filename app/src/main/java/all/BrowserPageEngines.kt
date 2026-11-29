@@ -18,7 +18,6 @@ internal data class Engine(val name: String, val search: String, val home: Strin
 
 
 internal fun BrowserPage.showEngineTab() {
-    engineTitle.visibility = View.VISIBLE
     engineScroll.visibility = View.VISIBLE
     dataScroll.visibility = View.GONE
     thinkScrollBox.visibility = View.GONE
@@ -29,7 +28,6 @@ internal fun BrowserPage.showEngineTab() {
     thinkTab.setTextColor(gray); thinkTab.background = tabOutline(false)
 }
 internal fun BrowserPage.showDataTab() {
-    engineTitle.visibility = View.GONE
     engineScroll.visibility = View.GONE
     dataScroll.visibility = View.VISIBLE
     thinkScrollBox.visibility = View.GONE
@@ -51,8 +49,7 @@ internal fun BrowserPage.refreshEngineList() {
         text = act.getString(R.string.br_add_engine_btn)
         textSize = 14f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
         setPadding(act.dp(10), act.dp(13), act.dp(10), act.dp(13))
-        background = GradientDrawable().apply { setColor(blue); cornerRadius = act.dp(14).toFloat() }
-        background = GradientDrawable().apply { setColor(blue); cornerRadius = act.dp(10).toFloat() }
+        background = GradientDrawable().apply { setColor(blue); cornerRadius = act.dp(12).toFloat() }
         setOnClickListener { showEditEngineDialog(-1) }
         Ui.press(this)
     }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -64,7 +61,6 @@ internal fun BrowserPage.refreshEngineList() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(act.dp(14), act.dp(12), act.dp(6), act.dp(12))
-            background = GradientDrawable().apply { setColor(Ui.INPUT_BG); cornerRadius = act.dp(12).toFloat() }
         }
         row.addView(TextView(act).apply {
             text = (if (i == engineIdx) "★ " else "  ") + engineLabel(e)
@@ -165,12 +161,6 @@ internal fun BrowserPage.initDataView() { refreshDataView() }
 internal fun BrowserPage.refreshDataView() {
     if (!dataBoxInitialized) return
     dataBox.removeAllViews()
-    dataBox.addView(TextView(act).apply {
-        text = act.getString(R.string.br_data_intro)
-        textSize = 12f; setTextColor(Ui.SUB)
-        setPadding(act.dp(12), act.dp(10), act.dp(12), act.dp(10))
-        background = GradientDrawable().apply { setColor(Ui.INPUT_BG); cornerRadius = act.dp(10).toFloat() }
-    })
     val auth = parseSiteAuth()
     if (auth == null || auth.length() == 0) {
         dataBox.addView(TextView(act).apply {
@@ -224,17 +214,17 @@ internal fun BrowserPage.refreshDataView() {
                 Ui.press(this)
             })
             dataBox.addView(row)
-            dataBox.addView(View(act).apply {
-                background = GradientDrawable().apply { setColor(Ui.DIVIDER); setSize(1, 1) }
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1)
-            })
         }
     }
+    if (auth == null || auth.length() == 0) return
     dataBox.addView(TextView(act).apply {
         text = act.getString(R.string.br_clear_all)
         textSize = 13f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-        setPadding(act.dp(12), act.dp(10), act.dp(12), act.dp(10))
+        setPadding(act.dp(12), act.dp(12), act.dp(12), act.dp(12))
         background = GradientDrawable().apply { setColor(Ui.DANGER); cornerRadius = act.dp(12).toFloat() }
+        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            leftMargin = act.dp(12); rightMargin = act.dp(12); topMargin = act.dp(8)
+        }
         setOnClickListener {
             runCatching { WorkDir.write(act, "site_auth.json", "{}".toByteArray(Charsets.UTF_8)) }
             android.webkit.CookieManager.getInstance().removeAllCookies(null)
@@ -292,7 +282,7 @@ internal fun BrowserPage.refreshDrawerUrl(url: String?) {
 
 internal fun BrowserPage.refreshEngineLabel() {
     val e = engines.getOrNull(engineIdx)?.let { engineLabel(it) } ?: "──"
-    if (drawerEngineTagInitialized) drawerEngineTag.text = "$e ▾"
+    if (drawerEngineTagInitialized) drawerEngineTag.text = "$e"
 }
 
 /** 切到另一引擎, 复用当前关键词(空则取搜索框文本, 仍空则开其首页) */
