@@ -288,7 +288,6 @@ class AppearanceActivity : Activity() {
         val (dlg, box) = Ui.dialog(this, getString(R.string.appr_31))
         val cur = ThemeManager.current(this).id
         ThemeManager.themes.forEachIndexed { idx, t ->
-            if (idx > 0) box.addView(Ui.divider(this@AppearanceActivity))
             val selected = t.id == cur
             box.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL

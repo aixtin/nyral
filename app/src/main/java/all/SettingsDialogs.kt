@@ -44,9 +44,6 @@ internal fun SettingsActivity.showDebugDialog() {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             addView(Ui.itemTitle(ctx, getString(R.string.settings_debug_enable)))
-            addView(Ui.hint(ctx, if (debuggable) getString(R.string.settings_debug_enable_hint) else getString(R.string.settings_debug_release_hint)).apply {
-                setPadding(0, dp(3), 0, 0)
-            })
         })
         addView(swEnable)
     })
@@ -62,9 +59,6 @@ internal fun SettingsActivity.showDebugDialog() {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             addView(Ui.itemTitle(ctx, getString(R.string.settings_debug_lan)))
-            addView(Ui.hint(ctx, getString(R.string.settings_debug_lan_hint)).apply {
-                setPadding(0, dp(3), 0, 0)
-            })
         })
         addView(swLan)
     })
@@ -267,12 +261,6 @@ internal fun SettingsActivity.showTokenStats() {
         setPadding(0, dp(14), 0, 0)
         addView(Ui.dangerBtn(this@showTokenStats, getString(R.string.settings_btn_clear), {
             val (dlg2, box2) = Ui.dialog(this@showTokenStats, getString(R.string.settings_dialog_clear_token), jellyOvershoot = 1.4f)
-            box2.addView(Ui.hint(this@showTokenStats, getString(R.string.settings_clear_token_hint)).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT)
-            })
             box2.addView(LinearLayout(this@showTokenStats).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
@@ -320,7 +308,6 @@ internal fun SettingsActivity.updateTokenTab(tv: TextView, selected: Boolean) {
 
 internal fun SettingsActivity.showUploadSizeEdit() {
     val (dlg, box) = Ui.dialog(this, getString(R.string.settings_dialog_upload_title), jellyOvershoot = 1.4f, animate = false)
-    box.addView(Ui.hint(this, getString(R.string.settings_upload_hint)))
     val input = Ui.input(this, getString(R.string.settings_hint_upload_example)).apply {
         inputType = android.text.InputType.TYPE_CLASS_NUMBER
         setText(UploadConfig.maxMb().toString())

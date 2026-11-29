@@ -64,7 +64,6 @@ internal fun SettingsActivity.buildSlowBallRow(): View {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             addView(Ui.itemTitle(ctx, getString(R.string.settings_slow_ball)))
-            addView(Ui.hint(ctx, getString(R.string.settings_slow_ball_sub)).apply { setPadding(0, dp(3), 0, 0) })
         })
         addView(sw)
     }
@@ -106,7 +105,6 @@ internal fun SettingsActivity.buildAnimScaleRow(): View {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             addView(Ui.itemTitle(ctx, getString(R.string.settings_anim_scale)))
-            addView(Ui.hint(ctx, getString(R.string.settings_anim_scale_sub)).apply { setPadding(0, dp(3), 0, 0) })
         })
         addView(sw)
     }
