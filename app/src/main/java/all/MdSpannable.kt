@@ -80,6 +80,35 @@ fun attachArtifactCardBorders(sp: Spannable) {
     }
 }
 
+/** 产物卡描边呼吸空间(2026-11-30): 描边矩形向文字两侧各扩 6dp、上下各扩 5/3dp。
+ *  D2 行式改版后正文 TextView 无水平内边距, 且 wrap_content 下 layout 宽度==文字宽度,
+ *  绘制裁剪区水平止于 layout 宽度, 描边右侧 6dp 外扩必被裁平(右缘竖线消失、圆角切平);
+ *  加 paddingRight 只会把裁剪区同步收窄, 无效。改用 minimumWidth 把视图撑到
+ *  「缩进+标签宽+右外扩+余量」, 裁剪区随视图变宽, 描边完整落在国内。
+ *  上下外扩在 Layout 裁剪的纵向余量内, 仍按需补上下内边距。无卡不动。 */
+fun applyArtifactCardPadding(tv: TextView, content: CharSequence? = tv.text) {
+    val sp = content as? Spanned ?: return
+    val card = sp.getSpans(0, sp.length, AttLinkSpan::class.java).firstOrNull {
+        val st0 = sp.getSpanStart(it); val en0 = sp.getSpanEnd(it)
+        st0 >= 0 && en0 > st0 && sp.substring(st0, en0).startsWith("\uD83D\uDCE6 产物")
+    } ?: return
+    val st = sp.getSpanStart(card)
+    val en = sp.getSpanEnd(card)
+    val d = tv.resources.displayMetrics.density
+    tv.setPadding(
+        tv.paddingLeft,
+        maxOf(tv.paddingTop, if (st == 0) (5f * d).toInt() else 0),
+        tv.paddingRight,
+        maxOf(tv.paddingBottom, if (en == sp.length) (3f * d).toInt() else 0)
+    )
+    // 水平方向: 依赖 border span 的缩进与标签实测宽, 外扩 6dp 再留 2dp 余量
+    val border = sp.getSpans(0, sp.length, ArtifactCardBorderSpan::class.java).firstOrNull()
+    val indent = border?.indentPx ?: (10f * d).toInt()
+    val labelW = tv.paint.measureText(sp, st, en)
+    val need = indent + labelW + 6f * d + 2f * d + tv.paddingRight
+    tv.minimumWidth = maxOf(tv.minimumWidth, kotlin.math.ceil(need.toDouble()).toInt())
+}
+
 object MdSpannable {
     // 链接/标题/引用竖线色随主题注入（Ui.applyTheme），暗色主题下不再深蓝/深色不可读
     const val LINK_COLOR = 0xFF1565C0.toInt()     // 链接蓝（浅色兜底）

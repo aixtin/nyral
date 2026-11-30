@@ -132,6 +132,7 @@ internal class MdBlocksView(context: Context) : LinearLayout(context) {
             includeFontPadding = false
             // 内外边距由块容器统一提供(与原气泡 TextView 一致), 文本块自身不再叠加 padding
             setPadding(0, 0, 0, 0)
+            applyArtifactCardPadding(this, spanned)   // 产物卡描边越界 6dp, 无水平内边距会被右缘裁切
             maxWidth = maxW
             // 2026-10-02: 不再启用系统文本选择(长按统一交给块容器弹原文本复制框, 与用户侧一致)
             layoutParams = LinearLayout.LayoutParams(

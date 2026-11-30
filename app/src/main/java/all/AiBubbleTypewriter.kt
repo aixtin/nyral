@@ -304,6 +304,7 @@ internal fun AiBubbleHolder.finishTypeRender(b: AiBubbleHolder.ContentBlock) {
             b.streamRenderer.clearCache()
             host.markwon.setMarkdown(tv, stripped)
             (tv.text as? android.text.Spannable)?.let { attachArtifactCardBorders(it) }
+            applyArtifactCardPadding(tv)
             host.makeCopyable(tv) { ModeConfig.stripChatProtocolPrefix(b.text.toString()) }
             keepBubbleWidth(b, tv)
         } else {

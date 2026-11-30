@@ -52,10 +52,11 @@ internal fun MainActivity.setHistoryMd(tv: TextView, md: String, renderW: Int) {
         try {
             val ms = MdToSpans.parse(md)
             tv.text = MdSpannable.toSpannable(ms)
+            applyArtifactCardPadding(tv)
             return
         } catch (e: Exception) { /* 回退 markwon */ }
     }
-    synchronized(markwonRenderLock) { markwon.setMarkdown(tv, md); (tv.text as? android.text.Spannable)?.let { attachArtifactCardBorders(it) } }
+    synchronized(markwonRenderLock) { markwon.setMarkdown(tv, md); (tv.text as? android.text.Spannable)?.let { attachArtifactCardBorders(it) }; applyArtifactCardPadding(tv) }
 }
 
 /** 轻量预判 Markdown 表格语法(竖线表): 首行含 |, 次行为分隔行(|---|) */

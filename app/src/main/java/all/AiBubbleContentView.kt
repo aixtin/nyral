@@ -178,6 +178,7 @@ internal fun AiBubbleHolder.revealContent(b: AiBubbleHolder.ContentBlock) {
         val fadeOut = tv.animate().alpha(0f).setDuration(120).setInterpolator(DecelerateInterpolator())
         fadeOut.withEndAction {
             tv.text = spanned
+            applyArtifactCardPadding(tv)
             keepBubbleWidth(b, tv)
             tv.animate().alpha(1f).setDuration(140).setInterpolator(AccelerateInterpolator()).start()
         }
@@ -185,6 +186,7 @@ internal fun AiBubbleHolder.revealContent(b: AiBubbleHolder.ContentBlock) {
         fadeOut.setListener(object : android.animation.AnimatorListenerAdapter() {
             override fun onAnimationCancel(animation: android.animation.Animator) {
                 tv.text = spanned
+                applyArtifactCardPadding(tv)
                 keepBubbleWidth(b, tv)
                 tv.alpha = 1f
             }
