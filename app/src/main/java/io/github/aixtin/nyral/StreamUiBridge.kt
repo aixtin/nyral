@@ -51,6 +51,7 @@ internal class StreamUiBridge(
                 session.setAiStage(ChatSessionState.AI_STAGE_CONTENT)
                 session.setContentFollow(false)
                 activity.updateJumpFab()
+                activity.setAiTitleStage("输出中…")   // 首个正文增量: 阶段标题切输出中
             }
             holder.appendContent(body)
             // 正文阶段停滚: FAB 显隐随内容增长刷新(无滚动帧, onScrolled 兜底覆盖不到)
@@ -82,6 +83,7 @@ internal class StreamUiBridge(
     }
     /** 创建流式占位行: 新增 Streaming 占位行(回收传送带末位), AiBubbleHolder 气泡盒挂到该行 item 容器 */
     fun prepareStreamingRow(holder: AiBubbleHolder) {
+        activity.setAiTitleStage("正在连接中…")   // 微信式阶段标题: 请求发出=连接中
         // 流式行: 新增 Streaming 占位行(回收传送带末位), AiBubbleHolder 气泡盒挂到该行 item 容器
         val row = ChatRow.Streaming(activity.nextTempRowId(), holder)
         session.attachStreaming(row)
@@ -101,6 +103,7 @@ internal class StreamUiBridge(
                     if (!session.isCurrent(epoch)) return@launch
                     session.setAiStage(1)
                     activity.updateJumpFab()
+                    activity.setAiTitleStage("思考中…")   // 阶段标题: 思考中
                     TaskService.updateStage(activity, activity.getString(R.string.ts_stage_thinking))
                     holder.showThinking()
                 }
@@ -142,6 +145,7 @@ internal class StreamUiBridge(
                     drain(holder, epoch)   // 工具收拢前先上屏排队中的思考/正文增量
                     session.setAiStage(2)
                     activity.updateJumpFab()
+                    activity.setAiTitleStage("调用工具中…")   // 阶段标题: 调用工具中
                     TaskService.updateStage(activity, activity.getString(R.string.ts_stage_tool))
                     holder.showTool(name, arg)
                     // 进入工具调用即表示本段思考已结束: 折叠思考区, 避免一直停在"思考中"
@@ -181,6 +185,7 @@ internal class StreamUiBridge(
                     // 代际校验(阶段2): 切会话/新请求已接管, 迟到回调直接丢弃, 不碰 holder/不写库/不动状态
                     if (!session.isCurrent(epoch)) return@launch
                     drain(holder, epoch)   // 收尾前排空合帧缓冲: 排队中的思考/正文增量先上屏
+                    activity.setAiTitleStage(null)   // 阶段标题复位(置于 drain 后: 排空可能推进阶段, 复位必须是最后一步)
                     // 2026-11-06: onStop/onDestroy 可能已落过草稿条, 先摘掉再由下面的正常路径写完整回复
                     // 本轮检索来源摘要(甲方案: 仅内存) RECALLSRC_V1
                     val roundSrc: String? = MemoryTools.takeRound().let { rs ->
@@ -347,6 +352,7 @@ internal class StreamUiBridge(
                 uiScope.launch {
                     if (!session.isCurrent(epoch)) return@launch
                     drain(holder, epoch)   // 出错前排空缓冲, 已收到的增量不悬空
+                    activity.setAiTitleStage(null)   // 阶段标题复位(置于 drain 后, 同 onDone)
                     activity.discardStreamingDraft()   // 2026-11-06: 出错不保留草稿, 避免半截 AI 行
                     // 2026-11-08 缺陷修复: 断流/超时/5xx 时引擎已产出半截正文, 旧实现 showError 后直接移除
                     // 流式行 —— 半截内容随行蒸发, 用户白等一场且无从续跑。改为与"停止保留现场"同一路径:
