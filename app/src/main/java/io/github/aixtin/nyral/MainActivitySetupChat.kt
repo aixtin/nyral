@@ -265,13 +265,6 @@ internal fun MainActivity.setupChatList() {
                 }
                 if (newState == RecyclerView.SCROLL_STATE_IDLE) {
                     updateJumpFab()   // 惯性滚动停: 按最终位置刷新显隐(09-24)
-                    // 根治(09-27): 滚动停止后统一执行滑动中挂起的 markdown 替换,
-                    // 此刻 sScrolling=false, watchHeightDrift 逐帧补偿钉住阅读位置,
-                    // 滑动中不再出现占位→替换的高度突变推挤(多气泡跳)
-                    if (pendingMdReplacements.isNotEmpty()) {
-                        Log.d("DRIFTDBG", "flush-pending start n=" + pendingMdReplacements.size + " (idle replace defer, batched)")
-                        flushPendingMdReplacements()
-                    }
                 }
             }
             override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
@@ -304,13 +297,9 @@ internal fun MainActivity.setupChatList() {
                 // = 上翻历史被瞬间抽到最新消息(快速吸底);
                 // 改为 postOnAnimation 下一动画帧(当帧布局完成后)二次确认, 布局挤动的
                 // 单帧误判被滤除, 只有真稳定贴底才恢复自动追底
-                // 修复2(09-27): 渲染在途(mdRenderPending>0)期间列表高度偏小会造成
-                // 跨多帧的"伪贴底"(占位高度 < 渲染后高度), 旧二次确认照样放行;
-                // 渲染替换完成那一下高度增长 + 守卫已解除 = 自动追底猛推跳变,
-                // 故在途期间冻结贴底判定, 渲染完成且真贴底才恢复
-                if (!rv.canScrollVertically(1) && mdRenderPending.get() == 0) {
+                if (!rv.canScrollVertically(1)) {
                     rv.postOnAnimation {
-                        if (!rv.canScrollVertically(1) && mdRenderPending.get() == 0) {
+                        if (!rv.canScrollVertically(1)) {
                             scrollUserScrolled = false
                             activeAiHolder?.resumeTypewriter()   // 滚回底部: 恢复慢打(09-25)
                             updateJumpFab()   // 贴底恢复追底: 按需隐藏按钮(09-24)
