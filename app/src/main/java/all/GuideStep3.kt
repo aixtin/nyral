@@ -51,6 +51,24 @@ internal fun GuideActivity.buildStep3(c: LinearLayout, bottom: LinearLayout) {
         setPadding(dp(4), 0, dp(4), dp(10))
     })
 
+    // 总进度: 摘要 + 细进度条, 随授权实时刷新(2026-11-30 引导页改版)
+    permSummary = TextView(this).apply {
+        textSize = 13f
+        typeface = Typeface.DEFAULT_BOLD
+        setTextColor(Ui.SUB)
+        setPadding(dp(4), dp(2), dp(4), dp(6))
+    }
+    c.addView(permSummary)
+    permProgressBar = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        background = Ui.rounded(Ui.INPUT_BG, 3, this@buildStep3)
+        setPadding(dp(1), dp(1), dp(1), dp(1))
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            setMargins(dp(4), 0, dp(4), dp(12))
+        }
+    }
+    c.addView(permProgressBar)
+
     // 权限列表卡
     val permCard = Ui.card(this)
     permCard.addView(LinearLayout(this).apply {
