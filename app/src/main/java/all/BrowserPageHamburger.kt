@@ -92,7 +92,7 @@ internal fun BrowserPage.buildHamburger(): LinearLayout = LinearLayout(act).appl
                 gravity = Gravity.CENTER
                 background = tabOutline(true)
                 setOnClickListener { toggleThink() }
-                setPadding(act.dp(12), act.dp(10), act.dp(12), act.dp(10))
+                setPadding(act.dp(12), act.dp(6), act.dp(12), act.dp(6))
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, act.dp(32)).apply { rightMargin = act.dp(10) }
                 Ui.press(this)
             }.also { thinkTab = it })
@@ -101,7 +101,7 @@ internal fun BrowserPage.buildHamburger(): LinearLayout = LinearLayout(act).appl
                 gravity = Gravity.CENTER
                 background = tabOutline(false)
                 setOnClickListener { showDataTab() }
-                setPadding(act.dp(12), act.dp(10), act.dp(12), act.dp(10))
+                setPadding(act.dp(12), act.dp(6), act.dp(12), act.dp(6))
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, act.dp(32)).apply { rightMargin = act.dp(10) }
                 Ui.press(this)
             }.also { tabData = it })
@@ -110,7 +110,7 @@ internal fun BrowserPage.buildHamburger(): LinearLayout = LinearLayout(act).appl
                 gravity = Gravity.CENTER
                 background = tabOutline(false)
                 setOnClickListener { showEngineTab() }
-                setPadding(act.dp(12), act.dp(10), act.dp(12), act.dp(10))
+                setPadding(act.dp(12), act.dp(6), act.dp(12), act.dp(6))
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, act.dp(32)).apply { rightMargin = act.dp(10) }
                 Ui.press(this)
             }.also { tabEngine = it })
@@ -122,7 +122,7 @@ internal fun BrowserPage.buildHamburger(): LinearLayout = LinearLayout(act).appl
                 gravity = Gravity.CENTER
                 background = tabOutline(false)
                 setOnClickListener { showEditEngineDialog(-1) }
-                setPadding(act.dp(12), act.dp(10), act.dp(12), act.dp(10))
+                setPadding(act.dp(12), act.dp(6), act.dp(12), act.dp(6))
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, act.dp(32))
                 Ui.press(this)
             }.also { addTab = it })
