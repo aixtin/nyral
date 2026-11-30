@@ -1,0 +1,56 @@
+package io.github.aixtin.nyral.render
+
+import android.widget.LinearLayout
+
+/**
+ * 流式段式增量渲染(青春版 AiSegmentRenderer 同款):
+ * 每次对当前可见前缀全量重切段, 按 stableKey 求公共前缀 diff——
+ * 公共前缀段原样保留, 末尾变化段原地更新(段落复用 TextView, 表格复用 TableLayout 只改变化的 cell)。
+ * 高度突变从根上消除: 除末段外整段布局不动。
+ */
+internal class SegmentStreamApplier(private val renderer: MarkdownContentRenderer) {
+
+    internal var container: LinearLayout? = null
+    private val segs = ArrayList<RenderSegment>()
+
+    fun bind(c: LinearLayout) {
+        container = c
+    }
+
+    fun release() {
+        container = null
+        segs.clear()
+    }
+
+    /** 主线程调用: 用全文(或可见前缀)重切段并增量 diff 渲染。 */
+    fun apply(fullText: String, streaming: Boolean) {
+        val c = container ?: return
+        val newSegs = renderer.segments(fullText)
+
+        var common = 0
+        val minSize = minOf(segs.size, newSegs.size)
+        while (common < minSize && segs[common].stableKey == newSegs[common].stableKey) {
+            common++
+        }
+
+        if (common == segs.size && newSegs.size == segs.size) return
+
+        // 原地更新: 段落复用 TextView, 表格复用 TableLayout 且只改变化的 cell,
+        // 避免每帧销毁/重建末尾整段(大表格时这是主要卡顿源)。
+        val ctx = c.context
+        for (i in common until newSegs.size) {
+            val seg = newSegs[i]
+            val existing = if (i < c.childCount) c.getChildAt(i) else null
+            if (existing != null) {
+                if (renderer.updateSegmentView(ctx, existing, seg, fullText, streaming)) continue
+                c.removeViewAt(i)
+            }
+            c.addView(renderer.renderSegment(ctx, seg, fullText, streaming), i)
+        }
+        while (c.childCount > newSegs.size) {
+            c.removeViewAt(c.childCount - 1)
+        }
+        segs.clear()
+        segs.addAll(newSegs)
+    }
+}

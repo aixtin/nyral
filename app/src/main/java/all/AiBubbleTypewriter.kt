@@ -22,6 +22,7 @@ internal fun AiBubbleHolder.resumeTypewriter() {
         if (b.shownLen >= b.text.length) continue
         b.shownLen = b.text.length
         b.lastFrameNs = 0L
+        if (b.segApplier != null) continue   // 段式容器: 追平由 stepBlock 节流上屏, 跳过 raw 视图
         b.view?.let { tv ->
             // 09-28 后渲染: 打字期间纯文本(含卡片/表情占位), markdown 富文本收尾一次到位
             tv.text = suppressCards(b.text.toString())
@@ -158,6 +159,7 @@ internal fun AiBubbleHolder.blendColor(a: Int, b: Int, t: Float): Int {
 internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: Long): Boolean {
     val total = b.text.length
     val chunkedLive = b.blocksView != null && !b.isTable && !ModeConfig.chatPlainText()
+    val segLive = b.segApplier != null && !b.isTable && !ModeConfig.chatPlainText()
     // 触摸冻结(09-25): 用户正在拖动列表, 本帧不渲染不推进, 布局零变化;
     // 块级段松手后由 resumeTypewriter 继续逐字追, 此处只管"停"
     if (userTakeover) {
@@ -167,6 +169,10 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
     if (b.shownLen >= total) {
         b.lastFrameNs = frameNs
         if (b.done) {
+            if (segLive) {
+                segFinal(b)
+                return false
+            }
             if (chunkedLive) {
                 // 块级段: 追平后终切剩余尾部上屏(容器已是成品形态, 不走 finishTypeRender 重排)
                 emitChunks(b, final = true)
@@ -178,6 +184,10 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
             return false
         }
         // 追平等待新 delta; 停顿超闲置阈值切一块兜底(防调工具期 raw 尾巴僵住, 800ms 至多一块)
+        if (segLive) {
+            segApply(b, frameNs, force = false)   // 追平期节流重渲, 末段跟最新内容
+            return true
+        }
         if (chunkedLive && lastDeltaNs != 0L && frameNs - lastDeltaNs > CHUNK_IDLE_MS * 1_000_000L &&
             frameNs - b.lastIdleEmitNs > CHUNK_IDLE_MS * 1_000_000L) {
             b.lastIdleEmitNs = frameNs
@@ -212,7 +222,7 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
     // 超屏冲刺(2026-09-23): 气泡完全滚出视口(不可见)时不留余地, 本帧直接追平已收文本;
     // 屏内保留分级变速(短慢长快)打字感, 超屏说明用户不在看输出(上翻阅读/吸顶顶出), 全力追上模型
     // D26: 块级段判 blocksView 的可见性——b.view 是被容器替换摘除的旧占位, 恒判不可见会误冲刺
-    val visView = b.blocksView ?: b.view
+    val visView = b.blocksView ?: b.segApplier?.container ?: b.view
     if (visView != null && visView.isLaidOut) {
         val vr = android.graphics.Rect()
         visView.getGlobalVisibleRect(vr)
@@ -247,7 +257,9 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
     if (idx > b.shownLen) {
         b.shownLen = idx
         b.lastAdvanceNs = frameNs
-        if (chunkedLive) {
+        if (segLive) {
+            segApply(b, frameNs, force = false)   // 节流重渲: 末段原地更新, 前段布局不动
+        } else if (chunkedLive) {
             // D26: 追到 CHUNK_MAX 即切一块排版上屏(raw 尾巴转成品), 未切部分继续逐字
             if (b.shownLen - b.chunkStart >= CHUNK_MAX) emitChunks(b, final = false, cap = b.shownLen)
             b.blocksView?.updateLiveTail(liveTailText(b, b.shownLen))
@@ -263,6 +275,10 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
         }
     }
     if (b.shownLen >= total && b.done) {
+        if (segLive) {
+            segFinal(b)
+            return false
+        }
         if (chunkedLive) {
             emitChunks(b, final = true)
             b.typeActive = false
@@ -273,6 +289,39 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
         return false
     }
     return true
+}
+
+/** 段式流式节流重渲: 可见前缀 -> 全量切段 -> 增量 diff, 末段原地更新 */
+internal fun AiBubbleHolder.segApply(b: AiBubbleHolder.ContentBlock, frameNs: Long, force: Boolean) {
+    if (b.segApplier == null) return
+    if (!force && frameNs - b.lastSegApplyNs < SEG_APPLY_MS * 1_000_000L) return
+    b.lastSegApplyNs = frameNs
+    val end = minOf(b.shownLen, b.text.length)
+    if (end <= 0) return
+    val stripped = ModeConfig.stripChatProtocolPrefix(b.text.substring(0, end))
+    b.segApplier?.apply(suppressCards(stripped), true)
+    b.segApplier?.container?.let { keepBubbleWidth(b, it) }
+}
+
+/** 段式收尾: 全文成品形态(与历史恢复同视觉)一次到位 */
+internal fun AiBubbleHolder.segFinal(b: AiBubbleHolder.ContentBlock) {
+    val applier = b.segApplier ?: return
+    val stripped = ModeConfig.stripChatProtocolPrefix(b.text.toString()).trim()
+    if (stripped.isEmpty() && b.text.isNotBlank()) {
+        // 空段兜底(同 finishTypeRender 空气泡修复): 摘除容器不保留空壳
+        (applier.container?.parent as? ViewGroup)?.removeView(applier.container)
+        applier.release()
+        b.segApplier = null
+        b.typeActive = false
+        b.typeFinishedRender = true
+        b.revealed = true
+        return
+    }
+    applier.apply(stripped, false)
+    applier.container?.let { keepBubbleWidth(b, it) }
+    b.typeActive = false
+    b.typeFinishedRender = true
+    b.revealed = true
 }
 
 /** 分级变速(参考竞品 SpeedTier): 短文本慢打有打字感, 长文本极速掠过 */
@@ -299,6 +348,9 @@ internal fun AiBubbleHolder.finishTypeRender(b: AiBubbleHolder.ContentBlock) {
         }
         if (ModeConfig.chatPlainText()) {
             tv.setChatPlainText(b.text.toString())
+        } else if (b.isTable && !stripped.contains("\uD83D\uDCE6 产物")) {
+            // 表格段: 新渲染核心收尾(与历史恢复同视觉, 横滑表格)
+            ensureSegContainer(b)?.let { segFinal(b) }
         } else if (stripped.contains("att://")) {
             // 含附件(att://): 卡片挂载依赖视图, 静默期未排版, 收尾走 markwon 渲染真实卡片
             b.streamRenderer.clearCache()

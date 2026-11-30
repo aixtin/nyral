@@ -9,6 +9,7 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextSwitcher
 import android.widget.TextView
+import io.github.aixtin.nyral.render.SegmentStreamApplier
 
 // AI 气泡配色: 文件级变量, 随当前主题刷新(MainActivity 启动/切换时调用 applyBubbleTheme)
 internal var BUBBLE_AI: Int = DefaultTheme.bubbleAi
@@ -33,6 +34,8 @@ internal const val CHUNK_MAX = 60
 internal const val CHUNK_MIN = 20
 /** 闲置兜底: 模型停顿超此时长, 不足下限也切出上屏(防调工具/卡顿期屏幕僵住) */
 internal const val CHUNK_IDLE_MS = 800L
+/** 段式流式重渲节流(ms): 末段 Markwon 原地重渲最高频率, 兼顾打字感与排版成本 */
+internal const val SEG_APPLY_MS = 120L
 
 /** 活段逐字刷新节流间隔(ms): raw 文本增量上屏节奏, 弱机 setText 重排成本封顶 */
 internal const val LIVE_TICK_MS = 200L
@@ -98,6 +101,9 @@ internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTicka
         var chunkIdle: Runnable? = null // 闲置兜底切块任务(停顿不满阈值也上屏)
         var lastIdleEmitNs = 0L         // D26: 上次闲置兜底切块时刻(追平停顿期至多 800ms 一块)
         var everVisible = false         // D26: 段是否曾上屏可见(超屏冲刺只对曾可见后滚出的段生效)
+    // D30 段式流式(青春版搬入): 容器 + 增量 diff 渲染器, 末段原地更新
+    var segApplier: SegmentStreamApplier? = null
+    var lastSegApplyNs = 0L         // 上次段式重渲时刻(节流)
     }
     internal val contentBlocks = ArrayList<ContentBlock>()
     internal var activeContent: ContentBlock? = null   // 当前正在接收 delta 的正文段
@@ -233,7 +239,7 @@ internal val liveTick = object : Runnable {
         // D26: chunked 活尾巴改由打字机帧循环逐字驱动(stepBlock), 200ms 整段糊出退役
         val tv = b.view
         // 触摸冻结(同旧打字机): 用户拖动列表时不改布局, 松手后下一 tick 自动追平
-        if (tv != null && b.blocksView == null && !userTakeover) {
+        if (tv != null && b.blocksView == null && b.segApplier == null && !userTakeover) {
             val raw = suppressCards(ModeConfig.stripChatProtocolPrefix(b.text.toString()))
             if (tv.text?.toString() != raw) {
                 tv.text = raw

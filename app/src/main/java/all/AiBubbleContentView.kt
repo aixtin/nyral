@@ -8,11 +8,56 @@ import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.widget.LinearLayout
 import android.widget.TextView
+import io.github.aixtin.nyral.render.SegmentStreamApplier
 /** 取/建块容器: 首块时把懒挂的占位 TextView 原位换成块容器(全程只换这一次) */
 internal fun AiBubbleHolder.ensureBlockContainer(b: AiBubbleHolder.ContentBlock): MdBlocksView? {
     b.blocksView?.let { return it }
     val tv = b.view ?: (attachContentView(b) ?: return null)
     return ensureBlocksView(b, tv)
+}
+
+/** D30 段式容器: 把占位 TextView 原位替换为纵向 LinearLayout(段式增量渲染容器) */
+internal fun AiBubbleHolder.ensureSegContainer(b: AiBubbleHolder.ContentBlock): LinearLayout? {
+    b.segApplier?.container?.let { return it }
+    val tv = b.view ?: (attachContentView(b) ?: return null)
+    val c = LinearLayout(host).apply {
+        orientation = LinearLayout.VERTICAL
+        if (agentWideBody()) {
+            setPadding(0, host.dp(2), 0, host.dp(2))
+            layoutParams = tv.layoutParams
+        } else if (ModeConfig.actionTrack()) {
+            setPadding(host.dp(Ui.SP1), host.dp(2), host.dp(Ui.SP1), host.dp(2))
+            layoutParams = tv.layoutParams
+        } else {
+            setPadding(0, host.dp(Ui.SP2), 0, host.dp(Ui.SP2))
+            layoutParams = tv.layoutParams
+        }
+    }
+    // 替换: 摘除占位 TextView, 原位挂段容器(保持气泡顺序/边距)
+    val parent = tv.parent as? ViewGroup
+    if (parent != null) {
+        val idx = parent.indexOfChild(tv)
+        parent.removeView(tv)
+        parent.addView(c, idx)
+    }
+    // 长按弹原文本(与块容器一致)
+    c.setOnLongClickListener {
+        if (host.aiTypewriting()) return@setOnLongClickListener false
+        host.openRawText(ModeConfig.stripChatProtocolPrefix(b.text.toString()))
+        true
+    }
+    c.isLongClickable = true
+    b.segApplier = SegmentStreamApplier(host.renderCore()).also { it.bind(c) }
+    return c
+}
+
+/** 段式容器退役(产物卡标签中途出现): 摘容器清状态, 回退旧块化路径重渲 */
+internal fun AiBubbleHolder.teardownSeg(b: AiBubbleHolder.ContentBlock) {
+    b.segApplier?.container?.let { c -> (c.parent as? ViewGroup)?.removeView(c) }
+    b.segApplier?.release()
+    b.segApplier = null
+    b.lastSegApplyNs = 0L
+    b.view = null   // 原占位 TextView 已随容器摘除, 旧路径重新懒挂
 }
 
 /** 闲置兜底: 模型停顿(调工具/网络卡)时不满阈值也上屏, 避免长时间僵住 */
@@ -135,9 +180,11 @@ internal fun AiBubbleHolder.renderSilent(b: AiBubbleHolder.ContentBlock) {
     if (b.renderedSilent || b.text.isBlank()) return
     b.renderedSilent = true
     if (ModeConfig.chatPlainText()) return
+    if (b.segApplier != null) return   // 段式流式: 成品由 segFinal 上屏, 不走块化暂存
     val stripped = ModeConfig.stripChatProtocolPrefix(b.text.toString()).trim()
     if (stripped.isEmpty()) return
     if (stripped.contains("att://")) return   // 附件走收尾 markwon(需视图挂卡片)
+    if (b.isTable && !stripped.contains("\uD83D\uDCE6 产物")) return   // 表格段: 新渲染核心收尾
     // 方案B: 文本流统一转块列表(文本块/表格块), 表格不再走 RoundedTableRowSpan 自绘
     b.pendingBlocks = MdToBlocks.render(stripped)
 }
@@ -147,6 +194,11 @@ internal fun AiBubbleHolder.renderSilent(b: AiBubbleHolder.ContentBlock) {
  *  无块化(att:///异常)由 finishTypeRender 先上屏, 本函数兜底直接可见(无闪帧) */
 internal fun AiBubbleHolder.revealContent(b: AiBubbleHolder.ContentBlock) {
     if (b.revealed) return
+    if (b.segApplier != null) {   // 段式流式: 成品已在屏, 无需显现动画
+        b.revealed = true
+        removeBodyDots()
+        return
+    }
     b.revealed = true
     val tv = b.view ?: return
     val blocks = b.pendingBlocks
@@ -254,7 +306,7 @@ internal fun AiBubbleHolder.contentSnapshot(): String {
         if (sb.isNotEmpty()) sb.append('\n')
         // 方案B: 块化段成品在 blocksView, 原占位已摘除(无 text), 直接取原始 MD(所见即原文);
         // 未块化段沿用旧逻辑(成品 text 优先)
-        if (b.blocksView != null) {
+        if (b.blocksView != null || b.segApplier != null) {
             sb.append(ModeConfig.stripChatProtocolPrefix(b.text.toString()).trim())
             continue
         }
@@ -277,7 +329,7 @@ internal fun AiBubbleHolder.renderedSnapshot(): CharSequence? {
     if (ModeConfig.chatPlainText()) return null
     // 方案B 收尾(10-02): 块化渲染段(TextBlock/TableBlock)无法 span 序列化,
     // 落原始 MD 会在重建时 decode 回显源码 -> 统一不写回, 重建走块化路径
-    if (contentBlocks.any { it.pendingBlocks != null }) return null
+    if (contentBlocks.any { it.pendingBlocks != null || it.segApplier != null }) return null
     var any = false
     val sb = SpannableStringBuilder()
     for (b in contentBlocks) {
