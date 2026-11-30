@@ -414,13 +414,6 @@
     <string name="appr_16">并排头像 · 支持 Markdown 排版</string>
     <string name="appr_17">聊天背景</string>
     <string name="appr_18">渐变预设 / 自定义图片</string>
-    <string name="appr_19">悬浮终端</string>
-    <string name="appr_20">实时显示 AI 执行状态 · 左上角 · 不挡触摸</string>
-    <string name="appr_21">开启需授予悬浮窗权限 · 半透明黑底白字</string>
-    <string name="appr_22">需授予「显示在其他应用上层」权限后开启</string>
-    <string name="appr_23">悬浮终端已显示于左上角</string>
-    <string name="appr_24">悬浮终端已关闭</string>
-    <string name="appr_25">AI 悬浮终端</string>
     <string name="appr_26">显示 Markdown</string>
     <string name="appr_27">长文问答按列表/加粗/表格排版 · 关闭则纯文本</string>
     <string name="perm_01">权限管理</string>
@@ -432,7 +425,7 @@
     <string name="perm_07">麦克风</string>
     <string name="perm_08">语音输入</string>
     <string name="perm_09">悬浮窗</string>
-    <string name="perm_10">AI 悬浮终端实时显示</string>
+    <string name="perm_10">悬浮慢放球显示与拖动</string>
     <string name="perm_11">所有文件访问</string>
     <string name="perm_12">处理手机中的文件</string>
     <string name="perm_13">安装未知应用</string>
@@ -797,12 +790,6 @@
     <string name="tool_collapsed">🔧 工具：%1$s</string>
     <string name="think_prefix">思考中: %1$s</string>
     <string name="gen_loading">生成中…</string>
-    <!-- AI 悬浮终端 -->
-    <string name="at_terminal_title">DA AI 终端</string>
-    <string name="at_idle">待命中…</string>
-    <string name="at_channel_name">AI 悬浮终端</string>
-    <string name="at_channel_desc">显示 AI 实时执行状态的悬浮迷你终端</string>
-    <string name="at_content">实时显示 AI 执行状态</string>
     <!-- 后台任务通知 -->
     <string name="ts_channel_name">任务执行中</string>
     <string name="ts_channel_desc">AI 处理任务期间的前台通知，防止进程被系统回收</string>
