@@ -38,6 +38,7 @@ internal object TableFiller {
         block: TableBlock,
         fullText: String,
         dimLastRow: Boolean,
+        animateRows: Boolean,
     ) {
         val table = hsv.getChildAt(0) as? TableLayout ?: return
         val lines = fullText.split("\n")
@@ -108,7 +109,7 @@ internal object TableFiller {
                 val row = table.getChildAt(i)
                 val target = if (dimLastRow && i == lastDataIdx) DIM_ROW_ALPHA else 1f
                 if (row.alpha != target) {
-                    if (row.alpha == 0f) {
+                    if (row.alpha == 0f && animateRows) {
                         row.animate().alpha(target).setDuration(140).start()
                     } else {
                         row.alpha = target

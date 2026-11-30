@@ -60,7 +60,7 @@ class MarkdownContentRenderer(
             }
             is MarkdownSegment.Table -> {
                 if (view.tag !== TableSegmentView.MARK) return false
-                TableFiller.fill(context, markwon, renderLock, view as HorizontalScrollView, seg.block, fullText, streaming)
+                TableFiller.fill(context, markwon, renderLock, view as HorizontalScrollView, seg.block, fullText, dimLastRow = streaming, animateRows = streaming)
                 true
             }
             else -> false
