@@ -38,15 +38,15 @@ AIGC:
 
 </div>
 
-<p align="center"><img src="docs/screen-home.jpg" width="420" alt="Nyral 主界面"></p>
-
 <p align="center">
-  <img src="docs/demo-chat.gif" width="238" alt="Nyral 对话与工具调用演示">
+  <img src="docs/screen-welcome.jpg" width="238" alt="Nyral 欢迎页">
   &nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="docs/demo-sidebar.gif" width="238" alt="侧边栏：会话与任务集中管理">
+  <img src="docs/screen-chat.jpg" width="238" alt="Nyral 聊天模式">
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="docs/screen-agent.jpg" width="238" alt="Nyral Agent 模式">
 </p>
 
-<p align="center"><sub>左：对话与工具调用 &nbsp;｜&nbsp; 右：侧边栏，会话 / 任务 / 安全模式一处管理</sub></p>
+<p align="center"><sub>欢迎页 &nbsp;｜&nbsp; 聊天模式 &nbsp;｜&nbsp; Agent 模式（工具调用）</sub></p>
 
 
 ---
