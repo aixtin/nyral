@@ -54,6 +54,15 @@ internal fun AiBubbleHolder.sealBlock(b: AiBubbleHolder.ContentBlock) {
         emitChunks(b, final = true)
         if (b.chunked) return
     }
+    // 表格段: 新渲染核心收尾(与历史恢复同视觉, TableSegmentView 横滑表格)
+    if (b.isTable && !ModeConfig.chatPlainText() && b.segApplier == null && b.text.isNotBlank() &&
+        !ModeConfig.stripChatProtocolPrefix(b.text.toString()).contains("\uD83D\uDCE6 产物")) {
+        ensureSegContainer(b)?.let {
+            segFinal(b)
+            removeBodyDots()
+            return
+        }
+    }
     sealContentPlaceholder(b)   // 未挂过视图的段挂占位保持时间线顺序(活段已有视图, 幂等跳过)
     renderSilent(b)             // 静默排版暂存
     revealContent(b)            // 封段即显现: 占位/raw 淡出, 成品淡入

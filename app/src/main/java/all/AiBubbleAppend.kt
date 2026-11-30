@@ -73,9 +73,24 @@ internal fun AiBubbleHolder.appendContent(rawText: String) {
     }
     // 块级增量上屏(2026-10-31): 每满 CHUNK_MAX 字即切块排版上屏, 已上屏块永不重排;
     // 表格段不切(整表成形, 避免永久残缺), 纯文本模式回退旧路径
-    if (!b.isTable && !b.done && !ModeConfig.chatPlainText()) {
-        // D26 打字机回归(青春版节奏): 容器即建, 未定尾部由帧循环逐字上屏;
-        // 切块排版改由打字机指针驱动(追到哪切到哪), 不再按 delta 整块糊出
+    val segMode = !ModeConfig.chatPlainText() && !b.isTable &&
+        !ModeConfig.stripChatProtocolPrefix(b.text.toString()).contains("\uD83D\uDCE6 产物")
+    if (b.segApplier != null && !segMode) {
+        // 产物卡标签中途出现: 段式容器退役, 回退旧块化路径(产物卡描边只在旧路径)
+        teardownSeg(b)
+    }
+    if (!b.isTable && !b.done && segMode) {
+        // D30 段式流式(青春版节奏): 容器即建, 打字机追到哪段式重渲到哪, 末段原地更新
+        if (b.segApplier == null && b.text.isNotBlank()) {
+            ensureSegContainer(b)?.let {
+                removeBodyDots()              // 首个字符上屏, 三点占位退役
+                host.onTypeGrownFrame(false)  // 挂视图即增长, 注册同帧锚底
+            }
+        }
+        b.typeActive = true
+        TypewriterCenter.register(this)
+    } else if (!b.isTable && !b.done && !ModeConfig.chatPlainText()) {
+        // 旧块化路径(产物卡消息/段式回退): 原逻辑不动
         if (b.blocksView == null && b.text.isNotBlank()) {
             ensureBlockContainer(b)?.let {
                 removeBodyDots()              // 首个字符上屏, 三点占位退役
