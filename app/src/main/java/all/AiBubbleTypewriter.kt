@@ -325,10 +325,10 @@ internal fun AiBubbleHolder.segApply(b: AiBubbleHolder.ContentBlock, frameNs: Lo
     b.segApplier?.container?.let { keepBubbleWidth(b, it) }
 }
 
-/** 段式收尾: 全文成品形态(与历史恢复同视觉)一次到位 */
+/** 段式收尾: 全文一次到位; 变换与 segApply 完全一致, 追平时 diff 早退(真 no-op, 对齐青春版) */
 internal fun AiBubbleHolder.segFinal(b: AiBubbleHolder.ContentBlock) {
     val applier = b.segApplier ?: return
-    val stripped = ModeConfig.stripChatProtocolPrefix(b.text.toString()).trim()
+    val stripped = ModeConfig.stripChatProtocolPrefix(b.text.toString())
     if (stripped.isEmpty() && b.text.isNotBlank()) {
         // 空段兜底(同 finishTypeRender 空气泡修复): 摘除容器不保留空壳
         (applier.container?.parent as? ViewGroup)?.removeView(applier.container)
@@ -339,7 +339,7 @@ internal fun AiBubbleHolder.segFinal(b: AiBubbleHolder.ContentBlock) {
         b.revealed = true
         return
     }
-    applier.apply(stripped, false)
+    applier.apply(suppressCards(stripped), false)
     applier.container?.let { keepBubbleWidth(b, it) }
     b.typeActive = false
     b.typeFinishedRender = true

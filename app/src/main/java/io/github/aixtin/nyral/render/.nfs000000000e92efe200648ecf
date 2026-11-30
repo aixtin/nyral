@@ -41,8 +41,10 @@ internal object TableSegmentView {
             isStretchAllColumns = false
         }
         hsv.addView(table)
-        // 新建时不做末行压暗；压暗只在流式更新路径生效（与原实现保持一致）
-        TableFiller.fill(context, markwon, renderLock, hsv, block, fullText, dimLastRow = false)
+        // 新建时不做末行压暗；压暗只在流式更新路径生效（与原实现保持一致）。
+        // 行淡入只属于流式增长: 收尾重建/历史恢复(streaming=false)新行直接落位,
+        // 否则替换已可见的流式表格时会整表消失再淡入(收尾闪动)。
+        TableFiller.fill(context, markwon, renderLock, hsv, block, fullText, dimLastRow = false, animateRows = streaming)
         return hsv
     }
 
