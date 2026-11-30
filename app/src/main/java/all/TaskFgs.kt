@@ -27,8 +27,8 @@ internal fun TaskService.startForegroundCompat(stage: String? = null) {
     try {
         val notif = TaskService.buildNotification(this, text)
 
-            // Android 10+ 前台服务必须带类型; targetSdk 34 下 Android 14 强制校验
-            startForeground(TaskService.NOTIF_ID, notif.build(), fgsType())
+        // Android 10+ 前台服务必须带类型; targetSdk 34 下 Android 14 强制校验
+        startForeground(TaskService.NOTIF_ID, notif.build(), fgsType())
 
     } catch (e: Exception) {
         // 兜底: 个别 ROM 类型/权限异常时降级为无类型前台服务, 避免崩溃
@@ -60,7 +60,7 @@ internal fun TaskService.destroyAll() {
     TaskService.lastStage = null
     // 任务结束由外部显式 stopService, 这里只需移除前台标记
 
-        stopForeground(Service.STOP_FOREGROUND_REMOVE)
+    stopForeground(Service.STOP_FOREGROUND_REMOVE)
 
     // fix(2026-11-14): 兜底 cancel 原先被误嵌在 else 分支内, API>=24 时永不执行,
     // Live Updates 提升(promoted)后的通知会残留在通知中心

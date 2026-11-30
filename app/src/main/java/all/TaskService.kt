@@ -102,7 +102,7 @@ class TaskService : Service() {
             markStarting()
             val intent = Intent(context, TaskService::class.java)
 
-                context.startForegroundService(intent)
+            context.startForegroundService(intent)
 
         }
 
@@ -119,7 +119,7 @@ class TaskService : Service() {
                 .putExtra(EXTRA_TASK_ID, taskId)
                 .putExtra(EXTRA_CATCH_UP, catchUp)
 
-                context.startForegroundService(intent)
+            context.startForegroundService(intent)
 
         }
 

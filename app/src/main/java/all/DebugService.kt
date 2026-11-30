@@ -28,7 +28,7 @@ class DebugService : Service() {
             if (!DebugServer.isEnabled(context)) return
             val intent = Intent(context, DebugService::class.java)
 
-                context.startForegroundService(intent)
+            context.startForegroundService(intent)
 
         }
 

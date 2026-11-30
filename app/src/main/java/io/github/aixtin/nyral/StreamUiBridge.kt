@@ -185,7 +185,11 @@ internal class StreamUiBridge(
                     // 代际校验(阶段2): 切会话/新请求已接管, 迟到回调直接丢弃, 不碰 holder/不写库/不动状态
                     if (!session.isCurrent(epoch)) return@launch
                     drain(holder, epoch)   // 收尾前排空合帧缓冲: 排队中的思考/正文增量先上屏
-                    activity.setAiTitleStage(null)   // 阶段标题复位(置于 drain 后: 排空可能推进阶段, 复位必须是最后一步)
+                    // 阶段标题复位(置于 drain 后: 排空可能推进阶段, 复位必须是最后一步)。
+                    // 整理中(2026-11-30): 正常收尾且打字机仍在追平时先切"整理中"——内容已到齐、
+                    // 正在收尾上屏, 与"模型还在吐字"的输出中区分; 取消/出错照旧直接复位
+                    val tidyTitle = !LocalEngine.cancelRequested && holder.hasActiveTypewriter()
+                    activity.setAiTitleStage(if (tidyTitle) "整理中…" else null)
                     // 2026-11-06: onStop/onDestroy 可能已落过草稿条, 先摘掉再由下面的正常路径写完整回复
                     // 本轮检索来源摘要(甲方案: 仅内存) RECALLSRC_V1
                     val roundSrc: String? = MemoryTools.takeRound().let { rs ->
@@ -303,6 +307,7 @@ internal class StreamUiBridge(
                         // 避免收尾整段糊出; 等待期 activeAiHolder 保留(锚底照常), 重建时才置空;
                         // 3s 兜底防触摸冻结/异常挂起导致流式行僵住
                         fun swapDoneRow() {
+                            activity.setAiTitleStage(null)   // 整理中结束: 追平/兜底超时后复位阶段标题
                             if (activity.activeAiHolder === holder) activity.activeAiHolder = null
                             activity.chatAdapter.remove(doneRow)
                             // 流式行移除后重建为静态 AI 行(挂快照); 重建提交(布局稳定)后未上翻
@@ -333,6 +338,7 @@ internal class StreamUiBridge(
                             swapDoneRow()
                         }
                     } else {
+                        activity.setAiTitleStage(null)   // 无流式行可重建: 整理中(若曾切入)一并复位
                         activity.activeAiHolder = null
                     }
                     session.endRequest()
