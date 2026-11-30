@@ -38,8 +38,8 @@ object ModeConfig {
     fun chatPlainText(): Boolean = chatMode() && !chatMarkdown()
 
     /** 行动轨道开关(方案A): AI 流式输出以时间轴行动轨道+无框文本轨道呈现, 替代气泡形态。
-     *  默认值随模式: Agent 模式(干活)默认开, 聊天模式(微信感气泡)默认关; 手动开关显式覆盖。 */
-    fun actionTrack(): Boolean = prefs.getBoolean(KEY_ACTION_TRACK, !chatMode())
+     *  2026-11-30 用户定: 默认关闭(不分模式), 手动开关显式覆盖。 */
+    fun actionTrack(): Boolean = prefs.getBoolean(KEY_ACTION_TRACK, false)
 
     /** 切换行动轨道 */
     fun setActionTrack(on: Boolean) {
