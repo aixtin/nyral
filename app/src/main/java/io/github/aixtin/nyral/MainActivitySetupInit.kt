@@ -20,7 +20,7 @@ internal fun MainActivity.initThemeAndWindow() {
     // 视频气泡并发配额: 按设备内存动态定级; 名额让出广播挂"对账补建", 弹窗关闭/被踢行不滚动也自愈
     ExoGate.initByDevice(this)
     ExoGate.sOnGateReleased = { chatRec?.post { reconcileVideoBubbles(chatRec) } }
-    // 2026-09-14 废弃启动强制权限引导: 权限全权交给 FirstRunSetupActivity 逐项授权页
+    // 2026-09-14 废弃启动强制权限引导: 权限全权交给 GuideActivity 逐项授权页
     // (去授权/已完成 + 进入APP) + 功能按需请求, 不再在启动时把全部权限轰炸一遍。
     // window.decorView.post { runFirstRunPermissionGuide() }
     // 悬浮终端已移除(2026-11-29): 相关文件 AITerminal.kt/TerminalGate.kt/AITerminalService.kt 已删除
