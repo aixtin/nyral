@@ -55,7 +55,6 @@ object FrameStats {
 
     /** 挂到窗口: 聊天页传 "main", 诊断面板传 "diag"。同一窗口重复调用自动跳过。 */
     fun attach(w: Window, tag: String) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return
         if (win === w) return
         detach()
         try {

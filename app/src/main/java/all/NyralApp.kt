@@ -148,7 +148,7 @@ class NyralApp : Application() {
             if (hasLog) return
             // 2026-11-10: 系统权威裁决, 消灭"用户划掉/后台清理"被当成异常退出的误报(线上 22 份里绝大多数是这类)
             var exitDetail = ""
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+
                 val info = lastExitInfo()
                 if (info == null) {
                     LogStore.w("NYRAL", "无 ApplicationExitInfo 记录, 跳过异常退出判定")
@@ -167,7 +167,7 @@ class NyralApp : Application() {
                         "exit_rss_kb: " + info.rss + "\n" +
                         "exit_pss_kb: " + info.pss + "\n" +
                         "exit_description: " + (info.description ?: "-") + "\n"
-            }
+
             val sb = StringBuilder()
             sb.append("type: UNEXPLAINED_EXIT\n")
             sb.append("time: ").append(now()).append('\n')
@@ -194,7 +194,6 @@ class NyralApp : Application() {
      * 查询自身进程无需权限, 用它做最终裁决。
      */
     private fun lastExitInfo(): android.app.ApplicationExitInfo? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
         return try {
             val am = getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager ?: return null
             // 2026-11-17: 按包名查询会带回本包所有进程的退出历史。WebView 渲染子进程是 isolated 进程
@@ -354,6 +353,5 @@ class NyralApp : Application() {
     fun requestUploadNow() {
         try { exportPendingCrashes() } catch (ignored: Throwable) { }
     }
-
 
 }

@@ -67,9 +67,7 @@ class AvatarCropActivity : Activity() {
         isAi = intent?.getBooleanExtra(EXTRA_IS_AI, false) ?: false
 
         window.statusBarColor = Color.parseColor("#141414")
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
-        }
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
         val root = Ui.pageRoot(this)
         root.setBackgroundColor(Color.parseColor("#141414"))
 
@@ -256,7 +254,6 @@ class CropImageView(context: Context) : View(context) {
         initTransform()
     }
 
-
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val bmp = src ?: return
@@ -286,8 +283,6 @@ class CropImageView(context: Context) : View(context) {
             canvas.drawRect(RectF(x - hs, y - hs, x + hs, y + hs), handlePaint)
         }
     }
-
-
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val bmp = src ?: return false
@@ -376,13 +371,6 @@ class CropImageView(context: Context) : View(context) {
         matrix.getValues(v)
         return v[Matrix.MSCALE_X]
     }
-
-
-
-
-
-
-
 
     private fun dist(e: MotionEvent): Float {
         val dx = e.getX(0) - e.getX(1)

@@ -76,11 +76,9 @@ class TimerKeepAliveService : Service() {
             lastStartAt = now
             val i = Intent(context, TimerKeepAliveService::class.java)
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+
                     context.startForegroundService(i)
-                } else {
-                    context.startService(i)
-                }
+
             } catch (e: Exception) {
                 android.util.Log.w(TAG, "启动保活服务失败: ${e.message}")
             }
@@ -181,12 +179,9 @@ class TimerKeepAliveService : Service() {
 
     private fun stopForegroundCompat() {
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+
                 stopForeground(STOP_FOREGROUND_REMOVE)
-            } else {
-                @Suppress("DEPRECATION")
-                stopForeground(true)
-            }
+
         } catch (e: Exception) {
             android.util.Log.w(TAG, "stopForeground 失败: ${e.message}")
         }
@@ -210,7 +205,7 @@ class TimerKeepAliveService : Service() {
     }
 
     private fun createChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             val channel = NotificationChannel(
                 CHANNEL_ID,
@@ -219,7 +214,7 @@ class TimerKeepAliveService : Service() {
             )
             channel.description = getString(R.string.tk_channel_desc)
             nm.createNotificationChannel(channel)
-        }
+
     }
 
     override fun onDestroy() {

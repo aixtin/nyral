@@ -79,7 +79,7 @@ object TimerTaskUi {
             .setAction(TaskService.ACTION_TIMER_TASK)
             .putExtra(TaskService.EXTRA_TASK_ID, t.id)
             .putExtra(TaskService.EXTRA_MANUAL, true)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) a.startForegroundService(svc) else a.startService(svc)
+        a.startForegroundService(svc)
         Toast.makeText(a, "已提交「${t.name}」立即执行, 完成后见通知", Toast.LENGTH_SHORT).show()
     }
 

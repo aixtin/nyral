@@ -121,7 +121,7 @@ object TimerScheduler {
         val pi = pendingIntent(context, taskId)
         try {
             am.cancel(pi)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+
                 // 系统闹钟级(无需 SCHEDULE_EXACT_ALARM 权限), 厂商代理不敢动
                 val showPi = PendingIntent.getActivity(
                     context,
@@ -133,15 +133,13 @@ object TimerScheduler {
                     AlarmManager.AlarmClockInfo(cal.timeInMillis, showPi),
                     pi
                 )
-            } else {
-                am.setExact(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
-            }
+
             writeAnchor(context, taskId, cal.timeInMillis)
         } catch (e: Exception) {
             // 兜底降级(2026-11-10 改): 有精确闹钟权限走 setExactAndAllowWhileIdle, 没有才退 inexact 窗口,
             // 抄 MacroDroid Lnq;.d(J,Z,PendingIntent) 的现场探测思路, 不对权限做任何假定
             try {
-                val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
+                val canExact = am.canScheduleExactAlarms()
                 if (canExact) {
                     am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
                 } else {
@@ -228,16 +226,14 @@ object TimerScheduler {
         val pi = pendingIntent(context, taskId)
         try {
             val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+
                 val showPi = PendingIntent.getActivity(
                     context, SHOW_REQUEST_CODE,
                     Intent(context, TimerTaskActivity::class.java),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
                 am.setAlarmClock(AlarmManager.AlarmClockInfo(atMs, showPi), pi)
-            } else {
-                am.setExact(AlarmManager.RTC_WAKEUP, atMs, pi)
-            }
+
             Log.i("TimerScheduler", "续期到 ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(atMs))}")
         } catch (e: Exception) {
             Log.e("TimerScheduler", "续期失败 task=$taskId: ${e.message}")

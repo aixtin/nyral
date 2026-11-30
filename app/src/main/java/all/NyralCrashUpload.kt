@@ -130,7 +130,7 @@ private fun NyralApp.uploadCrash(f: File, attempts: Int = 4): Boolean {
 
 private fun NyralApp.exportToDownload(src: File): Boolean {
     return try {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+
             val values = ContentValues().apply {
                 put(MediaStore.Downloads.DISPLAY_NAME, src.name)
                 put(MediaStore.Downloads.MIME_TYPE, "text/plain")
@@ -142,19 +142,12 @@ private fun NyralApp.exportToDownload(src: File): Boolean {
                 src.inputStream().use { it.copyTo(os) }
             }
             true
-        } else {
-            // Android 9 及以下: 直接写公共 Download(需 WRITE_EXTERNAL_STORAGE, 尽力而为)
-            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "nyral_crash")
-            if (!dir.exists()) dir.mkdirs()
-            src.copyTo(File(dir, src.name), overwrite = true)
-            true
-        }
+
     } catch (e: Exception) {
         Log.w("NyralApp", "export crash failed: " + e.message)
         false
     }
 }
-
 
 internal fun NyralApp.versionName(): String = try {
     packageManager.getPackageInfo(packageName, 0).versionName ?: "?"

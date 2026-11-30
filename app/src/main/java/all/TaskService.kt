@@ -101,11 +101,9 @@ class TaskService : Service() {
         fun start(context: Context) {
             markStarting()
             val intent = Intent(context, TaskService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+
                 context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
-            }
+
         }
 
         /**
@@ -120,11 +118,9 @@ class TaskService : Service() {
                 .setAction(ACTION_TIMER_TASK)
                 .putExtra(EXTRA_TASK_ID, taskId)
                 .putExtra(EXTRA_CATCH_UP, catchUp)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+
                 context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
-            }
+
         }
 
         /** 停止前台服务 */

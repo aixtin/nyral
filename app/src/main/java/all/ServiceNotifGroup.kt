@@ -41,19 +41,14 @@ object ServiceNotifGroup {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val count = activeCount.get()
         if (count > 0) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+
                 val ch = NotificationChannel(
                     SUMMARY_CHANNEL_ID, "Nyral 服务汇总",
                     NotificationManager.IMPORTANCE_LOW
                 )
                 nm.createNotificationChannel(ch)
-            }
-            val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                Notification.Builder(context, SUMMARY_CHANNEL_ID)
-            } else {
-                @Suppress("DEPRECATION")
-                Notification.Builder(context)
-            }
+
+            val builder = Notification.Builder(context, SUMMARY_CHANNEL_ID)
             builder
                 .setSmallIcon(android.R.drawable.stat_notify_sync)
                 .setContentTitle("Nyral 服务运行中")

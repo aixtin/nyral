@@ -100,7 +100,6 @@ internal fun FirstRunSetupActivity.rootHint() {
     Toast.makeText(this, getString(R.string.perm_27), Toast.LENGTH_LONG).show()
 }
 
-
 internal fun FirstRunSetupActivity.items(): List<PermItem> = listOf(
     PermItem(R.drawable.ic_perm_notification, getString(R.string.perm_05), getString(R.string.perm_06), {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
@@ -117,19 +116,19 @@ internal fun FirstRunSetupActivity.items(): List<PermItem> = listOf(
         a.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), FirstRunSetupActivity.REQ_RUNTIME)
     }),
     PermItem(R.drawable.ic_perm_overlay, getString(R.string.perm_09), getString(R.string.perm_10), {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+        true
     }, {
         Settings.canDrawOverlays(this)
     }, { a -> a.openOverlay() }),
     PermItem(R.drawable.ic_perm_folder, getString(R.string.perm_11), getString(R.string.perm_12), {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+        true
     }, {
         // 2026-11-16: 上面的 showIf 已经限定 API>=30, 但 lint 不跨 lambda 识别, 且 API<30 直呼会抛
         // NoSuchMethodError(Error 系)。这里再守一道, 两道都不依赖对方。
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager()
+        Environment.isExternalStorageManager()
     }, { a -> a.openAllFiles() }),
     PermItem(R.drawable.ic_perm_package, getString(R.string.perm_13), getString(R.string.perm_14), {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+        true
     }, {
         packageManager.canRequestPackageInstalls()
     }, { a -> a.openUnknownSources() }),

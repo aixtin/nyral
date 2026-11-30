@@ -26,12 +26,10 @@ internal fun TaskService.startForegroundCompat(stage: String? = null) {
     TaskService.lastStage = text
     try {
         val notif = TaskService.buildNotification(this, text)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+
             // Android 10+ 前台服务必须带类型; targetSdk 34 下 Android 14 强制校验
             startForeground(TaskService.NOTIF_ID, notif.build(), fgsType())
-        } else {
-            startForeground(TaskService.NOTIF_ID, notif.build())
-        }
+
     } catch (e: Exception) {
         // 兜底: 个别 ROM 类型/权限异常时降级为无类型前台服务, 避免崩溃
         try {
@@ -43,7 +41,7 @@ internal fun TaskService.startForegroundCompat(stage: String? = null) {
 }
 
 internal fun TaskService.createChannel() {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channel = NotificationChannel(TaskService.CHANNEL_ID, getString(R.string.ts_channel_name), NotificationManager.IMPORTANCE_LOW)
         channel.description = getString(R.string.ts_channel_desc)
@@ -52,9 +50,8 @@ internal fun TaskService.createChannel() {
         val alert = NotificationChannel(TaskService.CHANNEL_ALERT_ID, "定时任务失败告警", NotificationManager.IMPORTANCE_DEFAULT)
         alert.description = "定时任务执行失败时提醒, 点击可直达定时岗位体检页排查"
         nm.createNotificationChannel(alert)
-    }
-}
 
+}
 
 internal fun TaskService.destroyAll() {
     TaskService.state = TaskService.Companion.State.IDLE
@@ -62,12 +59,9 @@ internal fun TaskService.destroyAll() {
     // 阶段文案属于单轮任务, 清掉避免下一轮先显示上一轮的阶段
     TaskService.lastStage = null
     // 任务结束由外部显式 stopService, 这里只需移除前台标记
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+
         stopForeground(Service.STOP_FOREGROUND_REMOVE)
-    } else {
-        @Suppress("DEPRECATION")
-        stopForeground(true)
-    }
+
     // fix(2026-11-14): 兜底 cancel 原先被误嵌在 else 分支内, API>=24 时永不执行,
     // Live Updates 提升(promoted)后的通知会残留在通知中心
     try {

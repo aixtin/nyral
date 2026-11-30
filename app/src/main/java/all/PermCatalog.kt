@@ -83,7 +83,7 @@ object PermCatalog {
         PermSpec(
             R.drawable.ic_perm_overlay, act.getString(R.string.perm_09), act.getString(R.string.perm_10),
             PermSpec.GROUP_BASE,
-            { Build.VERSION.SDK_INT >= Build.VERSION_CODES.M },
+            { true },
             { Settings.canDrawOverlays(act) },
             { a -> PermActions.openOverlay(a) }
         ),
@@ -91,14 +91,14 @@ object PermCatalog {
         PermSpec(
             R.drawable.ic_perm_alarm, act.getString(R.string.perm_30), act.getString(R.string.perm_31),
             PermSpec.GROUP_TIMER,
-            { Build.VERSION.SDK_INT >= Build.VERSION_CODES.S },
+            { true },
             { PermActions.exactAlarmOk(act) },
             { a -> PermActions.openExactAlarm(a) }
         ),
         PermSpec(
             R.drawable.ic_perm_battery, act.getString(R.string.perm_28), act.getString(R.string.perm_29),
             PermSpec.GROUP_TIMER,
-            { Build.VERSION.SDK_INT >= Build.VERSION_CODES.M },
+            { true },
             { PermActions.batteryOk(act) },
             { a -> PermActions.openBattery(a) }
         ),
@@ -138,14 +138,14 @@ object PermCatalog {
         PermSpec(
             R.drawable.ic_perm_folder, act.getString(R.string.perm_11), act.getString(R.string.perm_12),
             PermSpec.GROUP_ADV,
-            { Build.VERSION.SDK_INT >= Build.VERSION_CODES.R },
-            { Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager() },
+            { true },
+            { Environment.isExternalStorageManager() },
             { a -> PermActions.openAllFiles(a) }
         ),
         PermSpec(
             R.drawable.ic_perm_package, act.getString(R.string.perm_13), act.getString(R.string.perm_14),
             PermSpec.GROUP_ADV,
-            { Build.VERSION.SDK_INT >= Build.VERSION_CODES.O },
+            { true },
             { act.packageManager.canRequestPackageInstalls() },
             { a -> PermActions.openUnknownSources(a) }
         ),
@@ -183,7 +183,6 @@ object PermActions {
      *  注(2026-11-14 Redmi 真机实证): USE_EXACT_ALARM 已 granted, canScheduleExactAlarms() 仍返 false,
      *  只看 API 会误报"未授权", 故两条件取或。 */
     fun exactAlarmOk(act: Activity): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
         val am = act.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
         val byApi = runCatching { am?.canScheduleExactAlarms() == true }.getOrDefault(false)
         val byPerm = act.checkSelfPermission(Manifest.permission.USE_EXACT_ALARM) == PackageManager.PERMISSION_GRANTED
@@ -196,7 +195,6 @@ object PermActions {
     }
 
     fun openExactAlarm(act: Activity) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
         if (runCatching {
                 act.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${act.packageName}")))
             }.isSuccess) return
