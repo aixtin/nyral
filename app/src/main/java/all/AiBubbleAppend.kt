@@ -118,6 +118,7 @@ internal fun AiBubbleHolder.appendContent(rawText: String) {
     val nowNs = System.nanoTime()
     if (lastDeltaNs != 0L) {
         val dt = (nowNs - lastDeltaNs) / 1_000_000_000.0
+        android.util.Log.d("StreamDbg", "delta len=" + text.length + " gapMs=" + ((nowNs - lastDeltaNs) / 1_000_000L) + " total=" + b.text.length)
         if (dt > 0.001) {
             val inst = text.length / dt
             modelRate = if (modelRate <= 0) inst else modelRate * 0.7 + inst * 0.3
