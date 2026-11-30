@@ -53,8 +53,13 @@ internal fun LocalEngine.buildRouteMessages(context: Context, history: String, a
         "\n当前为聊天模式: 一律用纯文本自然语言回答, 禁止输出任何 Markdown 标记(如 # 标题、**加粗**、`代码`、- 列表、[链接](url)、表格等), 直接输出正文。"
     else
         "\n回答时鼓励使用 Markdown(如 # 标题、- 列表、`代码`、代码块、表格等)增强可读性; 涉及对比或数据时优先用表格呈现。"
-    // video_frame 工具已整体切除(2026-11-29), 视觉多帧规则改为通用视频描述规则
-    val visionBlock = "\n【视频描述规则(重要)】当需要描述视频内容时:\n" +
+    // video_frame 工具已整体切除(2026-11-29), 视觉多帧规则改为通用视频描述规则。
+    // 按需注入(2026-11-30): 仅当本轮确有直发视频(模型具 CAP_VIDEO 且未禁直发)才注入;
+    // 存量视频只发索引卡、不吃视频的模型更用不上, 常驻四行只添提示词负担与思考诱因
+    val hasDirectVideo = attachments.any { it.mime.startsWith("video/") && !it.stored } &&
+        ApiConfig.modelHasCap(ApiConfig.providerId(), ApiConfig.model(), ApiConfig.CAP_VIDEO) &&
+        videoDirectDisabledKey != ApiConfig.providerId() + "|" + ApiConfig.model()
+    val visionBlock = if (!hasDirectVideo) "" else "\n【视频描述规则(重要)】当需要描述视频内容时:\n" +
         "1. 必须按时间顺序描述: 明确指出各时间点/时间段的画面内容与光线/色彩差异;\n" +
         "2. 禁止用开头画面代表整个视频; 下“全程/整段/整体如何”结论前, 必须先确认视频实际内容;\n" +
         "3. 若视频前后差异明显(明暗、饱和度、内容变化等), 必须如实指出前后反差, 严禁说“全程一样”;\n" +
