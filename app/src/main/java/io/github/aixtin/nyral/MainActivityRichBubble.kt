@@ -144,7 +144,7 @@ internal fun MainActivity.aiBubbleWithThinking(thinking: String, content: String
 /** AiRich 行池化绑定（09-28 第二波）：复用外层容器 View 树，先回收旧子树再原地填充 */
 internal fun MainActivity.bindAiRichPooled(container: LinearLayout, row: ChatRow.AiRich) {
     recycleAiRichChildren(container)
-    fillAiRich(container, row.thinking, row.content, row.tools, row.timeline, row.rendered, { spanned -> writeBackRendered(row.id, spanned) }, row.id) // RECALLSRC_V1
+    fillAiRich(container, row.thinking, row.content, row.tools, row.timeline, row.rendered, null, row.id) // RECALLSRC_V1
 
 }
 
@@ -243,16 +243,8 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
             makeCopyable(tv) { seg }
             return tv
         }
-        if (renderContent.contains("\uD83D\uDCE6 产物")) {
-            // 产物卡回退: ArtifactCardBorderSpan 只在旧 Markwon span 路径, 含产物卡的消息整条走旧路径
-            val tv = obtainSegTv()
-            // 先设基础字号再渲染 Markdown, 保证 HeadingSpan 的倍率基于正确 textSize 生效
-            setMarkdownCached(tv, renderContent, segRendered, segWriteback)
-            makeCopyable(tv) { seg }
-            return tv
-        }
-        // Discord 改版第一批: 新渲染核心(青春版搬入)——文本段 Markwon 原地渲染 + 表格独立横滑;
-        // att:// 卡由母体 Markwon 的 AttLinkSpan 自动保留
+        // 第四批: 新渲染核心统一所有富文本段——文本段 Markwon 原地渲染 + 表格独立横滑;
+        // att:// 卡与产物卡描边由 TextSegmentView 挂 ArtifactCardBorderSpan 保留
         return obtainSegCore(renderContent, seg)
     }
 

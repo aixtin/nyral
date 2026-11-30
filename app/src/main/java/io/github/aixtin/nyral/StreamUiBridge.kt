@@ -289,15 +289,6 @@ internal class StreamUiBridge(
                         }
                     }
                     holder.finishContent()
-                    // 阶段4 增量落库: 正文首条写回 rendered(排版产物所见即所得, 与 finishTypeRender
-                    // 同一渲染路径), 防重启/重进二次渲染跳变; 取消(cancel)分支不落库不写回
-                    if (contentIdx >= 0 && !LocalEngine.cancelRequested) {
-                        val spanned = holder.renderedSnapshot()
-                        if (spanned != null && spanned.isNotBlank()) {
-                            try { activity.writeBackRendered((activity.sessionBaseSeq + contentIdx).toLong(), spanned as android.text.Spanned) }
-                            catch (e: Exception) { android.util.Log.w(activity.TAG, "silent writeback fail", e) }
-                        }
-                    }
                     // 流式行收尾: 已完成回复内容已落库至 messages, 移除 Streaming 行并重建为静态 AI 行;
                     // 不清理的话, 切模式/开会话全量重建时该行会被 buildRowsFromMessages 兜底再次塞回,
                     // 表现为"切 Agent 串消息 / 切回聊天 AI 回复变两条"(重启进程 streamingRow 归零即恢复)

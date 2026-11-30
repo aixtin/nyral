@@ -6,12 +6,7 @@ internal fun AiBubbleHolder.sealCurrentContent() {
     if (b.done) return
     b.done = true
     activeContent = null
-    // 静默分层(阶段4): 封段不再立即排版上屏——排版暂存(渲染压力分散), UI 保持三点占位;
-    // 挂空占位保持时间线顺序(其后可能有思考/工具/新正文段)
-    if (b.text.isNotBlank()) {
-        sealContentPlaceholder(b)
-        renderSilent(b)
-    }
+    // 第四批: 段式容器在屏, 封段只置 done——打字机追平后 stepBlock 自行走 segFinal;
     // 空气泡修复(09-24): 全空白且无视图的段(懒建跳过的 preamble)直接丢弃,
     // 不进收尾/时间线, 防止空段持久化后历史重建再渲染出空气泡
     if (b.view == null && b.text.isBlank()) {
@@ -41,31 +36,19 @@ internal fun AiBubbleHolder.inTableTail(buf: StringBuilder): Boolean {
     return pipes >= 2
 }
 
-/** 封段并挂占位/静默排版(超长分片与表格切段共用);
- *  流式渐显(2026-10-29): 封段即显现——排版产物直接原位 reveal, 不等收尾整屏突现 */
+/** 封段: 段式容器在屏时打字机自行终切; 未挂容器(异常兜底)现场建容器段式收尾 */
 internal fun AiBubbleHolder.sealBlock(b: AiBubbleHolder.ContentBlock) {
     b.done = true
     activeContent = null
-    cancelChunkIdle(b)
-    // 块级增量模式: 剩余不足一块的部分直接切出上屏(无占位/无淡变), 容器已在屏;
-    // D26: 打字机活跃的段由指针追平后自行终切, 不在此整段糊出
-    if (!b.isTable && !ModeConfig.chatPlainText() && b.text.isNotBlank()) {
-        if (b.typeActive) return
-        emitChunks(b, final = true)
-        if (b.chunked) return
-    }
-    // 表格段: 新渲染核心收尾(与历史恢复同视觉, TableSegmentView 横滑表格)
-    if (b.isTable && !ModeConfig.chatPlainText() && b.segApplier == null && b.text.isNotBlank() &&
-        !ModeConfig.stripChatProtocolPrefix(b.text.toString()).contains("\uD83D\uDCE6 产物")) {
+    if (!ModeConfig.chatPlainText() && b.text.isNotBlank()) {
+        if (b.typeActive) return   // 打字机活跃: 追平后由 stepBlock 段式终切
         ensureSegContainer(b)?.let {
             segFinal(b)
             removeBodyDots()
-            return
         }
+        return
     }
-    sealContentPlaceholder(b)   // 未挂过视图的段挂占位保持时间线顺序(活段已有视图, 幂等跳过)
-    renderSilent(b)             // 静默排版暂存
-    revealContent(b)            // 封段即显现: 占位/raw 淡出, 成品淡入
+    sealContentPlaceholder(b)   // 纯文本模式: 占位保持时间线顺序
 }
 
 /** 新建正文段(独立气泡), 登记时间线 */
@@ -75,56 +58,6 @@ internal fun AiBubbleHolder.newContentBlock(): AiBubbleHolder.ContentBlock {
     contentBlocks.add(nb)
     timelineEvents.add(nb)
     return nb
-}
-
-/** 单行是否为表格行: trim 后以 | 开头且含 >=2 个竖线 */
-internal fun AiBubbleHolder.isTableLine(line: String): Boolean {
-    val t = line.trim()
-    if (!t.startsWith("|")) return false
-    var pipes = 0
-    for (c in t) if (c == '|') pipes++
-    return pipes >= 2
-}
-
-/** 从末尾往前找最后一个表格块的字符区间 [start, end):
- *  表格行序列(| 开头且含 >=2 竖线), 允许块内空行与行前缩进; 跳过块尾空行;
- *  若块尾有换行则包含进区间, 保证表格段行边界完整(缺换行会与后续文本粘连成一行);
- *  找不到返回 null */
-internal fun AiBubbleHolder.findLastTableBlock(s: String): IntRange? {
-    val n = s.length
-    var end = n
-    while (end > 0 && (s[end - 1] == '\n' || s[end - 1] == '\r' || s[end - 1] == ' ')) end--
-    if (end <= 0) return null
-    var lineStart = 0
-    for (j in end - 1 downTo 0) { if (s[j] == '\n') { lineStart = j + 1; break } }
-    if (!isTableLine(s.substring(lineStart, end))) return null
-    var blockStart = lineStart
-    var cursor = lineStart - 1
-    while (cursor > 0) {
-        var ls = 0
-        for (j in cursor - 1 downTo 0) { if (s[j] == '\n') { ls = j + 1; break } }
-        val prev = s.substring(ls, cursor)
-        if (prev.trim().isEmpty()) { cursor = ls - 1; continue }
-        if (isTableLine(prev)) { blockStart = ls; cursor = ls - 1; continue }
-        break
-    }
-    var endEx = end
-    if (endEx < n && s[endEx] == '\n') endEx++
-    return IntRange(blockStart, endEx)
-}
-
-/** 从末尾往前找最后一个表格行的末尾索引(表格结束位置); 找不到返回 -1 */
-internal fun AiBubbleHolder.findLastTableLineEnd(s: String): Int {
-    var i = s.length
-    while (i > 0) {
-        var ls = 0
-        for (j in i - 1 downTo 0) { if (s[j] == '\n') { ls = j + 1; break } }
-        val line = s.substring(ls, i)
-        if (line.trim().isEmpty()) { i = ls - 1; continue }
-        if (isTableLine(line)) return i
-        i = ls - 1
-    }
-    return -1
 }
 
 /** 整行只有一个工具调用壳标签(不含属性/内容): UI 层最终兜底用 */

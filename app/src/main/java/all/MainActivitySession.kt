@@ -110,7 +110,6 @@ import android.widget.Toast
             }
         }
         // 长气泡吸底跳跃修复: 后台预编译本会话历史 AI 消息的 markdown, 上翻浏览时 bind 直接命中缓存零解析
-        prewarmMdCache()
         refreshSessionList()
         closeDrawer()
     }

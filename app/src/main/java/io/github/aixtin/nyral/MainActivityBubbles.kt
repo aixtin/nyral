@@ -158,7 +158,13 @@ internal fun MainActivity.bubble(content: String, isUser: Boolean, rendered: Str
                 }
             }
         } else if (ModeConfig.chatPlainText()) setChatPlainText(content.trim())
-        else setMarkdownCached(this, ModeConfig.stripChatProtocolPrefix(content.trim()), rendered, writeback)
+        else {
+            // 第四批: 渲染缓存域退役, 直接 markwon 同步渲染 + 产物卡描边
+            val md = ModeConfig.stripChatProtocolPrefix(content.trim())
+            synchronized(markwonRenderLock) { markwon.setMarkdown(this, md) }
+            (text as? android.text.Spannable)?.let { attachArtifactCardBorders(it) }
+            applyArtifactCardPadding(this)
+        }
         textSize = 15f
         val edgeImage = pureImage || pureVideo
         setLineSpacing(if (edgeImage) 0f else dp(3).toFloat(), 1f)

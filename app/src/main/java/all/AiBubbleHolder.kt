@@ -29,11 +29,8 @@ internal const val NO_FLOAT_TAG = "nyral_no_float_alpha"
 internal const val SPLIT_CONTENT_LEN = 4000
 
 /** 块级增量上屏(2026-10-31): 单块字数上限, 满即切块排版上屏——已上屏块是最终形态, 永不重排 */
-internal const val CHUNK_MAX = 60
 /** 单块字数下限: 不足不切(避免碎成豆腐块) */
-internal const val CHUNK_MIN = 20
 /** 闲置兜底: 模型停顿超此时长, 不足下限也切出上屏(防调工具/卡顿期屏幕僵住) */
-internal const val CHUNK_IDLE_MS = 800L
 /** 段式流式重渲节流(ms): 末段 Markwon 原地重渲最高频率, 兼顾打字感与排版成本 */
 internal const val SEG_APPLY_MS = 120L
 
@@ -80,12 +77,6 @@ internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTicka
         var typeFinishedRender = false
         var lastAdvanceNs = 0L         // 上次实际推进字符的时间戳(防长时间冻结)
         var lastRenderNs = 0L          // 上次真正 setText 渲染的时间戳(批量渲染节流, 消除蹦迪)
-        val streamRenderer = MdStreamRenderer()  // D路线: 流式 MD 渲染(块缓存+截断尾部)
-        // 静默分层(阶段4): 正文输出期不上屏, 排版与 UI 解耦——封段/收尾生成成品暂存, 收尾原位显现
-        var renderedSilent = false              // 是否已在静默期排版暂存(pendingBlocks)
-        var pendingBlocks: List<MdRenderBlock>? = null // 方案B 块化排版产物暂存(收尾直接上屏, 不再二次排版)
-        var blocksView: MdBlocksView? = null    // 方案B 块化成品视图(表格/文本独立子块)
-        var pendingSpanned: CharSequence? = null // 旧路径排版产物暂存(附件 att:// 用, 收尾直接上屏)
         var revealed = false                    // 收尾显现动画已执行(三点淡出+文字淡入)
         var maxShownW = 0              // 本段气泡历史最大测量宽度(px): 单向性约束, 文本变短只扩不缩防跳动
         var dimmed = false             // 输出中暗色态: 打字期间气泡+文字调暗, 完成后渐亮
@@ -95,11 +86,6 @@ internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTicka
         var dimBaseText = 0            // 原始亮文字色
         var dimFactor = 0f             // 本段实际暗度因子(随模型速率动态)
         var brightenMs = 0L            // 本段实际渐亮时长(随模型速率动态)
-        // 块级增量上屏(2026-10-31): 每满 CHUNK_MAX 字即切一块渲染上屏, 已上屏块永不重排
-        var chunkStart = 0              // 已切块上屏的文本长度(b.text 前缀游标)
-        var chunked = false             // 已进入块级增量模式(块容器已在屏)
-        var chunkIdle: Runnable? = null // 闲置兜底切块任务(停顿不满阈值也上屏)
-        var lastIdleEmitNs = 0L         // D26: 上次闲置兜底切块时刻(追平停顿期至多 800ms 一块)
         var everVisible = false         // D26: 段是否曾上屏可见(超屏冲刺只对曾可见后滚出的段生效)
     // D30 段式流式(青春版搬入): 容器 + 增量 diff 渲染器, 末段原地更新
     var segApplier: SegmentStreamApplier? = null
@@ -239,7 +225,7 @@ internal val liveTick = object : Runnable {
         // D26: chunked 活尾巴改由打字机帧循环逐字驱动(stepBlock), 200ms 整段糊出退役
         val tv = b.view
         // 触摸冻结(同旧打字机): 用户拖动列表时不改布局, 松手后下一 tick 自动追平
-        if (tv != null && b.blocksView == null && b.segApplier == null && !userTakeover) {
+        if (tv != null && b.segApplier == null && !userTakeover) {
             val raw = suppressCards(ModeConfig.stripChatProtocolPrefix(b.text.toString()))
             if (tv.text?.toString() != raw) {
                 tv.text = raw

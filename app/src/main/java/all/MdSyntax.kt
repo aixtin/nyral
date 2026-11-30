@@ -6,64 +6,8 @@ import android.view.View
 import java.util.ArrayList
 
 /** Markdown 语法预判与历史渲染路径(MainActivity 扩展): 列表/表格语法、自研链回退、长文分片 —— 自 MainActivityMd.kt 拆出 */
-/** 轻量预判 Markdown 列表语法: 行首(可含引用/缩进前缀)为 -, *, + 或 数字. 等标记。
- *  仅用于历史渲染路径选择: 含列表语法时接回自研 MdToSpans, 保证与流式一致的圆点/序号渲染 */
-internal fun containsListSyntax(md: String): Boolean {
-    var inFence = false
-    for (line in md.split('\n')) {
-        val t = line.trim()
-        if (t.startsWith("```") || t.startsWith("~~~")) { inFence = !inFence; continue }
-        if (inFence) continue
-        val c = t.removePrefix(">").trim()
-        if (c.isEmpty()) continue
-        if (Regex("""^([-*+]|\d{1,9}[.)])\s+""").containsMatchIn(c)) return true
-        if (Regex("""^[-*+]\s+\[[ xX]\]""").containsMatchIn(c)) return true
-    }
-    return false
-}
-
-/** markwon 渲染结果挂产物卡描边(2026-11-02) */
-private fun attachCardBordersMd(sp: CharSequence?): Spanned? {
-    (sp as? android.text.Spannable)?.let { attachArtifactCardBorders(it) }
-    return sp as? Spanned
-}
-
-/** 历史渲染统一入口(2026-10-18 列表圆点丢失修复): 含列表语法走自研 MdToSpans(圆点随缩进文本),
- *  其余保持 markwon 原路径。自研链失败回退 markwon, 保证渲染不中断。 */
-internal fun MainActivity.renderHistoryMd(md: String, renderW: Int): Spanned? {
-    MdSpannable.tableMaxWidth = renderW
-    return if (containsListSyntax(md)) {
-        try {
-            val ms = MdToSpans.parse(md)
-            val cs = MdSpannable.toSpannable(ms)
-            cs as? Spanned
-        } catch (e: Exception) {
-            attachCardBordersMd(synchronized(markwonRenderLock) { markwon.toMarkdown(md) })
-        }
-    } else {
-        attachCardBordersMd(synchronized(markwonRenderLock) { markwon.toMarkdown(md) })
-    }
-}
-
-/** 历史同步上屏入口: 含列表语法走自研链, 否则 markwon.setMarkdown */
-internal fun MainActivity.setHistoryMd(tv: TextView, md: String, renderW: Int) {
-    MdSpannable.tableMaxWidth = renderW
-    if (containsListSyntax(md)) {
-        try {
-            val ms = MdToSpans.parse(md)
-            tv.text = MdSpannable.toSpannable(ms)
-            applyArtifactCardPadding(tv)
-            return
-        } catch (e: Exception) { /* 回退 markwon */ }
-    }
-    synchronized(markwonRenderLock) { markwon.setMarkdown(tv, md); (tv.text as? android.text.Spannable)?.let { attachArtifactCardBorders(it) }; applyArtifactCardPadding(tv) }
-}
-
-/** 轻量预判 Markdown 表格语法(竖线表): 首行含 |, 次行为分隔行(|---|) */
+/** 轻量预判 Markdown 表格语法(竖线表): 首行含 |, 次行为分隔行(|---|), 允许行间空行 */
 internal fun containsTableSyntax(md: String): Boolean {
-    // 2026-10-18 加强: 允许表格行间存在空行——模型输出表格时偶发在行间插 \n\n,
-    // 原实现要求"表头行"与"分隔行"必须物理相邻, 空行插入后识别失败。
-    // 改为跳过空行, 遇到分隔行时回看上一个非空行是否为 | 开头表格行。
     val lines = md.split('\n')
     var lastRow = -1
     for (i in lines.indices) {
@@ -80,12 +24,8 @@ internal fun containsTableSyntax(md: String): Boolean {
     return false
 }
 
-/** 段落内是否含表格行序列(2026-10-18 表格不可拆兜底):
- *  表格被空行拆散后, 只有数据行的片段不含"表头+分隔行"双行模式,
- *  containsTableSyntax 会漏判 -> 超长时被硬切, 表格依旧断开。
- *  只要段落内存在 >=2 个表格行(| 开头且含 >=2 竖线, 忽略空行)即视为表格内容,
- *  不硬切、整段保留, 保证表格完整性优先于阈值。 */
-private fun paraHasTableRows(para: String): Boolean {
+/** 段落内是否含表格行序列: >=2 个表格行(| 开头且含 >=2 竖线, 忽略空行)即视为表格内容 */
+internal fun paraHasTableRows(para: String): Boolean {
     var rows = 0
     for (ln in para.split('\n')) {
         val t = ln.trim()
