@@ -237,16 +237,6 @@ class MainActivity : Activity() {
     lateinit var chatRec: RecyclerView
     // 流式状态机(代际/阶段/跟随/流式行/表情掩码/AI忙)已抽离至 ChatSessionState
     internal var scrollUserScrolled = false   // 用户手动上翻/交互接管后不再自动拉底(不打扰阅读)
-    // 占位→渲染替换异步在途计数(09-27 修复2): 渲染未完成时列表高度偏小,
-    // canScrollVertically(1) 会长时间"伪贴底", 二次确认照样通过 → 误解除守卫,
-    // 渲染完成瞬间自动追底猛推 = 录屏末尾"静止→瞬移→底部结论"跳变;
-    // 在途 >0 期间禁止解除守卫, 渲染完成且真贴底才恢复自动追底
-    internal val mdRenderPending = java.util.concurrent.atomic.AtomicInteger(0)
-    // 滑动中渲染完成的替换挂起队列(09-27 根治): 滑动中占位→markdown 高度突变(1500+px)
-    // 无人补偿会推挤视口内多行=多气泡跳; 渲染完成先挂起, 滚动完全停止(IDLE)后统一替换,
-    // 此时 watchHeightDrift 正常补偿钉住阅读位置, 与手势无打架
-    internal val pendingMdReplacements = ArrayList<Runnable>()
-    internal val FLUSH_BATCH = 6   // IDLE 后每帧最多执行的挂起替换数(09-28 第二波分批)
     // 触摸即冻结(09-25): 记录 DOWN 坐标, UP 按位移区分轻按(恢复慢打)/滑动(保持接管)
     internal var touchDownX = 0f
     internal var touchDownY = 0f
@@ -267,9 +257,6 @@ class MainActivity : Activity() {
      *  上翻才首次 bind 更旧消息 → "只上翻出现/每条只第一次/重启复发" 全部吻合。
      *  修法: 会话打开后在后台线程预编译存此缓存, bind 时命中直接 set(主线程零解析);
      *  未命中(预热未完成/新消息)回落同步渲染, 行为与旧版一致不劣化 */
-    /** 危急缓存回收: OOM 兜底路径由 MemGuard.trimAll() 调用, 清空 Markdown 渲染链 LruCache 释放堆 */
-    fun trimCachesNow() {
-    }
 
 
 
@@ -279,8 +266,6 @@ class MainActivity : Activity() {
 
 
 
-    internal val driftPreDraws = HashMap<android.view.View, android.view.ViewTreeObserver.OnPreDrawListener>()
-    internal val driftAttaches = HashMap<android.view.View, android.view.View.OnAttachStateChangeListener>()
 
     internal lateinit var root: FrameLayout
     /** 返回退出二次确认: 上一次触发"再滑动一次退出"提示的时间戳(2秒窗口) */
@@ -907,7 +892,6 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
 
 
 
-    internal var pendingFlushScheduled = false
 
 
 

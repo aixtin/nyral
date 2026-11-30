@@ -44,15 +44,6 @@ internal fun AiBubbleHolder.ensureSegContainer(b: AiBubbleHolder.ContentBlock): 
     return c
 }
 
-/** 段式容器退役(产物卡标签中途出现): 摘容器清状态, 回退旧块化路径重渲 */
-internal fun AiBubbleHolder.teardownSeg(b: AiBubbleHolder.ContentBlock) {
-    b.segApplier?.container?.let { c -> (c.parent as? ViewGroup)?.removeView(c) }
-    b.segApplier?.release()
-    b.segApplier = null
-    b.lastSegApplyNs = 0L
-    b.view = null   // 原占位 TextView 已随容器摘除, 旧路径重新懒挂
-}
-
 /** 懒挂正文气泡视图(09-24 空气泡修复): 首个非空白字符到达才创建, 挂载后立即渲染
  *  已推进的打字机进度(空白期 shownLen 已推进但无视图可渲), 并通知主层正文顶定位。
  *  静默分层(阶段4): 视图挂载推迟到收尾/封段占位, 本函数仅收尾成品挂载使用,
