@@ -56,7 +56,8 @@ class ArtifactCardBorderSpan(val indentPx: Int = 0) : LineBackgroundSpan {
         if (w <= 0f) return
         // 文字因整卡缩进右移 indentPx: 框跟随文字, 两侧各留 6dp 内边距, 完全包住图标和文字
         val x0 = left + indentPx
-        val rect = RectF(x0 - 6 * d, top - 5 * d, x0 + w + 6 * d, bottom + 3 * d)
+        // 上下对称外扩 4dp(2026-11-30): 原 -5/+3 使文字墨迹中心比卡片中心低约 1.2dp, 目视不居中
+        val rect = RectF(x0 - 6 * d, top - 4 * d, x0 + w + 6 * d, bottom + 4 * d)
         // 仅描边无底色(2026-11-02 用户要求)
         canvas.drawRoundRect(rect, 13 * d, 13 * d, stroke)
     }
@@ -80,7 +81,7 @@ fun attachArtifactCardBorders(sp: Spannable) {
     }
 }
 
-/** 产物卡描边呼吸空间(2026-11-30): 描边矩形向文字两侧各扩 6dp、上下各扩 5/3dp。
+/** 产物卡描边呼吸空间(2026-11-30): 描边矩形向文字两侧各扩 6dp、上下各扩 4dp。
  *  D2 行式改版后正文 TextView 无水平内边距, 且 wrap_content 下 layout 宽度==文字宽度,
  *  绘制裁剪区水平止于 layout 宽度, 描边右侧 6dp 外扩必被裁平(右缘竖线消失、圆角切平);
  *  加 paddingRight 只会把裁剪区同步收窄, 无效。改用 minimumWidth 把视图撑到
@@ -97,9 +98,9 @@ fun applyArtifactCardPadding(tv: TextView, content: CharSequence? = tv.text) {
     val d = tv.resources.displayMetrics.density
     tv.setPadding(
         tv.paddingLeft,
-        maxOf(tv.paddingTop, if (st == 0) (5f * d).toInt() else 0),
+        maxOf(tv.paddingTop, if (st == 0) (4f * d).toInt() else 0),
         tv.paddingRight,
-        maxOf(tv.paddingBottom, if (en == sp.length) (3f * d).toInt() else 0)
+        maxOf(tv.paddingBottom, if (en == sp.length) (4f * d).toInt() else 0)
     )
     // 水平方向: 依赖 border span 的缩进与标签实测宽, 外扩 6dp 再留 2dp 余量
     val border = sp.getSpans(0, sp.length, ArtifactCardBorderSpan::class.java).firstOrNull()
