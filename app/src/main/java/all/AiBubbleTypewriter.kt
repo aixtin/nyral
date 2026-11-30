@@ -219,6 +219,20 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
     rate = maxOf(rate, 16.0)
     // 墨水微抖(方案2): ±20% 随机抖动消除匀速机器感, 让字迹跟随"脑内节奏"呼吸
     rate *= (0.8 + 0.4 * Math.random())
+    // D32 追平限速(对齐青春版步进): 积压小(≈追平)时显示节奏封顶——纯文本 60 字/秒,
+    // 表格行内 30 字/秒(青春版表格降频 30fps 每帧 1 字)。模型吐多快就显示多快
+    // 会让表格/长段"一眨眼糊出"(用户 2026-11-30 真机反馈)。积压起来后按青春版
+    // 分级放开(中积压 240/480), 大积压不设限; 收尾冲刺(done)不受限
+    if (!b.done) {
+        val backlog = total - b.shownLen
+        val cap = when {
+            inTableTail(b.text) -> 30.0
+            backlog <= 48 -> 60.0
+            backlog <= 160 -> if (total > 6000) 480.0 else 240.0
+            else -> Double.MAX_VALUE
+        }
+        rate = minOf(rate, cap)
+    }
     // 超屏冲刺(2026-09-23): 气泡完全滚出视口(不可见)时不留余地, 本帧直接追平已收文本;
     // 屏内保留分级变速(短慢长快)打字感, 超屏说明用户不在看输出(上翻阅读/吸顶顶出), 全力追上模型
     // D26: 块级段判 blocksView 的可见性——b.view 是被容器替换摘除的旧占位, 恒判不可见会误冲刺
