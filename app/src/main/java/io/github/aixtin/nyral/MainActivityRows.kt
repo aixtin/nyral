@@ -224,7 +224,7 @@ internal fun MainActivity.bindPooledView(v: View, row: ChatRow) {
 
 internal fun MainActivity.buildRowView(row: ChatRow): View = when (row) {
     is ChatRow.User -> chatWrap(bubble(row.content, isUser = true).also { it.tag = POOLED_BUBBLE_TAG }, true)
-    is ChatRow.AiRich -> aiBubbleWithThinking(row.thinking, row.content, row.tools, row.timeline, row.rendered, { spanned -> writeBackRendered(row.id, spanned) }, row.id) // RECALLSRC_FIX
+    is ChatRow.AiRich -> aiBubbleWithThinking(row.thinking, row.content, row.tools, row.timeline, row.rendered, null, row.id) // RECALLSRC_FIX
     is ChatRow.Sys -> TextView(this).apply {
         text = row.text
         textSize = 12f

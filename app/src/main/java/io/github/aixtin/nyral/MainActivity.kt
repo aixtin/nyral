@@ -161,6 +161,12 @@ class MainActivity : Activity() {
      *  → ConcurrentModificationException 首启闪退(二次打开正常, 概率性)。解析/渲染段统一串行化 */
     internal val markwonRenderLock = Any()
 
+    init {
+        // 第四批: 渲染器宿主锁注入(产物查看器等无 MainActivity 上下文的渲染入口)
+        RenderHost.renderLock = markwonRenderLock
+    }
+
+
     // Markdown 本地渲染 (Markwon, 开源/无网络/不接第三方服务)
     internal val markwon by lazy {
         Markwon.builder(this)
@@ -203,7 +209,7 @@ class MainActivity : Activity() {
                 }
             })
             .usePlugin(StrikethroughPlugin.create())
-            .build()
+            .build().also { RenderHost.markwon = it }
     }
     // role, content, thinking(assistant 思考内容, 持久化到会话以便切回时恢复思考区), tools(工具调用序列 JSON)
     internal var lastModeValue = -1
@@ -261,24 +267,9 @@ class MainActivity : Activity() {
      *  上翻才首次 bind 更旧消息 → "只上翻出现/每条只第一次/重启复发" 全部吻合。
      *  修法: 会话打开后在后台线程预编译存此缓存, bind 时命中直接 set(主线程零解析);
      *  未命中(预热未完成/新消息)回落同步渲染, 行为与旧版一致不劣化 */
-    internal val mdCache = LruCache<String, Spanned>(512)
-    /** 渲染高度缓存(09-28 一次到位): md分片+当前气泡宽度 -> 渲染后真实高度(px)。
-     *  长文未命中 mdCache 时查此缓存做"等高占位"(minimumHeight=真实高度), 异步替换瞬间高度不变=零跳变;
-     *  宽度分档(key 拼 chatMaxW), 键盘弹起气泡变窄时高度档不同不串用 */
-    internal val mdHeightCache = LruCache<String, Int>(2048)
-    /** 预渲染测量队列: prewarm 后台渲染完成的长文分片排队, 主线程用探测 TextView 测最终高度入 mdHeightCache */
-    internal val mdMeasureQueue = java.util.concurrent.ConcurrentLinkedQueue<Pair<String, Spanned>>()
-
     /** 危急缓存回收: OOM 兜底路径由 MemGuard.trimAll() 调用, 清空 Markdown 渲染链 LruCache 释放堆 */
     fun trimCachesNow() {
-        try { mdCache.evictAll() } catch (_: Throwable) {}
-        try { mdHeightCache.evictAll() } catch (_: Throwable) {}
-        try { mdMeasureQueue.clear() } catch (_: Throwable) {}
     }
-    @Volatile internal var mdMeasureBusy = false
-    internal var mdProbeTv: TextView? = null
-    // 预热代数(openSession 主线程自增): 切走会话后旧预热任务检测代数不符即自杀, 不空耗CPU不占编译线程
-    @Volatile internal var mdPrewarmGen = 0L
 
 
 

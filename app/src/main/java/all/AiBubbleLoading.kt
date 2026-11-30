@@ -204,17 +204,6 @@ internal fun AiBubbleHolder.removeBodyDots() {
     dotsStartMs = 0L
 }
 
-// ===== 流式渐显(2026-10-29 两段式): 活段逐字(raw 纯文本节流上屏, 不跑 markdown 排版) =====
-// ①封段即显现: sealBlock 时立即 renderSilent+revealContent, 长文流式期逐段上屏;
-// ②活段逐字: 首个非空白字符即挂 raw 文本视图, 本 tick 每 200ms 增量刷新;
-// 收尾 finishContent 对该段照常 renderSilent+revealContent, 一次 120ms fade 升级为成品
-
-/** 活尾巴文本: 已切块游标到 end 之间的未定尾部(raw, 轻掩码); 无剩余返回空串 */
-internal fun AiBubbleHolder.liveTailText(b: AiBubbleHolder.ContentBlock, end: Int): String {
-    val e = minOf(end, b.text.length)
-    return if (e > b.chunkStart) suppressCards(b.text.substring(b.chunkStart, e)) else ""
-}
-
 internal fun AiBubbleHolder.startLiveTick() {
     if (liveTicking) return
     liveTicking = true

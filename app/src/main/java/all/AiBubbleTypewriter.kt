@@ -158,7 +158,6 @@ internal fun AiBubbleHolder.blendColor(a: Int, b: Int, t: Float): Int {
  *  D26: 块级增量段(blocksView 在屏)由本函数驱动活尾巴逐字上屏, 追到哪切到哪) */
 internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: Long): Boolean {
     val total = b.text.length
-    val chunkedLive = b.blocksView != null && !b.isTable && !ModeConfig.chatPlainText()
     val segLive = b.segApplier != null && !b.isTable && !ModeConfig.chatPlainText()
     // 触摸冻结(09-25): 用户正在拖动列表, 本帧不渲染不推进, 布局零变化;
     // 块级段松手后由 resumeTypewriter 继续逐字追, 此处只管"停"
@@ -173,25 +172,13 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
                 segFinal(b)
                 return false
             }
-            if (chunkedLive) {
-                // 块级段: 追平后终切剩余尾部上屏(容器已是成品形态, 不走 finishTypeRender 重排)
-                emitChunks(b, final = true)
-                b.typeActive = false
-                b.typeFinishedRender = true
-                return false
-            }
             finishTypeRender(b)
             return false
         }
-        // 追平等待新 delta; 停顿超闲置阈值切一块兜底(防调工具期 raw 尾巴僵住, 800ms 至多一块)
+        // 追平等待新 delta
         if (segLive) {
             segApply(b, frameNs, force = false)   // 追平期节流重渲, 末段跟最新内容
             return true
-        }
-        if (chunkedLive && lastDeltaNs != 0L && frameNs - lastDeltaNs > CHUNK_IDLE_MS * 1_000_000L &&
-            frameNs - b.lastIdleEmitNs > CHUNK_IDLE_MS * 1_000_000L) {
-            b.lastIdleEmitNs = frameNs
-            emitChunks(b, final = false, idle = true, cap = b.shownLen)
         }
         return true
     }
@@ -241,7 +228,7 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
     // 超屏冲刺(2026-09-23): 气泡完全滚出视口(不可见)时不留余地, 本帧直接追平已收文本;
     // 屏内保留分级变速(短慢长快)打字感, 超屏说明用户不在看输出(上翻阅读/吸顶顶出), 全力追上模型
     // D26: 块级段判 blocksView 的可见性——b.view 是被容器替换摘除的旧占位, 恒判不可见会误冲刺
-    val visView = b.blocksView ?: b.segApplier?.container ?: b.view
+    val visView = b.segApplier?.container ?: b.view
     if (visView != null && visView.isLaidOut) {
         val vr = android.graphics.Rect()
         visView.getGlobalVisibleRect(vr)
@@ -281,11 +268,6 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
         b.lastAdvanceNs = frameNs
         if (segLive) {
             segApply(b, frameNs, force = false)   // 节流重渲: 末段原地更新, 前段布局不动
-        } else if (chunkedLive) {
-            // D26: 追到 CHUNK_MAX 即切一块排版上屏(raw 尾巴转成品), 未切部分继续逐字
-            if (b.shownLen - b.chunkStart >= CHUNK_MAX) emitChunks(b, final = false, cap = b.shownLen)
-            b.blocksView?.updateLiveTail(liveTailText(b, b.shownLen))
-            b.blocksView?.let { keepBubbleWidth(b, it) }
         } else b.view?.let { tv ->
             // 09-28 后渲染: 打字期间只推纯文本(卡片/表情占位), 不跑 markdown 渲染器;
             // 富文本由 finishTypeRender 收尾一次性渲染 —— 气泡延伸与输出节奏彻底解耦,
@@ -299,12 +281,6 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
     if (b.shownLen >= total && b.done) {
         if (segLive) {
             segFinal(b)
-            return false
-        }
-        if (chunkedLive) {
-            emitChunks(b, final = true)
-            b.typeActive = false
-            b.typeFinishedRender = true
             return false
         }
         finishTypeRender(b)
@@ -339,7 +315,9 @@ internal fun AiBubbleHolder.segFinal(b: AiBubbleHolder.ContentBlock) {
         b.revealed = true
         return
     }
-    applier.apply(suppressCards(stripped), false)
+    // 第四批: 收尾上未掩码全文——附件/产物卡在收尾升级为真实可点卡片(与旧 finishTypeRender 同);
+    // 无附件消息 suppressCards 恒等, diff 早退真 no-op 不变
+    applier.apply(stripped, false)
     applier.container?.let { keepBubbleWidth(b, it) }
     b.typeActive = false
     b.typeFinishedRender = true
@@ -355,44 +333,25 @@ internal fun AiBubbleHolder.typeSpeed(total: Int): Int = when {
     else -> 480
 }
 
-/** 收尾: 一次性 Markdown 排版, 每段只执行一次 */
+/** 收尾: 纯文本模式一次性上屏; 富文本段已统一段式容器(segFinal), 此处仅兜底 */
 internal fun AiBubbleHolder.finishTypeRender(b: AiBubbleHolder.ContentBlock) {
     if (b.typeFinishedRender) return
     b.typeFinishedRender = true
     b.typeActive = false
     b.view?.let { tv ->
         val stripped = ModeConfig.stripChatProtocolPrefix(b.text.toString()).trim()
-        // 空气泡兜底(09-25): 整段剥离协议前缀后为空(纯 思考:/TOOL: 行误入正文, 常见于思考->工具间隙),
-        // 不再保留空壳气泡: 摘除视图即可(不动 contentBlocks, 避免 tickFrame 遍历中改列表)
+        // 空气泡兜底(09-25): 整段剥离协议前缀后为空, 摘除视图不保留空壳
         if (stripped.isEmpty() && b.text.isNotBlank()) {
             (tv.parent as? ViewGroup)?.removeView(tv)
             return
         }
         if (ModeConfig.chatPlainText()) {
             tv.setChatPlainText(b.text.toString())
-        } else if (b.isTable && !stripped.contains("\uD83D\uDCE6 产物")) {
-            // 表格段: 新渲染核心收尾(与历史恢复同视觉, 横滑表格)
-            ensureSegContainer(b)?.let { segFinal(b) }
-        } else if (stripped.contains("att://")) {
-            // 含附件(att://): 卡片挂载依赖视图, 静默期未排版, 收尾走 markwon 渲染真实卡片
-            b.streamRenderer.clearCache()
-            host.markwon.setMarkdown(tv, stripped)
-            (tv.text as? android.text.Spannable)?.let { attachArtifactCardBorders(it) }
-            applyArtifactCardPadding(tv)
-            host.makeCopyable(tv) { ModeConfig.stripChatProtocolPrefix(b.text.toString()) }
-            keepBubbleWidth(b, tv)
         } else {
-            // 方案B 块化主路径: 静默期已块化暂存(pendingBlocks)直接上屏, 未暂存现场渲染兜底;
-            // 块容器替换占位(内部文本块/表格块独立), 不再走 span 自绘表格
-            val blocks = b.pendingBlocks ?: MdToBlocks.render(stripped)
-            val bv = ensureBlocksView(b, tv)
-            bv.bindBlocks(blocks)
-            keepBubbleWidth(b, bv)
+            // 第四批: 富文本段统一段式容器收尾(与流式/历史同视觉)
+            ensureSegContainer(b)?.let { segFinal(b) }
         }
-        // 输出完成渐亮: 暗色态(打字中)段在此亮起, 恢复渲染/从未暗色的段不受影响;
-        // 块化路径 blocksView 全亮新建(暗色仅打字占位), 无需再渐亮
-        if (b.dimmed && b.blocksView == null) brightenBlock(b, tv)
-        // 收尾贴底已去除(2026-09-23): 输出完成后不再强制滚动, 用户自由阅读
+        // 输出完成渐亮: 暗色态段在此亮起
+        if (b.dimmed) brightenBlock(b, tv)
     }
 }
-

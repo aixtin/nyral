@@ -288,11 +288,9 @@ class ArtifactViewerActivity : Activity() {
                 fileName.lowercase().endsWith(".md") || fileName.lowercase().endsWith(".markdown"))) {
             // 2026-11-19: MD 产物走富文本渲染(标题/列表/表格/代码块/图片), 不再当纯文本等宽显示
             val mdText = if (fileText.length > MAX_VIEW_CHARS) fileText.substring(0, MAX_VIEW_CHARS) else fileText
-            // 2026-11-19: 表格已迁到方案B块渲染(MdToBlocks + MdBlocksView), 单 TextView 路径会跳过表格区间
+            // 第四批: MD 产物走新渲染核心(与聊天同视觉: 表格横滑/代码块/产物卡描边)
             val sv = ScrollView(this).apply { setBackgroundColor(Color.WHITE) }
             val availW = (resources.displayMetrics.widthPixels - dp(32)).coerceAtLeast(dp(120))
-            MdSpannable.tableMaxWidth = availW
-            MdSpannable.kbImageMaxWidth = availW
             val fallbackTv = {
                 TextView(this).apply {
                     text = mdText
@@ -304,21 +302,21 @@ class ArtifactViewerActivity : Activity() {
                 }
             }
             val body: View = try {
-                MdBlocksView(this).apply {
+                val mw = RenderHost.markwon ?: throw IllegalStateException("markwon not ready")
+                val col = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
                     setPadding(dp(16), dp(14), dp(16), dp(24))
-                    setRenderContext(
-                        availW, availW,
-                        Color.parseColor("#222222"),
-                        Color.parseColor("#DDDDDD"),
-                        Color.parseColor("#F2F2F2")
-                    )
-                    bindBlocks(MdToBlocks.render(mdText))
                 }
+                val renderer = io.github.aixtin.nyral.render.MarkdownContentRenderer(mw, RenderHost.renderLock) { availW }
+                for (seg in renderer.segments(mdText)) {
+                    col.addView(renderer.renderSegment(this, seg, mdText, false))
+                }
+                col
             } catch (e: OutOfMemoryError) {
-                LogStore.w("ArtifactViewer", "MD 块渲染 OOM, 降级纯文本")
+                LogStore.w("ArtifactViewer", "MD 渲染 OOM, 降级纯文本")
                 fallbackTv()
             } catch (e: Exception) {
-                LogStore.w("ArtifactViewer", "MD 块渲染失败, 降级纯文本: ${e.message}")
+                LogStore.w("ArtifactViewer", "MD 渲染失败, 降级纯文本: " + (e.message ?: ""))
                 fallbackTv()
             }
             sv.addView(body, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))

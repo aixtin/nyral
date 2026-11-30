@@ -123,40 +123,6 @@ class FuzzInvariantsTest {
         }
     }
 
-    // ---------- 3. Markdown 分块 ----------
-
-    @Test
-    fun fuzzMdBlocksSplitInvariants() {
-        val r = kotlin.random.Random(3003L)
-        repeat(iterations) {
-            val md = randomMarkdown(r)
-            val split = try {
-                MdBlocks.split(md)
-            } catch (e: Throwable) {
-                throw AssertionError("split 抛异常: input=${md.take(120)} -> ${e::class.simpleName}: ${e.message}", e)
-            }
-            // 不变量1: 块文本非空、无首尾换行、key 与文本自洽
-            for (b in split.blocks) {
-                if (b.text.isEmpty()) throw AssertionError("出现空块 input=${md.take(120)}")
-                if (b.text != b.text.trim('\n')) throw AssertionError("块文本未去首尾换行: [${b.text}]")
-                if (b.key != MdBlocks.keyOf(b.text)) throw AssertionError("块 key 与文本不一致")
-            }
-            // 不变量2: 非空白字符零丢失(空白仅作分隔, 允许被规整)
-            val joined = split.blocks.joinToString("") { it.text } + split.tail
-            if (nonWs(joined) != nonWs(md)) {
-                throw AssertionError(
-                    "分块丢失内容:\n input=[${md.replace("\n", "\\n").take(200)}]\n" +
-                        " joined=[${joined.replace("\n", "\\n").take(200)}]"
-                )
-            }
-            // 不变量3: 确定性
-            val again = MdBlocks.split(md)
-            if (again.blocks.map { it.text } != split.blocks.map { it.text } || again.tail != split.tail) {
-                throw AssertionError("split 非确定性: input=${md.take(120)}")
-            }
-        }
-    }
-
     // ---------- 4. Markdown 解析 ----------
 
     @Test
@@ -259,60 +225,5 @@ class FuzzInvariantsTest {
         if (SseLine.payload(": keep-alive") != null) throw AssertionError("注释行不应产出载荷")
         if (SseLine.payload("") != null) throw AssertionError("空行不应产出载荷")
         if (!SseLine.isDone(SseLine.payload("data: [DONE] ")!!)) throw AssertionError("带空格 [DONE] 未被识别")
-    }
-
-    // ---------- 6. 块缓存读写一致性 ----------
-
-    @Test
-    fun fuzzMdBlockCacheReadAfterWrite() {
-        val r = kotlin.random.Random(6006L)
-        val cache = MdBlockCache()
-        repeat(iterations / 10) {
-            val md = randomMarkdown(r)
-            val split = MdBlocks.split(md)
-            for (b in split.blocks) cache.put(b.key, MdToSpans.parse(b.text))
-            for (b in split.blocks) {
-                val got = cache.get(b.key) ?: throw AssertionError("写入后读不到: key=${b.key}")
-                val expect = MdToSpans.parse(b.text)
-                if (got.displayText != expect.displayText) {
-                    throw AssertionError("缓存错配: key=${b.key} 期望=[${expect.displayText.take(40)}] 实际=[${got.displayText.take(40)}]")
-                }
-            }
-            cache.clear()
-        }
-    }
-
-    // ---------- 7. 缓存容量与 LRU ----------
-
-    @Test
-    fun mdBlockCacheIsBoundedAndLru() {
-        val cap = MdBlockCache.DEFAULT_MAX_BLOCKS
-        val c = MdBlockCache()
-        val sp = MdToSpans.parse("x")
-        repeat(cap * 4) { c.put("k$it", sp) }
-        if (c.size() > cap) throw AssertionError("缓存超出上限: size=${c.size()} cap=$cap")
-        c.clear()
-        if (c.size() != 0) throw AssertionError("clear 未清空")
-        repeat(cap) { c.put("k$it", sp) }
-        c.get("k0") // 命中, 提升为最近使用
-        repeat(10) { c.put("new$it", sp) }
-        if (c.get("k0") == null) throw AssertionError("最近访问的块被误淘汰(LRU 失效)")
-        if (c.get("k1") != null) throw AssertionError("最久未用块未被淘汰")
-        if (c.size() > cap) throw AssertionError("容量失控: ${c.size()}")
-    }
-
-    // ---------- 8. 块 key 抗碰撞 ----------
-
-    @Test
-    fun blockKeyHasNoKnownCollision() {
-        if ("Aa".hashCode() != "BB".hashCode()) throw AssertionError("前提失效: Aa/BB hash 已不同, 用例可删")
-        if (MdBlocks.keyOf("Aa") == MdBlocks.keyOf("BB")) throw AssertionError("key 仍然碰撞: Aa/BB")
-        val base = "## 标题\n正文段落 **粗** `code`"
-        if (MdBlocks.keyOf(base) != MdBlocks.keyOf(base)) throw AssertionError("同文本 key 不稳定")
-        for (i in base.indices) {
-            val repl = if (base[i] == 'x') 'y' else 'x'
-            val v = base.substring(0, i) + repl + base.substring(i + 1)
-            if (MdBlocks.keyOf(v) == MdBlocks.keyOf(base)) throw AssertionError("单字符差异撞 key: [$base] vs [$v]")
-        }
     }
 }

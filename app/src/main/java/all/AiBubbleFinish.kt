@@ -82,17 +82,15 @@ internal fun AiBubbleHolder.finishContent() {
     sealStatusSummary()   // 收尾定格: 状态行定格为"💭 已思考X字 · 🔧 N个工具"
     // 未封段的正文章节在此一并收尾(整体完成不再追加)
     activeContent?.let {
-        cancelChunkIdle(it)
         it.done = true
-        // D26: 打字机活跃的块级段由指针追平后自行终切; 未激活(异常兜底)才在此直接终切
-        if (!it.typeActive && !it.isTable && !ModeConfig.chatPlainText() && it.text.isNotBlank()) {
-            if (it.segApplier != null) segFinal(it) else emitChunks(it, final = true)
+        // 打字机活跃的段由指针追平后自行终切; 未激活(异常兜底)才在此直接终切
+        if (!it.typeActive && !ModeConfig.chatPlainText() && it.text.isNotBlank()) {
+            segFinal(it)
         }
     }
     activeContent = null
-    // 弱机防 ANR(2026-10-27): 收尾显现不再单帧循环全部块——长文/多工具场景的排版+首帧
-    // 布局全部挤在一个绘制帧会超 ANR 阈值(努比亚 NX741J 实测 4s~74s 阻塞);
-    // 改为每帧最多显现 2 块、间隔 40ms 错开, 主线程无连续阻塞, 视觉上为快速逐段淡入
+    // 弱机防 ANR(2026-10-27): 收尾显现不再单帧循环全部块——每帧最多 2 段、间隔 40ms 错开;
+    // 第四批: 段式段已在屏(segFinal 上屏)直接跳过, 未上屏段现场建容器段式收尾
     var idx = 0
     val revealStep = object : Runnable {
         override fun run() {
@@ -100,28 +98,13 @@ internal fun AiBubbleHolder.finishContent() {
             while (idx < contentBlocks.size && n < 2) {
                 val b = contentBlocks[idx++]
                 n++
-                if (b.chunked || b.blocksView != null || b.segApplier != null) { b.revealed = true; continue }   // 块级/段式增量段已在屏(打字机驱动), 无需收尾显现
+                if (b.revealed) continue   // 段式段已在屏
                 b.done = true
-                // 流式渐显: 封段段流式期已显现——块化成品在屏直接跳过; 无块化产物
-                // (纯文本/att:// 段收尾才排版)补一次 finishTypeRender 上成品, 不再二次 reveal
-                if (b.revealed) {
-                    // 块化段 blocksView 由 reveal 动画链挂载; 动画在途(fadeEnd 未执行)时
-                    // blocksView 仍为 null, 但 pendingBlocks 非空说明产物在, 动画链会完成
-                    // 挂载, finishTypeRender 抢跑会瞬时换块+动画链二次挂载造成闪动
-                    if (b.blocksView == null && b.pendingBlocks == null) finishTypeRender(b)
-                    continue
-                }
-                // 静默分层(阶段4): 未封段段此刻才挂视图(活段逐字已挂视图, 幂等跳过)
-                if (b.view == null && b.text.isNotBlank()) attachContentView(b)
-                // 未封段段此刻排版暂存(封段段幂等跳过), 有暂存走动画原位显现, 无暂存(att://)现场排版
-                renderSilent(b)
-                if (b.pendingBlocks != null || b.pendingSpanned != null) {
-                    // 有排版暂存: 直接 revealContent 做 raw/占位 fade 原位切换(不再
-                    // finishTypeRender 瞬时换块——旧顺序 fade 形同虚设, 收尾整屏突现"拍脸")
-                    revealContent(b)
+                if (!ModeConfig.chatPlainText() && b.text.isNotBlank()) {
+                    ensureSegContainer(b)?.let { segFinal(b) }
                 } else {
-                    finishTypeRender(b)   // att:// 走 markwon / 纯文本直接上屏
-                    revealContent(b)      // 兜底直接可见
+                    finishTypeRender(b)
+                    b.revealed = true
                 }
             }
             if (idx < contentBlocks.size) uiHandler.postDelayed(this, 40)
