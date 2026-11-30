@@ -738,14 +738,31 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         }
     }
 
-    /** AI 阶段标题(微信式"对方正在输入"): 非空=标题栏显示阶段, 空=恢复常规标题 */
+    /** AI 阶段标题(微信式"对方正在输入"): 非空=标题栏显示阶段, 空=恢复常规标题。
+     *  阶段秒数心跳(2026-11-30): 长思考/长输出期间标题每秒追加已耗时("思考中 · 45s"),
+     *  数字在跳=链路活着, 区分"模型在慢慢想"与"卡死"; 阶段切换或复位即停表 */
     internal var aiTitleStageNow: String? = null
+    private val aiTitleTicker = android.os.Handler(android.os.Looper.getMainLooper())
+    private var aiTitleStageBase: String? = null
+    private var aiTitleStageStartMs = 0L
+    private val aiTitleTick = object : Runnable {
+        override fun run() {
+            val base = aiTitleStageBase ?: return
+            val sec = (System.currentTimeMillis() - aiTitleStageStartMs) / 1000L
+            if (::mainTitleText.isInitialized) mainTitleText.text = "$base · ${sec}s"
+            aiTitleTicker.postDelayed(this, 1000L)
+        }
+    }
     internal fun setAiTitleStage(stage: String?) {
+        aiTitleTicker.removeCallbacks(aiTitleTick)
         aiTitleStageNow = stage
+        aiTitleStageBase = stage
+        if (stage != null) aiTitleStageStartMs = System.currentTimeMillis()
         if (::mainTitleText.isInitialized) {
             mainTitleText.text = stage ?: TitleConfig.mainTitle()
             mainTitleText.setTextColor(if (stage == null) Ui.TEXT else Ui.SUB)
         }
+        if (stage != null) aiTitleTicker.postDelayed(aiTitleTick, 1000L)
     }
 
     /** 取消当前 AI 请求(切会话/新会话调用): 代际自增使迟到回调全部失效, 立即恢复输入态,
@@ -941,6 +958,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         // 2026-11-06: uiScope.cancel 会连打字机帧回调一起废掉, 正文再也写不回来; 取消前先落草稿
         flushStreamingDraft(activeAiHolder)
         uiScope.cancel()
+        aiTitleTicker.removeCallbacks(aiTitleTick)   // 阶段标题心跳随销毁停表
         // 优化(2026-09-18 全面扫描): 单线程 executor 是 Activity 成员, 销毁后任务继续跑会持有 Activity 引用; 立即关停
         executor.shutdownNow()
         // mdExecutor 同样是 Activity 成员线程池, 不关闭会持有 Activity 引用泄漏

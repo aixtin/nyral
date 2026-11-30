@@ -244,7 +244,11 @@
     <string name="cb_custom_entry">Custom</string>
     <string name="cb_custom_dialog_title">Custom Background</string>
     <string name="cb_group_custom">Custom Image</string>
+    <string name="cb_wash_group">Custom Image Background</string>
+    <string name="cb_wash_title">Overall Brightening</string>
+    <string name="cb_wash_hint">A white veil brightens the background so text stays readable; when off the original image shows and flat text like the thinking row may be harder to read. On by default</string>
     <string name="cb_sub_auto_blur">Auto pre-blur after selection</string>
+    <string name="cb_group_effect">Effects</string>
     <string name="cb_group_blur">Blur Strength</string>
     <string name="cb_blur_title">Blur Strength</string>
     <string name="cb_blur_original">Blur: Original</string>
@@ -590,6 +594,8 @@
     <string name="appr_30">Current: %1$s</string>
     <string name="appr_31">Choose Theme</string>
     <string name="appr_32">Quick Switches</string>
+    <string name="appr_grp_chat">Chat</string>
+    <string name="appr_grp_func">Tools</string>
     <string name="appr_33">On</string>
     <string name="appr_34">Off</string>
     <string name="appr_35">Needs permission</string>

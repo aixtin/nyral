@@ -75,6 +75,7 @@ internal fun Activity.showMediaPreviewDialog(media: List<String>, startIndex: In
     d.show()
 }
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 private fun Activity.createMediaPreviewContent(media: List<String>, startIndex: Int, d: Dialog, adaptH: Boolean = false): View {
     val act: Activity = this
     val screenW = resources.displayMetrics.widthPixels

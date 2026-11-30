@@ -1,4 +1,5 @@
 # Nyral 待办
+- [x] v2.14.0 发版（2026-11-30，versionCode 161）：Discord 视觉语言全站改版（36 页，浅色主题/行式布局/扁平标题栏/阶段态标题）、minSdk 29→31、HttpURLConnection 全量迁移 OkHttp、删除无引用旧首启设置页、默认值调整（行动轨道默认关、聊天背景顶/底栏默认普通透明）、修定时任务空回复误落成功、清除脚本注释中泄露的设备序列号并补强敏感扫描规则
 - [x] v2.13.0 发版（2026-11-22，versionCode 157）：输入栏三槽位与门禁按钮、附件常驻行、键盘满高基准采样时机与双向自愈、背景层只增不减、分级玻璃按钮；Android 10 相册改 ACTION_PICK、MediaStore 拍照、CAMERA 运行时权限、无摄像头门禁。注：v2.12.1–v2.12.6（151–156）仅内部装机验证，未打 tag 未发布，已并入本版
 - [x] v2.11.1 发版（2026-11-20，versionCode 149）：Android 10 冷启动首点附件面板弹出即收回修复（高度差反推只认两档 + preDraw 让位加键盘高>0 前置）；README 版本记录改为只展开最新两条
 - [x] v2.11.0 发版（2026-11-20，versionCode 148）：表情抽屉与 AI 表情标记链路整体切除（输入栏只剩功能键+发送键）；产物查看器三类渲染与通道扩容（kind=file 直挂本地文件、二进制上限跟随上传配置默认 20MB、音视频打开即播、AspectVideoView 按真实分辨率等比缩放、md 改富文本与块级渲染修表格、singleTop+onNewIntent 修栈顶不刷新）；大附件改流式解析修 OOM；工具壳净化唯一出口（StreamSanitizer/ToolWhitelist，上屏+落库+提示词三侧收口，存量气泡去壳）；TaskService 改 specialUse 修 Android 15+ dataSync 配额超时闪退；华为 Android 10 冷启动 ANR 修标题栏图标同步 inflate。注：v2.10.1（147）仅内部装机验证，未打 tag 未发布，已并入本版

@@ -351,7 +351,7 @@ fun remuxToCache(ctx: Context, src: File): File? {
                 info.offset = 0
                 info.size = sz
                 info.presentationTimeUs = ex.sampleTime
-                info.flags = ex.sampleFlags
+                info.flags = if (ex.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0
                 muxer.writeSampleData(outTrack, buf, info)
                 ex.advance()
                 n++
