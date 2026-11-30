@@ -662,7 +662,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         // 状态带随模型/上下文变化刷新(从模型配置页返回也能立即对上)
         refreshStatusStrip()
         // 从设置页-外观修改标题后返回, 刷新主页标题与侧栏标题
-        if (::mainTitleText.isInitialized) mainTitleText.text = TitleConfig.mainTitle()
+        if (::mainTitleText.isInitialized) mainTitleText.text = aiTitleStageNow ?: TitleConfig.mainTitle()
         if (::drawerTitleText.isInitialized) drawerTitleText.text = TitleConfig.drawerTitle()
         if (::drawerNoteText.isInitialized) drawerNoteText.text = TitleConfig.drawerNote()
         // 聊天/Agent 模式切换: 重新加载当前模式最近会话
@@ -738,9 +738,20 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         }
     }
 
+    /** AI 阶段标题(微信式"对方正在输入"): 非空=标题栏显示阶段, 空=恢复常规标题 */
+    internal var aiTitleStageNow: String? = null
+    internal fun setAiTitleStage(stage: String?) {
+        aiTitleStageNow = stage
+        if (::mainTitleText.isInitialized) {
+            mainTitleText.text = stage ?: TitleConfig.mainTitle()
+            mainTitleText.setTextColor(if (stage == null) Ui.TEXT else Ui.SUB)
+        }
+    }
+
     /** 取消当前 AI 请求(切会话/新会话调用): 代际自增使迟到回调全部失效, 立即恢复输入态,
      *  不依赖迟到 onDone/onError 清理状态(阶段2 流式竞态治理) */
     internal fun cancelActiveRequest(reason: LocalEngine.CancelReason = LocalEngine.CancelReason.USER_STOP) {
+        setAiTitleStage(null)   // 阶段标题随请求取消/切换复位
         // 丢弃流式行引用(无论 AI 是否还在输出): 防止全量重建(切模式/开会话/新会话)时
         // buildRowsFromMessages 兜底把已收尾的 Streaming 行再次塞回 → 跨模式串写/AI回复重复
         session.resetStreamUi()
