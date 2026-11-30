@@ -139,18 +139,26 @@ dependencies {
     implementation("org.bouncycastle:bcprov-jdk18on:1.82")
     implementation("org.mozilla:rhino:1.7.15")
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.26.0")
-    implementation("io.noties.markwon:core:4.6.2")
+    // 排除 markwon 传递的旧版 commonmark(com.atlassian.commonmark:0.13, 类包名同为 org.commonmark),
+    // 换 org.commonmark 0.21: 渲染核心分段依赖 sourceSpans(0.21 才有), 与青春版同方案
+    implementation("io.noties.markwon:core:4.6.2") {
+        exclude(group = "com.atlassian.commonmark")
+    }
     implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.media3:media3-ui:1.5.1")
     // Shizuku: 免 root 的 adb 级执行通道(诊断采集用, 需用户安装 Shizuku 并授权)
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
-    implementation("io.noties.markwon:ext-strikethrough:4.6.2")
-    implementation("io.noties.markwon:ext-tables:4.6.2")
-    implementation("com.atlassian.commonmark:commonmark:0.13.0")
-    implementation("com.atlassian.commonmark:commonmark-ext-gfm-tables:0.13.0")
-    implementation("com.atlassian.commonmark:commonmark-ext-gfm-strikethrough:0.13.0")
+    implementation("io.noties.markwon:ext-strikethrough:4.6.2") {
+        exclude(group = "com.atlassian.commonmark")
+    }
+    implementation("io.noties.markwon:ext-tables:4.6.2") {
+        exclude(group = "com.atlassian.commonmark")
+    }
+    implementation("org.commonmark:commonmark:0.21.0")
+    implementation("org.commonmark:commonmark-ext-gfm-tables:0.21.0")
+    implementation("org.commonmark:commonmark-ext-gfm-strikethrough:0.21.0")
     implementation("androidx.recyclerview:recyclerview:1.4.0")
     // coroutines 1.10+ 需 Kotlin 2.x 编译器, 项目为 1.9, 保持 1.8.1 兼容
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")

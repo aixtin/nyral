@@ -118,6 +118,7 @@ import org.commonmark.node.FencedCodeBlock
 import org.commonmark.node.Link
 import io.noties.markwon.core.CoreProps
 import org.commonmark.node.IndentedCodeBlock
+import io.github.aixtin.nyral.render.MarkdownContentRenderer
 import io.noties.markwon.SpanFactory
 import io.noties.markwon.RenderProps
 import io.noties.markwon.MarkwonConfiguration
@@ -178,7 +179,6 @@ internal fun MainActivity.recycleAiRichChildren(container: LinearLayout) {
     }
 }
 
-
 /** AiRich 容器原地填充（原 aiBubbleWithThinking apply 体）：分片 TextView/AI 头像/chatWrap 从池取用 */
 internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, content: String, toolsJson: String, timelineJson: String, rendered: String = "", writeback: ((Spanned) -> Unit)? = null, rowSeq: Long = -1L) { // RECALLSRC_V1
     // D2(2026-11-29): Discord 消息头——连续消息组首条显示 名字+时间
@@ -202,6 +202,38 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
             bottomMargin = dp(Ui.SP1)
         }
     }
+    fun obtainSegCore(renderContent: String, rawSeg: String): View {
+        val col = LinearLayout(this@fillAiRich).apply {
+            orientation = LinearLayout.VERTICAL
+            background = null
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(Ui.SP2)
+                bottomMargin = dp(Ui.SP1)
+            }
+        }
+        val core = renderCore()
+        for (s in core.segments(renderContent)) {
+            col.addView(core.renderSegment(this@fillAiRich, s, renderContent, false))
+        }
+        // 长按弹原文本(与块化路径一致)
+        val longClick = View.OnLongClickListener {
+            if (activeAiHolder?.hasActiveTypewriter() == true) return@OnLongClickListener false
+            val _key = if (rowSeq >= 0) rowSeq - sessionBaseSeq else messages.size.toLong() - 1 // RECALLSRC_FIX
+            val _rsDbg = if (rowSeq < 0 && activeRecallSrcSeq != _key) null else recallSourceBySeq[_key]
+            LogStore.i(LogStore.MEM, "[recallsrc] get seq=" + rowSeq + " key=" + _key + " hit=" + (_rsDbg != null) + " keys=" + recallSourceBySeq.keys.toString()) // RECALLSRC_DBG
+            openRawText(rawSeg, _rsDbg)
+            true
+        }
+        col.setOnLongClickListener(longClick)
+        col.isLongClickable = true
+        for (i in 0 until col.childCount) {
+            col.getChildAt(i).setOnLongClickListener(longClick)
+            col.getChildAt(i).isLongClickable = true
+        }
+        return col
+    }
+
     fun obtainSeg(seg: String, segRendered: String = "", segWriteback: ((Spanned) -> Unit)? = null): View? {
         val renderContent = ModeConfig.stripChatProtocolPrefix(seg)
         if (renderContent.isBlank()) return null   // 空气泡兜底(09-25): 纯协议前缀段不建视图
@@ -211,39 +243,19 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
             makeCopyable(tv) { seg }
             return tv
         }
-        if (!renderContent.contains("att://")) {
-            // 方案B 块化历史恢复: 表格独立 TableView, 边框/底色与流式块化一致
-            val blocks = MdToBlocks.render(renderContent)
-            if (blocks.isEmpty()) return null
-            val bv = MdBlocksView(this@fillAiRich).apply {
-                setPadding(0, dp(Ui.SP2), 0, dp(Ui.SP2))   // D2: 块容器无底色
-                background = null
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = dp(Ui.SP2)
-                    bottomMargin = dp(Ui.SP1)
-                }
-                // 长按复制(2026-10-02): 与流式块化一致, 长按弹原文本对话框
-                setOnLongClickListener {
-                    if (activeAiHolder?.hasActiveTypewriter() == true) return@setOnLongClickListener false
-                    val _key = if (rowSeq >= 0) rowSeq - sessionBaseSeq else messages.size.toLong() - 1 // RECALLSRC_FIX
-                    val _rsDbg = if (rowSeq < 0 && activeRecallSrcSeq != _key) null else recallSourceBySeq[_key]
-                    LogStore.i(LogStore.MEM, "[recallsrc] get seq=" + rowSeq + " key=" + _key + " hit=" + (_rsDbg != null) + " keys=" + recallSourceBySeq.keys.toString()) // RECALLSRC_DBG
-                    openRawText(seg, _rsDbg)
-                    true
-                }
-                isLongClickable = true
-            }
-            bv.setRenderContext(chatMaxW(), chatMaxW(), BUBBLE_AI_TEXT, Ui.STROKE, Ui.SURFACE)
-            bv.bindBlocks(blocks)
-            return bv
+        if (renderContent.contains("\uD83D\uDCE6 产物")) {
+            // 产物卡回退: ArtifactCardBorderSpan 只在旧 Markwon span 路径, 含产物卡的消息整条走旧路径
+            val tv = obtainSegTv()
+            // 先设基础字号再渲染 Markdown, 保证 HeadingSpan 的倍率基于正确 textSize 生效
+            setMarkdownCached(tv, renderContent, segRendered, segWriteback)
+            makeCopyable(tv) { seg }
+            return tv
         }
-        val tv = obtainSegTv()
-        // 先设基础字号再渲染 Markdown, 保证 HeadingSpan 的倍率基于正确 textSize 生效
-        setMarkdownCached(tv, renderContent, segRendered, segWriteback)
-        makeCopyable(tv) { seg }
-        return tv
+        // Discord 改版第一批: 新渲染核心(青春版搬入)——文本段 Markwon 原地渲染 + 表格独立横滑;
+        // att:// 卡由母体 Markwon 的 AttLinkSpan 自动保留
+        return obtainSegCore(renderContent, seg)
     }
+
     fun obtainChatWrap(content: View): View {
         if (!ModeConfig.chatMode()) return content
         val row = aiRichWrapPool.removeLastOrNull() ?: LinearLayout(this@fillAiRich).apply {
@@ -377,3 +389,8 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
         contentSegs.forEach { obtainSeg(it, segRendered, segWriteback)?.let { r -> container.addView(obtainChatWrap(r)) } }
     }
 }
+
+// ===== Discord 改版第一批: 青春版渲染核心单例(注入母体 Markwon 与渲染锁) =====
+private var renderCoreInst: MarkdownContentRenderer? = null
+internal fun MainActivity.renderCore(): MarkdownContentRenderer =
+    renderCoreInst ?: MarkdownContentRenderer(markwon, markwonRenderLock) { chatMaxW() }.also { renderCoreInst = it }
