@@ -17,14 +17,14 @@ internal object TextSegmentView {
             textSize = 15f
             setLineSpacing(Dimens.dp(context, 3).toFloat(), 1f)
             maxWidth = maxWidthPx
-            synchronized(renderLock) { markwon.setMarkdown(this, text) }
+            synchronized(renderLock) { markwon.setMarkdown(this, CjkEmphasisFix.fix(text)) }
             attachCards(text)
             visibility = visibilityOf(text)
         }
 
     fun update(view: TextView, markwon: Markwon, renderLock: Any, text: String) {
         view.visibility = visibilityOf(text)
-        synchronized(renderLock) { markwon.setMarkdown(view, text) }
+        synchronized(renderLock) { markwon.setMarkdown(view, CjkEmphasisFix.fix(text)) }
         view.attachCards(text)
     }
 

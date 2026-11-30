@@ -63,7 +63,7 @@ internal object TableFiller {
                         val tv = (tr.getChildAt(cellIndex) as? TextView)
                             ?: TableSegmentView.newCell(context).also { tr.addView(it) }
                         if (tv.tag != src) {
-                            synchronized(renderLock) { markwon.setMarkdown(tv, src) }
+                            synchronized(renderLock) { markwon.setMarkdown(tv, CjkEmphasisFix.fix(src)) }
                             tv.tag = src
                         }
                         cellIndex++
