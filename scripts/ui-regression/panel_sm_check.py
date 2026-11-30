@@ -9,7 +9,7 @@
   K1 点输入框 -> 键盘弹起, 输入栏上移(无键盘设备自动跳过)
   K2 附件行跟随输入栏整体上移, 相对位置不变
   K3 键盘收起后回到基线
-用法: NYRAL_DEVICE=MF5HU48PGUTCSKZH python3 panel_sm_check.py [--no-install]
+用法: NYRAL_DEVICE=<DEVICE_SERIAL> python3 panel_sm_check.py [--no-install]
 """
 import json, os, re, subprocess, sys, time
 
