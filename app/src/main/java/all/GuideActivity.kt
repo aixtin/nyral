@@ -70,6 +70,9 @@ class GuideActivity : Activity() {
 
     // Step3 完成与设置: 权限列表 + 模式选择引用
     internal var listBox: LinearLayout? = null
+    /** Step3 总进度: 摘要文字 + 细进度条(2026-11-30 引导页改版) */
+    internal var permSummary: TextView? = null
+    internal var permProgressBar: LinearLayout? = null
     /** 折叠的分组(默认收起"高级与扩展": 12 项平铺太长, 常用项不该被淹没) */
     internal val collapsedGroups = mutableSetOf(PermSpec.GROUP_ADV)
     /** root 授权状态: -1=检测中/未知, 0=未授权, 1=已授权(首帧取进程缓存, 后台重探) */

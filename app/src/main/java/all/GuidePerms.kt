@@ -38,11 +38,27 @@ internal fun GuideActivity.refreshPerms() {
     val box = listBox ?: return
     box.removeAllViews()
     val all = items()
-    var firstGroup = true
+    // 总进度: 只统计"有 API 可读状态"的必需项(manual 项无可读状态, 不进分母)
+    val total = all.count { it.required() && !it.manual }
+    val done = all.count { it.required() && !it.manual && it.granted() }
+    val allDone = total > 0 && done == total
+    permSummary?.text = if (allDone) getString(R.string.guide_perm_progress_done)
+        else getString(R.string.guide_perm_progress, done, total)
+    permSummary?.setTextColor(if (allDone) Ui.OK else Ui.SUB)
+    permProgressBar?.let { bar ->
+        bar.removeAllViews()
+        if (total > 0) {
+            val fill = View(bar.context).apply {
+                background = Ui.rounded(if (allDone) Ui.OK else Ui.PRIMARY, 3, this@refreshPerms)
+            }
+            val rest = View(bar.context)
+            bar.addView(fill, LinearLayout.LayoutParams(0, dp(6), done.toFloat()))
+            bar.addView(rest, LinearLayout.LayoutParams(0, dp(6), (total - done).toFloat()))
+        }
+    }
     listOf(PermSpec.GROUP_BASE, PermSpec.GROUP_TIMER, PermSpec.GROUP_ADV).forEach { g ->
         val group = all.filter { it.group == g }
         if (group.isEmpty()) return@forEach
-        firstGroup = false
         // 小计只统计"有 API 可读状态"的必需项, manual 项永远不计入分母
         val groupTotal = group.count { it.required() && !it.manual }
         val groupDone = group.count {
@@ -74,8 +90,15 @@ internal fun GuideActivity.refreshPerms() {
             })
         })
         if (collapsed) return@forEach
-        group.forEachIndexed { i, item ->
-            box.addView(buildPermRow(item))
+        // 已就绪/不需要的项收成一行小字: 页面随授权推进越变越短(2026-11-30 引导页改版)
+        group.forEach { item ->
+            val settled = item.required() && !item.manual && item.granted()
+            val notNeeded = !item.required() && !item.manual
+            box.addView(when {
+                settled -> buildPermDoneRow(item, "✓", Ui.OK)
+                notNeeded -> buildPermDoneRow(item, "·", Ui.SUB)
+                else -> buildPermRow(item)
+            })
         }
     }
 }
@@ -160,5 +183,27 @@ internal fun GuideActivity.buildPermRow(item: PermSpec): LinearLayout {
         })
     }
 }
+
+/** 已就绪项紧凑行: 绿勾/灰点 + 名称单行, 不再占整行高度(2026-11-30 引导页改版) */
+internal fun GuideActivity.buildPermDoneRow(item: PermSpec, mark: String, color: Int): LinearLayout =
+    LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(12), dp(7), dp(12), dp(7))
+        addView(TextView(this@buildPermDoneRow).apply {
+            text = mark
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(color)
+        })
+        addView(TextView(this@buildPermDoneRow).apply {
+            text = item.name
+            textSize = 12f
+            setTextColor(Ui.SUB)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                setMargins(dp(10), 0, 0, 0)
+            }
+        })
+    }
 
 /** Root 未授权提示: 不内置各家授权框架包名, 不跳转, 引导用户去系统授权工具手动授权 */

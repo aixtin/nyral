@@ -672,6 +672,8 @@
 适合日常聊天体感</string>
     <string name="guide_mode_tip">选择后可在主界面点击顶部「Nyral」，进入 外观设置 中切换</string>
     <!-- 首启授权页(替代模式选择弹窗, 独立 Activity) -->
+    <string name="guide_perm_progress">已就绪 %1$d / %2$d</string>
+    <string name="guide_perm_progress_done">全部就绪，随时可以出发</string>
     <string name="guide_perm_title">完成授权与设置</string>
     <string name="guide_perm_intro">为了让智能体正常工作，请授权以下能力；已授权项会显示"已完成"。均可在 设置→权限管理 中随时调整。</string>
     <string name="guide_perm_go">去授权</string>

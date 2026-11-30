@@ -572,6 +572,8 @@
     <string name="guide_mode_chat_title">Chat Mode</string>
     <string name="guide_mode_tip">Switch anytime in Settings → Appearance</string>
     <!-- 首启授权页(替代模式选择弹窗, 独立 Activity) -->
+    <string name="guide_perm_progress">%1$d of %2$d ready</string>
+    <string name="guide_perm_progress_done">All set — good to go</string>
     <string name="guide_perm_title">Finish Permissions &amp; Setup</string>
     <string name="guide_perm_intro">Grant the following to let the agent work; granted items show "Done". Adjust anytime in Settings → Permissions.</string>
     <string name="guide_perm_go">Grant</string>
