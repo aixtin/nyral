@@ -41,7 +41,7 @@ AIGC:
 <p align="center">
   <img src="docs/screen-welcome.jpg" width="238" alt="Nyral welcome screen">
   &nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="docs/screen-chat.jpg" width="238" alt="Nyral chat mode">
+  <img src="docs/screen-chat2.jpg" width="238" alt="Nyral chat mode">
   &nbsp;&nbsp;&nbsp;&nbsp;
   <img src="docs/screen-agent.jpg" width="238" alt="Nyral agent mode">
 </p>
