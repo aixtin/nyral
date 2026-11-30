@@ -149,7 +149,7 @@ internal fun AiBubbleHolder.makeDotsRow(): LinearLayout {
     val row = LinearLayout(host).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(host.dp(2), host.dp(Ui.SP2), host.dp(2), host.dp(2))
+        setPadding(host.dp(2), host.dp(12), host.dp(2), host.dp(2))   // D31: 三点行文字字心≈头像中心
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
     }

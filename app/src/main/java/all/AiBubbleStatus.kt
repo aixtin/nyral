@@ -33,9 +33,9 @@ internal fun AiBubbleHolder.ensureStatusRow() {
         orientation = LinearLayout.VERTICAL
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            // D29: 状态列补 topMargin(SP2), 对齐静态恢复 obtainChatWrap 的池化行边距,
-            // 消除收尾重建时思考摘要行相对消息头下跳 8dp
-            topMargin = host.dp(Ui.SP2)
+            // D31: 状态列顶边距 3dp——首行字心≈头像中心20dp(3+shell0+padding8=11dp);
+            // 静态恢复列(fillAiRich)同步 3dp, 消除收尾重建跳动
+            topMargin = host.dp(6)
         }
     }
     val shell = makeStatusShell(host).apply {
