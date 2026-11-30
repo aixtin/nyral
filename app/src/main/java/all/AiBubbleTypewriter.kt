@@ -200,39 +200,44 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
     // 墨水节奏(方案2): 打字速率跟随模型瞬时吐字速率弹性波动(2026-09-25 替换原
     // modelRate EMA 钝映射): 模型这一瞬吐得快 -> 打字机提速跟紧, 吐得慢/停顿(思考/
     // 工具间隙) -> 打字机降速半拍, 消除"模型急停/急喷时打字机匀速无视"的脱节感
-    var rate = typeSpeed(total).toDouble()
-    val ir = instRate()
-    if (ir > 0) {
-        // 瞬时速率归一映射: 0~12字/秒(停顿/慢吐) 压到基准 0.25 倍, >=80字/秒(涌出) 拉到 1.8 倍,
-        // 中间平滑过渡; 上限不封死模型爆发, 下限仍保视觉连续
-        val t = ((ir - 12.0) / (80.0 - 12.0)).coerceIn(0.0, 1.0)
-        rate *= (0.25 + t * 1.55)
+    // D32 追平限速(对齐青春版 stepFor 分级): 输出期跟墨, 收尾期按积压分级追平。
+    // 大积压不再无限(青春版大积压步进 10/16 字每帧 ≈ 600/960 字每秒)。
+    // 真机取证(2026-11-30): 净化器攒到 EOF 才放行时整段单 delta 到达, 首帧即 done,
+    // 旧「done 冲刺 600 不设限 + 限速只挂 !done」正是"一眨眼糊出"的主因
+    val backlog = total - b.shownLen
+    val cap = when {
+        inTableTail(b.text) -> 30.0
+        backlog <= 48 -> 60.0
+        backlog <= 160 -> if (total > 6000) 480.0 else 240.0
+        else -> if (total > 6000) 960.0 else 600.0
     }
-    // 等墨降速(方案2): 距上次收到 delta 超 200ms(模型思考/工具间隙/吐字中断),
-    // 打字机随之慢半拍等墨, 恢复吐字后由瞬时窗自然提速 —— 墨水节奏的灵魂
-    if (lastDeltaNs != 0L && (frameNs - lastDeltaNs) > 200_000_000L) {
-        rate *= 0.35
+    var rate = if (b.done) {
+        // 收尾: 模型已停, 无墨可跟可等, 直接按积压分级步进追平(青春版同款 stepFor)
+        cap
+    } else {
+        // 墨水节奏(方案2): 打字速率跟随模型瞬时吐字速率弹性波动(2026-09-25 替换原
+        // modelRate EMA 钝映射): 模型这一瞬吐得快 -> 打字机提速跟紧, 吐得慢/停顿(思考/
+        // 工具间隙) -> 打字机降速半拍, 消除"模型急停/急喷时打字机匀速无视"的脱节感
+        var r = typeSpeed(total).toDouble()
+        val ir = instRate()
+        if (ir > 0) {
+            // 瞬时速率归一映射: 0~12字/秒(停顿/慢吐) 压到基准 0.25 倍, >=80字/秒(涌出) 拉到 1.8 倍,
+            // 中间平滑过渡; 上限不封死模型爆发, 下限仍保视觉连续
+            val t = ((ir - 12.0) / (80.0 - 12.0)).coerceIn(0.0, 1.0)
+            r *= (0.25 + t * 1.55)
+        }
+        // 等墨降速(方案2): 距上次收到 delta 超 200ms(模型思考/工具间隙/吐字中断),
+        // 打字机随之慢半拍等墨, 恢复吐字后由瞬时窗自然提速 —— 墨水节奏的灵魂
+        if (lastDeltaNs != 0L && (frameNs - lastDeltaNs) > 200_000_000L) {
+            r *= 0.35
+        }
+        maxOf(minOf(r, cap), 16.0)
     }
-    // D26 收尾冲刺: 段封口(done)后不再有新 delta, 等墨降速会永久拖慢追平;
-    // 提到 600 字/秒下限快速追平(参考青春版积压分级), 屏内仍保有打字感
-    if (b.done) rate = maxOf(rate, 600.0)
-    rate = maxOf(rate, 16.0)
     // 墨水微抖(方案2): ±20% 随机抖动消除匀速机器感, 让字迹跟随"脑内节奏"呼吸
     rate *= (0.8 + 0.4 * Math.random())
-    // D32 追平限速(对齐青春版步进): 积压小(≈追平)时显示节奏封顶——纯文本 60 字/秒,
-    // 表格行内 30 字/秒(青春版表格降频 30fps 每帧 1 字)。模型吐多快就显示多快
-    // 会让表格/长段"一眨眼糊出"(用户 2026-11-30 真机反馈)。积压起来后按青春版
-    // 分级放开(中积压 240/480), 大积压不设限; 收尾冲刺(done)不受限
-    if (!b.done) {
-        val backlog = total - b.shownLen
-        val cap = when {
-            inTableTail(b.text) -> 30.0
-            backlog <= 48 -> 60.0
-            backlog <= 160 -> if (total > 6000) 480.0 else 240.0
-            else -> Double.MAX_VALUE
-        }
-        rate = minOf(rate, cap)
-    }
+    if (dbgCnt % 15 == 0) android.util.Log.d("StreamDbg",
+        "step backlog=" + backlog + " cap=" + cap.toInt() + " rate=" + rate.toInt() +
+        " shown=" + b.shownLen + "/" + total + (if (b.done) " done" else ""))
     // 超屏冲刺(2026-09-23): 气泡完全滚出视口(不可见)时不留余地, 本帧直接追平已收文本;
     // 屏内保留分级变速(短慢长快)打字感, 超屏说明用户不在看输出(上翻阅读/吸顶顶出), 全力追上模型
     // D26: 块级段判 blocksView 的可见性——b.view 是被容器替换摘除的旧占位, 恒判不可见会误冲刺
@@ -243,7 +248,10 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
         if (vr.height() > 0) b.everVisible = true
         // D26: 冲刺只对"曾上屏后被滚出"的段生效——新气泡首帧尚未被锚底滚进视口,
         // rect 恒空, 误判超屏会一帧追平整段(打字机直接失效)
-        if (vr.height() == 0 && b.everVisible) rate = 1e9
+        if (vr.height() == 0 && b.everVisible) {
+            android.util.Log.d("StreamDbg", "SPRINT offscreen shown=" + b.shownLen + "/" + total)
+            rate = 1e9
+        }
     }
     charBudget += rate * elapsed
     var budget = charBudget.toInt()

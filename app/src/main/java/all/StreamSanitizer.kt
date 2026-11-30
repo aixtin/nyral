@@ -205,6 +205,10 @@ class StreamSanitizer(
         closed = false
         buf.append(chunk)
         pump(final = false)
+        // 流式增量放行(2026-11-30): pump 只把「已判定干净」的正文划入 out, 未判定前缀留在 buf。
+        // 旧实现攒到 flushEof 才一次性 emit, 上游再细的分块也被并成单个大 delta —— UI 侧整段
+        // 积压, 打字机收尾 600 字/秒糊出(真机"一眨眼就出来"根因)。每次 feed 后即放行干净段。
+        flushOut()
     }
 
     /** 正常收尾: 滞后窗口剩余内容统一裁决; 半截块 → NeedRetry */
