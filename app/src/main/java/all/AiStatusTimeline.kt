@@ -47,7 +47,7 @@ internal fun makeStatusShell(host: MainActivity): LinearLayout = LinearLayout(ho
     orientation = LinearLayout.HORIZONTAL
     gravity = Gravity.CENTER_VERTICAL
     // 左内边距收窄(2026-11-29 用户反馈: 扁平化后头像与思考文字间空当太大), 向头像靠拢
-    setPadding(host.dp(4), host.dp(8), host.dp(12), host.dp(8))
+    setPadding(host.dp(4), host.dp(11), host.dp(12), host.dp(8))   // D31c: 顶 11dp, 摘要字心对齐头像中心
     // 2026-10-25 用户修复思路: 最小宽度=一个图标宽(18dp)+两侧 padding(24dp)=42dp,
     // 防转静态瞬间行宽塌缩把左侧图标竖斩一半; 覆盖流式状态行与历史恢复壳两条路径
     minimumWidth = host.dp(42)
@@ -55,7 +55,7 @@ internal fun makeStatusShell(host: MainActivity): LinearLayout = LinearLayout(ho
     // D5-10 起自定义背景由整体提亮保证可读, 此处恒为扁平(2026-11-29 用户拍板)
     layoutParams = LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-        topMargin = host.dp(6)
+        topMargin = 0   // D31: 顶边距并入状态列(3dp), 首行字心对齐头像
         bottomMargin = host.dp(4)
     }
 }

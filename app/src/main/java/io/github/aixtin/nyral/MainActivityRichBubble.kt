@@ -193,7 +193,7 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
         setLineSpacing(dp(3).toFloat(), 1f)
         includeFontPadding = false
         setTextColor(BUBBLE_AI_TEXT)
-        setPadding(0, dp(Ui.SP2), 0, dp(Ui.SP2))   // D2: Discord 行式, 正文无底色收紧内边距
+        setPadding(0, dp(10), 0, dp(Ui.SP2))   // D31c: 文本段顶 10dp 对齐头像字心(topMargin 被 chatWrap 覆盖)
         maxWidth = chatMaxW()
         background = null
         layoutParams = LinearLayout.LayoutParams(
@@ -206,9 +206,11 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
         val col = LinearLayout(this@fillAiRich).apply {
             orientation = LinearLayout.VERTICAL
             background = null
+            // D31c: 与流式一致, 对齐量挂 paddingTop(文本段 10dp/产物卡段 8dp); topMargin 只影响行距
+            setPadding(0, dp(if (renderContent.contains("\uD83D\uDCE6 产物")) 6 else 10), 0, dp(Ui.SP2))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(Ui.SP2)
+                topMargin = dp(if (renderContent.contains("\uD83D\uDCE6 产物")) 10 else 8)
                 bottomMargin = dp(Ui.SP1)
             }
         }
@@ -282,7 +284,9 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
         val col = LinearLayout(this@fillAiRich).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(6)   // D31: 对齐流式状态列(3), 消除收尾重建时思考行上跳
+            }
         }
         val summary = makeStatusShell(this@fillAiRich).apply {
             val tv = TextView(this@fillAiRich).apply {

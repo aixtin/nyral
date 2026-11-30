@@ -84,12 +84,13 @@ internal fun AiBubbleHolder.attachContentView(b: AiBubbleHolder.ContentBlock): T
                 bottomMargin = host.dp(Ui.SP2)
             }
         } else {
-            // D29: 垂直 padding 对齐静态恢复(SP2), 消除收尾显现/重建时正文下跳 6dp
-            setPadding(0, host.dp(Ui.SP2), 0, host.dp(Ui.SP2))   // D2: Discord 行式, 正文无底色
+            // D31c: chatWrap 会用全新 LayoutParams 覆盖子视图 margin, 对齐量改挂 paddingTop:
+            // 文本段 10dp(真机实测字心距行顶 30.5px, +2dp 后=头像中心 60px); 产物卡段 8dp(胶囊自身已对齐)
+            setPadding(0, host.dp(if (b.text.toString().contains("\uD83D\uDCE6 产物")) 6 else 10), 0, host.dp(Ui.SP2))
             maxWidth = maxW
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = host.dp(Ui.SP2)
+                topMargin = host.dp(if (b.text.toString().contains("\uD83D\uDCE6 产物")) 10 else 8)
                 bottomMargin = host.dp(Ui.SP1)
             }
         }
