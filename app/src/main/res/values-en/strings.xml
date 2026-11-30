@@ -890,7 +890,8 @@ For everyday chat experience</string>
     <string name="ts_stage_reply">Replying</string>
     <string name="ts_action_cancel">Cancel</string>
     <string name="ts_action_retry">Retry</string>
-    <string name="theme_kiwi">Kiwi Dark</string>
+        <string name="theme_discord">Discord style</string>
+    <string name="theme_kiwi">Kiwi Dark style</string>
     <string name="theme_icon">Icon</string>
     <string name="theme_oled">OLED Dark</string>
     <string name="theme_white">White Realm</string>
