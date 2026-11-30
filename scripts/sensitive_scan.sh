@@ -25,6 +25,8 @@ is_exempt() {
 # 中作为受支持服务如实列出）属产品事实描述，不在此列。
 B1="$(printf 'Mar%s' 'vis')"; B2="$(printf 'Droid%s' 'Agent')"
 BRAND="${B1}|${B2}"
+S1="$(printf 'MF5HU48PGUT%s' 'CSKZH')"
+BRAND="$BRAND|$S1"
 
 HARD='ghp_[A-Za-z0-9]{20,}|glpat_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|BEGIN (RSA|OPENSSH|EC|DSA) PRIVATE KEY'
 HARD="$HARD|$BRAND"
