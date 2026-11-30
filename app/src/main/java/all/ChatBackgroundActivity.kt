@@ -55,13 +55,13 @@ class ChatBackgroundActivity : Activity() {
         fun loadWash(c: Context): Boolean =
             c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_WASH, true)
 
-        /** 顶栏/输入框栏透明模式: none 不透明 / alpha 普通透明 / blur 静态毛玻璃 */
+        /** 顶栏/输入框栏透明模式: none 不透明 / alpha 普通透明(2026-11-30 起默认) / blur 静态毛玻璃 */
         fun loadBarMode(c: Context): String =
-            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_BAR_MODE, "none") ?: "none"
+            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_BAR_MODE, "alpha") ?: "alpha"
 
-        /** 顶栏/输入框栏不透明度 0-100 */
+        /** 顶栏/输入框栏不透明度 0-100(默认 0=全透明, 即透明度滑条 100%) */
         fun loadBarAlpha(c: Context): Int =
-            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_BAR_ALPHA, 100).coerceIn(0, 100)
+            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_BAR_ALPHA, 0).coerceIn(0, 100)
 
         // 消息气泡透明度(全局): 0=完全不透明, 100=全透明, 默认 60
         const val KEY_MSG_ALPHA = "msg_alpha"
@@ -92,8 +92,8 @@ class ChatBackgroundActivity : Activity() {
     internal var currentType = "none"
     internal var currentPreset = 0
     internal var currentBlur = 16
-    internal var currentBarMode = "none"
-    internal var currentBarAlpha = 100
+    internal var currentBarMode = "alpha"
+    internal var currentBarAlpha = 0
     internal var currentMsgAlpha = 45
     internal var currentWash = true
 
@@ -111,8 +111,8 @@ class ChatBackgroundActivity : Activity() {
         currentType = prefs.getString(KEY_TYPE, "none") ?: "none"
         currentPreset = prefs.getInt(KEY_PRESET, 0)
         currentBlur = prefs.getInt(KEY_BLUR, 16)
-        currentBarMode = prefs.getString(KEY_BAR_MODE, "none") ?: "none"
-        currentBarAlpha = prefs.getInt(KEY_BAR_ALPHA, 100).coerceIn(0, 100)
+        currentBarMode = prefs.getString(KEY_BAR_MODE, "alpha") ?: "alpha"
+        currentBarAlpha = prefs.getInt(KEY_BAR_ALPHA, 0).coerceIn(0, 100)
         currentMsgAlpha = prefs.getInt(KEY_MSG_ALPHA, 45).coerceIn(0, 100)
         currentWash = prefs.getBoolean(KEY_WASH, true)
         if (!prefs.getBoolean(KEY_BLUR_V2, false)) {
