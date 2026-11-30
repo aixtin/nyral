@@ -38,15 +38,15 @@ AIGC:
 
 </div>
 
-<p align="center"><img src="docs/screen-home.jpg" width="420" alt="Nyral home screen"></p>
-
 <p align="center">
-  <img src="docs/demo-chat.gif" width="238" alt="Nyral chat and tool-call demo">
+  <img src="docs/screen-welcome.jpg" width="238" alt="Nyral welcome screen">
   &nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="docs/demo-sidebar.gif" width="238" alt="Sidebar: sessions and tasks in one place">
+  <img src="docs/screen-chat.jpg" width="238" alt="Nyral chat mode">
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="docs/screen-agent.jpg" width="238" alt="Nyral agent mode">
 </p>
 
-<p align="center"><sub>Left: chat &amp; tool calls &nbsp;|&nbsp; Right: sidebar — sessions, tasks and safe mode in one place</sub></p>
+<p align="center"><sub>Welcome &nbsp;|&nbsp; Chat mode &nbsp;|&nbsp; Agent mode (tool calls)</sub></p>
 
 
 ---
