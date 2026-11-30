@@ -31,8 +31,10 @@ AIGC:
 ![license](https://img.shields.io/badge/license-MIT-blue)
 ![platform](https://img.shields.io/badge/Android-12%2B%20%C2%B7%20arm64-3DDC84)
 ![release](https://img.shields.io/badge/release-v2.14.0-brightgreen)
+[![stars](https://img.shields.io/github/stars/aixtin/nyral?style=social)](https://github.com/aixtin/nyral/stargazers)
+[![last commit](https://img.shields.io/github/last-commit/aixtin/nyral/main?label=%E6%9C%80%E8%BF%91%E6%8F%90%E4%BA%A4)](https://github.com/aixtin/nyral/commits/main)
 
-[**下载 APK**](../../releases/latest) ｜ [APKPure](https://apkpure.com/p/io.github.aixtin.nyral) ｜ [官网](https://atin.asia/nyral/) ｜ [五分钟上手](#五分钟上手) ｜ [能做什么](#它能做什么) ｜ [项目状态](#项目状态)
+[**下载 APK**](../../releases/latest) ｜ [APKPure](https://apkpure.com/p/io.github.aixtin.nyral) ｜ [官网](https://atin.asia/nyral/) ｜ [五分钟上手](#-五分钟上手) ｜ [能做什么](#-它能做什么) ｜ [项目状态](#-项目状态)
 
 > **仅认官方渠道：** 请从 [GitHub Releases](../../releases/latest) 或 [Gitee Releases](https://gitee.com/aixtin/Nyral/releases) 页面下载 APK；[APKPure](https://apkpure.com/p/io.github.aixtin.nyral) 上的安装包由开发者本人上传（官方镜像），同样可用。除此之外的第三方镜像站安装包未经我们构建与校验，请勿轻信。项目主页：[atin.asia/nyral](https://atin.asia/nyral/)。
 
@@ -54,16 +56,16 @@ AIGC:
 > **先说清楚一件事：本地优先 ≠ 本地模型。**
 > Nyral 不会把几十 GB 的大模型塞进手机里跑。你的对话、记忆、文件全部留在手机本地 SQLite，推理走你自己填的 API Key（OpenAI 兼容端点或自建服务）。无账号、无注册、无追踪。
 
-## 它能做什么
+## ✨ 它能做什么
 
 | 能力 | 说明 |
 | --- | --- |
-| **端侧长期记忆** | bge-small ONNX 语义向量 + 关键词 LIKE 双路召回，跨会话记得你说过什么，原文不出手机 |
-| **32 个内置工具** | 联网搜索与抓取、SSH 远程执行（支持跳板机）、本机 Shell、自研 Agent 浏览器、无障碍操作第三方 App、PDF/图片/音视频按需读取、定时岗位、AI 生图 |
-| **自研 Agent 浏览器** | AI 自己开网页、点按钮、填表单、读页面，遇到验证码一键交还给你 |
-| **多模型任选** | MiMo / DeepSeek / GLM / 任意 OpenAI 兼容端点，可按对话切换，Key 自己拿着 |
+| 🧠 **端侧长期记忆** | bge-small ONNX 语义向量 + 关键词 LIKE 双路召回，跨会话记得你说过什么，原文不出手机 |
+| 🛠️ **32 个内置工具** | 联网搜索与抓取、SSH 远程执行（支持跳板机）、本机 Shell、自研 Agent 浏览器、无障碍操作第三方 App、PDF/图片/音视频按需读取、定时岗位、AI 生图 |
+| 🌐 **自研 Agent 浏览器** | AI 自己开网页、点按钮、填表单、读页面，遇到验证码一键交还给你 |
+| 🔌 **多模型任选** | MiMo / DeepSeek / GLM / 任意 OpenAI 兼容端点，可按对话切换，Key 自己拿着 |
 
-## 五分钟上手
+## 🚀 五分钟上手
 
 1. 装好 APK 后，进入「设置 → 模型配置」，填任意 OpenAI 兼容端点的 **Base URL + API Key**（这一步不填，App 无法对话）
 2. （可选）「SSH 配置」添加远程主机：密码或私钥（ED25519 需 BC 支持，已内置），可配跳板机
@@ -72,7 +74,7 @@ AIGC:
 
 ---
 
-## 实战文章
+## 📝 实战文章
 
 把 Nyral 的后台生存工程实践写成的一系列实战长文（后台保活、定时岗位、灵动岛/Live Updates）：
 
@@ -83,13 +85,13 @@ AIGC:
 ---
 
 
-## 项目简介
+## 📖 项目简介
 
 Nyral 是一款运行在 Android 上的开源个人智能体（Agent）：把大模型对话、本地长期记忆、SSH 远程操作、联网工具和语音/附件多模态收进一个 App。数据默认留在设备本地——无账号、无行为追踪、无三方分析/广告 SDK；模型与工具完全由你掌控，自带 API Key 或自建端点。
 
 > 隐私优先 · 模型按需选 · 开源 · 免 Root · 无账号
 
-## 核心特性
+## 🧩 核心特性
 
 **对话与模型**
 - 多供应商按需切换：MiMo 全模态 / DeepSeek / GLM / 任意 OpenAI 兼容端点，支持自定义模型与按模型勾选能力
@@ -150,13 +152,13 @@ Nyral 是一款运行在 Android 上的开源个人智能体（Agent）：把大
 - 运行日志（主日志 + 记忆归档日志）、前台服务保活通知
 - 聊天背景（预设渐变/自定义图片模糊）、全局动画体系（气泡入场/弹窗果冻展开/按压缩放）
 
-## 系统要求
+## ⚙️ 系统要求
 
 - Android 12 及以上（minSdk 31）
 - arm64-v8a
 - 至少一个 OpenAI 兼容 API 端点（自建或云厂商均可）
 
-## 构建
+## 🏗️ 构建
 
 ```bash
 git clone https://github.com/aixtin/nyral.git
@@ -170,7 +172,7 @@ git clone https://github.com/aixtin/nyral.git
 > 构建建议：仓库已内置 gradlew（锁定 Gradle 8.13），直接 `./gradlew assembleDebug`；本机已装 Gradle 8.13 也可用 `gradle assembleDebug`。
 > 正式签名包用 `gradle assembleRelease`（自建 keystore 经 `keystore.properties` 读取；keystore 与 properties 已入 .gitignore，需自行准备密钥）。
 
-## 目录结构
+## 📁 目录结构
 
 <details>
 <summary><b>展开查看完整目录结构</b></summary>
@@ -201,7 +203,7 @@ android-agent-app/
 
 </details>
 
-## 数据与隐私
+## 🔒 数据与隐私
 
 - 对话、记忆、Token 统计、SSH 配置（加密存储）默认全部仅存本机；无账号体系
 - 语义向量化（bge-small ONNX）完全端内执行；模型推理在远端：主对话模型与辅助记忆判断/压缩模型均通过 OpenAI 兼容端点联网调用（不支持端侧模型推理）
@@ -210,7 +212,7 @@ android-agent-app/
 - **注意**：对话消息与附件内容会发送到你配置的模型端点（OpenAI 兼容）；如需完全私密请自建端点
 - 权限清单与安全设计（DebugServer 防护 / 危险操作门禁 / 数据边界）见 [SECURITY.md](SECURITY.md)
 
-## 路线图
+## 🗺️ 路线图
 
 <details>
 <summary><b>路线图</b>：<span style="color:#1a7f37"><b>10/11 已完成</b></span>（点击展开）</summary>
@@ -230,7 +232,7 @@ android-agent-app/
 </details>
 
 
-## 版本记录
+## 📜 版本记录
 
 - **【最新】v2.14.0（2026-11-30，versionCode 161）**：界面按 Discord 视觉语言整体重做（浅色主题：白底、浅灰卡片、blurple 主色、16dp 圆角、扁平标题栏），覆盖主题、输出质感、顶底栏、模型列表、状态带、思考抽屉、首屏空态、汉堡页、会话列表、字号刻度、外观/设置页与各子页面行式改版、安全中心、浏览器驾驶舱等 36 个页面，全站清零分隔线与解释性小字；图标线条统一、打字机收尾与切块打磨、滚动封顶跟随、键盘顶起守卫、流式收尾闪跳修复。标题栏按请求阶段切换（连接中/思考中/调用工具中/输出中），结束与取消即恢复会话名，修输出完卡「输出中…」。引导完成页新增「已就绪 x/y」总进度摘要与细进度条。主题显示名改描述性用法（Discord 风/Kiwi 暗风），内部代号不变。删除无引用的旧首启设置页。**minSdk 29→31：安卓 12 起步，安卓 10/11 不再提供更新**。网络层 HttpURLConnection 全量迁移 OkHttp（流式取消改 Call.cancel、DNS 钉定补齐 HTTPS）。修定时任务空回复被当成功落库（现统一转失败路径并通知）。默认值调整：行动轨道默认关闭；聊天背景顶栏/输入框栏默认「普通透明」+透明度 100%。清除脚本注释中泄露的设备序列号并补强敏感扫描规则。
 - **v2.13.0（2026-11-22，versionCode 157）**：输入栏重整为三槽位（模型 / 输入框 / 门禁 / 发送），附件从抽屉改为常驻一行（拍照 · 相册 · 其他文件，纯图标），旧附件抽屉与半迁移代码整段清理；新增门禁按钮：严格 / 自动 / 放行三档，盾-锁图标随档变色，选放行走二次确认并落审计，设置 / 底栏 / 首屏三入口经 SecurityConfig 监听实时同步。修键盘弹起后输入框上方空出约 160dp 的「隐形抽屉」：满高基准改在 bodyWrap 布局落地后采样（键盘关闭 + 权重已恢复 + 高度 > 窗口 75% 才写入），并做双向自愈把历史污染值自动纠正；聊天底部让位随附件行同步加大，最后一条消息不再被压住。修背景层被永久裁掉露白：背景层改持续监听且只增不减，键盘压缩时壁纸不跟随抬起；毛玻璃与全透明模式下输入胶囊、附件行按模式跟随透明度，不再出现白块；移除标题栏下 28dp 渐变层；输入栏改直角、输入胶囊保持四角全圆。按钮改分级玻璃：发送是唯一实心主色圆，模型 / 门禁 / 麦克风用 72% 表面玻璃 + 1dp 中性描边，附件项用 32dp 玻璃方块。Android 10 兼容：相册低版本改 ACTION_PICK + image/*，不再落到文件选择器界面，无图库的 ROM 才回退；拍照改 MediaStore 优先写入系统媒体库并显式下发读写授权，失败再回退应用私有缓存；声明 CAMERA 权限并在点拍照时先申请、授权后再拉起相机；拍照与相册共用同一套模型能力门禁；无摄像头按 camera.any 或 legacy camera 任一特性 + 真实相机列表判断（相机服务异常时不置灰），用户主动取消拍照不再误弹提示。
@@ -317,7 +319,7 @@ android-agent-app/
 </details>
 
 
-## 开源许可
+## 📄 开源许可
 
 本项目采用 [MIT License](LICENSE)。
 
@@ -349,16 +351,16 @@ MPL-2.0（rhino）与 UnRAR license（junrar）的授权声明随依赖 jar 内�
 
 ---
 
-## 项目状态
+## 📊 项目状态
 
 > **持续维护中**：个人项目、非商业维护；功能按真机验证结果持续迭代上线，不设固定路线图与排期。54 天的独立开发历程与总结见 [END.md](./END.md)。
 
-- 最新版本：v2.8.30（2026-11-03，versionCode 112）
+- 最新版本：v2.14.0（2026-11-30，versionCode 161）
 - 开发周期：2026-08-24 起，54 天完成主体（详见 [END.md](./END.md)）
 - 维护方式：个人项目、非商业维护；欢迎提 issue，但不保证排期
 - 协作方式：开发协作与分工见 [COLLABORATION.md](./COLLABORATION.md)
 
-## 作者
+## 👤 作者
 
 由 **atin**（GitHub [@aixtin](https://github.com/aixtin)）独立设计与维护。
 `atin` 与 `aixtin` 是同一个人，主页与全部项目见 <https://atin.asia/about/>。

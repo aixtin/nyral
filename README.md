@@ -31,8 +31,10 @@ AIGC:
 ![license](https://img.shields.io/badge/license-MIT-blue)
 ![platform](https://img.shields.io/badge/Android-12%2B%20%C2%B7%20arm64-3DDC84)
 ![release](https://img.shields.io/badge/release-v2.14.0-brightgreen)
+[![stars](https://img.shields.io/github/stars/aixtin/nyral?style=social)](https://github.com/aixtin/nyral/stargazers)
+[![last commit](https://img.shields.io/github/last-commit/aixtin/nyral/main?label=last%20commit)](https://github.com/aixtin/nyral/commits/main)
 
-[**Download APK**](../../releases/latest) ｜ [APKPure](https://apkpure.com/p/io.github.aixtin.nyral) ｜ [Website](https://atin.asia/nyral/) ｜ [Quick start](#quick-start) ｜ [What it does](#what-it-does) ｜ [Project status](#project-status)
+[**Download APK**](../../releases/latest) ｜ [APKPure](https://apkpure.com/p/io.github.aixtin.nyral) ｜ [Website](https://atin.asia/nyral/) ｜ [Quick start](#-quick-start) ｜ [What it does](#-what-it-does) ｜ [Project status](#-project-status)
 
 > **Official downloads only:** the APK is published on the [GitHub Releases](../../releases/latest) and [Gitee Releases](https://gitee.com/aixtin/Nyral/releases) pages, and on [APKPure](https://apkpure.com/p/io.github.aixtin.nyral), where the developer uploads the build directly (official mirror). Packages on any other third-party mirror site are not built or verified by us — please download only from these channels. Project home page: [atin.asia/nyral](https://atin.asia/nyral/).
 
@@ -54,16 +56,16 @@ AIGC:
 > **One thing to get out of the way: local-first does **not** mean on-device model.**
 > Nyral does not run a multi-GB LLM on your phone. Chats, memory and files stay in a local SQLite database; inference goes to the API key you provide (any OpenAI-compatible endpoint, cloud or self-hosted). No account, no telemetry.
 
-## What it does
+## ✨ What it does
 
 | Capability | Details |
 | --- | --- |
-| **On-device long-term memory** | bge-small ONNX embeddings + keyword recall over SQLite; remembers across sessions, text never leaves the phone |
-| **32 built-in tools** | Web search/fetch, SSH with jump hosts, local shell, in-house Agent browser, accessibility control of third-party apps, on-demand PDF/image/audio/video reading, scheduled jobs, AI image generation |
-| **Built-in agent browser** | The agent opens pages, clicks, fills forms and reads them; captchas are handed back to you in one tap |
-| **Any model, your key** | MiMo / DeepSeek / GLM / any OpenAI-compatible endpoint, switchable per chat |
+| 🧠 **On-device long-term memory** | bge-small ONNX embeddings + keyword recall over SQLite; remembers across sessions, text never leaves the phone |
+| 🛠️ **32 built-in tools** | Web search/fetch, SSH with jump hosts, local shell, in-house Agent browser, accessibility control of third-party apps, on-demand PDF/image/audio/video reading, scheduled jobs, AI image generation |
+| 🌐 **Built-in agent browser** | The agent opens pages, clicks, fills forms and reads them; captchas are handed back to you in one tap |
+| 🔌 **Any model, your key** | MiMo / DeepSeek / GLM / any OpenAI-compatible endpoint, switchable per chat |
 
-## Quick Start
+## 🚀 Quick Start
 
 1. Install the APK, open Settings → Model Config, and enter the **Base URL + API Key** of any OpenAI-compatible endpoint (without this it cannot chat)
 2. (Optional) Add remote hosts in SSH Config: password or private key (ED25519 supported via the built-in BC), proxy jumps supported
@@ -72,7 +74,7 @@ AIGC:
 
 ---
 
-## In-depth Articles
+## 📝 In-depth Articles
 
 Real-world engineering notes on keeping a personal agent alive on Android (background keep-alive, scheduled jobs, Live Updates / Dynamic Island):
 
@@ -83,13 +85,13 @@ Real-world engineering notes on keeping a personal agent alive on Android (backg
 ---
 
 
-## Overview
+## 📖 Overview
 
 Nyral is an open-source personal agent for Android: LLM chat, long-term local memory, SSH remote operations, web tools, and voice/attachment multimodality in a single app. Data stays on your device by default — no account, no behavioral tracking, no analytics or ad SDKs; model and tools are fully under your control, bring your own API key or self-host an endpoint.
 
 > Privacy-first · BYO model · Open source · No root · No account
 
-## Key Features
+## 🧩 Key Features
 
 **Chat & Models**
 - Multi-provider on-demand switching: MiMo full-modal / DeepSeek / GLM / any OpenAI-compatible endpoint; custom models with per-model capability toggles
@@ -150,13 +152,13 @@ Nyral is an open-source personal agent for Android: LLM chat, long-term local me
 - Runtime logs (main + memory archive), foreground-service keep-alive notification
 - Chat backgrounds (preset gradients / custom image blur), global animation system (bubble entrance / popup jelly expansion / press-scale)
 
-## Requirements
+## ⚙️ Requirements
 
 - Android 12+ (minSdk 31)
 - arm64-v8a
 - At least one OpenAI-compatible API endpoint (self-hosted or cloud)
 
-## Build
+## 🏗️ Build
 
 ```bash
 git clone https://github.com/aixtin/nyral.git
@@ -169,7 +171,7 @@ Requires JDK 17, Gradle 8.13, Android SDK 36. The repo ships `gradlew` (pinned t
 
 > Release-signed builds: `./gradlew assembleRelease` (self-managed keystore read from `keystore.properties`; both keystore and properties are gitignored — prepare your own keys).
 
-## Directory Layout
+## 📁 Directory Layout
 
 <details>
 <summary><b>Expand full directory layout</b></summary>
@@ -200,7 +202,7 @@ android-agent-app/
 
 </details>
 
-## Data & Privacy
+## 🔒 Data & Privacy
 
 - Conversations, memory, token stats, and SSH config (encrypted storage) stay on-device by default; no account system
 - No behavioral tracking, no analytics/ad SDKs; the only outbound diagnostic is **anonymous crash reporting** (device model, Android version, crash stack, last 30 runtime log lines — never chat content or PII), on by default and one-tap disable in Appearance Settings → Quick Switches; feedback is uploaded only when you open About → Send Feedback and tap Submit (max 500 chars, same crash channel)
@@ -208,7 +210,7 @@ android-agent-app/
 - **Note**: chat messages and attachment contents are sent to the model endpoint you configure (OpenAI-compatible); self-host an endpoint for full privacy
 - Permission list and security design (DebugServer protections / dangerous-op gates / data boundaries): see [SECURITY.md](SECURITY.md)
 
-## Roadmap
+## 🗺️ Roadmap
 
 <details>
 <summary><b>Roadmap</b>: <span style="color:#1a7f37"><b>10/11 completed</b></span> (click to expand)</summary>
@@ -228,7 +230,7 @@ android-agent-app/
 </details>
 
 
-## Changelog
+## 📜 Changelog
 
 - **【Latest】v2.14.0 (2026-11-30, versionCode 161)**: The UI is redesigned in the Discord visual language (light theme: white background, light-gray cards, blurple primary, 16 dp corners, flat title bar) across 36 screens — theme, output quality, top/bottom bars, model list, status band, thinking drawer, first-run empty states, hamburger page, session list, font scale, appearance/settings rows and sub-pages, security center, browser cockpit — with separators and explanatory captions removed site-wide; unified icon strokes, typewriter finish and chunk-slicing polish, scroll cap-follow, keyboard-lift guard, and a fix for the flicker at stream finish. The title bar now switches by request stage (connecting / thinking / calling tools / outputting) and restores the session name on finish or cancel, fixing the stuck 「Outputting…」 state. The guide completion page gains a 「ready x/y」 summary with a slim progress bar. Theme display names become descriptive (Discord style / Kiwi Dark style); internal codes unchanged. The unreferenced legacy first-run setup screen is removed. **minSdk 29→31: Android 12+ only; Android 10/11 no longer receive updates.** The network layer migrates from HttpURLConnection to OkHttp across the board (stream cancellation via Call.cancel, HTTPS DNS pinning). Fixed scheduled-task empty replies being recorded as success (now routed to the failure path with a notification). Default changes: the action track is now off by default; the chat-background title/top/bottom bars default to 「normal transparent」 at 100% transparency. A device serial leaked in a script comment was removed and the sensitive-scan rules hardened.
 - **v2.13.0 (2026-11-22, versionCode 157)**: The input bar is rebuilt into three slots (model / text field / gate button / send) and attachments moved out of a drawer into a permanent row (camera, gallery, other files, icons only); the old drawer and its half-migrated code are removed. New gate button: strict / auto / allow, the shield-lock icon tints by level, picking allow asks for a second confirmation and is audited, and the settings page, the bar and the first-run screen stay in sync through one listener. Fixed the invisible gap of roughly 160 dp that appeared above the input bar once the keyboard opened: the full-height baseline is now sampled after bodyWrap has been laid out (keyboard closed, weight restored, height above 75% of the window) and a two-way self-healing pass corrects values polluted by earlier builds; the chat bottom allowance grows with the attachment row, so the last message is no longer covered. Fixed the background layer being clipped for good: the layer keeps listening and only ever grows, so the wallpaper no longer lifts with the keyboard, and the input capsule and attachment row follow the configured opacity in frosted and fully transparent modes instead of showing white blocks; the 28 dp gradient strip under the title bar is gone, the bar takes square corners while the capsule keeps all four rounded. Buttons now use a three-tier glass style: send is the only solid primary circle, model / gate / microphone use 72% surface glass with a 1 dp neutral outline, attachment items are 32 dp glass squares, with `UiKit.outline()` / `glass()` as the shared primitives. Android 10 support: the gallery picker falls back to ACTION_PICK + image/* instead of landing in the system file manager and only opens the file picker when no gallery exists; the camera writes through MediaStore with explicit read/write grants and falls back to the app-private cache; CAMERA is declared and requested at the point of use before the camera is launched; camera and gallery share one capability gate; the no-camera check accepts either camera.any or the legacy camera feature together with a real camera id list, so a camera service error never greys the button out; cancelling the camera no longer raises a toast.
@@ -315,7 +317,7 @@ android-agent-app/
 </details>
 
 
-## Privacy
+## 🔐 Privacy
 
 Nyral is designed privacy-first. Conversations, memories, attachments and logs stay on your device by default. Text embedding runs fully on-device. Model inference, however, runs remotely: both the main chat model and the auxiliary memory-judge/compression model are called over the network via OpenAI-compatible endpoints. On-device inference (e.g., local GGUF engines) is not supported.
 
@@ -324,11 +326,11 @@ For model responses, the App sends your message content to the model service pro
 See [PRIVACY.md](PRIVACY.md) for details.
 
 
-## Development Collaboration
+## 🤝 Development Collaboration
 
 This project is designed and validated by aixtin, with implementation assisted by Marvis, an AI coding assistant. See [COLLABORATION.md](COLLABORATION.md) for the division of work.
 
-## License
+## 📄 License
 
 MIT License, see [LICENSE](LICENSE).
 
@@ -360,15 +362,15 @@ MPL-2.0 (rhino) and UnRAR license (junrar) notices are preserved inside the ship
 
 ---
 
-## Project status
+## 📊 Project status
 
 > **Active development** — Nyral is actively maintained by its solo developer. Features ship as they are proven on real devices; no roadmap, no release schedule. The 54-day build retrospective: [END.md](./END.md).
 
-- Latest: v2.8.30 (2026-11-03, versionCode 112)
+- Latest: v2.14.0 (2026-11-30, versionCode 161)
 - Built solo from 2026-08-24; core complete in 54 days (see [END.md](./END.md))
 - Maintained as a personal project, not commercially; issues are welcome, schedules are not promised.
 
-## Author
+## 👤 Author
 
 Built and maintained by **atin** ([@aixtin](https://github.com/aixtin)), an independent Android developer.
 `atin` and `aixtin` are the same person across GitHub, Gitee and [atin.asia](https://atin.asia/about/).
