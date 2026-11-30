@@ -191,7 +191,7 @@ object ObsEvent {
 
     private fun versionCode(ctx: Context): Long = try {
         val pi = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) pi.longVersionCode else pi.versionCode.toLong()
+        pi.longVersionCode
     } catch (e: Exception) {
         0L
     }

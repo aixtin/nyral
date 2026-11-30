@@ -221,7 +221,6 @@ object TimerReconciler {
     }
 
     private fun canExactAlarm(ctx: Context): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return true
         return try {
             am.canScheduleExactAlarms()

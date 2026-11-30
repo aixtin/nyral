@@ -21,7 +21,7 @@ import org.robolectric.annotation.Config
  * 把"安装后一打开就闪退"里属于代码层的部分（NPE、资源缺失、ClassCast、初始化异常）挡在构建期。
  *
  * 第二版的改动（对应 review 回执）：
- * ① U7 修完后主界面用例不再 skip —— 用 @Config(sdk = [29]) 在 minSdk 上硬断言跑完 onCreate；
+ * ① U7 修完后主界面用例不再 skip —— 用 @Config(sdk = [31]) 在 minSdk 上硬断言跑完 onCreate；
  * ② 顺带把 minSdk 这层压住 —— LocalDate.ofInstant 这类"高版本才有的方法"正好在 29 上炸；
  * ③ 不再用 assumeTrue 兜 AIOOBE：API 34 上的 ArrayIndexOutOfBoundsException 来自 Robolectric
  *    自己没 shadow Environment.isExternalStorageManager()，改用 29 既避开框架缺口，
@@ -31,7 +31,7 @@ import org.robolectric.annotation.Config
  * 以及 R8 之后的反射行为（另有 assembleRelease + lintVitalRelease 把关）。
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [29])
+@Config(sdk = [31], shadows = [ShadowEnvironmentAllFiles::class])
 class LauncherSmokeTest {
 
     @Test
@@ -40,7 +40,7 @@ class LauncherSmokeTest {
         assertNotNull("Application 未创建", app)
         assertNotNull("包名为空", app.packageName)
         // 用例跑在 minSdk 上，顺带把"高版本 API 被误用"这一类压住
-        assertEquals("冒烟用例应固定在 minSdk 上跑", 29, Build.VERSION.SDK_INT)
+        assertEquals("冒烟用例应固定在 minSdk 上跑", 31, Build.VERSION.SDK_INT)
     }
 
     @Test

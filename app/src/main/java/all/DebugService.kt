@@ -27,11 +27,9 @@ class DebugService : Service() {
             if ((context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) == 0) return
             if (!DebugServer.isEnabled(context)) return
             val intent = Intent(context, DebugService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+
                 context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
-            }
+
         }
 
         fun stop(context: Context) {
@@ -56,20 +54,18 @@ class DebugService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun createChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             val ch = NotificationChannel(CHANNEL_ID, "调试服务", NotificationManager.IMPORTANCE_LOW)
             nm.createNotificationChannel(ch)
-        }
+
     }
 
     private fun startForegroundCompat() {
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+
                 startForeground(NOTIF_ID, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-            } else {
-                startForeground(NOTIF_ID, buildNotification())
-            }
+
         } catch (e: Exception) {
             try {
                 startForeground(NOTIF_ID, buildNotification())
@@ -80,12 +76,7 @@ class DebugService : Service() {
     }
 
     private fun buildNotification(): Notification {
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(this, CHANNEL_ID)
-        } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(this)
-        }
+        val builder = Notification.Builder(this, CHANNEL_ID)
         return builder
             .setContentTitle("Nyral 调试服务")
             .setContentText("DebugServer 运行中 (8765)")

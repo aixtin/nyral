@@ -33,7 +33,7 @@ android {
 
     defaultConfig {
         applicationId = "io.github.aixtin.nyral"
-        minSdk = 29
+        minSdk = 31
         targetSdk = 36
         versionCode = 160
         versionName = "2.13.3"

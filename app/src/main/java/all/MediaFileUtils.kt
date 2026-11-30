@@ -84,7 +84,6 @@ object MediaFileUtils {
      * 匹配顺序: ①同 _id ②related_owner_id(API30+) ③同 DATA 路径前缀 + 同名 .mp4。
      */
     fun motionVideoUriOf(cr: ContentResolver, imgUri: Uri): Uri? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
         return try {
             var imgId = -1L
             var imgData: String? = null
@@ -106,7 +105,7 @@ object MediaFileUtils {
                 if (c.moveToFirst()) vid = c.getLong(0)
             }
             // ②RELATED_OWNER_ID (API 30+; 常量在 MediaColumns, minSdk 编译不可引用, 用字符串列名)
-            if (vid < 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (vid < 0) {
                 cr.query(videoUri, arrayOf(MediaStore.Video.Media._ID),
                     "related_owner_id = ?",
                     arrayOf(imgId.toString()), null)?.use { c ->

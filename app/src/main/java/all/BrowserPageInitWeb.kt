@@ -87,11 +87,11 @@ internal fun BrowserPage.createWeb(): WebView {
             }
         }
         addJavascriptInterface(BrowserPageJsBridge(page), "daBridge")
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+
             setOnScrollChangeListener { _, sx, sy, _, _ ->
                 highlight.updateScroll(sx, sy, contentHeight, height, scale.toFloat())
             }
-        }
+
     }
     // 插到 root 最底层, highlight/takeover/汉堡等浮层仍在其上方(若 root 尚未构建则为空操作)
     runCatching {

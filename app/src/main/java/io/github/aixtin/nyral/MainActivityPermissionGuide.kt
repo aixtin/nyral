@@ -42,7 +42,7 @@ internal fun MainActivity.runFirstRunPermissionGuide() {
 internal fun MainActivity.startNextSpecialPermission() {
     if (isFinishing || isDestroyed) return
     // 2.1 悬浮窗(API 23+)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+    if (!Settings.canDrawOverlays(this)) {
         firstRunGuideState = 2
         try {
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
@@ -50,7 +50,7 @@ internal fun MainActivity.startNextSpecialPermission() {
         return
     }
     // 2.2 所有文件访问权限(API 30+)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
+    if (!Environment.isExternalStorageManager()) {
         firstRunGuideState = 3
         try {
             startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
@@ -58,7 +58,7 @@ internal fun MainActivity.startNextSpecialPermission() {
         return
     }
     // 2.3 安装未知来源(API 26+, 用于 APP 内自更新安装)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+    if (!packageManager.canRequestPackageInstalls()) {
         firstRunGuideState = 4
         try {
             startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))

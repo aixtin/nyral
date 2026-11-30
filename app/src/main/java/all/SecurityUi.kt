@@ -167,9 +167,9 @@ object SecurityUi {
     // ===== 后台通知通道 =====
     private fun postNotification(ctx: Context, req: PendingRequest) {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+
             nm.createNotificationChannel(NotificationChannel(CHANNEL_ID, "安全确认", NotificationManager.IMPORTANCE_HIGH))
-        }
+
         val allow = Intent(ctx, SecurityConfirmReceiver::class.java)
             .setAction(SecurityConfirmReceiver.ACTION_ALLOW)
             .putExtra("requestId", req.requestId)

@@ -49,12 +49,12 @@ internal fun MainActivity.initThemeAndWindow() {
     window.statusBarColor = Ui.SURFACE
     window.navigationBarColor = Ui.SURFACE
     // 状态栏/导航栏图标明暗随主题底亮度自适应: 浅底深图标, 深底浅图标
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+
         val dark = (Color.red(Ui.SURFACE) + Color.green(Ui.SURFACE) + Color.blue(Ui.SURFACE)) / 3 < 128
         var vis = if (dark) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
         if (Build.VERSION.SDK_INT >= 26 && !dark) vis = vis or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         window.decorView.systemUiVisibility = vis
-    }
+
 }
 internal fun MainActivity.initConfigs() {
     ApiConfig.init(this)
