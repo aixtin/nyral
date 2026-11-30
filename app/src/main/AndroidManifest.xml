@@ -309,11 +309,6 @@
             android:exported="false"
             android:label="权限管理"
             android:theme="@style/Theme.Nyral.NoActionBar" />
-        <activity
-            android:name=".FirstRunSetupActivity"
-            android:exported="false"
-            android:label="完成授权与设置"
-            android:theme="@style/Theme.Nyral.NoActionBar" />
 
 
 
