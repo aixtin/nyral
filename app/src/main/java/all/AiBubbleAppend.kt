@@ -34,7 +34,14 @@ internal fun AiBubbleHolder.appendContent(rawText: String) {
     // 2) 表格段中出现非表格内容 -> 表格已结束, 封表格段, 另起普通段
     // 3) 普通段累计超阈值封段(表格段不按阈值, 保证表格完整)
     val tailInTable = inTableTail(b.text)
-    if (tailInTable && !b.isTable) {
+    // D31 段式流式: 表格不拆独立段——表格行先当普通文本逐行打出, 表头分隔行一到
+    // commonmark 整体解析成 Table segment 原地换装(与青春版同观感, 边打边成形);
+    // 旧表格拆段逻辑只服务产物卡/纯文本回退路径
+    val segMode = !ModeConfig.chatPlainText() && !b.isTable &&
+        !ModeConfig.stripChatProtocolPrefix(b.text.toString()).contains("\uD83D\uDCE6 产物")
+    if (segMode) {
+        // 段式流式: 表格留在段内, 无需拆段
+    } else if (tailInTable && !b.isTable) {
         val range = findLastTableBlock(b.text.toString())
         if (range != null) {
             val tablePart = b.text.substring(range.first, range.last)
@@ -68,13 +75,11 @@ internal fun AiBubbleHolder.appendContent(rawText: String) {
     // 阶段2 超长分片: 普通段累计超过阈值立即封段另起气泡(渲染压力分散——静默期排版暂存,
     // 收尾直接上屏), 避免单段超大 TextView 收尾一次性全量 markdown 解析卡顿。
     // 表格段不按阈值封段——表格已独立成段, 允许超长, 完整性优先
-    if (!b.isTable && b.text.length >= SPLIT_CONTENT_LEN) {
+    if (!b.isTable && !tailInTable && b.text.length >= SPLIT_CONTENT_LEN) {
         sealBlock(b)
     }
     // 块级增量上屏(2026-10-31): 每满 CHUNK_MAX 字即切块排版上屏, 已上屏块永不重排;
     // 表格段不切(整表成形, 避免永久残缺), 纯文本模式回退旧路径
-    val segMode = !ModeConfig.chatPlainText() && !b.isTable &&
-        !ModeConfig.stripChatProtocolPrefix(b.text.toString()).contains("\uD83D\uDCE6 产物")
     if (b.segApplier != null && !segMode) {
         // 产物卡标签中途出现: 段式容器退役, 回退旧块化路径(产物卡描边只在旧路径)
         teardownSeg(b)
