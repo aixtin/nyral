@@ -178,9 +178,10 @@ internal fun CropImageView.clampCropRectToImage() {
     val maxX = minOf(width.toFloat() - side, imgRect.right - side)
     val minY = maxOf(0f, imgRect.top)
     val maxY = minOf(height.toFloat() - side, imgRect.bottom - side)
-    if (maxX < minX || maxY < minY) return // 极端情况：图片完全移出可视区，保持原位置
-    var l = cropRect.left.coerceIn(minX, maxX)
-    var t = cropRect.top.coerceIn(minY, maxY)
+    // 浮点误差容差：框边==图片边时 maxX/minX 可能差 1ULP，只有图片确实完全移出可视区才放弃钳制
+    if (maxX < minX - 0.5f || maxY < minY - 0.5f) return
+    val l = cropRect.left.coerceIn(minX, maxOf(minX, maxX))
+    val t = cropRect.top.coerceIn(minY, maxOf(minY, maxY))
     cropRect.set(l, t, l + side, t + side)
 }
 
