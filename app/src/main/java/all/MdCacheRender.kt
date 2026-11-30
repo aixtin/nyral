@@ -63,7 +63,7 @@ internal fun MainActivity.setMarkdownCached(tv: TextView, md: String, rendered: 
             if (tv.text?.toString() != ph) tv.text = ph
             pendingMdReplacements.add {
                 if (tv.text?.toString() == ph) {
-                    markwon.setParsedMarkdown(tv, it)
+                    markwon.setParsedMarkdown(tv, it); applyArtifactCardPadding(tv)
                     tv.setTag(MainActivity.KEY_RENDER_MD, md)
                 }
                 tryResumeBottomIfTrueBottom()
@@ -71,7 +71,7 @@ internal fun MainActivity.setMarkdownCached(tv: TextView, md: String, rendered: 
             }
             schedulePendingFlush()
         } else {
-            markwon.setParsedMarkdown(tv, it)
+            markwon.setParsedMarkdown(tv, it); applyArtifactCardPadding(tv)
             tv.setTag(MainActivity.KEY_RENDER_MD, md)
         }
         watchHeightDrift(tv)
@@ -111,7 +111,7 @@ internal fun MainActivity.setMarkdownCached(tv: TextView, md: String, rendered: 
                 if (tv.text?.toString() != ph) { mdRenderPending.decrementAndGet(); return@runOnUiThread }
                 val replace = {
                     if (tv.text?.toString() == ph) {
-                        markwon.setParsedMarkdown(tv, spanned)
+                        markwon.setParsedMarkdown(tv, spanned); applyArtifactCardPadding(tv)
                         tv.minimumHeight = 0   // 等高占位使命完成: 解除固定高度, 内容自然接管
                         tv.setTag(MainActivity.KEY_RENDER_MD, md)
                         writeback?.invoke(spanned)   // 阶段1: 渲染完成写回 rendered
@@ -162,7 +162,7 @@ internal fun MainActivity.setMarkdownCached(tv: TextView, md: String, rendered: 
             if (tv.text?.toString() != ph) { mdRenderPending.decrementAndGet(); return@runOnUiThread }
             val replace = {
                 if (tv.text?.toString() == ph) {
-                    markwon.setParsedMarkdown(tv, spanned)
+                    markwon.setParsedMarkdown(tv, spanned); applyArtifactCardPadding(tv)
                     tv.setTag(MainActivity.KEY_RENDER_MD, md)
                     writeback?.invoke(spanned)   // 阶段1: 渲染完成写回 rendered
                 }

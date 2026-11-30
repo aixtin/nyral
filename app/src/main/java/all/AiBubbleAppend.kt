@@ -168,15 +168,18 @@ internal fun AiBubbleHolder.lineEndingAt(s: CharSequence, p: Int): String {
     return s.substring(b, e)
 }
 
-/** 行内标记安全位置: [start, cut0) 内 **粗体** / `代码` / ~~删除~~ / [链接] 全部闭合。
+/** 行内标记安全位置: [start, cut0) 内 **粗体** / `代码` / ~~删除~~ / [链接](目标) 全部闭合。
  *  切点落在标记中间时, 前后两块各自解析都会把半截符号当普通文本渲染, 屏幕上就会
- *  出现 ** 或反引号。只在闭合处落刀, 符号永远不会外泄。返回最后一个闭合位置, 无则 -1 */
+ *  出现 ** 或反引号。只在闭合处落刀, 符号永远不会外泄。返回最后一个闭合位置, 无则 -1
+ *  (2026-11-30 补圆括号配对: 产物/附件链接 [x](att://..) 此前可从 URL 中间切开,
+ *   两块各自成为裸文本残片, 流式期闪现原文) */
 internal fun AiBubbleHolder.safeCutPos(s: CharSequence, start: Int, cut0: Int): Int {
     var bold = 0
     var ital = 0
     var code = 0
     var strike = 0
     var bracket = 0
+    var paren = 0
     var last = -1
     var i = start
     while (i < cut0) {
@@ -199,9 +202,11 @@ internal fun AiBubbleHolder.safeCutPos(s: CharSequence, start: Int, cut0: Int): 
             c == '~' && i + 1 < cut0 && s[i + 1] == '~' -> { strike = strike xor 1; i += 2 }
             c == '[' -> { bracket++; i++ }
             c == ']' -> { if (bracket > 0) bracket--; i++ }
+            c == '(' -> { paren++; i++ }
+            c == ')' -> { if (paren > 0) paren--; i++ }
             else -> i++
         }
-        if (bold == 0 && ital == 0 && code == 0 && strike == 0 && bracket == 0) last = i
+        if (bold == 0 && ital == 0 && code == 0 && strike == 0 && bracket == 0 && paren == 0) last = i
     }
     return last
 }
