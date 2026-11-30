@@ -99,6 +99,23 @@ internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, ma
         override fun onDone(reply: String) {
             TaskService.mainHandler.removeCallbacks(watchdog)
             TimerTrace.write(this@runTimerTask, "onDone task=" + taskId + " len=" + reply.length)
+            // fix(2026-11-30): 空回复按失败收口。上游卡死(StallTimeout/读超时)经 chatImpl 走 onDone 而非 onError,
+            // 空内容原样落库会: 台账记 ok=1(对账报 timer_result_empty)、会话写入空气泡、不发失败通知 ——
+            // 用户侧表现即"任务触发了但会话里什么都没有"(2026-11-30 09:00 早报实测: 09:02 建流, 09:40 读超时, len=0)。
+            // 空回复对定时岗位没有合法语义(成功摘要必有内容), 统一转失败路径: 台账记失败 + 失败通知 + 会话写失败说明。
+            if (reply.isBlank()) {
+                db.setLastRun(taskId, System.currentTimeMillis(), "失败: 上游超时未返回内容")
+                db.finishRun(runId, taskId, runSlotTs, runStartTs, false, catchUp, "失败: 上游超时未返回内容")
+                reconcileAfterRun()
+                writeToSession(sessionId, task, history, "执行失败: 上游超时未返回内容(设备休眠期间网络受限或上游无响应)。可在定时任务里点「立即执行」补跑一次。")
+                SecurityConfig.audit(this@runTimerTask, "timer_task_run",
+                    "${task.name} -> 失败: 空回复(上游超时未返回内容)", "alarm", "timer_task")
+                android.util.Log.w("TimerTask", "定时岗位空回复按失败收口: ${task.name}")
+                notifyTaskFailed(this@runTimerTask, task, "上游超时未返回内容", catchUp)
+                TimerRecovery.sweepCatchUpAsync(this@runTimerTask, "定时任务收尾")
+                TaskService.stop(this@runTimerTask)
+                return
+            }
             db.setLastRun(taskId, System.currentTimeMillis(), reply.take(500))
             // 第四批(2026-11-14): 台账留痕, slot 直接取任务行上已认领的值, 不重算
             // fix(2026-11-15): 改成收尾 beginRun 落的占位行, 避免同一轮出现"占位行 + 终态行"两条
