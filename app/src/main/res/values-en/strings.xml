@@ -322,13 +322,6 @@
     <string name="appr_16">Side-by-side avatars · Markdown rendering</string>
     <string name="appr_17">Chat Background</string>
     <string name="appr_18">Gradient presets / custom image</string>
-    <string name="appr_19">Floating Terminal</string>
-    <string name="appr_20">Shows AI status live · top-left · non-blocking</string>
-    <string name="appr_21">Requires overlay permission · translucent black on white text</string>
-    <string name="appr_22">Needs "Display over other apps" permission to enable</string>
-    <string name="appr_23">Floating terminal shown at top-left</string>
-    <string name="appr_24">Floating terminal closed</string>
-    <string name="appr_25">AI Floating Terminal</string>
     <string name="appr_26">Show Markdown</string>
     <string name="appr_27">Long answers formatted with lists/bold/tables · off = plain text</string>
     <string name="perm_01">Permissions</string>
@@ -340,7 +333,7 @@
     <string name="perm_07">Microphone</string>
     <string name="perm_08">Voice input</string>
     <string name="perm_09">Overlay</string>
-    <string name="perm_10">AI floating terminal live display</string>
+    <string name="perm_10">Floating slow-motion ball display &amp; drag</string>
     <string name="perm_11">All Files Access</string>
     <string name="perm_12">Handle files on this device</string>
     <string name="perm_13">Install Unknown Apps</string>
@@ -685,12 +678,6 @@
     <string name="tool_collapsed">🔧 Tool: %1$s</string>
     <string name="think_prefix">Thinking: %1$s</string>
     <string name="gen_loading">Generating…</string>
-    <!-- AI 悬浮终端 -->
-    <string name="at_terminal_title">DA AI Terminal</string>
-    <string name="at_idle">Idle…</string>
-    <string name="at_channel_name">AI Floating Terminal</string>
-    <string name="at_channel_desc">Floating mini terminal showing AI status live</string>
-    <string name="at_content">Showing AI execution status live</string>
     <!-- 后台任务通知 -->
     <string name="ts_channel_name">Task Running</string>
     <string name="ts_channel_desc">Foreground notification while AI processes tasks, prevents the process from being killed</string>
