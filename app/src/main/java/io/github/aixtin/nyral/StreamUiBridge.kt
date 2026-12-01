@@ -319,6 +319,9 @@ internal class StreamUiBridge(
                             activity.chatAdapter.replaceRow(doneRow, ChatRow.AiRich(
                                 doneRow.id, holder.thinkingSnapshot(), body,
                                 holder.toolsSnapshot(), holder.timelineSnapshot(), "", gradTs))
+                            // 短回复补显(2026-12-01): 锚底被触摸/抽屉/键盘压缩中途打断时,
+                            // 整行能放进视口的短回复尾部停在让位线下, 收尾一次贴底补显
+                            activity.revealClippedShortReply()
                         }
                         if (holder.hasActiveTypewriter()) {
                             var waited = 0L
