@@ -166,7 +166,7 @@ class TimerTaskActivity : Activity() {
             })
             addView(TextView(this@TimerTaskActivity).apply {
                 if (t.enabled) {
-                    text = getString(R.string.timer_next, TimerTaskUi.nextHhmm(t))
+                    text = getString(R.string.timer_next, TimerTaskUi.nextHhmm(this@TimerTaskActivity, t))
                     setTextColor(Ui.PRIMARY)
                     typeface = Typeface.DEFAULT_BOLD
                 } else {

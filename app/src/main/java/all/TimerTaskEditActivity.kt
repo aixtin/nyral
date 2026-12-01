@@ -79,7 +79,7 @@ class TimerTaskEditActivity : Activity() {
 
         val page = Ui.pageRoot(this)
         // 尾随 lambda 会绑定到最后一个参数 right, 返回动作必须用命名参数
-        page.addView(Ui.titleBar(this, if (existing == null) "新建岗位" else "编辑岗位", onBack = { confirmExit() }))
+        page.addView(Ui.titleBar(this, if (existing == null) getString(R.string.timer_edit_new) else getString(R.string.timer_edit_title), onBack = { confirmExit() }))
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -87,16 +87,16 @@ class TimerTaskEditActivity : Activity() {
         }
 
         // 名称
-        content.addView(Ui.fieldLabel(this, "岗位名称"))
-        nameEt = Ui.input(this, "如：早报整理").apply {
+        content.addView(Ui.fieldLabel(this, getString(R.string.timer_field_name)))
+        nameEt = Ui.input(this, getString(R.string.timer_name_hint)).apply {
             setSingleLine(true)
             setText(existing?.name.orEmpty())
         }
         content.addView(nameEt)
 
         // 目标
-        content.addView(Ui.fieldLabel(this, "想让 AI 做什么"))
-        goalEt = Ui.input(this, "写清楚要它每天做什么、产出什么，越具体越稳").apply {
+        content.addView(Ui.fieldLabel(this, getString(R.string.timer_field_goal)))
+        goalEt = Ui.input(this, getString(R.string.timer_goal_hint)).apply {
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
             minLines = 6
             gravity = Gravity.TOP or Gravity.START
@@ -106,7 +106,7 @@ class TimerTaskEditActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         // 执行时间: 整行点击 TimePicker + 常用时刻胶囊
-        content.addView(Ui.fieldLabel(this, "执行时间"))
+        content.addView(Ui.fieldLabel(this, getString(R.string.timer_field_time)))
         content.addView(Ui.card(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -117,7 +117,7 @@ class TimerTaskEditActivity : Activity() {
             addView(LinearLayout(this@TimerTaskEditActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                addView(Ui.itemTitle(this@TimerTaskEditActivity, "每天").apply { textSize = 13f })
+                addView(Ui.itemTitle(this@TimerTaskEditActivity, getString(R.string.timer_daily)).apply { textSize = 13f })
                 timeValue = TextView(this@TimerTaskEditActivity).apply {
                     textSize = 20f
                     setTextColor(Ui.PRIMARY)
@@ -154,7 +154,7 @@ class TimerTaskEditActivity : Activity() {
         })
 
         // 能力授权
-        content.addView(Ui.fieldLabel(this, "能力授权"))
+        content.addView(Ui.fieldLabel(this, getString(R.string.allow_title)))
         content.addView(Ui.card(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -162,7 +162,7 @@ class TimerTaskEditActivity : Activity() {
             isClickable = true
             Ui.press(this)
             setOnClickListener {
-                TimerTaskUi.allowDialog(this@TimerTaskEditActivity, "能力授权", TimerTaskUi.allowKeys(allowTools)) { s ->
+                TimerTaskUi.allowDialog(this@TimerTaskEditActivity, getString(R.string.allow_title), TimerTaskUi.allowKeys(allowTools)) { s ->
                     allowTools = s
                     allowValue.text = TimerTaskUi.allowLabel(this@TimerTaskEditActivity, s)
                 }
@@ -189,7 +189,7 @@ class TimerTaskEditActivity : Activity() {
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
         // 底部主按钮: 名称/目标为空时置灰不可点
-        saveBtn = Ui.primaryBtn(this, if (existing == null) "创建岗位" else "保存") { save() }
+        saveBtn = Ui.primaryBtn(this, if (existing == null) getString(R.string.timer_create) else getString(R.string.menu_save)) { save() }
         page.addView(LinearLayout(this).apply {
             setPadding(dp(16), dp(10), dp(16), dp(14))
             setBackgroundColor(Ui.SURFACE)
@@ -229,13 +229,13 @@ class TimerTaskEditActivity : Activity() {
             finish()
             return
         }
-        val (dlg, box) = Ui.dialog(this, "放弃修改?")
-        box.addView(Ui.dialogText(this, "当前内容还没保存，返回后会丢失。"))
-        box.addView(Ui.primaryBtn(this, "继续编辑") { dlg.dismiss() }, LinearLayout.LayoutParams(
+        val (dlg, box) = Ui.dialog(this, getString(R.string.timer_discard_title))
+        box.addView(Ui.dialogText(this, getString(R.string.timer_discard_msg)))
+        box.addView(Ui.primaryBtn(this, getString(R.string.timer_keep_editing)) { dlg.dismiss() }, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(12)
         })
-        box.addView(Ui.dangerBtn(this, "放弃修改") {
+        box.addView(Ui.dangerBtn(this, getString(R.string.timer_discard)) {
             dlg.dismiss()
             finish()
         }, LinearLayout.LayoutParams(
@@ -267,7 +267,7 @@ class TimerTaskEditActivity : Activity() {
     }
 
     private fun pickTime() {
-        val (dlg, box) = Ui.dialog(this, "选择执行时间")
+        val (dlg, box) = Ui.dialog(this, getString(R.string.timer_pick_time))
         val tp = TimePicker(this).apply {
             setIs24HourView(true)
             hour = hh
@@ -275,7 +275,7 @@ class TimerTaskEditActivity : Activity() {
         }
         box.addView(tp, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        box.addView(Ui.primaryBtn(this, "确定") {
+        box.addView(Ui.primaryBtn(this, getString(R.string.btn_ok)) {
             hh = tp.hour
             mm = tp.minute
             dlg.dismiss()
@@ -284,7 +284,7 @@ class TimerTaskEditActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(12)
         })
-        box.addView(Ui.dialogCancelBtn(this, "取消") { dlg.dismiss() }, LinearLayout.LayoutParams(
+        box.addView(Ui.dialogCancelBtn(this, getString(R.string.dialog_cancel)) { dlg.dismiss() }, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(10)
         })
@@ -295,7 +295,7 @@ class TimerTaskEditActivity : Activity() {
         val name = nameEt.text.toString().trim()
         val goal = goalEt.text.toString().trim()
         if (name.isEmpty() || goal.isEmpty()) return
-        val cron = String.format("每天 %02d:%02d", hh, mm)
+        val cron = String.format(getString(R.string.timer_daily_time), hh, mm)
         val old = existing
         if (old == null) {
             // 每个岗位创建即绑定一个专属会话(聊天/Agent 两模式互不串)

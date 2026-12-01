@@ -1,6 +1,7 @@
 package io.github.aixtin.nyral
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
@@ -56,14 +57,14 @@ object TimerTaskUi {
                 setOnCheckedChangeListener { _, b -> checked[i] = b }
             })
         }
-        box.addView(Ui.primaryBtn(a, "保存") {
+        box.addView(Ui.primaryBtn(a, a.getString(R.string.menu_save)) {
             dlg.dismiss()
             onSave(keys.filterIndexed { i, _ -> checked[i] }.joinToString(","))
         }, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(a, 12)
         })
-        box.addView(Ui.dialogCancelBtn(a, "取消") { dlg.dismiss() }, LinearLayout.LayoutParams(
+        box.addView(Ui.dialogCancelBtn(a, a.getString(R.string.dialog_cancel)) { dlg.dismiss() }, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(a, 10)
         })
@@ -125,7 +126,7 @@ object TimerTaskUi {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(a, 12)
         })
-        box.addView(Ui.dialogCancelBtn(a, "取消") { dlg.dismiss() }, LinearLayout.LayoutParams(
+        box.addView(Ui.dialogCancelBtn(a, a.getString(R.string.dialog_cancel)) { dlg.dismiss() }, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(a, 10)
         })
@@ -142,7 +143,7 @@ object TimerTaskUi {
 
     /** 下次运行的可读时间: 今天/明天用相对词, 更远的日期带 MM-dd(卡片一行放得下)。
      *  只写 HH:mm 会让"每天 09:00"的任务在 10:00 时仍显示 09:00, 用户误以为马上要跑。 */
-    fun nextHhmm(t: TimerTaskDb.Task): String {
+    fun nextHhmm(ctx: Context, t: TimerTaskDb.Task): String {
         val at = TimerScheduler.nextRunAt(t.cronDesc)
         if (at <= 0L) return "—"
         val now = java.util.Calendar.getInstance()
@@ -151,11 +152,11 @@ object TimerTaskUi {
         fun sameDay(a: java.util.Calendar, b: java.util.Calendar) =
             a.get(java.util.Calendar.YEAR) == b.get(java.util.Calendar.YEAR) &&
                 a.get(java.util.Calendar.DAY_OF_YEAR) == b.get(java.util.Calendar.DAY_OF_YEAR)
-        if (sameDay(now, next)) return "今天 $hm"
+        if (sameDay(now, next)) return ctx.getString(R.string.timer_today_at, hm)
         val tomorrow = (now.clone() as java.util.Calendar).apply {
             add(java.util.Calendar.DAY_OF_YEAR, 1)
         }
-        if (sameDay(tomorrow, next)) return "明天 $hm"
+        if (sameDay(tomorrow, next)) return ctx.getString(R.string.timer_tomorrow_at, hm)
         return fmt(at, "MM-dd HH:mm")
     }
 
