@@ -285,14 +285,19 @@ internal fun AiBubbleHolder.statusEvents(): List<Pair<StatusEvent, Any?>> = time
 /** 展开状态下流式刷新: 思考全文/工具结果实时更新到时间线块(只 setText 不重建, 无变化跳过防重排) */
 internal fun AiBubbleHolder.refreshExpandedTimeline() {
     if (!statusExpanded) return
+    // 2026-11-30 ANR 修复: 展开态此前每帧(16ms)全量 setText 未截断思考全文,
+    // DynamicLayout 全量重排随时长线性上涨, 弱机直接打爆主线程; 现截断 + 200ms 节流
+    val nowNs = System.nanoTime()
+    if (nowNs - lastTlRefreshNs < 200_000_000L) return
+    lastTlRefreshNs = nowNs
     for (e in timelineEvents) {
         when (e) {
             is AiBubbleHolder.ThinkingBlock -> e.tlView?.let {
-                val t = e.text.toString()
-                if (it.text.length != t.length) it.text = t
+                val t = safeTimelineText(e.text.toString())
+                if (it.text.toString() != t) it.text = t
             }
             is AiBubbleHolder.ToolBlock -> e.tlView?.let {
-                val t = e.expandedText()
+                val t = safeTimelineText(e.expandedText())
                 if (it.text.toString() != t) it.text = t
             }
             else -> {}
@@ -326,7 +331,7 @@ internal fun AiBubbleHolder.showTool(name: String, arg: String) {
 internal fun AiBubbleHolder.setToolResult(name: String, result: String) {
     val b = toolBlocks.lastOrNull() ?: return
     b.result = result
-    b.tlView?.let { it.text = b.expandedText() }
+    b.tlView?.let { it.text = safeTimelineText(b.expandedText()) }
     if (ModeConfig.actionTrack()) {
         // 行动轨道: 标题加完成标记(右侧 badge-check 图标), 详情含结果(展开可见)
         b.titleView?.let { tv ->
