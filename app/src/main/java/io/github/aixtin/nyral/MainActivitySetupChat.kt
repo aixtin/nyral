@@ -223,6 +223,10 @@ internal fun MainActivity.setupChatList() {
                     val dx = ev.x - touchDownX
                     val dy = ev.y - touchDownY
                     if (dx * dx + dy * dy <= touchSlopPx * touchSlopPx) {
+                        // 轻按非阅读接管(2026-12-01): DOWN 置位的接管标记在贴底态松手即还原,
+                        // 恢复锚底跟随——否则一次擦碰就让本轮回复剩余增长全部停在让位线下;
+                        // 上翻阅读态(不在底)保持接管, 不拽阅读位
+                        if (!chatRec.canScrollVertically(1)) scrollUserScrolled = false
                         activeAiHolder?.resumeTypewriter()
                     }
                 }

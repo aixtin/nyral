@@ -13,6 +13,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 internal fun MainActivity.imeLiftToBottom(force: Boolean = false) {
     if (session.aiBusy) return
     if (chatAdapter.itemCount == 0) return
+    // 键盘收起视口变高后, 短回复尾部可能仍停在让位线下(收尾时键盘未收): 先补显再走贴底判断
+    revealClippedShortReply()
     // D28(2026-11-30) 青春版同款机制: 列表不在底部(用户上翻阅读中)时键盘顶起不拉底,
     // 保持阅读位置; 贴底态才跟随视口压缩上移。以真实滚动位置为准, 不依赖触摸标记
     // (气泡可点击时 DOWN 被子 view 消费, scrollUserScrolled 收不到置位)
@@ -31,6 +33,28 @@ internal fun MainActivity.imeLiftToBottom(force: Boolean = false) {
             lmA.scrollToPosition(n - 1)   // 翻阅历史中: 强制拉回最新
             LogStore.i(LogStore.MAIN, "imeLift jump-to-bottom n=$n")
         }
+    }
+}
+
+
+/** 收尾短回复补显(2026-12-01): 内联呈现后收尾零动作, 信任封顶跟随——但键盘压缩视口、
+ *  触摸/抽屉接管都会让锚底中途停, 整行能放进视口的短回复尾部被裁在让位线下
+ *  (用户观感: 短消息不上移, 5 行只显 3 行)。行可完整显示且行顶仍在视口内
+ *  (非上翻阅读位)时, 一次贴底补显; 长回复保持封顶阅读位与跳转按钮不动 */
+internal fun MainActivity.revealClippedShortReply() {
+    chatRec.post {
+        val lm = chatRec.layoutManager as? LinearLayoutManager ?: return@post
+        val n = chatAdapter.itemCount
+        if (n == 0) return@post
+        val row = lm.findViewByPosition(n - 1) ?: return@post
+        val viewBottom = chatRec.height - chatRec.paddingBottom
+        val gap = row.bottom - viewBottom
+        if (gap <= 0) return@post
+        // 整行放得进视口才补: 长回复是封顶阅读位(开头钉顶), 补底会把用户拽到结尾
+        if (row.height > chatRec.height - chatRec.paddingTop - chatRec.paddingBottom) return@post
+        // 行顶已顶出视口上缘(用户上翻阅读中)或行顶还在视口下缘外(已滚走): 都不动
+        if (row.top < chatRec.paddingTop || row.top > viewBottom) return@post
+        chatRec.scrollBy(0, gap)
     }
 }
 
