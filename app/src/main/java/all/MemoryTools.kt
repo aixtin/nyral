@@ -144,7 +144,7 @@ object MemoryTools {
             val _top = ordered.maxOfOrNull { it.second } ?: 0f
             val _min = ordered.minOfOrNull { it.second } ?: 0f
             lastTopScore = _top
-            LogStore.i(LogStore.MEM, "[recall] q=" + query.take(20) + " hits=" + gated.size + "/" + ordered.size +
+            LogStore.i(LogStore.MEM, "[recall] q=" + query.length + "ch#" + Integer.toHexString(query.hashCode()) + " hits=" + gated.size + "/" + ordered.size +
                 " top=" + String.format(java.util.Locale.US, "%.3f", _top) +
                 " min=" + String.format(java.util.Locale.US, "%.3f", _min) +
                 " gate=" + (if (COS_GATE_ENABLED) "on" else "off"))
