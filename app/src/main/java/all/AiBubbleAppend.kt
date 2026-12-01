@@ -34,6 +34,7 @@ internal fun AiBubbleHolder.appendContent(rawText: String) {
         // 段式流式(青春版节奏): 容器即建, 打字机追到哪段式重渲到哪, 末段原地更新
         if (b.segApplier == null && b.text.isNotBlank()) {
             ensureSegContainer(b)?.let {
+                alignBodyFirstRow(it)         // 原地换装: 三点行是列首行时顶部起点对齐(12dp), 行不坠
                 removeBodyDots()              // 首个字符上屏, 三点占位退役
                 host.onTypeGrownFrame(false)  // 挂视图即增长, 注册同帧锚底
             }
@@ -43,7 +44,7 @@ internal fun AiBubbleHolder.appendContent(rawText: String) {
     } else if (!b.done && !ModeConfig.chatPlainText()) {
         // 兜底: 富文本段未建段式容器(理论不可达), 挂容器保底
         if (b.segApplier == null && b.text.isNotBlank()) {
-            ensureSegContainer(b)?.let { removeBodyDots() }
+            ensureSegContainer(b)?.let { alignBodyFirstRow(it); removeBodyDots() }
         }
         b.typeActive = true
         TypewriterCenter.register(this)
@@ -52,6 +53,7 @@ internal fun AiBubbleHolder.appendContent(rawText: String) {
         attachContentView(b)?.let { tv ->
             tv.text = suppressCards(ModeConfig.stripChatProtocolPrefix(b.text.toString()))
             keepBubbleWidth(b, tv)
+            alignBodyFirstRow(tv)         // 原地换装: 同段式容器
         }
         removeBodyDots()              // 真实内容上屏, 三点占位退役
         host.onTypeGrownFrame(false)  // 挂视图即增长, 注册同帧锚底
