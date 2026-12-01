@@ -42,12 +42,12 @@ class TimerTaskActivity : Activity() {
 
         val page = Ui.pageRoot(this)
 
-        page.addView(Ui.titleBar(this, "定时岗位") { bar ->
+        page.addView(Ui.titleBar(this, getString(R.string.timer_title)) { bar ->
             bar.addView(ImageView(this).apply {
                 setImageResource(R.drawable.ic_report)
                 setColorFilter(Ui.TEXT)
                 setPadding(dp(10), dp(6), dp(6), dp(6))
-                contentDescription = "运行报告"
+                contentDescription = getString(R.string.cd_run_report)
                 isClickable = true
                 Ui.press(this)
                 setOnClickListener {
@@ -79,7 +79,7 @@ class TimerTaskActivity : Activity() {
                 setColor(Ui.PRIMARY)
             }
             elevation = dp(6).toFloat()
-            contentDescription = "新建岗位"
+            contentDescription = getString(R.string.cd_new_task)
             Ui.press(this)
             setOnClickListener { openEditor(-1L) }
         }
@@ -115,7 +115,7 @@ class TimerTaskActivity : Activity() {
         val tasks = db.all()
         if (tasks.isEmpty()) {
             listBox.addView(TextView(this).apply {
-                text = "还没有定时岗位\n点右下角「＋」创建第一个"
+                text = getString(R.string.timer_empty_list)
                 textSize = 14f
                 setTextColor(Ui.SUB)
                 gravity = Gravity.CENTER
@@ -166,11 +166,11 @@ class TimerTaskActivity : Activity() {
             })
             addView(TextView(this@TimerTaskActivity).apply {
                 if (t.enabled) {
-                    text = "下次 " + TimerTaskUi.nextHhmm(t)
+                    text = getString(R.string.timer_next, TimerTaskUi.nextHhmm(t))
                     setTextColor(Ui.PRIMARY)
                     typeface = Typeface.DEFAULT_BOLD
                 } else {
-                    text = "已停用"
+                    text = getString(R.string.timer_disabled)
                     setTextColor(Ui.SUB)
                 }
                 textSize = 12f
@@ -180,7 +180,7 @@ class TimerTaskActivity : Activity() {
         // 第二行: 执行周期 + 授权项数
         val allowCount = TimerTaskUi.allowKeys(t.allowTools).size
         card.addView(TextView(this).apply {
-            text = t.cronDesc + " · " + if (allowCount > 0) "授权 $allowCount 项" else "未授权能力"
+            text = t.cronDesc + " · " + if (allowCount > 0) getString(R.string.allow_count, allowCount) else getString(R.string.allow_none_short)
             textSize = 13f
             setTextColor(Ui.SUB)
             setPadding(0, dp(7), 0, 0)
@@ -189,10 +189,10 @@ class TimerTaskActivity : Activity() {
         card.addView(TextView(this).apply {
             if (t.lastRunTs > 0L) {
                 val ok = TimerTaskUi.lastOk(t)
-                text = "上次 " + TimerTaskUi.fmt(t.lastRunTs) + " · " + if (ok) "成功" else "失败"
+                text = getString(R.string.timer_last, TimerTaskUi.fmt(t.lastRunTs)) + " · " + if (ok) getString(R.string.result_ok) else getString(R.string.result_fail)
                 setTextColor(if (ok) Ui.OK else Ui.DANGER)
             } else {
-                text = "还没执行过"
+                text = getString(R.string.timer_never_ran)
                 setTextColor(Ui.SUB)
             }
             textSize = 12f
