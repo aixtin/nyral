@@ -102,7 +102,7 @@ internal fun AiBubbleHolder.addChatBubble(view: View?): View? {
 /** 等待时长文案: <60s 只到秒, 之后 分+补零秒 */
 internal fun AiBubbleHolder.elapsedText(ms: Long): String {
     val s = (ms / 1000L).coerceAtLeast(0L)
-    return if (s < 60L) "$s 秒" else "${s / 60L} 分 ${(s % 60L).toString().padStart(2, '0')} 秒"
+    return if (s < 60L) host.getString(R.string.elapsed_sec, s) else host.getString(R.string.elapsed_min, s / 60L, (s % 60L).toString().padStart(2, '0'))
 }
 
 /** P2-1(2026-11-07): 工具参数流式生成提示文案; 非空时覆盖三点旁计时文案。
@@ -122,8 +122,8 @@ internal fun AiBubbleHolder.showToolPending(name: String, bytes: Int) {
     // 正文正在流式输出: 用户已看到东西在动, 不再插队提示
     if (contentBlocks.any { !it.done }) return
     val kb = bytes / 1024
-    val label = name.ifBlank { "工具参数" }
-    pendingToolLabel = if (kb >= 1) "正在生成 $label · $kb KB" else "正在生成 $label"
+    val label = name.ifBlank { host.getString(R.string.tool_params) }
+    pendingToolLabel = if (kb >= 1) host.getString(R.string.tool_generating_kb, label, kb) else host.getString(R.string.tool_generating, label)
     if (dotsTimer == null) showLoading()
     val tv = dotsTimer ?: return
     tv.text = dotsText()
@@ -210,7 +210,7 @@ internal fun AiBubbleHolder.makeDotsRow(): LinearLayout {
         })
     }
     val tv = TextView(host).apply {
-        text = "0 秒"
+        text = host.getString(R.string.elapsed_zero)
         setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11f)
         setTextColor(THINK_TEXT)
         includeFontPadding = false

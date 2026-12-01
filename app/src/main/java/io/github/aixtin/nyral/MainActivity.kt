@@ -783,7 +783,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         val now = System.currentTimeMillis()
         if (now - lastExitPressTime > 2000) {
             lastExitPressTime = now
-            android.widget.Toast.makeText(this, "再滑动一次退出", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(this, getString(R.string.toast_exit_again), android.widget.Toast.LENGTH_SHORT).show()
             return
         }
         lastExitPressTime = 0

@@ -112,7 +112,7 @@ import kotlinx.coroutines.launch
                 val cancelZone = ev.rawY < loc[1] - dp(90)
                 if (cancelZone != speakCancel) {
                     speakCancel = cancelZone
-                    speakBar.text = if (speakCancel) "松开手指，取消发送" else "松开 发送"
+                    speakBar.text = if (speakCancel) getString(R.string.voice_cancel_hint) else getString(R.string.ma_release_send)
                     speakBar.background = rounded(dp(22),
                         if (speakCancel) Ui.SUB else Color.parseColor("#07C160"))
                 }
@@ -170,7 +170,7 @@ import kotlinx.coroutines.launch
                 override fun run() {
                     val elapsed = System.currentTimeMillis() - recStartMs
                     // 取消态下文字保持"松开手指，取消发送", 不被计时器覆盖
-                    if (!speakCancel && elapsed >= 1000) speakBar.text = "松开 发送 ${elapsed / 1000}s"
+                    if (!speakCancel && elapsed >= 1000) speakBar.text = getString(R.string.voice_send_elapsed, elapsed / 1000)
                     if (elapsed >= MAX_RECORD_MS) {
                         Toast.makeText(this@startRecording, R.string.toast_voice_60s, Toast.LENGTH_SHORT).show()
                         finishSpeakAndSend()

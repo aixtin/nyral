@@ -61,11 +61,11 @@ internal fun makeStatusShell(host: MainActivity): LinearLayout = LinearLayout(ho
 }
 
 /** 收尾/历史摘要文案: "已思考X字 · N个工具"(缺项自动省略) */
-internal fun statusSummaryText(thinkChars: Int, toolCount: Int): String = buildString {
-    if (thinkChars > 0) append("已思考").append(thinkChars).append("字")
+internal fun statusSummaryText(host: android.content.Context, thinkChars: Int, toolCount: Int): String = buildString {
+    if (thinkChars > 0) append(host.getString(R.string.status_thought, thinkChars))
     if (toolCount > 0) {
         if (isNotEmpty()) append(" · ")
-        append(toolCount).append("个工具")
+        append(host.getString(R.string.status_tools, toolCount))
     }
 }
 
@@ -86,7 +86,7 @@ internal fun buildTrackSpine(host: MainActivity, isThink: Boolean, beadSizeDp: I
     val bead = ImageView(host).apply {
         setImageDrawable(if (isThink) Ui.lucideBrain(host, THINK_TEXT, beadSizeDp)
         else Ui.lucideWrench(host, THINK_TEXT, beadSizeDp))
-        contentDescription = if (isThink) "思考" else "工具"
+        contentDescription = if (isThink) host.getString(R.string.cd_think) else host.getString(R.string.cd_tool)
     }
     spine.addView(bead, FrameLayout.LayoutParams(iconH, iconH).apply {
         gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
@@ -108,7 +108,7 @@ internal fun buildRouteEndRow(host: MainActivity): LinearLayout {
     end.addView(left, LinearLayout.LayoutParams(host.dp(20), ViewGroup.LayoutParams.WRAP_CONTENT))
     val ic = ImageView(host).apply {
         setImageDrawable(Ui.lucideRoute(host, THINK_TEXT, 16))
-        contentDescription = "完成"
+        contentDescription = host.getString(R.string.cd_done)
     }
     left.addView(ic, FrameLayout.LayoutParams(host.dp(18), host.dp(18)).apply {
         gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
@@ -201,9 +201,9 @@ internal fun buildStatusTimeline(
                 if (e.text.isBlank()) "…" else safeTimelineText(e.text)
             } else {
                 safeTimelineText(buildString {
-                    append("工具：").append(e.name)
-                    if (e.arg.isNotBlank()) append("\n参数：").append(e.arg)
-                    if (e.result.isNotBlank()) append("\n结果：").append(e.result)
+                    append(host.getString(R.string.timeline_tool, e.name))
+                    if (e.arg.isNotBlank()) append(host.getString(R.string.timeline_arg, e.arg))
+                    if (e.result.isNotBlank()) append(host.getString(R.string.timeline_result, e.result))
                 })
             }
             setTextIsSelectable(true)

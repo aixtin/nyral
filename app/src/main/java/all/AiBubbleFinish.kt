@@ -131,7 +131,7 @@ internal fun AiBubbleHolder.sealStatusSummary() {
     // 定格 = 保留轮播最后片段(思考尾部摘要/工具名), 仅停轮播隐藏计数; 片段为空才兜底摘要文案
     val cur = (statusSwitcher?.currentView as? TextView)?.text?.toString()
     if (cur.isNullOrBlank()) {
-        lastSnippet = statusSummaryText(thinkChars, tools)
+        lastSnippet = statusSummaryText(host, thinkChars, tools)
         statusSwitcher?.setText(lastSnippet)
     }
 }

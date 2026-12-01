@@ -155,7 +155,7 @@ internal fun GuideActivity.startFetchModels(p: ApiConfig.Provider) {
             modelInput?.text = best
             modelInput?.setTextColor(Ui.TEXT)
             connTv?.setTextColor(Ui.OK)
-            connTv?.text = getString(R.string.guide_test_ok) + "，已自动选择最优模型"
+            connTv?.text = getString(R.string.guide_auto_best, getString(R.string.guide_test_ok))
         }
     }.start()
 }
@@ -260,7 +260,7 @@ internal fun GuideActivity.showGuideModelPicker(models: List<String>) {
                 selectedModels[selectedProvider?.id.orEmpty()] = m
                 modelInput?.text = m
                 modelInput?.setTextColor(Ui.TEXT)
-                Toast.makeText(this@showGuideModelPicker, "已选择 $m", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@showGuideModelPicker, getString(R.string.model_selected, m), Toast.LENGTH_SHORT).show()
             }
         }
         Ui.press(row)

@@ -108,7 +108,7 @@ internal fun MainActivity.welcomeCardView(): View {
             layoutParams = LinearLayout.LayoutParams(dp(136), dp(136))
         })
         addView(TextView(this@welcomeCardView).apply {
-            text = "发条消息，开始对话"
+            text = getString(R.string.welcome_title)
             textSize = 20f
             setTextColor(Ui.TEXT)
             typeface = Typeface.DEFAULT_BOLD
@@ -119,7 +119,7 @@ internal fun MainActivity.welcomeCardView(): View {
             }
         })
         addView(TextView(this@welcomeCardView).apply {
-            text = "Nyral 能聊、能调工具，也会记住你的习惯"
+            text = getString(R.string.welcome_subtitle)
             textSize = 14f
             setTextColor(Ui.SUB)
             gravity = Gravity.CENTER
