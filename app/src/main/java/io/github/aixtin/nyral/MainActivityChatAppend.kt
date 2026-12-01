@@ -71,6 +71,7 @@ internal fun MainActivity.removeWelcomeIntro() {
  * 空会话首屏(2026-11-29 三版): 极简品牌空态。
  * D6-3: 透明底标志(桌面图标原图带米色圆角底, app 内白底上有贴纸感)。
  * D6-3e: 用户自绘气泡N标志下加回标题+副标题(参照用户提供的参考图排版)。
+ * D6-4: 空态换骷髅吉祥物(skull-1 内层 + blurple 圆底, VectorDrawable 任意尺寸)。
  */
 internal fun MainActivity.welcomeCardView(): View {
     return object : android.widget.LinearLayout(this) {
@@ -103,8 +104,8 @@ internal fun MainActivity.welcomeCardView(): View {
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         addView(android.widget.ImageView(this@welcomeCardView).apply {
-            setImageResource(R.drawable.welcome_logo)
-            layoutParams = LinearLayout.LayoutParams(dp(120), dp(120))
+            setImageResource(R.drawable.skull_mascot)
+            layoutParams = LinearLayout.LayoutParams(dp(136), dp(136))
         })
         addView(TextView(this@welcomeCardView).apply {
             text = "发条消息，开始对话"
