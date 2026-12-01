@@ -42,27 +42,26 @@ object Feedback {
     /** 关于页入口: 弹出「提个建议」输入框。 */
     fun showSuggest(act: Activity) {
         if (act.isFinishing || act.isDestroyed) return
-        val (d, box) = Ui.dialog(act, "提个建议")
-        box.addView(Ui.dialogText(act, "想改什么、哪里别扭，写下来。\n内容会原样发给我，最长 " +
-                MAX_SUGGEST_LEN + " 字。"))
-        val edit = Ui.input(act, "一句话也行")
+        val (d, box) = Ui.dialog(act, act.getString(R.string.fb_title))
+        box.addView(Ui.dialogText(act, act.getString(R.string.fb_hint, MAX_SUGGEST_LEN)))
+        val edit = Ui.input(act, act.getString(R.string.fb_input_hint))
         edit.isSingleLine = false
         edit.minLines = SUGGEST_MIN_LINES
         edit.maxLines = SUGGEST_MAX_LINES
         edit.gravity = Gravity.TOP or Gravity.START
         box.addView(edit, gapParams(act, GAP_DP))
-        box.addView(Ui.primaryBtn(act, "提交") {
+        box.addView(Ui.primaryBtn(act, act.getString(R.string.ask_user_submit)) {
             val text = edit.text.toString().trim()
             if (text.isEmpty()) {
-                Toast.makeText(act, "还没写内容", Toast.LENGTH_SHORT).show()
+                Toast.makeText(act, act.getString(R.string.fb_empty), Toast.LENGTH_SHORT).show()
             } else {
                 val body = text.take(MAX_SUGGEST_LEN)
                 upload(act, meta("FEEDBACK") + "len: " + body.length + "\ntext:\n" + body)
                 d.dismiss()
-                Toast.makeText(act, "收到了，谢谢", Toast.LENGTH_SHORT).show()
+                Toast.makeText(act, act.getString(R.string.fb_thanks), Toast.LENGTH_SHORT).show()
             }
         }, gapParams(act, GAP_DP))
-        box.addView(Ui.ghostBtn(act, "取消") { d.dismiss() }, wrapGapParams(act, GHOST_GAP_DP))
+        box.addView(Ui.ghostBtn(act, act.getString(R.string.dialog_cancel)) { d.dismiss() }, wrapGapParams(act, GHOST_GAP_DP))
         d.show()
     }
 
