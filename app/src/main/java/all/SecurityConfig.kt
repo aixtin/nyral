@@ -119,11 +119,11 @@ object SecurityConfig {
         }
     }
 
-    fun modeText(m: String): String = when (m) {
-        "strict" -> "严格(每次确认)"
-        "auto" -> "自动(高危确认+窗口期复用)"
-        "off" -> "放行(关闭门禁)"
-        else -> "未知"
+    fun modeText(ctx: Context, m: String): String = when (m) {
+        "strict" -> ctx.getString(R.string.gate_mode_short_strict)
+        "auto" -> ctx.getString(R.string.gate_mode_short_auto)
+        "off" -> ctx.getString(R.string.gate_mode_short_off)
+        else -> ctx.getString(R.string.gate_mode_short_unknown)
     }
 
     /** security_set 工具入口: JSON {danger_mode?, danger_confirm?, root_auto_grant?, ssh_trust?} */
@@ -133,7 +133,7 @@ object SecurityConfig {
         if (j.has("danger_mode")) {
             val m = j.optString("danger_mode").trim()
             setDangerMode(context, m)
-            sb.append("危险门禁模式: ").append(modeText(dangerMode(context))).append("\n")
+            sb.append("危险门禁模式: ").append(modeText(context, dangerMode(context))).append("\n")
         }
         if (j.has("danger_confirm")) {
             val v = j.optBoolean("danger_confirm")

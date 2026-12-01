@@ -1255,4 +1255,20 @@ For everyday chat experience</string>
     <string name="mem_follow_main">Follow main chat · %1$s</string>
     <string name="mem_enabled_label">Enabled %1$s · %2$s</string>
     <string name="mem_enabled">Enabled %1$s</string>
+    <string name="sec_gate_off_title">Turn off the gate?</string>
+    <string name="sec_notif_title">Security confirmation</string>
+    <string name="sec_notif_text">%1$s is requesting an action. Approve or reject</string>
+    <string name="sec_notif_body">Tool [%1$s] is requesting a risky action.\n\nArgument summary:\n%2$s\n\nAuto-rejected if no action within 2 minutes.</string>
+    <string name="gate_mode_strict">Strict</string>
+    <string name="gate_mode_strict_desc">Confirm every risky action</string>
+    <string name="gate_mode_auto">Auto</string>
+    <string name="gate_mode_auto_desc">Confirm high risk, allow the rest</string>
+    <string name="gate_mode_off">Allow all</string>
+    <string name="gate_mode_off_desc">Gate off, allow everything</string>
+    <string name="gate_mode_short_strict">Strict (confirm each)</string>
+    <string name="gate_mode_short_auto">Auto (confirm high risk + reuse window)</string>
+    <string name="gate_mode_short_off">Allow all (gate off)</string>
+    <string name="gate_mode_short_unknown">Unknown</string>
+    <string name="sec_center_title">Security Center</string>
+    <string name="sec_group_gate">Risky action gate</string>
 </resources>
