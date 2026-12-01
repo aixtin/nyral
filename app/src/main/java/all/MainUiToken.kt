@@ -110,7 +110,7 @@ internal fun MainActivity.refreshStatusStrip() {
         statusModel.text = getString(R.string.status_model_unconfigured)
         statusCtx.visibility = View.GONE
         statusDot.setBackgroundColor(Ui.SUB)
-        modelBtn.text = "模型"
+        modelBtn.text = getString(R.string.main_model_btn)
         return
     }
     val model = shortModelLabel(ApiConfig.currentModelOf(pid).ifBlank { "默认" }, pid)
@@ -118,7 +118,7 @@ internal fun MainActivity.refreshStatusStrip() {
     // D5-5: 模型名展示位移到附件行切换按钮
     modelBtn.text = model
     val ctx = TokenStore.lastPrompt(this)
-    statusCtx.text = if (ctx > 0) "上下文 " + formatTokens(ctx) else ""
+    statusCtx.text = if (ctx > 0) getString(R.string.status_ctx, formatTokens(ctx)) else ""
     // D21: 状态带仅浏览器打开时可见且只承载面板/接管入口, 模型名/上下文不再展示
     statusCtx.visibility = View.GONE
     statusDot.setBackgroundColor(if (session.aiBusy) Ui.PRIMARY else Ui.SUB)

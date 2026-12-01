@@ -56,20 +56,20 @@ internal class TimelineSheet(private val host: MainActivity) {
             setPadding(host.dp(16), host.dp(12), host.dp(8), host.dp(8))
         }
         header.addView(TextView(host).apply {
-            text = "时间线"
+            text = host.getString(R.string.timeline_title)
             textSize = 16f
             setTextColor(THINK_TEXT)
             setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         header.addView(TextView(host).apply {
-            text = "${events.size} 个事件"
+            text = host.getString(R.string.timeline_events, events.size)
             textSize = 12f
             setTextColor(THINK_TEXT)
             setPadding(0, 0, host.dp(8), 0)
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         header.addView(ImageView(host).apply {
             setImageDrawable(Ui.lucideX(host, THINK_TEXT, 18))
-            contentDescription = "关闭"
+            contentDescription = host.getString(R.string.cd_close)
             setPadding(host.dp(8), host.dp(8), host.dp(8), host.dp(8))
             setOnClickListener { dismiss() }
         }, LinearLayout.LayoutParams(host.dp(40), host.dp(40)))

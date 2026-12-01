@@ -56,7 +56,7 @@ internal fun buildThinkRowViews(host: MainActivity): List<View> {
         setColorFilter(THINK_TEXT)
         rotation = 90f   // 收起态指右
         visibility = View.GONE
-        contentDescription = "展开"
+        contentDescription = host.getString(R.string.cd_expand)
     }
     row.addView(label, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
     row.addView(count, LinearLayout.LayoutParams(
@@ -254,8 +254,8 @@ internal fun AiBubbleHolder.ensureToolRow(b: AiBubbleHolder.ToolBlock) {
     b.statusView = views[2] as TextView
     b.rowShell?.setOnClickListener { toggleToolDrawer(b) }
     addChatBubble(b.rowShell)
-    b.label?.text = "工具 · ${b.name}"
-    b.statusView?.text = "运行中"
+    b.label?.text = host.getString(R.string.tool_title, b.name)
+    b.statusView?.text = host.getString(R.string.tool_running)
     b.statusView?.setTextColor(toolStatusMuted())
 }
 
@@ -264,7 +264,7 @@ internal fun AiBubbleHolder.sealToolRow(b: AiBubbleHolder.ToolBlock) {
     val status = b.statusView ?: return
     val ms = if (b.durationMs > 0) b.durationMs
              else System.currentTimeMillis() - b.startMs
-    val s = (if (toolIsError(b.result)) "失败 · " else "成功 · ") + toolDurationText(ms.coerceAtLeast(0))
+    val s = (if (toolIsError(b.result)) host.getString(R.string.tool_status_failed) else host.getString(R.string.tool_status_success)) + toolDurationText(ms.coerceAtLeast(0))
     if (status.text.toString() != s) status.text = s
     status.setTextColor(if (toolIsError(b.result)) TOOL_STATUS_FAIL else TOOL_STATUS_OK)
 }

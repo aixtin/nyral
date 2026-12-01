@@ -178,10 +178,10 @@ internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTicka
         var statusView: TextView? = null // 运行中 / 成功 · 耗时
         var startMs = 0L                 // 执行起点(耗时计算)
         var durationMs = 0L              // 执行耗时(结果回填时落定)
-        fun expandedText(): String = buildString {
-            append("工具：$name")
-            if (arg.isNotBlank()) append("\n参数：$arg")
-            result?.takeIf { it.isNotBlank() }?.let { append("\n结果：$it") }
+        fun expandedText(host: android.content.Context): String = buildString {
+            append(host.getString(R.string.timeline_tool, name))
+            if (arg.isNotBlank()) append(host.getString(R.string.timeline_arg, arg))
+            result?.takeIf { it.isNotBlank() }?.let { append(host.getString(R.string.timeline_result, it)) }
         }
     }
 

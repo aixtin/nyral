@@ -331,7 +331,7 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
                 setImageResource(R.drawable.ic_chevron_up)
                 setColorFilter(THINK_TEXT)
                 rotation = 90f   // 收起态指右
-                contentDescription = "展开"
+                contentDescription = getString(R.string.cd_expand)
             }
             shell.addView(tv, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             shell.addView(arrow, LinearLayout.LayoutParams(dp(12), dp(12)).apply {
@@ -360,14 +360,14 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
                 setTextColor(BUBBLE_AI_TEXT)
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
-                text = "工具 · ${e.name}"
+                text = getString(R.string.tool_title, e.name)
             }
             val status = TextView(this@fillAiRich).apply {
                 textSize = 11f
                 maxLines = 1
                 // 耗时(2026-12-01): 时间线存了 ms 则与流式同款「成功 · 耗时」; 旧数据无 ms 退回纯状态
                 text = when {
-                    e.result.isBlank() -> "运行中"
+                    e.result.isBlank() -> getString(R.string.tool_running)
                     e.ms > 0L && toolIsError(e.result) -> "失败 · " + toolDurationText(e.ms)
                     e.ms > 0L -> "成功 · " + toolDurationText(e.ms)
                     toolIsError(e.result) -> "失败"

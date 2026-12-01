@@ -40,7 +40,7 @@ internal fun MainActivity.setupBrowserBar() {
     }
     // 左段: 面板(浅底主色字)
     browserBarPanel = TextView(this).apply {
-        text = "面板"
+        text = getString(R.string.browser_panel)
         textSize = 11f
         setTextColor(Ui.PRIMARY)
         gravity = Gravity.CENTER
@@ -56,7 +56,7 @@ internal fun MainActivity.setupBrowserBar() {
     }
     // 右段: 接管/交还(主色底白字), 两态均两字且 minWidth 一致, 切换不畸变
     browserBarTakeover = TextView(this).apply {
-        text = "接管"
+        text = getString(R.string.browser_takeover)
         textSize = 11f
         setTextColor(Color.WHITE)
         gravity = Gravity.CENTER
@@ -233,7 +233,7 @@ internal fun MainActivity.setupBrowserLayerAndCallbacks() {
             setChatFloatMode(true)
             browserPage.setBottomTakeoverVisible(false)  // 悬浮模式: 底部按钮让位于控制条
             // 兜底: 任何路径重开浏览器都按 taken 现状同步接管按钮文字, 防残留"交还"
-            browserBarTakeover.text = if (browserPage.taken) "交还" else "接管"
+            browserBarTakeover.text = if (browserPage.taken) getString(R.string.browser_giveback) else getString(R.string.browser_takeover)
             browserBarSeg.visibility = View.VISIBLE
             statusWrap.visibility = View.VISIBLE
             adjustBrowserWindow()
@@ -257,7 +257,7 @@ internal fun MainActivity.setupBrowserLayerAndCallbacks() {
     browserPage.onTakeoverChange = { taken ->
         // 窗口化交互: 接管仅隐藏消息区, 标题栏/输入框/控制条保留, 浏览器窗口尺寸不变
         chatRec.visibility = if (taken) View.INVISIBLE else View.VISIBLE
-        browserBarTakeover.text = if (taken) "交还" else "接管"
+        browserBarTakeover.text = if (taken) getString(R.string.browser_giveback) else getString(R.string.browser_takeover)
         browserPage.setBottomTakeoverVisible(false)
     }
     browserPage.onHamburgerChange = { open ->

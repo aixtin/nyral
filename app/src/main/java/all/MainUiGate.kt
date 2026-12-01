@@ -24,7 +24,7 @@ internal fun MainActivity.showGateMenu(anchor: View) {
         elevation = dp(10).toFloat()
     }
     col.addView(TextView(this).apply {
-        text = "危险操作门禁"
+        text = getString(R.string.gate_title)
         textSize = 11f
         setTextColor(Ui.SUB)
         setPadding(dp(Ui.SP3), dp(Ui.SP2), dp(Ui.SP3), dp(Ui.SP1))

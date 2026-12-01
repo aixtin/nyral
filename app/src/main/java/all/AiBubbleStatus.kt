@@ -298,7 +298,7 @@ internal fun AiBubbleHolder.refreshExpandedTimeline() {
                 if (it.text.toString() != t) it.text = t
             }
             is AiBubbleHolder.ToolBlock -> e.tlView?.let {
-                val t = safeTimelineText(e.expandedText())
+                val t = safeTimelineText(e.expandedText(host))
                 if (it.text.toString() != t) it.text = t
             }
             else -> {}
@@ -331,7 +331,7 @@ internal fun AiBubbleHolder.showTool(name: String, arg: String) {
 internal fun AiBubbleHolder.setToolResult(name: String, result: String) {
     val b = toolBlocks.lastOrNull() ?: return
     b.result = result
-    b.tlView?.let { it.text = safeTimelineText(b.expandedText()) }
+    b.tlView?.let { it.text = safeTimelineText(b.expandedText(host)) }
     if (ModeConfig.actionTrack()) {
         // 行动轨道: 标题加完成标记(右侧 badge-check 图标), 详情含结果(展开可见)
         b.titleView?.let { tv ->

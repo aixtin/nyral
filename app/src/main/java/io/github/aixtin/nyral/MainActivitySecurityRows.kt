@@ -145,7 +145,7 @@ internal fun MainActivity.buildSecurityRow(row: ChatRow.SecurityConfirm): View {
         layoutParams = LinearLayout.LayoutParams(dp(Ui.SP4), dp(Ui.SP4)).apply { rightMargin = dp(Ui.SP2) }
     })
     head.addView(TextView(this).apply {
-        text = row.title ?: "安全确认"
+        text = row.title ?: getString(R.string.security_confirm_title)
         textSize = 14f
         setTypeface(typeface, Typeface.BOLD)
         setTextColor(0xFFD32F2F.toInt())
@@ -156,7 +156,7 @@ internal fun MainActivity.buildSecurityRow(row: ChatRow.SecurityConfirm): View {
     // 工具名(tool_exec 壳显示工具; 泛化壳只展示结构化正文, 不喧宾夺主)
     if (row.template == "tool_exec") {
         box.addView(TextView(this).apply {
-            text = "工具: ${row.tool}"
+            text = getString(R.string.security_tool, row.tool)
             textSize = 15f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(0xFF1A1A1A.toInt())
