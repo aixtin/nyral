@@ -184,10 +184,10 @@ dependencies {
     testImplementation("androidx.test:core:1.6.1")
     testImplementation("org.json:json:20231013")
     testImplementation("org.hamcrest:hamcrest-core:1.3")
-    implementation("com.umeng.umsdk:common:+")
-    implementation("com.umeng.umsdk:asms:+")
-    implementation("com.umeng.umsdk:apm:+")
-    implementation("com.umeng.umsdk:push:+")
+    implementation("com.umeng.umsdk:common:10.0.2")
+    implementation("com.umeng.umsdk:asms:1.8.7.2")
+    implementation("com.umeng.umsdk:apm:2.1.0")
+    implementation("com.umeng.umsdk:push:7.0.4")
 }
 
 tasks.register<JacocoReport>("jacocoTestReport") {
