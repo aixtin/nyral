@@ -84,7 +84,16 @@ internal fun BrowserPage.ensureLoad() {
         paintStatus(act.getString(R.string.br_welcome_ready))
         loadDoneLatch = CountDownLatch(1)
         // 懒创建: 先回主线程, 再 post 一帧, 让滑入动画起跑后才付 WebView 构造代价
-        act.runOnUiThread { root.post { web.loadUrl("file:///android_asset/home.html") } }
+        act.runOnUiThread {
+            root.post {
+                val html = act.assets.open("home.html").bufferedReader().use { it.readText() }
+                web.loadDataWithBaseURL(
+                    "file:///android_asset/home.html",
+                    html.replace("AI 浏览器驾驶舱", act.getString(R.string.br_home_sub)),
+                    "text/html", "utf-8", null
+                )
+            }
+        }
     }
 }
 

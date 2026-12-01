@@ -136,7 +136,7 @@ class TimerTaskDetailActivity : Activity() {
         })
 
         // ===== 目标全文 =====
-        contentBox.addView(Ui.groupLabel(this, "目标"))
+        contentBox.addView(Ui.groupLabel(this, getString(R.string.detail_group_goal)))
         contentBox.addView(Ui.card(this).apply {
             setPadding(dp(16), dp(14), dp(16), dp(14))
             addView(TextView(this@TimerTaskDetailActivity).apply {
@@ -148,7 +148,7 @@ class TimerTaskDetailActivity : Activity() {
         })
 
         // ===== 能力授权 =====
-        contentBox.addView(Ui.groupLabel(this, "能力授权"))
+        contentBox.addView(Ui.groupLabel(this, getString(R.string.allow_title)))
         contentBox.addView(Ui.card(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -158,7 +158,7 @@ class TimerTaskDetailActivity : Activity() {
             setOnClickListener {
                 TimerTaskUi.allowDialog(
                     this@TimerTaskDetailActivity,
-                    "能力授权(${t.name})",
+                    getString(R.string.allow_title_name, t.name),
                     TimerTaskUi.allowKeys(t.allowTools)
                 ) { s ->
                     db.updateAllowTools(t.id, s)
@@ -291,7 +291,7 @@ class TimerTaskDetailActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(12)
         })
-        box.addView(Ui.dialogCancelBtn(this, "取消") {
+        box.addView(Ui.dialogCancelBtn(this, getString(R.string.dialog_cancel)) {
             dlg.dismiss()
             onDismiss()
         }, LinearLayout.LayoutParams(

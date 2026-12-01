@@ -42,7 +42,7 @@ class TimerHealthActivity : Activity() {
         db = TimerTaskDb(this)
 
         val root = Ui.pageRoot(this)
-        root.addView(Ui.titleBar(this, "运行报告"))
+        root.addView(Ui.titleBar(this, getString(R.string.cd_run_report)))
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -53,11 +53,11 @@ class TimerHealthActivity : Activity() {
         content.addView(Ui.card(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(8), dp(16), dp(8), dp(16))
-            okNum = bigStat("成功", Ui.OK)
+            okNum = bigStat(getString(R.string.result_ok), Ui.OK)
             addView(statDivider())
-            failNum = bigStat("失败", Ui.DANGER)
+            failNum = bigStat(getString(R.string.result_fail), Ui.DANGER)
             addView(statDivider())
-            catchNum = bigStat("补跑", Ui.SUB)
+            catchNum = bigStat(getString(R.string.timer_catchup), Ui.SUB)
         })
 
         // 权限入口: 副标题动态显示还缺几项
@@ -90,12 +90,12 @@ class TimerHealthActivity : Activity() {
         })
 
         // 各岗位 7 天圆点
-        content.addView(Ui.groupLabel(this, "各岗位近 7 天"))
+        content.addView(Ui.groupLabel(this, getString(R.string.th_group_7d)))
         runBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(runBox)
 
         // 保活开关
-        content.addView(Ui.groupLabel(this, "常驻保活"))
+        content.addView(Ui.groupLabel(this, getString(R.string.th_keepalive)))
         content.addView(Ui.card(this).apply {
             setPadding(dp(16), dp(14), dp(16), dp(14))
             addView(keepAliveRow())
@@ -157,7 +157,7 @@ class TimerHealthActivity : Activity() {
         addView(LinearLayout(this@TimerHealthActivity).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            addView(Ui.itemTitle(this@TimerHealthActivity, "常驻保活服务"))
+            addView(Ui.itemTitle(this@TimerHealthActivity, getString(R.string.th_keepalive_service)))
         })
         addView(Ui.switch(this@TimerHealthActivity).apply {
             isChecked = TimerKeepAliveService.keepAliveEnabled(this@TimerHealthActivity)
