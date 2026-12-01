@@ -4,7 +4,7 @@
     <item android:drawable="@color/splash_bg" />
     <item>
         <bitmap
-            android:src="@drawable/ic_launcher_foreground"
+            android:src="@drawable/splash_logo"
             android:gravity="center" />
     </item>
 </layer-list>
