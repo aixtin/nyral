@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 发送按钮吉祥物: 白骷髅(无圆底, 按钮自带 blurple 底), skull-1 内层放大铺满 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp"
+    android:height="22dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    <group
+        android:scaleX="1.12"
+        android:scaleY="1.12"
+        android:pivotX="100"
+        android:pivotY="97">
+        <!-- 骷髅主体 -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M100 34 C138 34 162 62 162 96 C162 116 152 128 140 132 L140 146 Q140 160 126 160 L74 160 Q60 160 60 146 L60 132 C48 128 38 116 38 96 C38 62 62 34 100 34 Z" />
+        <!-- 眼 -->
+        <path
+            android:fillColor="#16202C"
+            android:pathData="M62,94 a14,14 0 1,1 28,0 a14,14 0 1,1 -28,0 Z" />
+        <path
+            android:fillColor="#16202C"
+            android:pathData="M110,94 a14,14 0 1,1 28,0 a14,14 0 1,1 -28,0 Z" />
+        <!-- 眼高光 -->
+        <path
+            android:fillColor="#2DD9C3"
+            android:pathData="M66.5,89 a4.5,4.5 0 1,1 9,0 a4.5,4.5 0 1,1 -9,0 Z" />
+        <path
+            android:fillColor="#2DD9C3"
+            android:pathData="M114.5,89 a4.5,4.5 0 1,1 9,0 a4.5,4.5 0 1,1 -9,0 Z" />
+        <!-- 鼻 -->
+        <path
+            android:fillColor="#2DD9C3"
+            android:pathData="M100 112 L93 125 L107 125 Z" />
+        <!-- 微笑 -->
+        <path
+            android:strokeColor="#16202C"
+            android:strokeWidth="6"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000"
+            android:pathData="M80 144 Q100 153 120 144" />
+        <!-- 腮红 -->
+        <path
+            android:fillColor="#2DD9C3"
+            android:fillAlpha="0.45"
+            android:pathData="M52,112 a8,5 0 1,1 16,0 a8,5 0 1,1 -16,0 Z" />
+        <path
+            android:fillColor="#2DD9C3"
+            android:fillAlpha="0.45"
+            android:pathData="M132,112 a8,5 0 1,1 16,0 a8,5 0 1,1 -16,0 Z" />
+    </group>
+</vector>

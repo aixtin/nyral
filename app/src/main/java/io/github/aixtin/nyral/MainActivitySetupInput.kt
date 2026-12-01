@@ -325,9 +325,9 @@ internal fun MainActivity.setupBodyAndInputArea() {
     }
     attachWrap.addView(attachBtn)
     sendBtn = ImageView(this).apply {
-        setImageResource(R.drawable.ic_send)
+        // D6-5e: 发送按钮换骷髅吉祥物(白骷髅坐按钮自带 blurple 底, 彩色版不去染色)
+        setImageResource(R.drawable.ic_send_skull)
         scaleType = ImageView.ScaleType.CENTER_INSIDE
-        setColorFilter(Color.WHITE)
         background = rounded(dp(16), Ui.PRIMARY)
         setPadding(dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2))
         layoutParams = FrameLayout.LayoutParams(dp(36), dp(36), Gravity.BOTTOM).apply {
