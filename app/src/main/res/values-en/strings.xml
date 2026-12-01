@@ -887,6 +887,8 @@ For everyday chat experience</string>
     <string name="appr_39">Action Track</string>
     <string name="appr_40">Timeline split · bead actions + frameless text</string>
     <string name="appr_crash">Crash Reporting</string>
+    <string name="appr_umeng">Umeng Analytics &amp; Push</string>
+    <string name="settings_umeng_next_launch">Saved, takes effect on next launch</string>
     <string name="mp_save">Save to Gallery</string>
     <string name="mp_share">Share</string>
     <string name="mp_saved">Saved to gallery</string>

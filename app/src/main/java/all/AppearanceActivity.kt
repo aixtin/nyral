@@ -95,6 +95,12 @@ class AppearanceActivity : Activity() {
         cardFunc.addView(switchRow(R.drawable.ic_appr_crash, getString(R.string.appr_crash), {
             CrashReportConfig.enabled(this)
         }) { on -> CrashReportConfig.setEnabled(this, on) })
+        cardFunc.addView(switchRow(R.drawable.ic_appr_crash, getString(R.string.appr_umeng), {
+            UmengConfig.enabled(this)
+        }) { on ->
+            UmengConfig.setEnabled(this, on)
+            Toast.makeText(this, getString(R.string.settings_umeng_next_launch), Toast.LENGTH_SHORT).show()
+        })
         content.addView(cardFunc)
 
         // ---- 分组：标题设置 ----
