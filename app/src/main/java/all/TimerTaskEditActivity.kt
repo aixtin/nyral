@@ -164,13 +164,13 @@ class TimerTaskEditActivity : Activity() {
             setOnClickListener {
                 TimerTaskUi.allowDialog(this@TimerTaskEditActivity, "能力授权", TimerTaskUi.allowKeys(allowTools)) { s ->
                     allowTools = s
-                    allowValue.text = TimerTaskUi.allowLabel(s)
+                    allowValue.text = TimerTaskUi.allowLabel(this@TimerTaskEditActivity, s)
                 }
             }
             addView(LinearLayout(this@TimerTaskEditActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                addView(Ui.itemTitle(this@TimerTaskEditActivity, "预授权能力").apply { textSize = 14f })
+                addView(Ui.itemTitle(this@TimerTaskEditActivity, getString(R.string.timer_preauth)).apply { textSize = 14f })
                 allowValue = TextView(this@TimerTaskEditActivity).apply {
                     textSize = 12f
                     setTextColor(Ui.SUB)
@@ -200,7 +200,7 @@ class TimerTaskEditActivity : Activity() {
         setContentView(page)
 
         updateTimeUi()
-        allowValue.text = TimerTaskUi.allowLabel(allowTools)
+        allowValue.text = TimerTaskUi.allowLabel(this, allowTools)
         listOf(nameEt, goalEt).forEach { et ->
             et.addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -305,13 +305,13 @@ class TimerTaskEditActivity : Activity() {
             db.bindSession(id, sessionId)
             TimerScheduler.schedule(this, id, cron)
             SecurityConfig.audit(this, "timer_task_register", "$name / $goal", "ui_user", "timer_task")
-            Toast.makeText(this, "已创建「$name」", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.timer_created, name), Toast.LENGTH_SHORT).show()
         } else {
             db.update(old.id, name, goal, cron, allowTools)
             // 停用的岗位只改配置, 不重排闹钟; 启用中的按新时刻重排
             if (old.enabled) TimerScheduler.schedule(this, old.id, cron)
             SecurityConfig.audit(this, "timer_task_update", "${old.name}(id=${old.id}) -> $name / $cron", "ui_user", "timer_task")
-            Toast.makeText(this, "已保存", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.timer_saved), Toast.LENGTH_SHORT).show()
         }
         TimerKeepAliveService.ensure(this)
         finish()

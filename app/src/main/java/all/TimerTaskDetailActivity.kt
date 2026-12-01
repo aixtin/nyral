@@ -35,7 +35,7 @@ class TimerTaskDetailActivity : Activity() {
         val bar = Ui.titleBar(this, "", onBack = { finish() })
         // 顶栏右侧"编辑": 文字入口, 与返回箭头同一条视觉基线
         bar.addView(TextView(this).apply {
-            text = "编辑"
+            text = getString(R.string.btn_edit)
             textSize = 15f
             setTextColor(Ui.PRIMARY)
             setPadding(dp(10), dp(6), dp(6), dp(6))
@@ -48,7 +48,7 @@ class TimerTaskDetailActivity : Activity() {
         })
         page.addView(bar)
         // titleBar 会自己加一个占满剩余宽度的标题 TextView, 这里取出来用于刷新名称
-        titleView = (bar.getChildAt(1) as TextView).apply { text = "岗位详情" }
+        titleView = (bar.getChildAt(1) as TextView).apply { text = getString(R.string.timer_detail_title) }
 
         contentBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -64,12 +64,12 @@ class TimerTaskDetailActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(10), dp(16), dp(12))
             setBackgroundColor(Ui.SURFACE)
-            addView(Ui.primaryBtn(this@TimerTaskDetailActivity, "立即执行") {
+            addView(Ui.primaryBtn(this@TimerTaskDetailActivity, getString(R.string.btn_run_now)) {
                 db.get(taskId)?.let { TimerTaskUi.runNow(this@TimerTaskDetailActivity, it) }
             }, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(TextView(this@TimerTaskDetailActivity).apply {
-                text = "删除岗位"
+                text = getString(R.string.timer_delete_title)
                 textSize = 13f
                 setTextColor(Ui.DANGER)
                 gravity = Gravity.CENTER
@@ -110,8 +110,8 @@ class TimerTaskDetailActivity : Activity() {
                 addView(LinearLayout(this@TimerTaskDetailActivity).apply {
                     orientation = LinearLayout.VERTICAL
                     layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                    addView(Ui.itemTitle(this@TimerTaskDetailActivity, if (t.enabled) "启用中" else "已停用"))
-                    addView(Ui.itemSub(this@TimerTaskDetailActivity, "停用后不再自动触发，授权保留"))
+                    addView(Ui.itemTitle(this@TimerTaskDetailActivity, if (t.enabled) getString(R.string.timer_enabled) else getString(R.string.timer_disabled)))
+                    addView(Ui.itemSub(this@TimerTaskDetailActivity, getString(R.string.timer_disable_hint)))
                 })
                 addView(Ui.switch(this@TimerTaskDetailActivity).apply {
                     isChecked = t.enabled
@@ -125,12 +125,12 @@ class TimerTaskDetailActivity : Activity() {
                     }
                 })
             })
-            statusRow("下次运行", if (t.enabled) nextRunText(t) else "已停用",
+            statusRow(getString(R.string.timer_next_run), if (t.enabled) nextRunText(t) else getString(R.string.timer_disabled),
                 if (t.enabled) Ui.TEXT else Ui.SUB)
             val ok = TimerTaskUi.lastOk(t)
             statusRow(
-                "上次结果",
-                if (t.lastRunTs > 0L) TimerTaskUi.fmt(t.lastRunTs) + " · " + if (ok) "成功" else "失败" else "还没执行过",
+                getString(R.string.timer_last_result),
+                if (t.lastRunTs > 0L) getString(R.string.timer_last, TimerTaskUi.fmt(t.lastRunTs)) + " · " + if (ok) getString(R.string.result_ok) else getString(R.string.result_fail) else getString(R.string.timer_never_ran),
                 if (t.lastRunTs > 0L) (if (ok) Ui.OK else Ui.DANGER) else Ui.SUB
             )
         })
@@ -172,9 +172,9 @@ class TimerTaskDetailActivity : Activity() {
             addView(LinearLayout(this@TimerTaskDetailActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                addView(Ui.itemTitle(this@TimerTaskDetailActivity, "预授权能力"))
+                addView(Ui.itemTitle(this@TimerTaskDetailActivity, getString(R.string.timer_preauth)))
                 addView(TextView(this@TimerTaskDetailActivity).apply {
-                    text = TimerTaskUi.allowLabel(t.allowTools)
+                    text = TimerTaskUi.allowLabel(this@TimerTaskDetailActivity, t.allowTools)
                     textSize = 12f
                     setTextColor(Ui.SUB)
                     setPadding(0, dp(3), 0, 0)
@@ -186,13 +186,13 @@ class TimerTaskDetailActivity : Activity() {
         })
 
         // ===== 最近执行 =====
-        contentBox.addView(Ui.groupLabel(this, "最近执行"))
+        contentBox.addView(Ui.groupLabel(this, getString(R.string.timer_recent_runs)))
         val runs = runCatching { db.recentRuns(30).filter { it.taskId == t.id }.take(5) }
             .getOrDefault(emptyList())
         contentBox.addView(Ui.card(this).apply {
             if (runs.isEmpty()) {
                 addView(TextView(this@TimerTaskDetailActivity).apply {
-                    text = "还没有执行记录"
+                    text = getString(R.string.timer_no_runs)
                     textSize = 13f
                     setTextColor(Ui.SUB)
                     setPadding(dp(16), dp(14), dp(16), dp(14))
@@ -256,7 +256,7 @@ class TimerTaskDetailActivity : Activity() {
                 })
             })
             if (r.catchUp) addView(TextView(this@TimerTaskDetailActivity).apply {
-                text = "补跑"
+                text = getString(R.string.timer_catchup)
                 textSize = 11f
                 setTextColor(Ui.SUB)
                 background = TimerTaskUi.capsule(this@TimerTaskDetailActivity, TimerTaskUi.tint(Ui.SUB), 9)
@@ -268,22 +268,22 @@ class TimerTaskDetailActivity : Activity() {
         val at = TimerScheduler.nextRunAt(t.cronDesc)
         if (at <= 0L) return "—"
         val isToday = TimerTaskUi.fmt(at, "yyyyMMdd") == TimerTaskUi.fmt(System.currentTimeMillis(), "yyyyMMdd")
-        return (if (isToday) "今天 " else "明天 ") + TimerTaskUi.fmt(at, "HH:mm")
+        return getString(if (isToday) R.string.today_prefix else R.string.tomorrow_prefix, TimerTaskUi.fmt(at, "HH:mm"))
     }
 
     /** 停用确认: 授权会被暂停, 需要让用户知道代价; 取消时把开关拨回原位 */
     private fun confirmDisable(t: TimerTaskDb.Task, onDismiss: () -> Unit) {
         val auth = TimerTaskUi.allowKeys(t.allowTools)
         val msg = buildString {
-            append("停用「${t.name}」后不再触发, 预授权能力暂停使用(重新启用后恢复)。")
+            append(getString(R.string.timer_disable_confirm, t.name))
             if (auth.isNotEmpty()) {
-                append("\n\n当前能力授权(${auth.size} 项):\n")
+                append(getString(R.string.timer_current_auth, auth.size))
                 append(auth.mapNotNull { SecurityConfig.ALLOW_CATALOG[it] }.joinToString("、"))
             }
         }
-        val (dlg, box) = Ui.dialog(this, "停用岗位")
+        val (dlg, box) = Ui.dialog(this, getString(R.string.timer_disable_title))
         box.addView(Ui.dialogText(this, msg))
-        box.addView(Ui.dangerBtn(this, "停用") {
+        box.addView(Ui.dangerBtn(this, getString(R.string.btn_disable)) {
             dlg.dismiss()
             TimerTaskUi.setEnabled(this, db, t, false)
             onDismiss()

@@ -28,12 +28,12 @@ object TimerTaskUi {
             .filter { it.isNotEmpty() }.toSet()
 
     /** 能力授权摘要文案 */
-    fun allowLabel(raw: String): String {
+    fun allowLabel(ctx: android.content.Context, raw: String): String {
         val set = allowKeys(raw)
-        if (set.isEmpty()) return "未授权任何危险工具"
+        if (set.isEmpty()) return ctx.getString(R.string.allow_none)
         val names = SecurityConfig.ALLOW_CATALOG.filterKeys { it in set }.values
-        return if (names.size == set.size) "已授权 ${set.size} 项: " + names.joinToString("、")
-        else "已授权 ${set.size} 项"
+        return if (names.size == set.size) ctx.getString(R.string.allow_all, set.size, names.joinToString("、"))
+        else ctx.getString(R.string.allow_count, set.size)
     }
 
     /** 能力授权多选弹窗: 勾选危险工具白名单, 保存为逗号分隔 key */
@@ -42,7 +42,7 @@ object TimerTaskUi {
         val checked = keys.map { it in current }.toBooleanArray()
         val (dlg, box) = Ui.dialog(a, title, maxHeightRatio = 0.75)
         box.addView(TextView(a).apply {
-            text = "勾选后, 任务静默执行时可直接使用这些危险工具, 不再逐次确认; 未勾选的仍会自动拒绝。"
+            text = a.getString(R.string.allow_dialog_hint)
             textSize = 13f
             setTextColor(Ui.SUB)
             setPadding(0, 0, 0, dp(a, 4))
@@ -80,7 +80,7 @@ object TimerTaskUi {
             .putExtra(TaskService.EXTRA_TASK_ID, t.id)
             .putExtra(TaskService.EXTRA_MANUAL, true)
         a.startForegroundService(svc)
-        Toast.makeText(a, "已提交「${t.name}」立即执行, 完成后见通知", Toast.LENGTH_SHORT).show()
+        Toast.makeText(a, a.getString(R.string.timer_submitted, t.name), Toast.LENGTH_SHORT).show()
     }
 
     /** 启停: 数据库 + 闹钟 + 审计 + 保活四件事必须一起做 */
@@ -98,16 +98,16 @@ object TimerTaskUi {
     fun deleteTask(a: Activity, db: TimerTaskDb, t: TimerTaskDb.Task, onDone: () -> Unit) {
         val auth = allowKeys(t.allowTools)
         val msg = buildString {
-            append("删除「${t.name}」后不再触发, 确定?\n")
+            append(a.getString(R.string.timer_delete_confirm, t.name))
             if (auth.isNotEmpty()) {
-                append("\n将同步撤回以下能力授权(${auth.size} 项):\n")
+                append(a.getString(R.string.timer_revoke_auth, auth.size))
                 append(auth.mapNotNull { SecurityConfig.ALLOW_CATALOG[it] }.joinToString("、"))
-                append("\n\n任务专属会话一并清理, 授权范围=任务生命周期。")
+                append(a.getString(R.string.timer_delete_scope))
             }
         }
-        val (dlg, box) = Ui.dialog(a, "删除岗位")
+        val (dlg, box) = Ui.dialog(a, a.getString(R.string.timer_delete_title))
         box.addView(Ui.dialogText(a, msg))
-        box.addView(Ui.dangerBtn(a, "删除") {
+        box.addView(Ui.dangerBtn(a, a.getString(R.string.btn_delete)) {
             dlg.dismiss()
             db.delete(t.id)
             TimerScheduler.cancel(a, t.id)

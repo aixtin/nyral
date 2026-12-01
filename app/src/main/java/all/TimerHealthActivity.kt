@@ -73,9 +73,9 @@ class TimerHealthActivity : Activity() {
             addView(LinearLayout(this@TimerHealthActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                addView(Ui.itemTitle(this@TimerHealthActivity, "权限与授权检查"))
+                addView(Ui.itemTitle(this@TimerHealthActivity, getString(R.string.timer_perm_check)))
                 permSub = TextView(this@TimerHealthActivity).apply {
-                    text = "正在检查…"
+                    text = getString(R.string.timer_checking)
                     textSize = 12f
                     setTextColor(Ui.SUB)
                     setPadding(0, dp(3), 0, 0)
@@ -188,12 +188,12 @@ class TimerHealthActivity : Activity() {
 
         if (tasks.isEmpty()) {
             box.addView(TextView(this).apply {
-                text = "还没有定时岗位"
+                text = getString(R.string.timer_empty_short)
                 textSize = 13f
                 setTextColor(Ui.SUB)
                 setPadding(dp(4), dp(10), dp(4), dp(4))
             })
-            box.addView(Ui.lightBtn(this, "去创建岗位") {
+            box.addView(Ui.lightBtn(this, getString(R.string.timer_go_create)) {
                 startActivity(Intent(this@TimerHealthActivity, TimerTaskEditActivity::class.java)
                     .putExtra("task_id", -1L))
             }, LinearLayout.LayoutParams(
@@ -214,7 +214,7 @@ class TimerHealthActivity : Activity() {
         }
         // 已删除岗位的台账: task_id 不做外键级联, 记录仍在, 也要看得见
         byTask.keys.filter { it !in known }.forEach { id ->
-            box.addView(taskCard(id, "已删除的岗位", byTask[id].orEmpty(), false))
+            box.addView(taskCard(id, getString(R.string.timer_deleted_task), byTask[id].orEmpty(), false))
             box.addView(View(this).apply {
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8))
             })
@@ -230,9 +230,9 @@ class TimerHealthActivity : Activity() {
                 val specs = PermCatalog.build(this, rootGranted, rooted)
                 val miss = specs.count { it.required() && !it.manual && !it.granted() }
                 val manual = specs.count { it.manual }
-                if (miss == 0) "已就绪 · $manual 项需手动确认"
-                else "还缺 $miss 项 · $manual 项需手动确认"
-            }.getOrDefault("通知 · 精确闹钟 · 电池优化 · 自启动")
+                if (miss == 0) getString(R.string.timer_perm_ok, manual)
+                else getString(R.string.timer_perm_missing, miss, manual)
+            }.getOrDefault(getString(R.string.timer_perm_fallback))
             runOnUiThread { permSub?.text = text }
         }.start()
     }
@@ -285,8 +285,8 @@ class TimerHealthActivity : Activity() {
                         ellipsize = android.text.TextUtils.TruncateAt.END
                     })
                     addView(TextView(this@TimerHealthActivity).apply {
-                        text = if (runs.isEmpty()) "近 7 天无记录"
-                        else "近 7 天 成功 $okCount · 失败 $failCount"
+                        text = if (runs.isEmpty()) getString(R.string.timer_7d_none)
+                        else getString(R.string.timer_7d_stats, okCount, failCount)
                         textSize = 12f
                         setTextColor(Ui.SUB)
                         setPadding(0, dp(3), 0, 0)
@@ -295,7 +295,7 @@ class TimerHealthActivity : Activity() {
                 addView(dots(buckets))
             })
             if (mayMiss) addView(TextView(this@TimerHealthActivity).apply {
-                text = "可能漏跑"
+                text = getString(R.string.timer_may_miss)
                 textSize = 11f
                 setTextColor(0xFFFF8A00.toInt())
                 background = TimerTaskUi.capsule(this@TimerHealthActivity, TimerTaskUi.tint(0xFFFF8A00.toInt()), 9)
@@ -307,7 +307,7 @@ class TimerHealthActivity : Activity() {
             if (isExpanded && failures.isNotEmpty()) {
                 failures.forEach { r ->
                     addView(TextView(this@TimerHealthActivity).apply {
-                        text = TimerTaskUi.fmt(r.startTs) + " · " + (r.result ?: "失败(无摘要)")
+                        text = TimerTaskUi.fmt(r.startTs) + " · " + (r.result ?: getString(R.string.timer_fail_no_summary))
                         textSize = 12f
                         setTextColor(Ui.DANGER)
                         setPadding(0, dp(14), 0, 0)
