@@ -236,8 +236,8 @@ internal fun MainActivity.errorCardHead(): View {
         gravity = Gravity.CENTER_VERTICAL
     }
     head.addView(ImageView(this).apply {
-        setImageResource(R.drawable.ic_warn_triangle)
-        setColorFilter(Ui.DANGER)
+        setImageResource(R.drawable.ic_skull_error)
+        // 吉祥物批次④: 彩色骷髅(白脸深X眼+青汗滴), 不再染警示红
         layoutParams = LinearLayout.LayoutParams(dp(Ui.SP4), dp(Ui.SP4)).apply { rightMargin = dp(Ui.SP2) }
     })
     head.addView(TextView(this).apply {
