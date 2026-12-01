@@ -1062,7 +1062,7 @@ For everyday chat experience</string>
     <string name="gen_edit_proto_title">Protocol (verify after auto-parse)</string>
     <string name="gen_async_endpoint">Async submit endpoint</string>
     <string name="gen_async_hint">Async mode only; leave empty for sync</string>
-    <string name="gen_key_hint">Enter your own Key; encrypted on device only</string>
+    <string name="gen_key_hint">Enter your API Key</string>
     <string name="gen_enable_vendor">Enable this vendor</string>
     <string name="gen_test_conn">Test connection (sends one minimal request)</string>
     <string name="gen_paste_first">Paste an official example first</string>

@@ -1061,7 +1061,7 @@
     <string name="gen_edit_proto_title">协议配置(自动解析后核对)</string>
     <string name="gen_async_endpoint">异步提交端点</string>
     <string name="gen_async_hint">异步模式才填; 同步留空</string>
-    <string name="gen_key_hint">用户自己填 Key, 加密存本机, 不出设备</string>
+    <string name="gen_key_hint">请填入 API Key</string>
     <string name="gen_enable_vendor">启用该厂商</string>
     <string name="gen_test_conn">测试连接(会发一次最小请求)</string>
     <string name="gen_paste_first">请先粘贴官方示例</string>
