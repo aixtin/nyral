@@ -163,7 +163,11 @@ internal fun MainActivity.showAskUserDialog(question: String, options: List<Stri
     }
     if (allowCustom) {
         val edit = Ui.input(this, getString(R.string.ask_user_custom_hint))
-        box.addView(edit)
+        // 与选项行同款间距(2026-12-02): 输入框原本贴着最后一个选项, 补 8dp 上边距
+        box.addView(edit, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(Ui.SP2)
+        })
         box.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
