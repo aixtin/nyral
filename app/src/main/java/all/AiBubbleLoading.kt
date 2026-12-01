@@ -38,10 +38,14 @@ internal fun AiBubbleHolder.createStreamingBox(): LinearLayout {
         orientation = LinearLayout.VERTICAL
         clipChildren = false   // 气泡阴影不被父容器裁剪
         layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            // 青春版同款(2026-12-02 宽度修复): Agent 模式列固定满宽, 思考/工具行(MATCH_PARENT)
+            // 不再被短思考文本带窄整列(此前 WRAP_CONTENT 列宽=最宽子行, 思考 2 字时正文全列变窄,
+            // 正文到达后又弹回); 聊天模式维持 WRAP_CONTENT(内容列已显式 chatMaxW 走廊宽)
+            if (ModeConfig.chatMode()) ViewGroup.LayoutParams.WRAP_CONTENT
+            else ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             gravity = Gravity.START
             topMargin = host.dp(Ui.SP2)
-            // 每个子气泡自带背景, 宽度由 maxWidth(屏幕*0.78) 封顶
         }
     }
     // 不再直接挂父容器: 气泡盒由 ChatRow.Streaming 持有, 由 ChatAdapter.attachStreaming 挂到 item 容器
