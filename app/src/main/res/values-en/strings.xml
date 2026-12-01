@@ -1175,4 +1175,20 @@ For everyday chat experience</string>
     <string name="err_500">Model service internal error (500). Retry later</string>
     <string name="err_400">Request rejected by server (400), usually a parameter or capacity issue. See details below</string>
     <string name="err_interrupted">\n\n[Interrupted: %1$s]</string>
+    <string name="settings_group_ai">AI Generation</string>
+    <string name="settings_gen_config">Image Gen</string>
+    <string name="settings_group_data">Data</string>
+    <string name="settings_backup">Backup</string>
+    <string name="settings_restore">Restore Backup</string>
+    <string name="backup_file_name">NyralBackup_%1$s.nyrbak</string>
+    <string name="backup_cant_write">Cannot write to the selected location</string>
+    <string name="backup_failed">Backup failed: %1$s</string>
+    <string name="backup_cant_read">Cannot read the selected file</string>
+    <string name="backup_read_failed">Failed to read backup file: %1$s</string>
+    <string name="backup_confirm_title">Confirm Restore</string>
+    <string name="backup_restore_restart">Restore &amp; Restart</string>
+    <string name="backup_done_restart">Restore complete, restarting…</string>
+    <string name="backup_ok">Backup complete</string>
+    <string name="restore_ok">Restore complete</string>
+    <string name="restore_failed">Restore failed: %1$s</string>
 </resources>

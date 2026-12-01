@@ -76,9 +76,9 @@ object BackupManager {
                     tmp.inputStream().use { it.copyTo(cos) }
                 }
             }
-            return Report(true, "备份完成")
+            return Report(true, context.getString(R.string.backup_ok))
         } catch (e: Exception) {
-            return Report(false, "备份失败: ${e.message}")
+            return Report(false, context.getString(R.string.backup_failed, e.message ?: "null"))
         } finally {
             tmp?.delete()
         }
@@ -190,9 +190,9 @@ object BackupManager {
                     zf.getInputStream(e).use { ins -> FileOutputStream(target).use { ins.copyTo(it) } }
                 }
             }
-            return Report(true, "还原完成")
+            return Report(true, context.getString(R.string.restore_ok))
         } catch (e: Exception) {
-            return Report(false, "还原失败: ${e.message}")
+            return Report(false, context.getString(R.string.restore_failed, e.message ?: "null"))
         }
     }
 
