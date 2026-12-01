@@ -131,8 +131,13 @@ internal fun MainActivity.aiBubbleWithThinking(thinking: String, content: String
         // Agent 模式不要头像(仅聊天模式并排头像); 聊天模式头像由 chatWrap 负责
         // 独立气泡容器: 不包裹大气泡背景, 思考/工具/正文各自成气泡, 与流式 attach() 一致
         layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            width = ViewGroup.LayoutParams.WRAP_CONTENT
+            // 青春版同款(2026-12-02 宽度修复): Agent 模式固定满宽, 与流式盒一致,
+            // 思考/工具行不再被短文本带窄; 聊天模式维持 WRAP_CONTENT(头像走廊)
+            if (ModeConfig.chatMode()) ViewGroup.LayoutParams.WRAP_CONTENT
+            else ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            width = if (ModeConfig.chatMode()) ViewGroup.LayoutParams.WRAP_CONTENT
+            else ViewGroup.LayoutParams.MATCH_PARENT
             gravity = Gravity.START
             topMargin = dp(Ui.SP2)
         }
@@ -296,8 +301,9 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
         clipChildren = false
         layoutParams = LinearLayout.LayoutParams(
             // 聊天模式守头像走廊: 列宽=chatMaxW(w-120dp), 工具卡/思考行与正文右缘统一停在
-            // 右侧头像内侧, 与用户气泡右锚点对称; Agent 模式维持通栏(2026-12-01)
-            if (ModeConfig.chatMode()) chatMaxW() else ViewGroup.LayoutParams.WRAP_CONTENT,
+            // 右侧头像内侧, 与用户气泡右锚点对称;
+            // Agent 模式固定满宽(2026-12-02 宽度修复, 青春版同款): 不再随思考文本收窄
+            if (ModeConfig.chatMode()) chatMaxW() else ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT)
     }
     // 事件行: 按时间线顺序 think→思考行(首行摘要+N字) / tool→工具卡(青春版同款浅色圆角卡)
