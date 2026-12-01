@@ -87,7 +87,7 @@ Real-world engineering notes on keeping a personal agent alive on Android (backg
 
 ## 📖 Overview
 
-Nyral is an open-source personal agent for Android: LLM chat, long-term local memory, SSH remote operations, web tools, and voice/attachment multimodality in a single app. Data stays on your device by default — no account, no behavioral tracking, no analytics or ad SDKs; model and tools are fully under your control, bring your own API key or self-host an endpoint.
+Nyral is an open-source personal agent for Android: LLM chat, long-term local memory, SSH remote operations, web tools, and voice/attachment multimodality in a single app. Data stays on your device by default — no account, no ad SDKs; the only third-party SDK (Umeng+, for analytics / crash & performance monitoring / push) is initialized only after you accept the in-app privacy policy. Model and tools are fully under your control, bring your own API key or self-host an endpoint.
 
 > Privacy-first · BYO model · Open source · No root · No account
 
@@ -205,7 +205,7 @@ android-agent-app/
 ## 🔒 Data & Privacy
 
 - Conversations, memory, token stats, and SSH config (encrypted storage) stay on-device by default; no account system
-- No behavioral tracking, no analytics/ad SDKs; the only outbound diagnostic is **anonymous crash reporting** (device model, Android version, crash stack, last 30 runtime log lines — never chat content or PII), on by default and one-tap disable in Appearance Settings → Quick Switches; feedback is uploaded only when you open About → Send Feedback and tap Submit (max 500 chars, same crash channel)
+- No ad SDKs or behavioral tracking; the only third-party SDK is Umeng+ (analytics / crash & performance monitoring / push), initialized only after you accept the in-app privacy policy; the only outbound diagnostic is **anonymous crash reporting** (device model, Android version, crash stack, last 30 runtime log lines — never chat content or PII), on by default and one-tap disable in Appearance Settings → Quick Switches; feedback is uploaded only when you open About → Send Feedback and tap Submit (max 500 chars, same crash channel)
 - The only other startup external request is the GitHub Release update check (404 ignorable)
 - **Note**: chat messages and attachment contents are sent to the model endpoint you configure (OpenAI-compatible); self-host an endpoint for full privacy
 - Permission list and security design (DebugServer protections / dangerous-op gates / data boundaries): see [SECURITY.md](SECURITY.md)
@@ -322,7 +322,7 @@ android-agent-app/
 
 Nyral is designed privacy-first. Conversations, memories, attachments and logs stay on your device by default. Text embedding runs fully on-device. Model inference, however, runs remotely: both the main chat model and the auxiliary memory-judge/compression model are called over the network via OpenAI-compatible endpoints. On-device inference (e.g., local GGUF engines) is not supported.
 
-For model responses, the App sends your message content to the model service provider configured in Settings (DeepSeek by default; Zhipu GLM, Xiaomi MiMo and custom endpoints are supported). The App operates no cloud service for chat, requires no account, and includes no analytics, advertising or behavioral-tracking SDKs. The only outbound diagnostics are anonymous crash reporting plus the post-upgrade pulse and the suggestion you may explicitly submit (all governed by the same Crash Reporting switch — see Data & Privacy above).
+For model responses, the App sends your message content to the model service provider configured in Settings (DeepSeek by default; Zhipu GLM, Xiaomi MiMo and custom endpoints are supported). The App operates no cloud service for chat and requires no account. It includes no advertising or behavioral-tracking SDKs; the only third-party SDK is Umeng+ (usage analytics, crash and performance monitoring, push), initialized only after you accept the in-app privacy policy. The only outbound diagnostics are anonymous crash reporting and the feedback you explicitly submit (governed by the Crash Reporting switch — see Data & Privacy above).
 
 See [PRIVACY.md](PRIVACY.md) for details.
 
