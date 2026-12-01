@@ -1160,4 +1160,18 @@
     <string name="mem_model_file">语义模型文件</string>
     <string name="mem_download_retry">下载 / 重试</string>
     <string name="mem_downloading">开始下载语义模型(约24MB)</string>
+    <string name="err_empty_hint">回复没有完成，请重试一次</string>
+    <string name="err_generic_hint">这轮回复没能完成，稍后重试；若反复出现可展开详情</string>
+    <string name="err_bad_key">模型密钥无效或已过期，请到「设置 → 模型配置」检查 API Key</string>
+    <string name="err_forbidden">服务端拒绝了这次请求（403），可能是密钥权限不足或额度受限</string>
+    <string name="err_not_found">接口地址或模型名不存在（404），请核对模型配置里的地址与模型名</string>
+    <string name="err_rate_limit">请求过于频繁或额度已用尽（429），稍后再试或检查账户额度</string>
+    <string name="err_context_len">这轮内容超出模型上下文上限，建议新建会话或精简引用内容后再发</string>
+    <string name="err_timeout">服务端响应超时，网络或上游过慢，可稍后重试</string>
+    <string name="err_cannot_connect">连不上模型服务器，请检查网络或代理设置</string>
+    <string name="err_disconnected">网络连接中断，回复没有传完</string>
+    <string name="err_5xx">模型服务暂时不可用（5xx），稍后重试</string>
+    <string name="err_500">模型服务内部报错（500），稍后重试</string>
+    <string name="err_400">请求被服务端拒绝（400），多为参数或容量问题，详情见下方</string>
+    <string name="err_interrupted">\n\n〔已中断：%1$s〕</string>
 </resources>

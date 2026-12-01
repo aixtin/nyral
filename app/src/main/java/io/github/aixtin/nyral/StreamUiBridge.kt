@@ -356,7 +356,7 @@ internal class StreamUiBridge(
             override fun onError(msg: String) {
                 LogStore.e(LogStore.MAIN, "错误: $msg")
                 ChatProbe.onError(msg)   // 缺陷2(2026-11-07): 错误文案进观测口, 回归可断言错误确实上屏
-                val human = ErrorText.humanize(msg)
+                val human = ErrorText.humanize(activity, msg)
                 uiScope.launch {
                     if (!session.isCurrent(epoch)) return@launch
                     drain(holder, epoch)   // 出错前排空缓冲, 已收到的增量不悬空
@@ -371,7 +371,7 @@ internal class StreamUiBridge(
                     // (卡片为独立临时行, 避免重建时流式行僵尸重复渲染)
                     val errRow = session.detachStreaming()
                     if (keep.isNotEmpty()) {
-                        val mark = ErrorText.mark(human)
+                        val mark = ErrorText.mark(activity, human)
                         ChatProbe.noteFinish(mark.trim())
                         if (activity.replySessionId == activity.currentSessionId) {
                             val body = keep + mark
