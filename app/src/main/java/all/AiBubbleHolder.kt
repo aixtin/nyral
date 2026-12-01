@@ -63,6 +63,8 @@ internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTicka
     internal var loadingAnim: ValueAnimator? = null   // 三点呼吸灯动画(阶段3: 对齐竞品 isLoading 呼吸灯)
     // 等待计时(2026-10-31): 三点指示器右侧显示已等待时长, 秒→分秒
     internal var dotsTimer: TextView? = null
+    // D6-4: 等待行骷髅眨眼循环(自调度 runnable, removeCallbacks 全清)
+    internal var blinkRunnable: Runnable? = null
     internal var dotsStartMs = 0L
     internal var maxW = 0
     // 正文多段化: 思考/工具穿插时正文拆成多个独立气泡, 每段独立打字机(v9)
