@@ -150,6 +150,15 @@ internal class ChatAdapter(
         submitList(rows.toList())
     }
 
+    /** 原地转正(换布 2026-12-01, 移植青春版原地更新收尾): 同位置同 id 把流式行换成静态行——
+     *  DiffUtil 判定同 id 变更不拆行不重建, 屏上气泡盒原样保留, 视口零动作 */
+    fun replaceRow(oldRow: ChatRow, newRow: ChatRow) {
+        val i = rows.indexOf(oldRow)
+        if (i < 0) return
+        rows[i] = newRow
+        submitList(rows.toList())
+    }
+
     /** 流式行气泡盒挂到指定 position 的 item 容器(submit 异步 diff 完成后布局就绪再挂) */
     fun attachStreaming(position: Int) {
         recyclerView?.post {
