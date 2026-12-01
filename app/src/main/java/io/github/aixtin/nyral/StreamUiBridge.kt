@@ -85,7 +85,9 @@ internal class StreamUiBridge(
     fun prepareStreamingRow(holder: AiBubbleHolder) {
         activity.setAiTitleStage("正在连接中…")   // 微信式阶段标题: 请求发出=连接中
         // 流式行: 新增 Streaming 占位行(回收传送带末位), AiBubbleHolder 气泡盒挂到该行 item 容器
-        val row = ChatRow.Streaming(activity.nextTempRowId(), holder)
+        // 换布(2026-12-01): 流式行预占真实行号(与收尾静态 AiRich 同 id)——
+        // 回复将落在本轮草稿位(messages.size), 收尾原地转正走同 id 变更, 不再拆行重建
+        val row = ChatRow.Streaming(activity.sessionBaseSeq + activity.messages.size.toLong(), holder)
         session.attachStreaming(row)
         activity.chatAdapter.add(row) { activity.scrollToBottom(true) }
         val box = holder.createStreamingBox()
@@ -212,7 +214,10 @@ internal class StreamUiBridge(
                     // 阶段4 增量落库索引: 正文首条在 messages 中的位置(写回 rendered 用);
                     // 声明在最外层供 finishContent 后写回使用; 取消/无正文保持 -1 不写
                     var contentIdx = -1
-                    var replyPartCount = 0   // 本轮新增 AI 行数: 收尾 scrollAnswerFinish 定位回答开头用
+                    var replyPartCount = 0   // 本轮新增 AI 行数
+                    // 换布(2026-12-01): 收尾原地转正——转正行内容与时间戳, 由正常/取消分支写入
+                    var gradBody: String? = null
+                    var gradTs = 0L
                     if (LocalEngine.cancelRequested) {
                         // 方案B(2026-10-31 拍板): 停止保留现场。
                         // 引擎已把"跨轮累计 + 本轮已流式产出"的正文随 onDone 带回; 有内容则落库并打
@@ -242,9 +247,11 @@ internal class StreamUiBridge(
                                 val body = keep + mark
                                 contentIdx = activity.messages.size
                                 replyPartCount = 1
+                                gradBody = body
+                                gradTs = System.currentTimeMillis()
                                 activity.messages.add(MemoryDb.SessionMsg("assistant", body,
                                     holder.thinkingSnapshot(), holder.toolsSnapshot(), holder.timelineSnapshot(),
-                                    System.currentTimeMillis()))
+                                    gradTs))
                                 MemoryKeeper.push("assistant", body, activity.replySessionId, activity.messages.size - 1)
                                 activity.currentSaved = false
                                 // 与正常完成同路径: 立即落库, 防进程被杀丢失停止现场
@@ -276,7 +283,10 @@ internal class StreamUiBridge(
                             replyPartCount = 1
                             contentIdx = activity.messages.size
                             val snap = Triple(holder.thinkingSnapshot(), holder.toolsSnapshot(), holder.timelineSnapshot())
-                            activity.messages.add(MemoryDb.SessionMsg("assistant", replyText, snap.first, snap.second, snap.third, System.currentTimeMillis()))
+                            val nowTs = System.currentTimeMillis()
+                            gradBody = replyText
+                            gradTs = nowTs
+                            activity.messages.add(MemoryDb.SessionMsg("assistant", replyText, snap.first, snap.second, snap.third, nowTs))
                             MemoryKeeper.push("assistant", replyText, activity.replySessionId, activity.messages.size - 1)
                             activity.currentSaved = false
                             // 回复完成即时落库, 防止进程被杀丢失最后一条回复
@@ -293,24 +303,22 @@ internal class StreamUiBridge(
                     // 不清理的话, 切模式/开会话全量重建时该行会被 buildRowsFromMessages 兜底再次塞回,
                     // 表现为"切 Agent 串消息 / 切回聊天 AI 回复变两条"(重启进程 streamingRow 归零即恢复)
                     val doneRow = session.detachStreaming()
-                    if (!LocalEngine.cancelRequested && doneRow != null) {
+                    // 换布(2026-12-01): 正常完成与"停止保留现场"都原地转正——同 id 换成静态 AiRich 行,
+                    // 屏上气泡盒原样保留, 不再拆行全量重建、不再收尾重新定位
+                    // (封顶跟随已把视口停在正确位置: 短回复贴底、长回复停在回答开头, 收尾零动作)
+                    if (doneRow != null && (gradBody != null || !LocalEngine.cancelRequested)) {
                         // D26: 打字机收尾让位——等逐字追平后再移除流式行重建静态 AI 行,
                         // 避免收尾整段糊出; 等待期 activeAiHolder 保留(锚底照常), 重建时才置空;
                         // 3s 兜底防触摸冻结/异常挂起导致流式行僵住
                         fun swapDoneRow() {
                             activity.setAiTitleStage(null)   // 整理中结束: 追平/兜底超时后复位阶段标题
                             if (activity.activeAiHolder === holder) activity.activeAiHolder = null
-                            activity.chatAdapter.remove(doneRow)
-                            // 流式行移除后重建为静态 AI 行(挂快照); 重建提交(布局稳定)后未上翻
-                            // 则统一精确贴底一次到位(09-25: 消除收尾帧中间态补偿造成的两段式抬升;
-                            // 键盘收起同样追底——用户复现场景 imeShown=false 时旧条件直接跳过)
-                            activity.buildRowsFromMessages(onCommitted = {
-                                android.util.Log.i("NyralIme", "onDone.rebuild scroll=${activity.scrollUserScrolled} itemCount=${activity.chatAdapter.itemCount} imeShown=${activity.imeShown}")
-                                // 2026-10-27: 收尾定位改为长短分流(scrollAnswerFinish): 短回复照旧贴底,
-                                // 长回复定位到回答开头, 不再无条件拽到末尾
-                                val firstAiIdx = (activity.chatAdapter.itemCount - replyPartCount).coerceIn(0, (activity.chatAdapter.itemCount - 1).coerceAtLeast(0))
-                                activity.scrollAnswerFinish(firstAiIdx)
-                            })
+                            // 原地转正: 同 id 换成静态 AiRich 行, DiffUtil 判定同 id 变更不拆建,
+                            // 屏上气泡盒(打字机已追平、状态已定格)原样保留, 视口零动作
+                            val body = gradBody ?: run { activity.chatAdapter.remove(doneRow); return }
+                            activity.chatAdapter.replaceRow(doneRow, ChatRow.AiRich(
+                                doneRow.id, holder.thinkingSnapshot(), body,
+                                holder.toolsSnapshot(), holder.timelineSnapshot(), "", gradTs))
                         }
                         if (holder.hasActiveTypewriter()) {
                             var waited = 0L
@@ -359,7 +367,6 @@ internal class StreamUiBridge(
                     // 错误行收尾: 移除流式行, 温和错误卡(简述+详情+重试)取代原红字系统行
                     // (卡片为独立临时行, 避免重建时流式行僵尸重复渲染)
                     val errRow = session.detachStreaming()
-                    if (errRow != null) activity.chatAdapter.remove(errRow)
                     if (keep.isNotEmpty()) {
                         val mark = ErrorText.mark(human)
                         ChatProbe.noteFinish(mark.trim())
@@ -371,8 +378,22 @@ internal class StreamUiBridge(
                             MemoryKeeper.push("assistant", body, activity.replySessionId, activity.messages.size - 1)
                             activity.currentSaved = false
                             activity.maybeSaveCurrent()   // 立即落库: 半截现场要能被切会话/杀进程后复看
-                            activity.buildRowsFromMessages { }
+                            // 换布(2026-12-01): 原地转正, 不再全量重建; 标记补进气泡盒与落库正文一致
+                            holder.appendContent(mark)
+                            if (errRow != null) {
+                                activity.chatAdapter.replaceRow(errRow, ChatRow.AiRich(
+                                    errRow.id, holder.thinkingSnapshot(), body,
+                                    holder.toolsSnapshot(), holder.timelineSnapshot(), "",
+                                    System.currentTimeMillis()))
+                            } else {
+                                activity.buildRowsFromMessages { }
+                            }
+                        } else if (errRow != null) {
+                            activity.chatAdapter.remove(errRow)
                         }
+                    } else if (errRow != null) {
+                        // 零输出: 流式行让位给错误卡
+                        activity.chatAdapter.remove(errRow)
                     }
                     activity.appendError(human, msg)
                     LocalEngine.cancelRequested = false
