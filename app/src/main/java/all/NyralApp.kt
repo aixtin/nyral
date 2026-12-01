@@ -168,6 +168,7 @@ class NyralApp : Application() {
      */
     fun initUmengAfterConsent() {
         if (umengInited) return
+        if (!UmengConfig.enabled(this)) return  // 用户关闭友盟开关: 跳过初始化, 不采集不上报
         umengInited = true
         try {
             Thread {
