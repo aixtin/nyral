@@ -33,10 +33,12 @@ import okhttp3.Request
 import org.json.JSONObject
 
 /** 协议全文阅读弹窗：可滚动，滑到底部后"我已阅读并同意"才可点击 */
-internal fun GuideActivity.showAgreementDialog(title: String, body: String, onAgree: () -> Unit) {
+internal fun GuideActivity.showAgreementDialog(title: String, body: String, onAgree: () -> Unit, onRefuse: (() -> Unit)? = null) {
     val dlg = Dialog(this, android.R.style.Theme_Translucent_NoTitleBar)
     dlg.setCancelable(true)
     dlg.setCanceledOnTouchOutside(false)
+    var agreed = false
+    onRefuse?.let { dlg.setOnDismissListener { if (!agreed) it() } }
     val d = resources.displayMetrics.density
     fun dpf(v: Int) = (v * d).toInt()
     val panel = LinearLayout(this).apply {
@@ -99,6 +101,7 @@ internal fun GuideActivity.showAgreementDialog(title: String, body: String, onAg
     }
     agreeBtn.setOnClickListener {
         if (scrolledEnd) {
+            agreed = true
             dlg.dismiss()
             onAgree()
         }

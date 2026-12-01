@@ -96,7 +96,24 @@ class GuideActivity : Activity() {
         ModeConfig.init(this)
         // 已看过引导（老用户/升级安装）直接进主界面，不再展示
         if (prefs().getBoolean("guide_done", false)) {
-            goMain(finishSelf = true)
+            if (prefs().getInt("policy_version", 0) < Agreements.POLICY_VERSION) {
+                // 隐私政策升版（新增友盟+SDK 披露）：老用户需重新同意后才能继续使用
+                showAgreementDialog(
+                    getString(R.string.guide_privacy),
+                    Agreements.privacyText(this),
+                    onAgree = {
+                        prefs().edit().putInt("policy_version", Agreements.POLICY_VERSION).apply()
+                        (application as NyralApp).initUmengAfterConsent()
+                        goMain(finishSelf = true)
+                    },
+                    onRefuse = {
+                        Toast.makeText(this, getString(R.string.guide_agree_hint), Toast.LENGTH_LONG).show()
+                        finish()
+                    }
+                )
+            } else {
+                goMain(finishSelf = true)
+            }
             return
         }
         // 冷启动直达引导页时全局 token 尚未应用, 先按当前主题刷新（与 MainActivity 一致）
@@ -135,8 +152,6 @@ class GuideActivity : Activity() {
         root.addView(scrollView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         root.addView(bottomBar, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         setContentView(root)
-        // 如有隐私弹窗，请移到用户同意隐私政策后再调用
-        PushAgent.getInstance(this).onAppStart()
         showStep(0)
     }
 

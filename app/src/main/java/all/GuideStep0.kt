@@ -203,10 +203,10 @@ internal fun GuideActivity.buildStep0(c: LinearLayout, bottom: LinearLayout) {
         agreeRow.addView(it)
     }
     dLink = link(getString(R.string.guide_disclaimer), true) {
-        showAgreementDialog(getString(R.string.guide_disclaimer), Agreements.disclaimerText(this)) { markRead(true) }
+        showAgreementDialog(getString(R.string.guide_disclaimer), Agreements.disclaimerText(this), onAgree = { markRead(true) })
     }
     pLink = link(getString(R.string.guide_privacy), false) {
-        showAgreementDialog(getString(R.string.guide_privacy), Agreements.privacyText(this)) { markRead(false) }
+        showAgreementDialog(getString(R.string.guide_privacy), Agreements.privacyText(this), onAgree = { markRead(false) })
     }
     refreshLinks()
     c.addView(agreeRow)
@@ -226,7 +226,11 @@ internal fun GuideActivity.buildStep0(c: LinearLayout, bottom: LinearLayout) {
                 Toast.makeText(this@buildStep0, getString(R.string.guide_agree_hint), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            prefs().edit().putBoolean("privacy_accepted", true).apply()
+            prefs().edit()
+                .putBoolean("privacy_accepted", true)
+                .putInt("policy_version", Agreements.POLICY_VERSION)
+                .apply()
+            (application as NyralApp).initUmengAfterConsent()
             showStep(1)
         }
     }

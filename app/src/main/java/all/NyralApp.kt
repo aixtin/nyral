@@ -74,49 +74,18 @@ class NyralApp : Application() {
         // efs 插件改写过的友盟字节码在 Robolectric(JVM) 下过不了校验(VerifyError),
         // 真机 ART 正常; 这里兜住 Throwable, 保证单测冒烟与初始化互不拖垮
         try {
+        // 合规延迟初始化：preInit 不采数，可在同意隐私政策前调用；
+        // init/崩溃配置/推送注册等采数动作必须等用户同意《隐私政策》后才执行
         UMConfigure.setLogEnabled(true)
         UMConfigure.preInit(this, "6b0e5160a0e89126de79fb8d", "github")
-        
-        Thread {
-
-        // APM性能监控配置（必须在UMConfigure.init之前调用）
-        val bundle = Bundle().apply {
-            putBoolean(UMCrash.KEY_ENABLE_CRASH_JAVA, true)
-            putBoolean(UMCrash.KEY_ENABLE_CRASH_NATIVE, true)
-            putBoolean(UMCrash.KEY_ENABLE_ANR, true)
-            putBoolean(UMCrash.KEY_ENABLE_PA, true)
-            putBoolean(UMCrash.KEY_ENABLE_LAUNCH, true)
-            putBoolean(UMCrash.KEY_ENABLE_MEM, true)
-            putBoolean(UMCrash.KEY_ENABLE_NET, true)
-            putBoolean(UMCrash.KEY_ENABLE_PAGE, true)
-            putBoolean(UMCrash.KEY_ENABLE_POWER, true)
-            putBoolean(UMCrash.KEY_ENABLE_CODE_LOG, true)
-            putBoolean(UMCrash.KEY_ENABLE_MEMLEAK, true)
-            putLong(UMCrash.KEY_PA_TIMEOUT_TIME, 2000L)
+        val umengPrefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+        if (umengPrefs.getBoolean("privacy_accepted", false) &&
+            umengPrefs.getInt("policy_version", 0) >= Agreements.POLICY_VERSION
+        ) {
+            initUmengAfterConsent()
         }
-        UMCrash.initConfig(bundle)
-
-            UMConfigure.init(
-                this,
-                "6b0e5160a0e89126de79fb8d",
-                "github",
-                UMConfigure.DEVICE_TYPE_PHONE,
-                BuildConfig.UMENG_MESSAGE_SECRET
-            )
-        }.start()
-
-        // 注册推送
-        val mPushAgent = PushAgent.getInstance(this)
-        mPushAgent.register(object : UPushRegisterCallback {
-            override fun onSuccess(deviceToken: String) {
-                Log.i("UmengPush", "deviceToken: " + deviceToken)
-            }
-            override fun onFailure(errCode: String, errDesc: String) {
-                Log.e("UmengPush", "register failed: " + errCode + " " + errDesc)
-            }
-        })
         } catch (t: Throwable) {
-            Log.w("NyralApp", "umeng init skipped: " + t.javaClass.simpleName)
+            Log.w("NyralApp", "umeng preinit skipped: " + t.javaClass.simpleName)
         }
         LogStore.init(this)
         // 语义模型状态全局初始化(2026-11-05): 此前仅配置页 init, 设置页等入口未经配置页时读到 app==null,
@@ -190,6 +159,61 @@ class NyralApp : Application() {
      * 用生命周期标记区分: 上次到过前台且从未经历"退到后台"过渡进程就消失,
      * 且本次冷启动没有任何 crash/anr 文件 -> 记为 UNEXPLAINED_EXIT, 走同一上传链路。
      */
+    @Volatile
+    private var umengInited = false
+
+    /**
+     * 用户同意《隐私政策》后调用：执行友盟采数侧初始化（APM 配置 + init + 推送注册）。
+     * 幂等：重复调用只生效一次。
+     */
+    fun initUmengAfterConsent() {
+        if (umengInited) return
+        umengInited = true
+        try {
+            Thread {
+                // APM性能监控配置（必须在UMConfigure.init之前调用）
+                val bundle = Bundle().apply {
+                    putBoolean(UMCrash.KEY_ENABLE_CRASH_JAVA, true)
+                    putBoolean(UMCrash.KEY_ENABLE_CRASH_NATIVE, true)
+                    putBoolean(UMCrash.KEY_ENABLE_ANR, true)
+                    putBoolean(UMCrash.KEY_ENABLE_PA, true)
+                    putBoolean(UMCrash.KEY_ENABLE_LAUNCH, true)
+                    putBoolean(UMCrash.KEY_ENABLE_MEM, true)
+                    putBoolean(UMCrash.KEY_ENABLE_NET, true)
+                    putBoolean(UMCrash.KEY_ENABLE_PAGE, true)
+                    putBoolean(UMCrash.KEY_ENABLE_POWER, true)
+                    putBoolean(UMCrash.KEY_ENABLE_CODE_LOG, true)
+                    putBoolean(UMCrash.KEY_ENABLE_MEMLEAK, true)
+                    putLong(UMCrash.KEY_PA_TIMEOUT_TIME, 2000L)
+                }
+                UMCrash.initConfig(bundle)
+
+                UMConfigure.init(
+                    this,
+                    "6b0e5160a0e89126de79fb8d",
+                    "github",
+                    UMConfigure.DEVICE_TYPE_PHONE,
+                    BuildConfig.UMENG_MESSAGE_SECRET
+                )
+            }.start()
+
+            // 注册推送
+            val mPushAgent = PushAgent.getInstance(this)
+            mPushAgent.register(object : UPushRegisterCallback {
+                override fun onSuccess(deviceToken: String) {
+                    Log.i("UmengPush", "deviceToken: " + deviceToken)
+                }
+                override fun onFailure(errCode: String, errDesc: String) {
+                    Log.e("UmengPush", "register failed: " + errCode + " " + errDesc)
+                }
+            })
+            PushAgent.getInstance(this).onAppStart()
+        } catch (t: Throwable) {
+            umengInited = false
+            Log.w("NyralApp", "umeng init skipped: " + t.javaClass.simpleName)
+        }
+    }
+
     private fun checkUnexplainedExit() {
         try {
             val p = lifecyclePrefs

@@ -289,6 +289,8 @@ internal fun GuideActivity.finishGuide() {
     prefs().edit()
         .putBoolean("privacy_accepted", true)
         .putBoolean("guide_done", true)
+        .putInt("policy_version", Agreements.POLICY_VERSION)
         .apply()
+    (application as NyralApp).initUmengAfterConsent()
     showStep(3)
 }
