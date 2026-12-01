@@ -306,6 +306,14 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
             if (ModeConfig.chatMode()) chatMaxW() else ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT)
     }
+    // 首行对齐(2026-12-02): 列首行顶部内容起点统一 12dp——与流式三点行/思考行/正文换装同口径,
+    // 收尾原地转正(不重建)与稍后重绑(重建)都不跳
+    fun addSegFirst(v: View) {
+        if (col.childCount == 0) {
+            (v.layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(12) - v.paddingTop
+        }
+        col.addView(v)
+    }
     // 事件行: 按时间线顺序 think→思考行(首行摘要+N字) / tool→工具卡(青春版同款浅色圆角卡)
     for (e in events) {
         val isThink = e.type == "think"
@@ -341,7 +349,7 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
                 val opened = toggleInlineDrawer(this@fillAiRich, shell, listOf(e), null)
                 arrow.animate()?.rotation(if (opened) 180f else 90f)?.setDuration(200)?.start()
             }
-            col.addView(shell)
+            addSegFirst(shell)
         } else {
             // 工具卡: 青春版同款浅色圆角卡, 左「工具 · 名称」右「成功 · 耗时」绿色(耗时随时间线落库, 旧数据无 ms 只显示状态)
             val card = LinearLayout(this@fillAiRich).apply {
@@ -387,21 +395,21 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
             card.setOnClickListener {
                 toggleInlineDrawer(this@fillAiRich, card, listOf(e), null)
             }
-            col.addView(card)
+            addSegFirst(card)
         }
     }
     var contentPlaced = false
     if (timeline.isNotEmpty()) {
         timeline.forEach { (type, thinkText, name, arg, result) ->
             if (type == "content" && thinkText.isNotBlank()) {
-                obtainSeg(thinkText, segRendered, segWriteback)?.let { col.addView(it); contentPlaced = true }
+                obtainSeg(thinkText, segRendered, segWriteback)?.let { addSegFirst(it); contentPlaced = true }
             }
         }
         if (!contentPlaced && content.isNotBlank()) {
-            contentSegs.forEach { obtainSeg(it, segRendered, segWriteback)?.let { r -> col.addView(r); contentPlaced = true } }
+            contentSegs.forEach { obtainSeg(it, segRendered, segWriteback)?.let { r -> addSegFirst(r); contentPlaced = true } }
         }
     } else if (content.isNotBlank()) {
-        contentSegs.forEach { obtainSeg(it, segRendered, segWriteback)?.let { r -> col.addView(r); contentPlaced = true } }
+        contentSegs.forEach { obtainSeg(it, segRendered, segWriteback)?.let { r -> addSegFirst(r); contentPlaced = true } }
     }
     if (col.childCount > 0) container.addView(obtainChatWrap(col))
 }

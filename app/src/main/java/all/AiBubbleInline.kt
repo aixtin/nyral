@@ -267,9 +267,8 @@ internal fun AiBubbleHolder.ensureToolRow(b: AiBubbleHolder.ToolBlock, slot: Pai
     b.rowShell?.setOnClickListener { toggleToolDrawer(b) }
     val row = b.rowShell ?: return
     if (slot != null) {
-        // 原地换装(2026-12-02): 占三点行原槽位, 卡顶对齐三点行内容起点(12dp), 行不跳
+        // 原地换装(2026-12-02): 占三点行原槽位; 工具卡内容起点(3dp 边距+9dp 内边距=12dp)本就与三点行对齐
         val (p, idx) = slot
-        (row.layoutParams as? LinearLayout.LayoutParams)?.topMargin = host.dp(12)
         p.addView(row, idx.coerceIn(0, p.childCount))
     } else {
         addChatBubble(row)

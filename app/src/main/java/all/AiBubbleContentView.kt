@@ -22,7 +22,8 @@ internal fun AiBubbleHolder.ensureSegContainer(b: AiBubbleHolder.ContentBlock): 
             setPadding(host.dp(Ui.SP1), host.dp(2), host.dp(Ui.SP1), host.dp(2))
             layoutParams = tv.layoutParams
         } else {
-            setPadding(0, host.dp(Ui.SP2), 0, host.dp(Ui.SP2))
+            // 顶 10dp 对齐静态恢复(D31c 文本段字心): 此前 8dp, 收尾重绑时正文整体上跳 2dp
+            setPadding(0, host.dp(10), 0, host.dp(Ui.SP2))
             layoutParams = tv.layoutParams
         }
     }

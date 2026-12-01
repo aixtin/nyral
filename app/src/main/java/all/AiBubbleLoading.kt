@@ -273,3 +273,13 @@ internal fun AiBubbleHolder.stopLoading() {
 /** Agent 正文全宽无框判定(2026-11-16 从 agentFold 拆出): 思考/工具形态与正文形态解耦,
  *  非聊天模式正文仍全宽直排无气泡 */
 internal fun AiBubbleHolder.agentWideBody(): Boolean = !ModeConfig.chatMode()
+
+/** 原地换装(2026-12-02): 三点占位是列首行时, 继任正文视图顶部内容起点对齐三点行(12dp),
+ *  消除三点→正文的下坠跳变; 静态恢复首行同口径(fillAiRich.addSegFirst) */
+internal fun AiBubbleHolder.alignBodyFirstRow(v: View) {
+    val d = bodyDots ?: return
+    val p = d.parent as? ViewGroup ?: return
+    if (p.indexOfChild(d) != 0) return
+    (v.layoutParams as? LinearLayout.LayoutParams)?.topMargin =
+        host.dp(12) - v.paddingTop
+}
