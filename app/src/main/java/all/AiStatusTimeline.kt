@@ -39,8 +39,8 @@ internal fun applyBubbleTheme(t: AppTheme) {
 }
 
 /** 脉络时间线事件(流式 AiBubbleHolder 与历史 AiRich 重建共用的展示数据, 09-24 重构):
- *  type = "think"(text=全文) | "tool"(name/arg/result) */
-internal class StatusEvent(val type: String, val text: String, val name: String, val arg: String, val result: String)
+ *  type = "think"(text=全文) | "tool"(name/arg/result); tool 可带 ms=执行耗时毫秒(历史恢复显示「成功 · 耗时」) */
+internal class StatusEvent(val type: String, val text: String, val name: String, val arg: String, val result: String, val ms: Long = 0L)
 
 /** 单行状态行外壳(流式与历史同形态): 深色圆角胶囊行, 内容由调用方填充 */
 internal fun makeStatusShell(host: MainActivity): LinearLayout = LinearLayout(host).apply {
@@ -150,7 +150,7 @@ internal fun buildThinkingDrawer(
                     if (e.result.isNotBlank()) append("\n→ ").append(safeTimelineText(e.result))
                 }
             }
-            setTextIsSelectable(true)
+            // 不设 setTextIsSelectable(2026-12-01): 可选中文本会吃掉触摸事件, 抽屉限高后滑不动(青春版同款纯文本)
         }
         col.addView(tv, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -159,8 +159,9 @@ internal fun buildThinkingDrawer(
         onBody?.invoke(i, tv)
     }
     return MaxHeightScrollView(host).apply {
-        setPadding(host.dp(8), host.dp(6), host.dp(8), host.dp(6))
-        background = rounded(host.dp(8), floatBubbleColor(THINK_BG))
+        // 青春版同款(2026-12-01): 圆角 10dp + 内边距 10/8
+        setPadding(host.dp(10), host.dp(8), host.dp(10), host.dp(8))
+        background = rounded(host.dp(10), floatBubbleColor(THINK_BG))
         isFillViewport = true
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {

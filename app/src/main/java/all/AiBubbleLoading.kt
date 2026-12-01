@@ -53,6 +53,20 @@ internal fun AiBubbleHolder.createStreamingBox(): LinearLayout {
             box.addView(host.chatMsgHeader("Nyral", System.currentTimeMillis(), false))
         }
     }
+    // 内联呈现(2026-12-01): 聊天模式整条回复一个头像——思考行/工具行/正文段竖排在同一列,
+    // 列整体包进单个 chatWrap; Agent 模式维持直插 bubbleBox(无头像)
+    if (ModeConfig.chatMode()) {
+        val col = LinearLayout(host).apply {
+            orientation = LinearLayout.VERTICAL
+            clipChildren = false
+            layoutParams = LinearLayout.LayoutParams(
+                // 聊天模式守头像走廊: 列宽=chatMaxW(w-120dp), 工具卡/思考行(MATCH_PARENT)与正文
+                // (maxWidth 同值)右缘统一停在右侧头像内侧, 与用户气泡右锚点对称(2026-12-01)
+                host.chatMaxW(), ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+        contentCol = col
+        box.addView(host.chatWrap(col, false))
+    }
     // 新一轮等待开始: 清掉上一轮计时(起点归零), 避免秒数从上轮累计
     stopDotsTimer()
     dotsTimer = null
@@ -60,13 +74,20 @@ internal fun AiBubbleHolder.createStreamingBox(): LinearLayout {
     return box
 }
 
-/** 聊天模式下给气泡逐条并排 AI 头像(Agent 模式原样直插, 无头像) */
+/** 视图挂载路由(2026-12-01 内联呈现): 聊天模式进单头像列(contentCol), Agent 模式原样直插 bubbleBox */
 internal fun AiBubbleHolder.addChatBubble(view: View?): View? {
     if (view == null) return null
     return if (ModeConfig.chatMode()) {
-        val w = host.chatWrap(view, false)
-        bubbleBox?.addView(w)
-        w
+        val col = contentCol
+        if (col != null) {
+            col.addView(view)
+            view
+        } else {
+            // 列未建(理论不可达): 兜底走旧路径
+            val w = host.chatWrap(view, false)
+            bubbleBox?.addView(w)
+            w
+        }
     } else {
         bubbleBox?.addView(view)
         view
@@ -211,7 +232,8 @@ internal fun AiBubbleHolder.startLiveTick() {
 }
 
 internal fun AiBubbleHolder.stopLoading() {
-    loadingRow?.let { bubbleBox?.removeView(it) }
+    // 内联呈现(2026-12-01): 三点行挂在 contentCol 内, 按实际父容器移除
+    loadingRow?.let { (it.parent as? ViewGroup)?.removeView(it) }
     loadingRow = null
     loadingAnim?.cancel()
     loadingAnim = null

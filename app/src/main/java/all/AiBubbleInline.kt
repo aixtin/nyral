@@ -1,0 +1,278 @@
+package io.github.aixtin.nyral
+
+import android.text.TextUtils
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.animation.AlphaAnimation
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextSwitcher
+import android.widget.TextView
+
+// ===================== 内联呈现(2026-12-01, 青春版同款) =====================
+// 整条回复一个头像: 思考行/工具行/正文段按真实顺序竖排在同一列(contentCol),
+// 每行点击原地展开/收起单事件抽屉(限高 200dp 内部滚动);
+// 行样式对齐青春版(2026-12-01 二次调整): 扁平通栏行(无胶囊壳), 文字占满一行,
+// 字数右对齐(minWidth 40dp 稳宽), 箭头 12dp 图标(收起指右/展开指下);
+// 旧状态行/片段轮播机制退役(ensureStatusRow/carousel 等不再被默认路径调用, 代码暂留待清理批删除)
+
+internal const val INLINE_DRAWER_TAG = "nyral_inline_drawer"
+
+/** 思考行视图组: 扁平通栏行(整行点击) = label(片段/摘要 TextSwitcher, weight=1) + count(N字, 右对齐) + arrow(图标) */
+internal fun buildThinkRowViews(host: MainActivity): List<View> {
+    val row = LinearLayout(host).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        // 青春版同款: 无底色无胶囊, 仅上下 2dp 呼吸空间, 通栏铺满列宽
+        setPadding(0, host.dp(2), 0, host.dp(2))
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+    }
+    val label = TextSwitcher(host).apply {
+        setFactory {
+            TextView(host).apply {
+                // 13sp 次级字阶(正文 15sp), 与青春版思考栏一致
+                textSize = 13f
+                setTextColor(THINK_TEXT)
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            }
+        }
+        inAnimation = AlphaAnimation(0f, 1f).apply { duration = (180L * TypewriterCenter.slowMul()).toLong() }
+        outAnimation = AlphaAnimation(1f, 0f).apply { duration = (180L * TypewriterCenter.slowMul()).toLong() }
+    }
+    val count = TextView(host).apply {
+        textSize = 11f
+        setTextColor(THINK_TEXT)
+        maxLines = 1
+        gravity = Gravity.END
+        // 固定最小宽: 片段字数变化时计数右缘稳定不抖(青春版同款 40dp)
+        minimumWidth = host.dp(40)
+    }
+    val arrow = ImageView(host).apply {
+        setImageResource(R.drawable.ic_chevron_up)
+        setColorFilter(THINK_TEXT)
+        rotation = 90f   // 收起态指右
+        visibility = View.GONE
+        contentDescription = "展开"
+    }
+    row.addView(label, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+    row.addView(count, LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+        marginStart = host.dp(6)
+    })
+    row.addView(arrow, LinearLayout.LayoutParams(host.dp(12), host.dp(12)).apply {
+        marginStart = host.dp(3)
+    })
+    // 交互行不启用 textIsSelectable, 保证首次点击即展开
+    return listOf(row, label, count, arrow)
+}
+
+/** 工具行视图组: 青春版同款浅色圆角卡(与 AI 气泡同底色, 内边距 12/9, 上下 3dp 外距),
+ *  左「工具 · 名称」(weight=1) + 右状态(运行中灰 / 成功·耗时绿), 无箭头, 整卡点击展开抽屉 */
+internal fun buildToolRowViews(host: MainActivity): List<View> {
+    val row = LinearLayout(host).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(host.dp(12), host.dp(9), host.dp(12), host.dp(9))
+        background = rounded(host.dp(10), floatBubbleColor(BUBBLE_AI))
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = host.dp(3)
+            bottomMargin = host.dp(3)
+        }
+    }
+    val title = TextView(host).apply {
+        textSize = 13f
+        setTextColor(BUBBLE_AI_TEXT)
+        maxLines = 1
+        ellipsize = TextUtils.TruncateAt.END
+    }
+    val status = TextView(host).apply {
+        textSize = 11f
+        maxLines = 1
+    }
+    row.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+    row.addView(status, LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+        marginStart = host.dp(8)
+    })
+    return listOf(row, title, status)
+}
+
+/** 工具卡状态色(青春版同款): 成功绿 / 失败红; 运行中灰用思考灰加透明度(随主题) */
+internal val TOOL_STATUS_OK = 0xFF2E7D32.toInt()
+internal val TOOL_STATUS_FAIL = 0xFFC62828.toInt()
+
+/** 工具失败判定: 母体 ToolExecutor 的错误约定是结果以「错误:」/「参数错误:」开头 */
+internal fun toolIsError(result: String?): Boolean {
+    val r = result?.trim().orEmpty()
+    return r.startsWith("错误") || r.startsWith("参数错误")
+}
+
+internal fun toolStatusMuted(): Int = (THINK_TEXT and 0x00FFFFFF) or (0x73 shl 24)
+
+/** 耗时文案(青春版同款): <1s 显示毫秒, 之后一位小数秒 */
+internal fun toolDurationText(ms: Long): String =
+    if (ms < 1000L) "${ms}ms" else String.format(java.util.Locale.US, "%.1fs", ms / 1000.0)
+
+/** 原地展开/收起轻量抽屉: 抽屉 tag=anchor 行, 同行再点收起, 其他行抽屉互不影响(2026-12-01 起可同时展开多个);
+ *  无则构建(单事件)插入 anchor 之后返回 true, 并做一帧滚动校正(抽屉只向下伸展) */
+internal fun toggleInlineDrawer(
+    host: MainActivity, anchor: View, events: List<StatusEvent>,
+    onBody: ((Int, TextView) -> Unit)? = null
+): Boolean {
+    val col = anchor.parent as? ViewGroup ?: return false
+    host.markUserTakeover()   // 展开/收起视同用户接管, 防自动滚动追底
+    val existing = col.findViewWithTag<View>(anchor)
+    if (existing != null) {
+        col.removeView(existing)
+        return false
+    }
+    val drawer = buildThinkingDrawer(host, events, onBody)
+    drawer.tag = anchor
+    val before = IntArray(2)
+    anchor.getLocationOnScreen(before)
+    // 预测量: 用列实际内容宽度 EXACTLY 测高后固定高度添加,
+    // 规避 LinearLayout 双阶段测量(临时宽度与最终宽度换行数不同,
+    // 父容器按第一遍高度提交, 实际布局超出被裁剪, 底角圆角变方角)
+    drawer.measure(
+        View.MeasureSpec.makeMeasureSpec(
+            (col.width - col.paddingLeft - col.paddingRight).coerceAtLeast(host.dp(120)),
+            View.MeasureSpec.EXACTLY),
+        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+    )
+    val targetH = drawer.measuredHeight.coerceAtLeast(1)
+        .coerceAtMost(host.dp(200))   // 轻量版: 抽屉限高 200dp, 超出内部滚动
+    col.addView(drawer, col.indexOfChild(anchor) + 1, LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, targetH).apply {
+        topMargin = host.dp(4)
+    })
+    // 下一帧校正一次滚动: 锁定摘要行屏幕位置, 抽屉只向下伸展(轻量版同款)
+    host.chatRec.viewTreeObserver.addOnPreDrawListener(
+        object : android.view.ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                host.chatRec.viewTreeObserver.removeOnPreDrawListener(this)
+                val after = IntArray(2)
+                anchor.getLocationOnScreen(after)
+                val dy = after[1] - before[1]
+                if (dy != 0) host.chatRec.scrollBy(0, dy)
+                return true
+            }
+        })
+    return true
+}
+
+// ==== 流式侧: 内联思考行 ====
+
+/** 确保思考行存在并移到列末尾(跟随最新活动) */
+internal fun AiBubbleHolder.ensureThinkRow(b: AiBubbleHolder.ThinkingBlock) {
+    val shell = b.rowShell
+    if (shell != null) {
+        // 已存在: 整行移到列末尾, 续写跟随最新输出位置
+        (shell.parent as? ViewGroup)?.let { p ->
+            p.removeView(shell)
+            addChatBubble(shell)
+        }
+        b.countView?.visibility = View.VISIBLE
+        b.arrow?.visibility = View.GONE
+        return
+    }
+    val views = buildThinkRowViews(host)
+    b.rowShell = views[0] as LinearLayout
+    b.label = views[1] as TextSwitcher
+    b.countView = views[2] as TextView
+    b.arrow = views[3] as ImageView
+    b.lastSnippet = null
+    b.lastSnippetNs = 0L
+    b.rowShell?.setOnClickListener { toggleThinkDrawer(b) }
+    addChatBubble(b.rowShell)
+    // 挂载前先填充首帧内容(setCurrentText 无动画): 避免空壳先上屏、内容随后淡入
+    val s = snippet(tailThinking(b).replace("\n", " ").trim())
+    b.label?.setCurrentText(s)
+    b.lastSnippet = s
+    refreshThinkCount(b)
+}
+
+/** 思考行片段刷新: 句末即时切, 其余 600ms 节流(THINK_TITLE_THROTTLE_NS); 计数每次都刷(开销可忽略) */
+internal fun AiBubbleHolder.refreshThinkSnippet(b: AiBubbleHolder.ThinkingBlock, force: Boolean = false) {
+    refreshThinkCount(b)
+    val label = b.label ?: return
+    val nowNs = System.nanoTime()
+    val tail = tailThinking(b).replace("\n", " ").trim()
+    val last = tail.lastOrNull() ?: return
+    if (!force && last !in "。！？；!?;" && nowNs - b.lastSnippetNs <= THINK_TITLE_THROTTLE_NS) return
+    val s = snippet(tail)
+    if (s == b.lastSnippet) return   // 内容没变不重切, 动画不空转
+    b.lastSnippetNs = nowNs
+    b.lastSnippet = s
+    label.setText(s)
+}
+
+/** 思考行计数: "N字" */
+internal fun AiBubbleHolder.refreshThinkCount(b: AiBubbleHolder.ThinkingBlock) {
+    val c = "${b.count}字"
+    b.countView?.let { cv -> if (cv.text.toString() != c) cv.text = c }
+}
+
+/** 思考段结束: 行内切换为首行摘要(含N字), 计数隐藏, 箭头出现提示可展开 */
+internal fun AiBubbleHolder.sealThinkRow(b: AiBubbleHolder.ThinkingBlock) {
+    val label = b.label ?: return
+    val s = thinkingSummaryLine(b.text.toString())
+    b.lastSnippet = s
+    label.setText(s)
+    b.countView?.visibility = View.GONE
+    b.arrow?.visibility = View.VISIBLE
+}
+
+/** 思考行点击: 原地展开/收起该思考段全文抽屉(单事件), 箭头指下/指右旋转 */
+internal fun AiBubbleHolder.toggleThinkDrawer(b: AiBubbleHolder.ThinkingBlock) {
+    val shell = b.rowShell ?: return
+    val events = listOf(StatusEvent("think", b.text.toString(), "", "", ""))
+    val opened = toggleInlineDrawer(host, shell, events) { _, tv -> b.tlView = tv }
+    b.arrow?.animate()?.rotation(if (opened) 180f else 90f)?.setDuration(200)?.start()
+    if (!opened) b.tlView = null   // 收起: 释放时间线块引用(防悬挂刷新)
+}
+
+// ==== 流式侧: 内联工具行 ====
+
+/** 确保工具行存在并移到列末尾(跟随最新活动) */
+internal fun AiBubbleHolder.ensureToolRow(b: AiBubbleHolder.ToolBlock) {
+    val shell = b.rowShell
+    if (shell != null) {
+        (shell.parent as? ViewGroup)?.let { p ->
+            p.removeView(shell)
+            addChatBubble(shell)
+        }
+        return
+    }
+    val views = buildToolRowViews(host)
+    b.rowShell = views[0] as LinearLayout
+    b.label = views[1] as TextView
+    b.statusView = views[2] as TextView
+    b.rowShell?.setOnClickListener { toggleToolDrawer(b) }
+    addChatBubble(b.rowShell)
+    b.label?.text = "工具 · ${b.name}"
+    b.statusView?.text = "运行中"
+    b.statusView?.setTextColor(toolStatusMuted())
+}
+
+/** 工具结果回填: 状态切到「成功 · 耗时」绿 /「失败 · 耗时」红(青春版同款, 无箭头) */
+internal fun AiBubbleHolder.sealToolRow(b: AiBubbleHolder.ToolBlock) {
+    val status = b.statusView ?: return
+    val ms = if (b.durationMs > 0) b.durationMs
+             else System.currentTimeMillis() - b.startMs
+    val s = (if (toolIsError(b.result)) "失败 · " else "成功 · ") + toolDurationText(ms.coerceAtLeast(0))
+    if (status.text.toString() != s) status.text = s
+    status.setTextColor(if (toolIsError(b.result)) TOOL_STATUS_FAIL else TOOL_STATUS_OK)
+}
+
+/** 工具卡点击: 原地展开/收起该工具参数/结果抽屉(单事件) */
+internal fun AiBubbleHolder.toggleToolDrawer(b: AiBubbleHolder.ToolBlock) {
+    val shell = b.rowShell ?: return
+    val events = listOf(StatusEvent("tool", "", b.name, b.arg, b.result ?: ""))
+    val opened = toggleInlineDrawer(host, shell, events) { _, tv -> b.tlView = tv }
+    if (!opened) b.tlView = null
+}

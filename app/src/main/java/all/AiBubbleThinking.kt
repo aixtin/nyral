@@ -17,7 +17,7 @@ internal fun AiBubbleHolder.openTimelineSheet(target: Any?) {
     TimelineSheet(host).show(pairs.map { it.first }, focus.coerceAtLeast(0))
 }
 
-/** 思考段开始: 新建思考块(多轮思考按真实顺序进脉络时间线), 状态行切 💭 态启动片段轮播 */
+/** 思考段开始: 新建思考块(多轮思考按真实顺序进脉络时间线), 内联思考行切 💭 态实时刷新片段 */
 internal fun AiBubbleHolder.showThinking() {
     sealCurrentContent()   // 先冻结当前正文段, 后续正文新起气泡(思考/工具与正文交错时正文拆段)
     removeStatus()
@@ -38,9 +38,8 @@ internal fun AiBubbleHolder.showThinking() {
     if (ModeConfig.actionTrack()) {
         appendTrackEvent(b)   // 行动轨道: 实时补思考珠子
     } else {
-        ensureStatusRow()
-        showSnippet()   // 思考事件即时上屏, 不等轮播周期
-        driveCarousel()
+        ensureThinkRow(b)   // 内联思考行: 已存在则移到列末尾跟随最新活动
+        refreshThinkSnippet(b, force = true)   // 思考事件即时上屏, 不等节流
     }
     scheduleRefresh()
     host.onStatusGrown()   // 状态行出现/移动: 通知主层锚底跟随(09-24)
@@ -67,9 +66,10 @@ internal fun AiBubbleHolder.appendThinking(text: String) {
 internal fun AiBubbleHolder.straddleNewline(b: AiBubbleHolder.ThinkingBlock, prevLen: Int, text: String): Boolean =
     text.isNotEmpty() && text[0] == '\n' && b.text[prevLen - 1] == '\n'
 
-/** 思考视图刷新分流(2026-11-06): 单轨折叠流/行动轨道各自独立小函数, 控制复杂度 */
+/** 思考视图刷新分流(2026-11-06): 内联思考行/行动轨道各自独立小函数, 控制复杂度 */
 internal fun AiBubbleHolder.updateThinkingViews(b: AiBubbleHolder.ThinkingBlock) {
     if (ModeConfig.actionTrack()) updateTrackThinkingViews(b)
+    else refreshThinkSnippet(b)   // 内联思考行: 片段句末即时切, 其余 600ms 节流
 }
 
 /** 行动轨道: 标题行摘要同节奏刷新, 时间线详情块仅在可见时刷新(收起态零开销) */
@@ -93,7 +93,7 @@ internal fun AiBubbleHolder.updateThinkingTitle(b: AiBubbleHolder.ThinkingBlock,
     apply(snippet(tail))
 }
 
-/** 思考段结束: 封段等待下一事件(正文/工具/新思考), 状态行保持轮播 */
+/** 思考段结束: 封段等待下一事件(正文/工具/新思考), 内联思考行切换为首行摘要+箭头 */
 internal fun AiBubbleHolder.collapseThinking() {
     val b = activeThinking ?: return
     if (b.collapsed) return
@@ -101,12 +101,9 @@ internal fun AiBubbleHolder.collapseThinking() {
     lastThinkChars = b.count   // 记住封段字数: 计数从"N字"过渡到"已思考N字", 不瞬间断尾
     activeThinking = null
     if (!ModeConfig.actionTrack()) {
-        // 轻量版形态: 封段原地把轮播片段换成首行摘要, 箭头出现提示可展开
-        lastSnippet = thinkingSummaryLine(b.text.toString())
-        statusSwitcher?.setText(lastSnippet)
-        statusArrow?.visibility = View.VISIBLE
+        // 内联思考行: 封段原地把流式片段换成首行摘要, 箭头出现提示可展开
+        sealThinkRow(b)
     }
-    // 状态行形态下状态行本身即"生成中"指示, 不再另起三点加载行
 }
 
 // ===================== 行动轨道(方案A 原型) =====================
@@ -118,7 +115,7 @@ internal fun AiBubbleHolder.ensureTrackRow() {
         trackWrap?.let { w ->
             (w.parent as? ViewGroup)?.let { p ->
                 p.removeView(w)
-                bubbleBox?.addView(w)
+                addChatBubble(w)   // 内联呈现: 走挂载路由(聊天模式回 contentCol, Agent 直插 bubbleBox)
             }
         }
         return
