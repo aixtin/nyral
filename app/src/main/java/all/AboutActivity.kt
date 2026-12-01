@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -41,6 +42,12 @@ class AboutActivity : Activity() {
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(0, dp(32), 0, dp(26))
         }
+        brand.addView(ImageView(this).apply {
+            setImageResource(R.drawable.brand_mark)
+            layoutParams = LinearLayout.LayoutParams(dp(76), dp(76)).apply {
+                bottomMargin = dp(14)
+            }
+        })
         brand.addView(TextView(this).apply {
             text = "Nyral"
             textSize = 26f
