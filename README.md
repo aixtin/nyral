@@ -327,6 +327,10 @@ For model responses, the App sends your message content to the model service pro
 See [PRIVACY.md](PRIVACY.md) for details.
 
 
+## ⚠️ Disclaimer
+
+This app is provided **"as is", without warranty of any kind**. It is a personal agent tool for learning, research and technical exchange — not a formal product. All conversations are served by the third-party model provider **you** configure; content you submit is sent to that provider over the network. AI output may contain errors — verify important results yourself. Remote operations (SSH / shell / root) can damage devices or data if misused. See [DISCLAIMER.md](DISCLAIMER.md) for the full text.
+
 ## 🤝 Development Collaboration
 
 This project is designed and validated by aixtin, with implementation assisted by Marvis, an AI coding assistant. See [COLLABORATION.md](COLLABORATION.md) for the division of work.
