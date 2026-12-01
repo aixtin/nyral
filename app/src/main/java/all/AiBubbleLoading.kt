@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 internal fun AiBubbleHolder.scheduleRefresh() {
@@ -174,6 +175,25 @@ internal fun AiBubbleHolder.makeDotsRow(): LinearLayout {
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
     }
+    // D6-4: 等待行骷髅(无嘴版)带头, 每 2.4s 眨一次眼(闭眼 160ms)
+    row.addView(ImageView(host).apply {
+        setImageResource(R.drawable.ic_skull_wait)
+        layoutParams = LinearLayout.LayoutParams(host.dp(20), host.dp(20)).apply {
+            rightMargin = host.dp(5)
+        }
+    })
+    val blink = object : Runnable {
+        var closed = false
+        override fun run() {
+            val skull = row.getChildAt(0) as? ImageView ?: return
+            if (!skull.isAttachedToWindow) { blinkRunnable = null; return }
+            closed = !closed
+            skull.setImageResource(if (closed) R.drawable.ic_skull_wait_blink else R.drawable.ic_skull_wait)
+            uiHandler.postDelayed(this, if (closed) 160L else 2400L)
+        }
+    }
+    blinkRunnable = blink
+    uiHandler.postDelayed(blink, 2400L)
     repeat(3) { i ->
         row.addView(View(host).apply {
             background = GradientDrawable().apply {
@@ -237,6 +257,8 @@ internal fun AiBubbleHolder.stopLoading() {
     loadingRow = null
     loadingAnim?.cancel()
     loadingAnim = null
+    blinkRunnable?.let { uiHandler.removeCallbacks(it) }
+    blinkRunnable = null
     stopDotsTimer()
 }
 

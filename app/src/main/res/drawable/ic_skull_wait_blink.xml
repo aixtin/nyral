@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 等待行骷髅闭眼帧: 眼睛压成横线, 其余同 ic_skull_wait -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M100 34 C138 34 162 62 162 96 C162 116 152 128 140 132 L140 146 Q140 160 126 160 L74 160 Q60 160 60 146 L60 132 C48 128 38 116 38 96 C38 62 62 34 100 34 Z" />
+    <path
+        android:strokeColor="#16202C"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M66,94 L86,94" />
+    <path
+        android:strokeColor="#16202C"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M114,94 L134,94" />
+    <path
+        android:fillColor="#2DD9C3"
+        android:pathData="M100 112 L93 125 L107 125 Z" />
+    <path
+        android:fillColor="#2DD9C3"
+        android:fillAlpha="0.45"
+        android:pathData="M52,112 a8,5 0 1,1 16,0 a8,5 0 1,1 -16,0 Z" />
+    <path
+        android:fillColor="#2DD9C3"
+        android:fillAlpha="0.45"
+        android:pathData="M132,112 a8,5 0 1,1 16,0 a8,5 0 1,1 -16,0 Z" />
+</vector>
