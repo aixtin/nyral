@@ -40,7 +40,7 @@ internal fun GuideActivity.buildStep3(c: LinearLayout, bottom: LinearLayout) {
         textSize = 13f
         setTextColor(Ui.SUB)
         setLineSpacing(dp(3).toFloat(), 1f)
-        setPadding(dp(4), dp(4), dp(4), dp(12))
+        setPadding(dp(4), dp(8), dp(4), dp(12))
     })
     // 12 项里有 4 项是厂商私有开关, 没有可读状态, 先说清楚"手动确认"是什么意思, 免得起疑
     c.addView(TextView(this).apply {
@@ -51,7 +51,7 @@ internal fun GuideActivity.buildStep3(c: LinearLayout, bottom: LinearLayout) {
         setPadding(dp(4), 0, dp(4), dp(10))
     })
 
-    // 总进度: 摘要 + 细进度条, 随授权实时刷新(2026-11-30 引导页改版)
+    // 总进度: 摘要 + 细进度条, 随授权实时刷新
     permSummary = TextView(this).apply {
         textSize = 13f
         typeface = Typeface.DEFAULT_BOLD
@@ -64,7 +64,7 @@ internal fun GuideActivity.buildStep3(c: LinearLayout, bottom: LinearLayout) {
         background = Ui.rounded(Ui.INPUT_BG, 3, this@buildStep3)
         setPadding(dp(1), dp(1), dp(1), dp(1))
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            setMargins(dp(4), 0, dp(4), dp(12))
+            setMargins(dp(4), 0, dp(4), dp(14))
         }
     }
     c.addView(permProgressBar)
@@ -105,7 +105,7 @@ internal fun GuideActivity.buildStep3(c: LinearLayout, bottom: LinearLayout) {
         textSize = 14f
         gravity = Gravity.CENTER
         setTextColor(Ui.SUB)
-        setPadding(0, dp(12), 0, 0)
+        setPadding(0, dp(14), 0, 0)
         isClickable = true
         Ui.press(this)
         setOnClickListener { enterApp(skip = true) }

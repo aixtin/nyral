@@ -43,6 +43,11 @@ internal fun GuideActivity.backTextRow(label: String, onBack: () -> Unit): TextV
         setOnClickListener { onBack() }
     }
 
+/**
+ * 模式双卡（2026-12-01 二次改版）：
+ * 白卡大圆角 + 右上角圆形选中徽标（替代"✓"文字前缀）+ 特性点图标浅色芯片。
+ * 选中 = 主色描边 2dp；未选 = 浅灰描边 1dp。
+ */
 internal fun GuideActivity.modeCard(
     iconRes: Int,
     title: String,
@@ -56,35 +61,55 @@ internal fun GuideActivity.modeCard(
         gravity = Gravity.CENTER_HORIZONTAL
         background = GradientDrawable().apply {
             setColor(Ui.SURFACE)
-            cornerRadius = dp(16).toFloat()
+            cornerRadius = dp(20).toFloat()
             if (checked) setStroke(dp(2), Ui.PRIMARY) else setStroke(dp(1), Ui.STROKE)
         }
         layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        setPadding(dp(14), dp(20), dp(14), dp(20))
+        setPadding(dp(14), dp(20), dp(14), dp(18))
         if (onPick != null) {
             isClickable = true
             contentDescription = if (checked) "已选择 $title" else "选择 $title"
             Ui.press(this)
             setOnClickListener { onPick() }
         }
+        // 右上角选中徽标：圆形，选中=主色底+白勾，未选=描边空圈
+        addView(LinearLayout(this@modeCard).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            addView(Space(this@modeCard), LinearLayout.LayoutParams(0, 1, 1f))
+            addView(ImageView(this@modeCard).apply {
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+                setPadding(dp(5), dp(5), dp(5), dp(5))
+                if (checked) {
+                    setImageDrawable(Ui.lucideBadgeCheck(this@modeCard, Color.WHITE, 14))
+                    background = Ui.rounded(Ui.PRIMARY, 13, this@modeCard)
+                } else {
+                    setImageDrawable(null)
+                    background = Ui.roundedBorder(Ui.STROKE, 13, 1, this@modeCard)
+                }
+                layoutParams = LinearLayout.LayoutParams(dp(26), dp(26))
+            })
+        })
         addView(ImageView(this@modeCard).apply {
             setImageResource(iconRes)
             scaleType = ImageView.ScaleType.CENTER_INSIDE
             setColorFilter(if (checked) Ui.PRIMARY else Ui.TEXT)
-            layoutParams = LinearLayout.LayoutParams(dp(36), dp(36))
+            layoutParams = LinearLayout.LayoutParams(dp(38), dp(38)).apply {
+                setMargins(0, dp(6), 0, 0)
+            }
         })
         addView(TextView(this@modeCard).apply {
-            text = if (checked) "✓ $title" else title
-            textSize = 15f
+            text = title
+            textSize = 16f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(if (checked) Ui.PRIMARY else Ui.TEXT)
             gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            setPadding(0, dp(12), 0, 0)
+            setPadding(0, dp(10), 0, 0)
         })
         addView(TextView(this@modeCard).apply {
             text = desc
-            textSize = 11f
+            textSize = 12f
             maxLines = 1
             setTextColor(Ui.SUB)
             gravity = Gravity.CENTER
@@ -100,31 +125,35 @@ internal fun GuideActivity.modeCard(
                 addView(LinearLayout(this@modeCard).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52))
-                    setPadding(0, 0, 0, 0)
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        setMargins(0, dp(8), 0, 0)
+                    }
+                    // 特性点图标：浅主色圆角芯片 + 主色小图标
                     addView(ImageView(this@modeCard).apply {
                         setImageResource(pIcon)
                         scaleType = ImageView.ScaleType.CENTER_INSIDE
-                        setColorFilter(Ui.SUB)
-                        layoutParams = LinearLayout.LayoutParams(dp(16), dp(16))
+                        setColorFilter(Ui.PRIMARY)
+                        background = Ui.rounded(Ui.PRIMARY_LIGHT, 8, this@modeCard)
+                        setPadding(dp(6), dp(6), dp(6), dp(6))
+                        layoutParams = LinearLayout.LayoutParams(dp(27), dp(27))
                     })
                     addView(LinearLayout(this@modeCard).apply {
                         orientation = LinearLayout.VERTICAL
                         layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                            setMargins(dp(7), 0, 0, 0)
+                            setMargins(dp(8), 0, 0, 0)
                         }
                         addView(TextView(this@modeCard).apply {
                             text = ptTitle
-                            textSize = 12f
+                            textSize = 13f
                             maxLines = 1
-                            setTextColor(Ui.SUB)
+                            setTextColor(Ui.TEXT)
                         })
                         addView(TextView(this@modeCard).apply {
                             text = ptDesc
                             textSize = 11f
                             maxLines = 1
                             ellipsize = android.text.TextUtils.TruncateAt.END
-                            setTextColor(0xFFB0B0B6.toInt())
+                            setTextColor(Ui.SUB)
                         })
                     })
                 })

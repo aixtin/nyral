@@ -47,44 +47,27 @@ internal fun GuideActivity.showStep(n: Int) {
     }
 }
 
-// ===================== 顶部 Tab 栏：三步进度指示 =====================
+// ===================== 顶部进度指示器：四段胶囊进度条 =====================
+// 2026-12-01 引导页二次改版：弃用"四 Tab + 下划线"的浏览器页签式指示，
+// 换成现代 onboarding 的分段胶囊进度——已到步骤=主色胶囊，未到=浅灰胶囊。
 internal fun GuideActivity.buildTabBar(): LinearLayout = LinearLayout(this).apply {
     orientation = LinearLayout.HORIZONTAL
     gravity = Gravity.CENTER
-    setBackgroundColor(Ui.SURFACE)
-    val titles = arrayOf(
-        getString(R.string.guide_tab_intro),
-        getString(R.string.guide_tab_provider),
-        getString(R.string.guide_tab_key),
-        getString(R.string.guide_tab_done)
-    )
-    titles.forEachIndexed { i, t ->
-        addView(LinearLayout(this@buildTabBar).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            addView(TextView(this@buildTabBar).apply {
-                text = t
-                textSize = 13f
-                gravity = Gravity.CENTER
-                setTextColor(if (i == 0) Ui.PRIMARY else Ui.SUB)
-                typeface = if (i == 0) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-                setPadding(0, dp(12), 0, dp(8))
-            }.also { tabViews.add(it) })
-            addView(View(this@buildTabBar).apply {
-                setBackgroundColor(if (i == 0) Ui.PRIMARY else Color.TRANSPARENT)
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(2))
-            }.also { tabBars.add(it) })
-        })
+    setBackgroundColor(Color.TRANSPARENT)
+    val segWidth = dp(30)
+    val segHeight = dp(4)
+    repeat(4) { i ->
+        addView(View(this@buildTabBar).apply {
+            background = Ui.rounded(Ui.INPUT_BG, 2, this@buildTabBar)
+            layoutParams = LinearLayout.LayoutParams(segWidth, segHeight).apply {
+                if (i > 0) leftMargin = dp(6)
+            }
+        }.also { tabBars.add(it) })
     }
 }
 
 internal fun GuideActivity.updateTabs(n: Int) {
-    tabViews.forEachIndexed { i, tv ->
-        tv.setTextColor(if (i == n) Ui.PRIMARY else Ui.SUB)
-        tv.typeface = if (i == n) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-    }
     tabBars.forEachIndexed { i, v ->
-        v.setBackgroundColor(if (i == n) Ui.PRIMARY else Color.TRANSPARENT)
+        v.background = Ui.rounded(if (i <= n) Ui.PRIMARY else Ui.INPUT_BG, 2, this@updateTabs)
     }
 }

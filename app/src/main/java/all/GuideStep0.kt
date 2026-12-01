@@ -39,29 +39,29 @@ internal fun GuideActivity.buildStep0(c: LinearLayout, bottom: LinearLayout) {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            setMargins(0, dp(16), 0, 0)
+            setMargins(0, dp(24), 0, 0)
         }
         addView(ImageView(this@buildStep0).apply {
             setImageResource(R.mipmap.ic_launcher)
-            background = Ui.rounded(Ui.SURFACE, 24, this@buildStep0)
+            background = Ui.rounded(Ui.SURFACE, 26, this@buildStep0)
             clipToOutline = true
-            layoutParams = LinearLayout.LayoutParams(dp(88), dp(88))
+            layoutParams = LinearLayout.LayoutParams(dp(92), dp(92))
         })
         addView(TextView(this@buildStep0).apply {
             text = getString(R.string.guide_app_name)
-            textSize = 26f
+            textSize = 28f
             typeface = Typeface.DEFAULT_BOLD
-            letterSpacing = 0.06f
+            letterSpacing = 0.04f
             setTextColor(Ui.TEXT)
             gravity = Gravity.CENTER
-            setPadding(0, dp(20), 0, 0)
+            setPadding(0, dp(18), 0, 0)
         })
         addView(TextView(this@buildStep0).apply {
             text = getString(R.string.guide_slogan)
-            textSize = 13f
+            textSize = 14f
             setTextColor(Ui.SUB)
             gravity = Gravity.CENTER
-            setPadding(0, dp(12), 0, 0)
+            setPadding(0, dp(8), 0, 0)
         })
     })
 
@@ -72,7 +72,7 @@ internal fun GuideActivity.buildStep0(c: LinearLayout, bottom: LinearLayout) {
         gravity = Gravity.CENTER
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(40)
+            topMargin = dp(28)
         }
     }
     fun fillModeRow() {
@@ -88,7 +88,7 @@ internal fun GuideActivity.buildStep0(c: LinearLayout, bottom: LinearLayout) {
             checked = ModeConfig.chatMode(),
             onPick = { ModeConfig.setChatMode(true); fillModeRow() }
         ))
-        modeRow.addView(Space(this@buildStep0), LinearLayout.LayoutParams(dp(10), 1))
+        modeRow.addView(Space(this@buildStep0), LinearLayout.LayoutParams(dp(12), 1))
         modeRow.addView(modeCard(
             R.drawable.ic_guide_tool,
             getString(R.string.guide_mode_agent_t),
@@ -107,7 +107,7 @@ internal fun GuideActivity.buildStep0(c: LinearLayout, bottom: LinearLayout) {
         text = getString(R.string.guide_mode_pick_tip)
         textSize = 11f
         setTextColor(Ui.SUB)
-        setPadding(dp(4), dp(8), dp(4), 0)
+        setPadding(dp(4), dp(10), dp(4), 0)
     })
 
     // ===== 协议勾选栏：方形勾选框 + 同意文字 + 品牌色链接 =====
@@ -126,10 +126,10 @@ internal fun GuideActivity.buildStep0(c: LinearLayout, bottom: LinearLayout) {
         val v = cb ?: return
         if (boxChecked[0]) {
             v.setImageDrawable(Ui.lucideBadgeCheck(this@buildStep0, Color.WHITE, 12))
-            v.background = Ui.rounded(0xFF0B93F6.toInt(), 6, this@buildStep0)
+            v.background = Ui.rounded(Ui.PRIMARY, 7, this@buildStep0)
         } else {
             v.setImageDrawable(null)
-            v.background = Ui.roundedBorder(0xFFD9D9DE.toInt(), 6, 1, this@buildStep0)
+            v.background = Ui.roundedBorder(Ui.STROKE, 7, 1, this@buildStep0)
         }
     }
     cb = ImageView(this).apply {
@@ -211,7 +211,7 @@ internal fun GuideActivity.buildStep0(c: LinearLayout, bottom: LinearLayout) {
     refreshLinks()
     c.addView(agreeRow)
 
-    // 主按钮：开始授权（深色通栏圆角大按钮）
+    // 主按钮：开始授权（主题主色通栏圆角大按钮）
     val startBtn = TextView(this).apply {
         text = getString(R.string.guide_start)
         textSize = 16f
@@ -219,7 +219,7 @@ internal fun GuideActivity.buildStep0(c: LinearLayout, bottom: LinearLayout) {
         isClickable = true
         setTextColor(Color.WHITE)
         gravity = Gravity.CENTER
-        background = Ui.rounded(0xFF1A1A1A.toInt(), 16, this@buildStep0)
+        background = Ui.rounded(Ui.PRIMARY, 16, this@buildStep0)
         Ui.press(this)
         setOnClickListener {
             if (!boxChecked[0]) {
@@ -234,7 +234,7 @@ internal fun GuideActivity.buildStep0(c: LinearLayout, bottom: LinearLayout) {
             showStep(1)
         }
     }
-    startBtn.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52))
+    startBtn.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54))
     bottom.addView(startBtn)
 
     // 次按钮：稍后再说（跳过配置与授权，之后可在 设置 中补齐）
@@ -244,7 +244,7 @@ internal fun GuideActivity.buildStep0(c: LinearLayout, bottom: LinearLayout) {
         isClickable = true
         gravity = Gravity.CENTER
         setTextColor(Ui.SUB)
-        setPadding(0, dp(12), 0, 0)
+        setPadding(0, dp(14), 0, 0)
         Ui.press(this)
         setOnClickListener {
             if (!boxChecked[0]) {
