@@ -42,9 +42,8 @@ internal fun GuideActivity.buildStep0(c: LinearLayout, bottom: LinearLayout) {
             setMargins(0, dp(24), 0, 0)
         }
         addView(ImageView(this@buildStep0).apply {
-            setImageResource(R.mipmap.ic_launcher)
-            background = Ui.rounded(Ui.SURFACE, 26, this@buildStep0)
-            clipToOutline = true
+            // D6-4: 品牌区换骷髅吉祥物(自带 blurple 圆底, 不再垫 SURFACE 底)
+            setImageResource(R.drawable.skull_mascot)
             layoutParams = LinearLayout.LayoutParams(dp(92), dp(92))
         })
         addView(TextView(this@buildStep0).apply {
