@@ -32,7 +32,7 @@ class GenConfigActivity : Activity() {
         super.onCreate(savedInstanceState)
         Ui.statusBar(this)
         val root = Ui.pageRoot(this)
-        root.addView(Ui.titleBar(this, "AI 生成设置"))
+        root.addView(Ui.titleBar(this, getString(R.string.gen_settings_title)))
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -41,19 +41,19 @@ class GenConfigActivity : Activity() {
 
 
         // 厂商列表容器
-        content.addView(Ui.groupLabel(this, "厂商列表"))
+        content.addView(Ui.groupLabel(this, getString(R.string.gen_vendor_list)))
         listContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(listContainer)
         content.addView(addVendorBtn())
 
         // 月度限额: 输入框 + 行内保存按钮
-        content.addView(Ui.groupLabel(this, "月度限额"))
+        content.addView(Ui.groupLabel(this, getString(R.string.gen_quota_title)))
         val cardQuota = Ui.card(this)
         val quotaRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        etQuota = Ui.input(this, "每月最多生成张数(默认 100)").apply {
+        etQuota = Ui.input(this, getString(R.string.gen_quota_hint)).apply {
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
             textSize = 14f
             setBackgroundColor(Color.TRANSPARENT)
@@ -61,7 +61,7 @@ class GenConfigActivity : Activity() {
         etQuota.setText(GenConfig.quotaMax(this).toString())
         quotaRow.addView(etQuota, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             .apply { setMargins(dp(12), dp(6), dp(8), dp(6)) })
-        quotaRow.addView(Ui.lightBtn(this, "保存") { saveQuota() },
+        quotaRow.addView(Ui.lightBtn(this, getString(R.string.menu_save)) { saveQuota() },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 .apply { rightMargin = dp(10) })
         cardQuota.addView(quotaRow)
@@ -217,7 +217,7 @@ class GenConfigActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(8), 0, 0)
         }
-        row3.addView(smallBtn("编辑", false) {
+        row3.addView(smallBtn(getString(R.string.gen_edit_btn), false) {
             startActivity(Intent(this@GenConfigActivity, GenConfigEditActivity::class.java)
                 .putExtra("entry_id", e.id))
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })

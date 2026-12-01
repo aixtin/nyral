@@ -43,7 +43,7 @@ class GenConfigEditActivity : Activity() {
         Ui.statusBar(this)
         editingId = intent.getStringExtra("entry_id") ?: ""
         val root = Ui.pageRoot(this)
-        root.addView(Ui.titleBar(this, if (editingId.isEmpty()) "添加厂商" else "编辑厂商"))
+        root.addView(Ui.titleBar(this, if (editingId.isEmpty()) getString(R.string.gen_edit_add) else getString(R.string.gen_edit_edit)))
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -65,7 +65,7 @@ class GenConfigEditActivity : Activity() {
                 setMargins(dp(12), dp(8), dp(12), dp(8))
             })
         })
-        content.addView(Ui.primaryBtn(this, "自动解析") { parseExample() },
+        content.addView(Ui.primaryBtn(this, getString(R.string.gen_auto_parse)) { parseExample() },
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(10)
@@ -78,14 +78,14 @@ class GenConfigEditActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(12), dp(10), dp(12), dp(10))
             }
-            col.addView(field("显示名", "如 腾讯混元") { etName = it })
-            col.addView(field("请求端点", "POST 完整 URL") { etEndpoint = it })
+            col.addView(field(getString(R.string.gen_f_display), getString(R.string.gen_f_display_hint)) { etName = it })
+            col.addView(field(getString(R.string.gen_f_endpoint), getString(R.string.gen_f_endpoint_hint)) { etEndpoint = it })
             col.addView(field(getString(R.string.gen_async_endpoint), getString(R.string.gen_async_hint)) { etSubmit = it })
-            col.addView(field("轮询端点", "含 {task_id} 占位; 同步留空") { etPoll = it })
-            col.addView(field("模型名", "如 wanx2.1-t2i-turbo / hy-image-v3") { etModel = it })
-            col.addView(field("鉴权方式", "bearer / header / none") { etAuth = it })
-            col.addView(field("取图路径", "data[0].url / choices[0].delta.image.url") { etImagePath = it })
-            col.addView(field("尺寸分隔符", "* 或 x") { etSep = it })
+            col.addView(field(getString(R.string.gen_f_poll), getString(R.string.gen_f_poll_hint)) { etPoll = it })
+            col.addView(field(getString(R.string.gen_f_model), getString(R.string.gen_f_model_hint)) { etModel = it })
+            col.addView(field(getString(R.string.gen_f_auth), getString(R.string.gen_f_auth_hint)) { etAuth = it })
+            col.addView(field(getString(R.string.gen_f_image_path), getString(R.string.gen_f_image_path_hint)) { etImagePath = it })
+            col.addView(field(getString(R.string.gen_f_sep), getString(R.string.gen_f_sep_hint)) { etSep = it })
             addView(col)
         })
 
@@ -135,7 +135,7 @@ class GenConfigEditActivity : Activity() {
         })
 
         // 开关行: 启用 / 设为默认(卡片化 + 主题化开关)
-        content.addView(Ui.groupLabel(this, "选项"))
+        content.addView(Ui.groupLabel(this, getString(R.string.gen_options)))
         content.addView(Ui.card(this).apply {
             fun rowOf(label: String, bind: (SwitchView) -> Unit): View {
                 val row = LinearLayout(this@GenConfigEditActivity).apply {
@@ -154,7 +154,7 @@ class GenConfigEditActivity : Activity() {
                 return row
             }
             addView(rowOf(getString(R.string.gen_enable_vendor)) { swEnable = it })
-            addView(rowOf("设为默认厂商") { swDefault = it })
+            addView(rowOf(getString(R.string.gen_set_default)) { swDefault = it })
         })
 
         // 测试结果区
@@ -173,7 +173,7 @@ class GenConfigEditActivity : Activity() {
             })
 
         // 保存
-        content.addView(Ui.primaryBtn(this, "保存") { save() },
+        content.addView(Ui.primaryBtn(this, getString(R.string.menu_save)) { save() },
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(10)
@@ -285,7 +285,7 @@ class GenConfigEditActivity : Activity() {
     private fun buildEntry(): GenConfig.Entry {
         val raw = GenConfig.GenContract(
             provider = "",  // 由保存时按 URL 推断或保留已有
-            displayName = etName.text.toString().trim().ifBlank { "未命名厂商" },
+            displayName = etName.text.toString().trim().ifBlank { getString(R.string.gen_unnamed_vendor) },
             endpoint = etEndpoint.text.toString().trim(),
             submitEndpoint = etSubmit.text.toString().trim(),
             pollEndpoint = etPoll.text.toString().trim(),
