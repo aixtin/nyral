@@ -51,11 +51,11 @@ class GenConfigEditActivity : Activity() {
         }
 
         // 粘贴示例
-        content.addView(Ui.groupLabel(this, "粘贴官方示例"))
+        content.addView(Ui.groupLabel(this, getString(R.string.gen_edit_paste_title)))
         content.addView(Ui.card(this).apply {
             addView(EditText(this@GenConfigEditActivity).apply {
                 etExample = this
-                hint = "从平台官网复制调用示例(curl/代码)粘贴到这里, 点自动解析识别协议"
+                hint = getString(R.string.gen_edit_example_hint)
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 minLines = 6
                 textSize = 12f
@@ -72,7 +72,7 @@ class GenConfigEditActivity : Activity() {
             })
 
         // 配置字段
-        content.addView(Ui.groupLabel(this, "协议配置(自动解析后核对)"))
+        content.addView(Ui.groupLabel(this, getString(R.string.gen_edit_proto_title)))
         content.addView(Ui.card(this).apply {
             val col = LinearLayout(this@GenConfigEditActivity).apply {
                 orientation = LinearLayout.VERTICAL
@@ -80,7 +80,7 @@ class GenConfigEditActivity : Activity() {
             }
             col.addView(field("显示名", "如 腾讯混元") { etName = it })
             col.addView(field("请求端点", "POST 完整 URL") { etEndpoint = it })
-            col.addView(field("异步提交端点", "异步模式才填; 同步留空") { etSubmit = it })
+            col.addView(field(getString(R.string.gen_async_endpoint), getString(R.string.gen_async_hint)) { etSubmit = it })
             col.addView(field("轮询端点", "含 {task_id} 占位; 同步留空") { etPoll = it })
             col.addView(field("模型名", "如 wanx2.1-t2i-turbo / hy-image-v3") { etModel = it })
             col.addView(field("鉴权方式", "bearer / header / none") { etAuth = it })
@@ -124,7 +124,7 @@ class GenConfigEditActivity : Activity() {
         content.addView(Ui.card(this).apply {
             addView(EditText(this@GenConfigEditActivity).apply {
                 etKey = this
-                hint = "用户自己填 Key, 加密存本机, 不出设备"
+                hint = getString(R.string.gen_key_hint)
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
                 textSize = 14f
                 setBackgroundColor(Color.TRANSPARENT)
@@ -153,7 +153,7 @@ class GenConfigEditActivity : Activity() {
                 row.addView(sw)
                 return row
             }
-            addView(rowOf("启用该厂商") { swEnable = it })
+            addView(rowOf(getString(R.string.gen_enable_vendor)) { swEnable = it })
             addView(rowOf("设为默认厂商") { swDefault = it })
         })
 
@@ -166,7 +166,7 @@ class GenConfigEditActivity : Activity() {
         content.addView(tvTestResult)
 
         // 测试连接
-        content.addView(Ui.lightBtn(this, "测试连接(会发一次最小请求)") { testConnection() },
+        content.addView(Ui.lightBtn(this, getString(R.string.gen_test_conn)) { testConnection() },
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(6)
@@ -231,12 +231,12 @@ class GenConfigEditActivity : Activity() {
     private fun parseExample() {
         val example = etExample.text.toString()
         if (example.isBlank()) {
-            Toast.makeText(this, "请先粘贴官方示例", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.gen_paste_first), Toast.LENGTH_SHORT).show()
             return
         }
         val (_, model, url) = GenConfig.parseExample(example)
         if (url.isBlank() && model.isBlank()) {
-            Toast.makeText(this, "没认出有效内容, 请确认粘贴的是完整调用示例(含请求地址)", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.gen_parse_fail), Toast.LENGTH_SHORT).show()
             return
         }
         val contract = GenConfig.inferContractFromUrl(url) ?: GenConfig.GenContract(
@@ -259,23 +259,23 @@ class GenConfigEditActivity : Activity() {
         etAuth.setText(c2.authType)
         etImagePath.setText(c2.imageUrlPath)
         etSep.setText(c2.sizeSeparator)
-        tvTestResult.text = "已识别: ${c2.displayName} / ${c2.provider} / ${c2.template} / ${c2.mode}" +
-            "\nKey 请自行填写(示例中 Key 多为占位符, 不做自动抓取)"
+        tvTestResult.text = getString(R.string.gen_parsed, c2.displayName, c2.provider, c2.template, c2.mode) +
+            getString(R.string.gen_key_note)
     }
 
     /** 测试连接: 构造临时 Entry 发最小请求 */
     private fun testConnection() {
         val entry = buildEntry()
         if (entry.contract.endpoint.isBlank() && entry.contract.submitEndpoint.isBlank()) {
-            Toast.makeText(this, "端点为空, 先解析示例", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.gen_endpoint_empty), Toast.LENGTH_SHORT).show()
             return
         }
         val keyText = etKey.text.toString().trim()
         if (keyText.isBlank()) {
-            Toast.makeText(this, "先填 Key 才能测试", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.gen_key_first), Toast.LENGTH_SHORT).show()
             return
         }
-        tvTestResult.text = "测试中, 请稍候(最长 30 秒)..."
+        tvTestResult.text = getString(R.string.gen_testing_long)
         Thread {
             val r = GenTools.testConnection(this, entry, keyText)
             runOnUiThread { tvTestResult.text = r }
@@ -323,11 +323,11 @@ class GenConfigEditActivity : Activity() {
     private fun save() {
         val entry = buildEntry()
         if (entry.contract.endpoint.isBlank() && entry.contract.submitEndpoint.isBlank()) {
-            Toast.makeText(this, "端点不能为空, 请先解析示例或手填", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.gen_endpoint_required), Toast.LENGTH_SHORT).show()
             return
         }
         GenConfig.addOrUpdate(this, entry)
-        Toast.makeText(this, "已保存 ${entry.displayName}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.gen_saved, entry.displayName), Toast.LENGTH_SHORT).show()
         finish()
     }
 }

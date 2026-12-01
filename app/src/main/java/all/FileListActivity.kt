@@ -55,7 +55,7 @@ class FileListActivity : Activity() {
         val root = Ui.pageRoot(this)
 
         val logBtn = TextView(this).apply {
-            text = "日志"
+            text = getString(R.string.files_log)
             textSize = 13f
             gravity = Gravity.CENTER
             setTextColor(Ui.SUB)
@@ -90,7 +90,7 @@ class FileListActivity : Activity() {
         }
         summaryRow.addView(totalBar, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         batchBtn = TextView(this).apply {
-            text = "批量删除"
+            text = getString(R.string.files_batch_delete)
             textSize = 13f
             gravity = Gravity.CENTER
             setTextColor(Ui.DANGER)
@@ -147,7 +147,7 @@ class FileListActivity : Activity() {
             setPadding(0, dp(10), 0, dp(4))
         }
         batchActionBtn = TextView(this).apply {
-            text = "删除选中(0)"
+            text = getString(R.string.files_delete_selected, 0)
             textSize = 14f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
@@ -161,7 +161,7 @@ class FileListActivity : Activity() {
         }
         batchBar.addView(batchActionBtn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         batchBar.addView(TextView(this).apply {
-            text = "取消"
+            text = getString(R.string.btn_cancel)
             textSize = 14f
             gravity = Gravity.CENTER
             setTextColor(Ui.SUB)
@@ -195,8 +195,8 @@ class FileListActivity : Activity() {
     internal fun refresh() {
         container.removeAllViews()
         val files = AttachmentStore.list(this)
-        totalBar.text = "共 ${files.size} 个附件 · 占用 ${humanSize(files.sumOf { it.length() })}"
-        batchBtn.text = if (batchMode) "取消" else "批量删除"
+        totalBar.text = getString(R.string.files_total, files.size, humanSize(files.sumOf { it.length() }))
+        batchBtn.text = if (batchMode) getString(R.string.btn_cancel) else getString(R.string.files_batch_delete)
         batchBtn.setTextColor(if (batchMode) Ui.TEXT else Ui.DANGER)
         batchBtn.background = android.graphics.drawable.GradientDrawable().apply {
             setColor(Color.TRANSPARENT)
@@ -208,11 +208,11 @@ class FileListActivity : Activity() {
         val aiList = files.filter { isArtifact(it) }
         val nonAI = files.filter { !isArtifact(it) }
         val groups = listOf(
-            "AI 产物" to aiList,
-            "视频" to nonAI.filter { AttachmentStore.mimeOf(it.name).startsWith("video/") },
-            "图片" to nonAI.filter { AttachmentStore.mimeOf(it.name).startsWith("image/") },
-            "音频" to nonAI.filter { AttachmentStore.mimeOf(it.name).startsWith("audio/") },
-            "其他" to nonAI.filter {
+            getString(R.string.tab_ai) to aiList,
+            getString(R.string.tab_video) to nonAI.filter { AttachmentStore.mimeOf(it.name).startsWith("video/") },
+            getString(R.string.tab_image) to nonAI.filter { AttachmentStore.mimeOf(it.name).startsWith("image/") },
+            getString(R.string.tab_audio) to nonAI.filter { AttachmentStore.mimeOf(it.name).startsWith("audio/") },
+            getString(R.string.tab_other) to nonAI.filter {
                 val m = AttachmentStore.mimeOf(it.name)
                 !m.startsWith("video/") && !m.startsWith("image/") && !m.startsWith("audio/")
             }
@@ -242,7 +242,7 @@ class FileListActivity : Activity() {
             }
         }
         batchBar.visibility = if (batchMode) View.VISIBLE else View.GONE
-        batchActionBtn.text = "删除选中(${selected.size})"
+        batchActionBtn.text = getString(R.string.files_delete_selected, selected.size)
     }
 
     /** 是否为 AI 产物: 复用 ArtifactStore 判定(meta 带 artifact_name 标记才是产物) */
@@ -263,14 +263,14 @@ class FileListActivity : Activity() {
     internal fun fmtDuration(sec: Long): String {
         val s = sec % 60
         val m = sec / 60
-        return if (m > 0) "${m}分${s}秒" else "${s}秒"
+        return if (m > 0) getString(R.string.files_dur_min_sec, m, s) else getString(R.string.files_dur_sec, s)
     }
 
     internal fun badgeOf(mime: String): String = when {
-        mime.startsWith("video/") -> "视频"
-        mime.startsWith("image/") -> "图片"
-        mime.startsWith("audio/") -> "音频"
-        else -> "文件"
+        mime.startsWith("video/") -> getString(R.string.tab_video)
+        mime.startsWith("image/") -> getString(R.string.tab_image)
+        mime.startsWith("audio/") -> getString(R.string.tab_audio)
+        else -> getString(R.string.tab_other)
     }
 
     /** 文件类型对应图标资源（AI 产物由调用方换色） */

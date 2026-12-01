@@ -56,21 +56,21 @@ class SecurityCenterActivity : Activity() {
 
         rbStrict = RadioButton(this).apply {
             id = View.generateViewId()
-            text = "严格（每次确认）"
+            text = getString(R.string.sec_mode_strict)
             textSize = 15f
             buttonTintList = ColorStateList.valueOf(Ui.PRIMARY)
             setPadding(dp(8), dp(12), dp(8), dp(12))
         }
         rbAuto = RadioButton(this).apply {
             id = View.generateViewId()
-            text = "自动（高危确认 + 窗口期复用）"
+            text = getString(R.string.sec_mode_auto)
             textSize = 15f
             buttonTintList = ColorStateList.valueOf(Ui.PRIMARY)
             setPadding(dp(8), dp(12), dp(8), dp(12))
         }
         rbOff = RadioButton(this).apply {
             id = View.generateViewId()
-            text = "放行（关闭门禁，不推荐）"
+            text = getString(R.string.sec_mode_off)
             textSize = 15f
             buttonTintList = ColorStateList.valueOf(Ui.PRIMARY)
             setPadding(dp(8), dp(12), dp(8), dp(12))
@@ -133,9 +133,9 @@ class SecurityCenterActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     setMargins(dp(12), 0, dp(8), 0)
                 }
-                addView(Ui.itemTitle(this@SecurityCenterActivity, "审计历史"))
+                addView(Ui.itemTitle(this@SecurityCenterActivity, getString(R.string.sec_audit_title)))
                 addView(TextView(this@SecurityCenterActivity).apply {
-                    text = "查看危险工具确认 / 拒绝 / 超时记录"
+                    text = getString(R.string.sec_audit_sub)
                     textSize = 12f
                     setTextColor(Ui.SUB)
                     setPadding(0, dp(3), 0, 0)

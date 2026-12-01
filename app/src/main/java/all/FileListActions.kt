@@ -18,16 +18,16 @@ internal fun FileListActivity.toggleBatch() {
 
 internal fun FileListActivity.confirmBatchDelete() {
     if (selected.isEmpty()) {
-        Toast.makeText(this, "请先勾选要删除的附件", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.files_select_first), Toast.LENGTH_SHORT).show()
         return
     }
-    val (dlg, box) = Ui.dialog(this, "批量删除")
-    box.addView(Ui.dialogText(this, "确认删除选中的 ${selected.size} 个附件？删除后不可恢复"))
-    box.addView(Ui.dangerBtn(this, "确认删除") {
+    val (dlg, box) = Ui.dialog(this, getString(R.string.files_batch_delete))
+    box.addView(Ui.dialogText(this, getString(R.string.files_delete_msg, selected.size)))
+    box.addView(Ui.dangerBtn(this, getString(R.string.files_delete_confirm)) {
         dlg.dismiss()
         var ok = 0
         for (n in selected.toList()) if (AttachmentStore.delete(this, n, "user_batch")) ok++
-        Toast.makeText(this, if (ok > 0) "已删除 $ok 个附件" else "删除失败", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, if (ok > 0) getString(R.string.files_deleted_n, ok) else getString(R.string.files_delete_failed), Toast.LENGTH_SHORT).show()
         selected.clear()
         batchMode = false
         refresh()

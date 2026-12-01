@@ -145,16 +145,16 @@ class MemModelConfigActivity : Activity() {
 
         // ---- 语义模型文件(热更)状态卡 ----
         val cardModelFile = Ui.card(this).apply { setPadding(dp(16), dp(8), dp(16), dp(16)) }
-        cardModelFile.addView(Ui.fieldLabel(this, "语义模型文件"))
+        cardModelFile.addView(Ui.fieldLabel(this, getString(R.string.mem_model_file)))
         modelFileStatus = TextView(this).apply {
             textSize = 13f
             setTextColor(Ui.SUB)
             setPadding(dp(2), dp(4), dp(2), dp(4))
         }
         cardModelFile.addView(modelFileStatus)
-        cardModelFile.addView(Ui.primaryBtn(this, "下载 / 重试") {
+        cardModelFile.addView(Ui.primaryBtn(this, getString(R.string.mem_download_retry)) {
             ModelUpdater.ensureDownloaded(force = true)
-            Toast.makeText(this@MemModelConfigActivity, "开始下载语义模型(约24MB)", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@MemModelConfigActivity, getString(R.string.mem_downloading), Toast.LENGTH_SHORT).show()
             renderModelFile()
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
         content.addView(cardModelFile)

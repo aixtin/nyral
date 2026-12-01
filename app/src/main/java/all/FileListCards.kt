@@ -14,7 +14,7 @@ import java.io.File
 /** 文件管理页卡片域(扩展): 类型 Tab/附件卡片/操作按钮 —— 自 FileListActivity.kt 拆出 */
 /** 类型 Tab: 描边胶囊按钮, 未选中灰描边灰字, 选中主题蓝描边 + 浅蓝底; AI 产物 Tab 用紫色系 */
 internal fun FileListActivity.typeTab(label: String, count: Int, selected: Boolean, onClick: () -> Unit): TextView {
-    val isAI = label == "AI 产物"
+    val isAI = label == getString(R.string.tab_ai)
     val c = if (isAI) FileListActivity.AI_COLOR else Ui.PRIMARY
     val cl = if (isAI) FileListActivity.AI_COLOR_LIGHT else Ui.PRIMARY_LIGHT
     return TextView(this).apply {
@@ -59,7 +59,7 @@ internal fun FileListActivity.fileCard(f: File): LinearLayout {
         setOnClickListener {
             if (batchMode) {
                 if (selected.contains(f.name)) selected.remove(f.name) else selected.add(f.name)
-                batchActionBtn.text = "删除选中(${selected.size})"
+                batchActionBtn.text = getString(R.string.files_delete_selected, selected.size)
                 refresh()
             } else {
                 openAttachment(f.name)

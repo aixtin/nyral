@@ -40,14 +40,14 @@ fun act(label: String, weight: Float, primary: Boolean = false, onClick: () -> U
             .apply { setMargins(dp(5), 0, dp(5), 0) })
     }
 
-act("保存", 1f, primary = true) {
+act(getString(R.string.av_save), 1f, primary = true) {
     val srcFile = AttachmentStore.fileOf(this, fileName)
     if (srcFile != null && srcFile.length() > 8 * 1024 * 1024) {
-        Toast.makeText(this, "文件过大，请用分享", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, getString(R.string.av_too_large_share), Toast.LENGTH_LONG).show()
         return@act
     }
     val bytes = try { srcFile?.readBytes() } catch (e: Exception) { null }
-    if (bytes == null) Toast.makeText(this, "读取失败", Toast.LENGTH_SHORT).show()
+    if (bytes == null) Toast.makeText(this, getString(R.string.av_read_failed), Toast.LENGTH_SHORT).show()
     else {
         // 导出名优先用产物注册名(干净无内部前缀); 无扩展名时退回存储文件名
         val meta = ArtifactStore.metaOf(this, fileName)
@@ -55,26 +55,26 @@ act("保存", 1f, primary = true) {
         val disp = if (artName != null && artName.contains(".")) artName else File(fileName).name
         val path = WorkDir.export(this, disp, bytes)
         Toast.makeText(this,
-            if (path != null) "已保存到 $path$disp"
-            else "保存失败",
+            if (path != null) getString(R.string.av_saved_to, path, disp)
+            else getString(R.string.av_save_failed),
             Toast.LENGTH_LONG).show()
     }
 }
-act("分享", 1f) {
+act(getString(R.string.av_share), 1f) {
     val ff = AttachmentStore.fileOf(this, fileName)
-    if (ff == null) { Toast.makeText(this, "产物文件不存在", Toast.LENGTH_SHORT).show(); return@act }
+    if (ff == null) { Toast.makeText(this, getString(R.string.av_not_found), Toast.LENGTH_SHORT).show(); return@act }
     val uri = android.net.Uri.parse("content://${packageName}.files/${android.net.Uri.encode(ff.name)}")
     val share = Intent(Intent.ACTION_SEND).apply {
         type = AttachmentStore.mimeOf(this@buildBottomBar, fileName)
         putExtra(Intent.EXTRA_STREAM, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    startActivity(Intent.createChooser(share, "分享产物"))
+    startActivity(Intent.createChooser(share, getString(R.string.av_share_title)))
 }
-act("复制内容", 1f) {
+act(getString(R.string.av_copy), 1f) {
     val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     cm.setPrimaryClip(ClipData.newPlainText("nyral_artifact", fileText))
-    Toast.makeText(this, "内容已复制(${fileText.length} 字符)", Toast.LENGTH_SHORT).show()
+    Toast.makeText(this, getString(R.string.av_copied, fileText.length), Toast.LENGTH_SHORT).show()
 }
 root.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 }

@@ -68,7 +68,7 @@ internal fun GuideActivity.modeCard(
         setPadding(dp(14), dp(20), dp(14), dp(18))
         if (onPick != null) {
             isClickable = true
-            contentDescription = if (checked) "已选择 $title" else "选择 $title"
+            contentDescription = if (checked) getString(R.string.guide_selected, title) else getString(R.string.guide_select, title)
             Ui.press(this)
             setOnClickListener { onPick() }
         }

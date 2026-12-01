@@ -26,11 +26,11 @@ class FileAuditActivity : Activity() {
         super.onCreate(savedInstanceState)
         Ui.statusBar(this)
         val root = Ui.pageRoot(this)
-        root.addView(Ui.titleBar(this, "删除日志"))
+        root.addView(Ui.titleBar(this, getString(R.string.fa_title)))
 
         val entries = FileAuditStore.read(this)
         root.addView(TextView(this).apply {
-            text = "共 ${entries.size} 条删除记录 · 仅展示不可删"
+            text = getString(R.string.fa_count, entries.size)
             textSize = 12f
             setTextColor(Ui.SUB)
             setPadding(dp(16), dp(4), dp(16), dp(4))
@@ -42,7 +42,7 @@ class FileAuditActivity : Activity() {
         }
         if (entries.isEmpty()) {
             list.addView(TextView(this).apply {
-                text = "暂无删除记录"
+                text = getString(R.string.fa_empty)
                 textSize = 14f
                 setTextColor(Ui.SUB)
                 gravity = Gravity.CENTER
@@ -67,9 +67,9 @@ class FileAuditActivity : Activity() {
         val disp = e.optString("displayName", e.optString("fileName", "?"))
         val isAI = e.optBoolean("isArtifact", false)
         val sourceText = when (e.optString("source", "user")) {
-            "user_batch" -> "批量删除"
-            "ai" -> "AI 删除"
-            else -> "用户删除"
+            "user_batch" -> getString(R.string.fa_batch)
+            "ai" -> getString(R.string.fa_ai_delete)
+            else -> getString(R.string.fa_user_delete)
         }
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -95,7 +95,7 @@ class FileAuditActivity : Activity() {
         val badgeFg = if (isAI) Color.parseColor("#8B5CF6") else Ui.DANGER
         val badgeBg = (badgeFg and 0x00FFFFFF) or 0x1A000000.toInt()
         head.addView(TextView(this).apply {
-            text = if (isAI) "AI产物" else sourceText
+            text = if (isAI) getString(R.string.fa_ai_badge) else sourceText
             textSize = 12f
             setTextColor(badgeFg)
             setPadding(dp(8), dp(2), dp(8), dp(2))
@@ -117,7 +117,7 @@ class FileAuditActivity : Activity() {
                 append(humanSize(e.optLong("size", 0)))
                 val m = e.optString("mime", "?")
                 if (m.isNotBlank() && m != "null") append("  ·  $m")
-                append("\n落库名: " + e.optString("fileName", "?"))
+                append(getString(R.string.fa_stored_as, e.optString("fileName", "?")))
             }
             textSize = 12f
             setTextColor(Ui.SUB)
