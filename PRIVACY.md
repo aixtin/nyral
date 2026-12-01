@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: 2026-11-08
+Last updated: 2026-12-01
 
 Nyral ("the App") is developed by aixtin. This document describes what data the App stores, what it sends over the network, and how you can control your data.
 
@@ -35,7 +35,14 @@ To generate responses, the App sends your conversation content (the messages you
 
 The App periodically checks the official GitHub repository (`github.com/aixtin/nyral`) for new releases. This request only sends basic HTTP metadata and does not include personal data.
 
-### 2.3 Features You Explicitly Use
+### 2.3 Umeng+ SDK (initialized only after consent)
+
+Since v2.15 the App integrates the Umeng+ SDK (operator: Umeng U-Xin (Beijing) Technology Co., Ltd.) for usage analytics, crash and performance monitoring, and message push. The SDK is initialized **only after you accept this policy** in-app (the upgrade dialog or first-run guide); before that it performs no data collection.
+
+- What is transmitted: device information (IMEI/MAC/Android ID/OAID/OpenUDID/GUID/SIM IMSI/ICCID), location information, and network information, as disclosed in the in-app privacy policy.
+- Umeng SDK data processing rules: <https://www.umeng.com/page/policy>
+
+### 2.4 Features You Explicitly Use
 
 - **Browser component**: when you use the built-in browser, it loads the pages you open, and requests follow the same network rules as a normal browser (including cookies for the sites you visit).
 - **MCP servers**: if you enable MCP servers, the App connects to the addresses you configured. No data is sent to an MCP server unless you actively use it.
@@ -58,11 +65,11 @@ Permissions are only used for the features described above.
 
 ## 4. Analytics, Advertising and Diagnostics
 
-The App does **not** include third-party analytics, advertising, or behavioral-tracking SDKs, and has no account system. No usage statistics are collected. The only outbound diagnostics are the anonymous crash reporting, the update check, and the optional feedback you choose to send from the About page.
+The App includes no advertising or behavioral-tracking SDKs, and has no account system. It integrates one third-party SDK: Umeng+ (usage analytics, crash and performance monitoring, push — see Section 2.3), which is initialized only after you accept the in-app privacy policy. Other outbound diagnostics are the anonymous crash reporting, the update check, and the optional feedback you choose to send from the About page.
 
 ### Crash Reporting (on by default, user can disable)
 
-To help locate and fix crashes, the App writes a local log when a crash / ANR / unexplained exit occurs, and anonymously uploads it over HTTPS on the next cold start to the developer's own server (atin.asia/crash). The payload contains only device model, Android version, crash stack, and the latest 30 runtime log lines — never chat content, account info, or any personally identifiable data. This is the only data the App sends beyond what you explicitly configure (model endpoint, MCP servers, browser). It is **enabled by default and can be turned off anytime**: Appearance Settings → Quick Switches → Crash Reporting. Reports are stored on the developer's server for up to 30 days and are automatically purged afterwards; the server also enforces per-day and total storage quotas to prevent abuse. Crash data is never sold, shared, or used for profiling.
+To help locate and fix crashes, the App writes a local log when a crash / ANR / unexplained exit occurs, and anonymously uploads it over HTTPS on the next cold start to the developer's own server (atin.asia/crash). The payload contains only device model, Android version, crash stack, and the latest 30 runtime log lines — never chat content, account info, or any personally identifiable data. This is the only data the App sends to the developer's own server beyond what you explicitly configure (model endpoint, MCP servers, browser) and the Umeng SDK described in Section 2.3. It is **enabled by default and can be turned off anytime**: Appearance Settings → Quick Switches → Crash Reporting. Reports are stored on the developer's server for up to 30 days and are automatically purged afterwards; the server also enforces per-day and total storage quotas to prevent abuse. Crash data is never sold, shared, or used for profiling.
 
 ### Feedback (same switch)
 
