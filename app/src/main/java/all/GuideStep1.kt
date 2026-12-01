@@ -36,14 +36,14 @@ import org.json.JSONObject
 internal fun GuideActivity.buildStep1(c: LinearLayout, bottom: LinearLayout) {
     c.addView(TextView(this).apply {
         text = getString(R.string.guide_step_provider_title)
-        textSize = 20f
+        textSize = 24f
         typeface = Typeface.DEFAULT_BOLD
         setTextColor(Ui.TEXT)
-        setPadding(0, dp(8), 0, dp(4))
+        setPadding(0, dp(12), 0, dp(4))
     })
     c.addView(TextView(this).apply {
         text = getString(R.string.guide_step_provider_sub)
-        textSize = 12f
+        textSize = 13f
         setTextColor(Ui.SUB)
         setPadding(0, dp(6), 0, dp(6))
     })
@@ -61,10 +61,10 @@ internal fun GuideActivity.buildStep1(c: LinearLayout, bottom: LinearLayout) {
     c.addView(LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(14), dp(12), dp(14), dp(12))
-        background = Ui.rounded(Ui.SURFACE, 12, this@buildStep1)
+        setPadding(dp(16), dp(14), dp(14), dp(14))
+        background = Ui.rounded(Ui.SURFACE, 16, this@buildStep1)
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            setMargins(0, dp(8), 0, 0)
+            setMargins(0, dp(10), 0, 0)
         }
         isClickable = true
         Ui.press(this)
@@ -86,12 +86,12 @@ internal fun GuideActivity.buildStep1(c: LinearLayout, bottom: LinearLayout) {
             text = getString(R.string.guide_more_provider)
             textSize = 15f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Ui.PRIMARY)
+            setTextColor(Ui.TEXT)
         })
         addView(Space(this@buildStep1), LinearLayout.LayoutParams(0, 1, 1f))
         addView(TextView(this@buildStep1).apply {
             text = "›"
-            textSize = 18f
+            textSize = 22f
             setTextColor(Ui.SUB)
         })
     })
@@ -115,17 +115,33 @@ internal fun GuideActivity.buildStep1(c: LinearLayout, bottom: LinearLayout) {
     })
 }
 
+/**
+ * 服务商卡（2026-12-01 二次改版）：白卡 16dp 圆角 + 右侧单选圆点。
+ * 选中 = 主色描边 2dp + 圆点实心；未选 = 浅灰描边 1dp + 空圈。
+ * 单选圆点视图挂在 card.tag 上，供 refreshProviderSel 刷新。
+ */
 internal fun GuideActivity.providerCard(p: ApiConfig.Provider): LinearLayout =
     LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(14), dp(12), dp(14), dp(12))
-        background = Ui.rounded(Ui.SURFACE, 12, this@providerCard)
+        setPadding(dp(16), dp(14), dp(16), dp(14))
+        background = GradientDrawable().apply {
+            setColor(Ui.SURFACE)
+            cornerRadius = dp(16).toFloat()
+            setStroke(dp(1), Ui.STROKE)
+        }
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            setMargins(0, dp(8), 0, 0)
+            setMargins(0, dp(10), 0, 0)
+        }
+        val row = LinearLayout(this@providerCard).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val col = LinearLayout(this@providerCard).apply {
+            orientation = LinearLayout.VERTICAL
         }
         val tvTitle = TextView(this@providerCard).apply {
             text = p.label
-            textSize = 15f
+            textSize = 16f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Ui.TEXT)
         }
@@ -135,8 +151,17 @@ internal fun GuideActivity.providerCard(p: ApiConfig.Provider): LinearLayout =
             setTextColor(Ui.SUB)
             setPadding(0, dp(4), 0, 0)
         }
-        addView(tvTitle)
-        addView(tvSub)
+        col.addView(tvTitle)
+        col.addView(tvSub)
+        row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        // 单选圆点：外圈 22dp，选中=主色底+白色内点，未选=描边空圈
+        val radio = View(this@providerCard).apply {
+            background = Ui.roundedBorder(Ui.STROKE, 11, 1, this@providerCard)
+            layoutParams = LinearLayout.LayoutParams(dp(22), dp(22))
+        }
+        row.addView(radio)
+        addView(row)
+        tag = radio
         isClickable = true
         Ui.press(this)
         setOnClickListener {
@@ -151,8 +176,15 @@ internal fun GuideActivity.providerCard(p: ApiConfig.Provider): LinearLayout =
 internal fun GuideActivity.refreshProviderSel() {
     providerCardViews.forEachIndexed { i, card ->
         val sel = providerList.getOrNull(i)?.id == selectedProvider?.id
-        card.background = Ui.rounded(if (sel) Ui.PRIMARY else Ui.SURFACE, 12, this@refreshProviderSel)
-        providerTitleViews.getOrNull(i)?.setTextColor(if (sel) 0xFFFFFFFF.toInt() else Ui.TEXT)
-        providerSubViews.getOrNull(i)?.setTextColor(if (sel) 0xCCFFFFFF.toInt() else Ui.SUB)
+        card.background = GradientDrawable().apply {
+            setColor(Ui.SURFACE)
+            cornerRadius = dp(16).toFloat()
+            setStroke(dp(if (sel) 2 else 1), if (sel) Ui.PRIMARY else Ui.STROKE)
+        }
+        (card.tag as? View)?.background =
+            if (sel) Ui.rounded(Ui.PRIMARY, 11, this@refreshProviderSel)
+            else Ui.roundedBorder(Ui.STROKE, 11, 1, this@refreshProviderSel)
+        providerTitleViews.getOrNull(i)?.setTextColor(Ui.TEXT)
+        providerSubViews.getOrNull(i)?.setTextColor(Ui.SUB)
     }
 }

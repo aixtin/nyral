@@ -42,11 +42,18 @@ internal fun GuideActivity.buildStep2(c: LinearLayout, bottom: LinearLayout) {
     }
     c.addView(TextView(this).apply {
         text = getString(R.string.guide_step_key_title, p.label)
-        textSize = 20f
+        textSize = 24f
         typeface = Typeface.DEFAULT_BOLD
         setTextColor(Ui.TEXT)
-        setPadding(0, dp(8), 0, dp(4))
+        setPadding(0, dp(12), 0, dp(8))
     })
+
+    // 白底描边输入框（2026-12-01 二次改版：浅灰实底 → 白卡+细描边，与全站卡片语言一致）
+    fun fieldBg(): GradientDrawable = GradientDrawable().apply {
+        setColor(Ui.SURFACE)
+        cornerRadius = dp(14).toFloat()
+        setStroke(dp(1), Ui.STROKE)
+    }
 
     keyInput = EditText(this).apply {
         hint = getString(R.string.guide_key_inline_hint)
@@ -56,8 +63,8 @@ internal fun GuideActivity.buildStep2(c: LinearLayout, bottom: LinearLayout) {
         typeface = Typeface.MONOSPACE
         // Key 是单行串: 多行输入会把回车吃掉变成换行, IME 的"完成"就到不了我们手里
         setSingleLine(true)
-        background = Ui.rounded(Ui.INPUT_BG, 12, this@buildStep2)
-        setPadding(dp(14), dp(12), dp(14), dp(12))
+        background = fieldBg()
+        setPadding(dp(14), dp(13), dp(14), dp(13))
         // 显示明文: Key 需要用户自己核对是否粘全, 打码反而制造"不知道错在哪"
         inputType = android.text.InputType.TYPE_CLASS_TEXT or
             android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
@@ -99,8 +106,8 @@ internal fun GuideActivity.buildStep2(c: LinearLayout, bottom: LinearLayout) {
             text = selectedModels[p.id] ?: getString(R.string.guide_model_placeholder)
             textSize = 14f
             setTextColor(if (selectedModels.containsKey(p.id)) Ui.TEXT else Ui.SUB)
-            background = Ui.rounded(Ui.INPUT_BG, 12, this@buildStep2)
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = fieldBg()
+            setPadding(dp(14), dp(13), dp(14), dp(13))
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
@@ -114,7 +121,7 @@ internal fun GuideActivity.buildStep2(c: LinearLayout, bottom: LinearLayout) {
         text = getString(R.string.guide_key_hint)
         textSize = 12f
         setTextColor(Ui.PRIMARY)
-        setPadding(dp(2), dp(10), dp(2), dp(4))
+        setPadding(dp(2), dp(12), dp(2), dp(4))
         isClickable = true
         setOnClickListener { toggleHelp() }
     })
@@ -142,17 +149,18 @@ internal fun GuideActivity.buildStep2(c: LinearLayout, bottom: LinearLayout) {
     }
     c.addView(helpCard)
 
-    // 官网获取 Key + 测试连接（横排次级按钮）
+    // 官网获取 Key + 测试连接（胶囊次级按钮横排）
     c.addView(LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
-        setPadding(0, dp(12), 0, 0)
+        setPadding(0, dp(14), 0, 0)
         addView(TextView(this@buildStep2).apply {
             text = getString(R.string.guide_get_key)
             textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setTextColor(Ui.TEXT)
-            background = Ui.rounded(Ui.INPUT_BG, 18, this@buildStep2)
-            setPadding(dp(6), dp(11), dp(6), dp(11))
+            background = Ui.rounded(Ui.INPUT_BG, 22, this@buildStep2)
+            setPadding(dp(6), dp(12), dp(6), dp(12))
             isClickable = true
             Ui.press(this)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -171,10 +179,11 @@ internal fun GuideActivity.buildStep2(c: LinearLayout, bottom: LinearLayout) {
         addView(TextView(this@buildStep2).apply {
             text = getString(R.string.guide_test_conn)
             textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setTextColor(Ui.PRIMARY)
-            background = Ui.rounded(Ui.INPUT_BG, 18, this@buildStep2)
-            setPadding(dp(6), dp(11), dp(6), dp(11))
+            background = Ui.rounded(Ui.PRIMARY_LIGHT, 22, this@buildStep2)
+            setPadding(dp(6), dp(12), dp(6), dp(12))
             isClickable = true
             Ui.press(this)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -216,7 +225,7 @@ internal fun GuideActivity.buildStep2(c: LinearLayout, bottom: LinearLayout) {
         isClickable = true
         gravity = Gravity.CENTER
         setTextColor(Ui.SUB)
-        setPadding(0, dp(12), 0, 0)
+        setPadding(0, dp(14), 0, 0)
         Ui.press(this)
         setOnClickListener { finishGuide() }
     })
