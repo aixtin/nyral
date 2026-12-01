@@ -78,7 +78,9 @@ internal fun AiBubbleHolder.updateTrackThinkingViews(b: AiBubbleHolder.ThinkingB
         b.titleView?.let { tv -> if (tv.text.toString() != title) tv.text = title }
     }
     b.tlView?.let { tlv ->
-        if (tlv.visibility == View.VISIBLE && tlv.text.length != b.text.length) tlv.text = b.text.toString()
+        if (tlv.visibility != View.VISIBLE) return@let
+        val t = safeTimelineText(b.text.toString())
+        if (tlv.text.length != t.length) tlv.text = t
     }
 }
 

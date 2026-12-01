@@ -104,6 +104,7 @@ internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTicka
     internal var instFill = 0
     internal var charBudget = 0.0         // 浮点字符预算累积器(严格按速率推进, 消除"每帧+1"的强制快打)
     internal var lastTitleNs = 0L         // 思考摘要上次刷新时间(句末即时切, 其余 600ms 节流)
+    internal var lastTlRefreshNs = 0L     // 展开态时间线全文块上次刷新(200ms 节流, 防每帧全量重排)
 
     // 帧级节流: 高频 delta 合并到 16ms 一帧刷新一次, 避免全量 setText + 滚动积压导致卡顿/拖影
     internal val uiHandler = Handler(Looper.getMainLooper())

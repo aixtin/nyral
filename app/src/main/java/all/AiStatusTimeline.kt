@@ -120,7 +120,7 @@ internal fun buildRouteEndRow(host: MainActivity): LinearLayout {
  *  思考段=💭头深色块全文 / 工具段=🔧头深色块(名称/参数/结果), 事件间以圆点分段;
  *  onBody(事件序号, 内容块): 流式侧借此建立 block->视图映射实现展开态实时刷新 */
 /** 时间线全文安全截断(2026-10-20 v2): 思考与工具全文统一, 防超长 selectable 文本 DynamicLayout reflow 打爆主线程 */
-private fun safeTimelineText(raw: String, max: Int = 12000): String {
+internal fun safeTimelineText(raw: String, max: Int = 12000): String {
     val text = raw.ifBlank { "…" }
     val cnt = text.codePointCount(0, text.length)
     return if (cnt <= max) text
