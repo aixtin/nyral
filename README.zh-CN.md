@@ -342,13 +342,16 @@ android-agent-app/
 | androidx.*（core/recyclerview 等） | - | Apache-2.0 |
 | org.apache.commons:commons-compress | 1.28.0 | Apache-2.0 |
 | io.noties.markwon（core/ext-strikethrough/ext-tables） | 4.6.2 | Apache-2.0 |
-| com.atlassian.commonmark（commonmark/ext-gfm-tables/ext-gfm-strikethrough） | 0.13.0 | BSD-2-Clause |
+| com.squareup.okhttp3:okhttp | 4.12.0 | Apache-2.0 |
+| dev.rikka.shizuku（api/provider） | 13.1.5 | Apache-2.0 |
+| org.commonmark（commonmark/ext-gfm-tables/ext-gfm-strikethrough） | 0.21.0 | BSD-2-Clause |
+| com.umeng.umsdk（common/asms/apm/push） | 动态最新 | 友盟+ SDK 条款（专有） |
 | com.microsoft.onnxruntime:onnxruntime-android | 1.26.0 | MIT |
 | org.slf4j:slf4j-api | 1.7.36 | MIT |
 | com.android.tools（构建期，不打包进 APK） | - | Apache-2.0 |
-| org.bouncycastle:bcprov-jdk18on | 1.82 | Bouncy Castle Licence |
+| org.bouncycastle:bcprov-jdk18on | 1.87 | Bouncy Castle Licence |
 | com.github.mwiede:jsch（含 jzlib/jbcrypt） | 0.2.26 | BSD-3-Clause / BSD / ISC |
-| org.tukaani:xz | 1.10 | Public Domain |
+| org.tukaani:xz | 1.12 | Public Domain |
 | org.mozilla:rhino | 1.7.15 | MPL-2.0 |
 | com.github.junrar:junrar | 7.6.0 | UnRAR freeware license |
 | junit / org.json / hamcrest-core（测试期，不打包） | 4.13.2 / 20231013 / 1.3 | EPL-2.0 / JSON License / BSD-3-Clause |

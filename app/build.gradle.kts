@@ -149,9 +149,9 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0") // 2026-11-29: 统一 HTTP 栈, 逐步替换散落的 HttpURLConnection
     implementation("com.github.mwiede:jsch:0.2.26")
     implementation("org.apache.commons:commons-compress:1.28.0")
-    implementation("org.tukaani:xz:1.10")
+    implementation("org.tukaani:xz:1.12")
     implementation("com.github.junrar:junrar:7.6.0") // CVE-2026-41245/CVE-2026-28208 修复
-    implementation("org.bouncycastle:bcprov-jdk18on:1.82")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
     implementation("org.mozilla:rhino:1.7.15")
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.26.0")
     // 排除 markwon 传递的旧版 commonmark(com.atlassian.commonmark:0.13, 类包名同为 org.commonmark),
