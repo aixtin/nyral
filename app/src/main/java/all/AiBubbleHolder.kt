@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.SystemClock
 import android.os.Looper
 import android.view.View
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextSwitcher
 import android.widget.TextView
@@ -115,6 +116,10 @@ internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTicka
     // statusCol = chatWrap 外层行内的竖容器(状态行+展开的时间线同属一个头像行)
     internal var statusCol: LinearLayout? = null
     internal var statusWrap: View? = null         // 状态行整行挂到 bubbleBox 的实际 view(chatWrap 外层)
+    // ==== 内联呈现(2026-12-01, 青春版同款): 整条回复一个头像 ====
+    // 思考行/工具行/正文段按真实顺序竖排在同一列(contentCol), 该列整体包进单个 chatWrap(头像);
+    // 旧状态行/片段轮播机制(statusCol 及以下至 waitStage)退役, 代码暂留待清理批删除
+    internal var contentCol: LinearLayout? = null
     // ==== 行动轨道(方案A 原型): 时间轴分轨 —— 行动珠子轨道 + 无框文本轨道 ====
     // 开启 actionTrack 时, 思考/工具不再折叠进轮播状态行, 而是沿时间轴实时补珠子;
     // 正文走无框文本轨道(去气泡), 打字机机制原样复用。
@@ -150,6 +155,13 @@ internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTicka
         var collapsed = false   // 该段思考是否已封段
         var tlView: TextView? = null   // 脉络时间线里的全文块(展开状态下流式实时刷新)
         var titleView: TextView? = null   // 行动轨道: 标题行(尾部摘要, 实时刷新)
+        // 内联思考行(2026-12-01): 整行点击原地展开/收起单事件抽屉
+        var rowShell: LinearLayout? = null
+        var label: TextSwitcher? = null   // 流式片段/收尾摘要切换器
+        var countView: TextView? = null   // "N字"计数
+        var arrow: ImageView? = null      // 展开箭头(图标, 收起指右/展开指下)
+        var lastSnippet: String? = null   // 当前展示片段(相同不重切)
+        var lastSnippetNs = 0L            // 上次片段切换时刻(句末即时切, 其余 600ms 节流)
         val count: Int get() = text.codePointCount(0, text.length)
     }
 
@@ -158,6 +170,12 @@ internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTicka
         var result: String? = null
         var tlView: TextView? = null   // 脉络时间线里的详情块(展开状态下结果回填实时刷新)
         var titleView: TextView? = null   // 行动轨道: 标题行(工具名)
+        // 内联工具卡(2026-12-01, 青春版同款): 浅色圆角卡, 左标题右状态, 无箭头
+        var rowShell: LinearLayout? = null
+        var label: TextView? = null      // "工具 · 名称"
+        var statusView: TextView? = null // 运行中 / 成功 · 耗时
+        var startMs = 0L                 // 执行起点(耗时计算)
+        var durationMs = 0L              // 执行耗时(结果回填时落定)
         fun expandedText(): String = buildString {
             append("工具：$name")
             if (arg.isNotBlank()) append("\n参数：$arg")

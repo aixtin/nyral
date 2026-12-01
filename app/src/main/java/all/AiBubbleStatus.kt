@@ -284,7 +284,8 @@ internal fun AiBubbleHolder.statusEvents(): List<Pair<StatusEvent, Any?>> = time
 
 /** 展开状态下流式刷新: 思考全文/工具结果实时更新到时间线块(只 setText 不重建, 无变化跳过防重排) */
 internal fun AiBubbleHolder.refreshExpandedTimeline() {
-    if (!statusExpanded) return
+    // 内联呈现(2026-12-01): 展开态改由 tlView 非空标记(单事件抽屉), statusExpanded 恒为 false
+    if (!statusExpanded && thinkingBlocks.all { it.tlView == null } && toolBlocks.all { it.tlView == null }) return
     // 2026-11-30 ANR 修复: 展开态此前每帧(16ms)全量 setText 未截断思考全文,
     // DynamicLayout 全量重排随时长线性上涨, 弱机直接打爆主线程; 现截断 + 200ms 节流
     val nowNs = System.nanoTime()
@@ -305,7 +306,7 @@ internal fun AiBubbleHolder.refreshExpandedTimeline() {
     }
 }
 
-/** 工具调用开始: 状态行切 🔧 态(轮播工具名+参数), 工具块进脉络时间线 */
+/** 工具调用开始: 内联工具行实时展示工具名, 工具块进脉络时间线 */
 internal fun AiBubbleHolder.showTool(name: String, arg: String) {
     clearToolPending()   // 参数生成完毕, 进入真实工具阶段
     sealCurrentContent()   // 工具调用同样先冻结当前正文段, 与恢复时间线一致
@@ -315,19 +316,18 @@ internal fun AiBubbleHolder.showTool(name: String, arg: String) {
     waitStage = "工具"
     waitStartMs = System.currentTimeMillis()
     val b = AiBubbleHolder.ToolBlock(name, arg)
+    b.startMs = System.currentTimeMillis()   // 工具卡耗时计算起点
     toolBlocks.add(b)
     timelineEvents.add(b)
     if (ModeConfig.actionTrack()) {
         appendTrackEvent(b)   // 行动轨道: 实时补工具珠子
     } else {
-        ensureStatusRow()
-        showSnippet()   // 工具事件即时上屏
-        driveCarousel()
+        ensureToolRow(b)   // 内联工具行
     }
     host.onStatusGrown()   // 工具状态行出现/移动: 通知主层锚底跟随(09-24)
 }
 
-/** 工具结果回填: 展开态刷新时间线块, 片段即时切到结果 */
+/** 工具结果回填: 展开态刷新时间线块, 内联工具卡状态切到「成功 · 耗时」绿色 */
 internal fun AiBubbleHolder.setToolResult(name: String, result: String) {
     val b = toolBlocks.lastOrNull() ?: return
     b.result = result
@@ -343,7 +343,7 @@ internal fun AiBubbleHolder.setToolResult(name: String, result: String) {
             }
         }
     } else {
-        showSnippet()
+        sealToolRow(b)
     }
     host.onStatusGrown()   // 工具结果回填: 通知主层锚底跟随(09-24)
 }

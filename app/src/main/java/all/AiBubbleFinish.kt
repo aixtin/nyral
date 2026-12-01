@@ -193,12 +193,22 @@ internal fun AiBubbleHolder.timelineSnapshot(): String {
                 .append("\"type\":\"think\"")
                 .append(",\"text\":").append(jsonEscape(e.text.toString()))
                 .append('}')
-            is AiBubbleHolder.ToolBlock -> sb.append('{')
-                .append("\"type\":\"tool\"")
-                .append(",\"name\":").append(jsonEscape(e.name))
-                .append(",\"arg\":").append(jsonEscape(e.arg))
-                .append(",\"result\":").append(jsonEscape(e.result ?: ""))
-                .append('}')
+            is AiBubbleHolder.ToolBlock -> {
+                sb.append('{')
+                    .append("\"type\":\"tool\"")
+                    .append(",\"name\":").append(jsonEscape(e.name))
+                    .append(",\"arg\":").append(jsonEscape(e.arg))
+                    .append(",\"result\":").append(jsonEscape(e.result ?: ""))
+                // 耗时落库(2026-12-01): 已回填结果的工具卡随时间线存 ms, 历史恢复显示「成功 · 耗时」;
+                // 运行中(result=null)不存, 防止把半程耗时当最终值
+                if (e.result != null) {
+                    val ms = if (e.durationMs > 0) e.durationMs
+                             else if (e.startMs > 0L) System.currentTimeMillis() - e.startMs
+                             else 0L
+                    if (ms > 0L) sb.append(",\"ms\":").append(ms)
+                }
+                sb.append('}')
+            }
             is AiBubbleHolder.ContentBlock -> if (e.text.isNotBlank()) sb.append('{')   // 空白段不持久化(09-24 空气泡修复)
                 .append("\"type\":\"content\"")
                 .append(",\"text\":").append(jsonEscape(e.text.toString()))
@@ -253,7 +263,7 @@ internal fun AiBubbleHolder.addLine(text: String, color: Int, italic: Boolean, s
         // 自适应上限: 与正文气泡同一基准(Agent=全屏 / 聊天=chatMaxW)
         maxWidth = host.chatMaxW()
     }
-    bubbleBox?.addView(tv)
+    addChatBubble(tv)   // 内联呈现: 走挂载路由(聊天模式进单头像列)
     // 交互行(点击展开/收起)不能 textIsSelectable: 该模式下首次点击会被文本选择机制吞掉, 需点两次才响应
     if (selectable) host.makeCopyable(tv)
     return tv

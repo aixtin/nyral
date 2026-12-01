@@ -10,10 +10,13 @@ import java.util.ArrayList
  *  优先 timeline 交错还原, 旧数据(无 timeline)回退 thinking/tools 扁平还原 */
 internal fun statusEventsOf(timelineJson: String, thinking: String, toolsJson: String): List<StatusEvent> {
     val out = ArrayList<StatusEvent>()
-    parseTimeline(timelineJson).forEach { (type, text, name, arg, result) ->
+    parseTimeline(timelineJson).forEach { arr ->
+        // Array 解构只有 component1-5, 第 6 位 ms 用下标取(2026-12-01 耗时落库)
+        val type = arr[0]; val text = arr[1]; val name = arr[2]; val arg = arr[3]; val result = arr[4]
+        val ms = arr.getOrElse(5) { "0" }.toLongOrNull() ?: 0L
         when (type) {
             "think" -> if (text.isNotBlank()) out.add(StatusEvent("think", text, "", "", ""))
-            "tool" -> out.add(StatusEvent("tool", "", name, arg, result))
+            "tool" -> out.add(StatusEvent("tool", "", name, arg, result, ms))
         }
     }
     if (out.isEmpty()) {
@@ -39,7 +42,7 @@ internal fun parseTools(json: String): List<Triple<String, String, String>> {
     } catch (e: Exception) { emptyList() }
 }
 
-/** 解析交错时间线 JSON -> (type, text, arg, result) 列表; think 用 text, tool 用 name/arg/result */
+/** 解析交错时间线 JSON -> (type, text, arg, result) 列表; think 用 text, tool 用 name/arg/result, 第 6 位 ms=耗时毫秒(无则 "0") */
 internal fun parseTimeline(json: String): List<Array<String>> {
     if (json.isBlank()) return emptyList()
     return try {
@@ -52,7 +55,8 @@ internal fun parseTimeline(json: String): List<Array<String>> {
                 o.optString("text", ""),
                 o.optString("name", ""),
                 o.optString("arg", ""),
-                o.optString("result", "")
+                o.optString("result", ""),
+                o.optString("ms", "0")
             )
         }
     } catch (e: Exception) { emptyList() }

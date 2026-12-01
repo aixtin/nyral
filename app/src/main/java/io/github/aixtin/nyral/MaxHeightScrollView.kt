@@ -1,6 +1,7 @@
 package io.github.aixtin.nyral
 
 import android.content.Context
+import android.view.MotionEvent
 import android.view.View
 import android.widget.ScrollView
 
@@ -21,5 +22,15 @@ internal class MaxHeightScrollView(context: Context) : ScrollView(context) {
             widthMeasureSpec,
             View.MeasureSpec.makeMeasureSpec(maxHeightPx, View.MeasureSpec.AT_MOST),
         )
+    }
+
+    override fun onTouchEvent(ev: MotionEvent): Boolean {
+        // 手势独占(2026-12-01 真机复现): 抽屉可滚动时 DOWN 即向父级申请拦截豁免,
+        // 否则外层聊天列表在首个 MOVE 的斜率竞争里先拦截, 抽屉永远滑不动(外层列表滚走)
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+            val scrollable = canScrollVertically(1) || canScrollVertically(-1)
+            parent?.requestDisallowInterceptTouchEvent(scrollable)
+        }
+        return super.onTouchEvent(ev)
     }
 }

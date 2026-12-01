@@ -273,96 +273,16 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
             rightMargin = dp(Ui.SP2)
         })
         row.addView(content, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            // 保留内容自身宽度(聊天模式下内容列=chatMaxW 走廊宽, 不能被 WRAP_CONTENT 覆盖)
+            content.layoutParams?.width ?: ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT))
         return row
     }
     val contentSegs = splitLongContent(content)
-    // 09-24 单行状态行重构: 思考/工具不再逐条独立气泡, 汇总为单行摘要
-    // ("💭 已思考X字 · 🔧 N个工具", 与流式收尾定格同形态), 点击原地展开脉络时间线(竖线+圆点)
+    // 内联呈现(2026-12-01): 整条回复一个头像——思考行/工具行/正文段按真实顺序竖排在同一列,
+    // 列整体包进单个 chatWrap; 每行点击原地展开单事件抽屉(限高 200dp 内部滚动)
     val events = statusEventsOf(timelineJson, thinking, toolsJson)
-    if (events.isNotEmpty()) {
-        val col = LinearLayout(this@fillAiRich).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(6)   // D31: 对齐流式状态列(3), 消除收尾重建时思考行上跳
-            }
-        }
-        val summary = makeStatusShell(this@fillAiRich).apply {
-            val tv = TextView(this@fillAiRich).apply {
-                textSize = 13f
-                setTextColor(THINK_TEXT)
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                // 2026-10-25: 同流式壳, 历史恢复摘要也设最小宽度=图标宽兜底, 防转静态瞬间被斩
-                minimumWidth = this@fillAiRich.dp(42)
-                // 限宽(2026-11-29): 摘要文字最长可达 22 字+字数, 超 chatMaxW 会撑宽整行,
-                // 导致展开面板宽度 clamp 区间反序崩溃(coerceIn min>max), 限宽走省略号
-                maxWidth = this@fillAiRich.chatMaxW() - this@fillAiRich.dp(24)
-                // 轻量版形态: 首行摘要+字数(与流式收尾同形态); 无思考纯工具时保留原计数文案
-                val thinkEvt = events.firstOrNull { it.type == "think" && it.text.isNotBlank() }
-                val toolCnt = events.count { it.type == "tool" }
-                text = if (thinkEvt != null) {
-                    val line = thinkingSummaryLine(thinkEvt.text)
-                    if (toolCnt > 0) line + " · ${toolCnt}个工具" else line
-                } else statusSummaryText(0, toolCnt)
-            }
-            addView(tv, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(TextView(this@fillAiRich).apply {
-                text = "›"
-                textSize = 13f
-                setTextColor(THINK_TEXT)
-            }, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                marginStart = this@fillAiRich.dp(4)
-            })
-            setOnClickListener {
-                // 2026-11-29 用户拍板: 撤掉 200 字分流, 统一原地展开轻量版抽屉(限高内部滚动)
-                val anchor = this
-                val arrow = getChildAt(1)
-                val existing = col.findViewWithTag<View>("thinkDrawer")
-                if (existing != null) {
-                    col.removeView(existing)
-                    arrow?.animate()?.rotation(0f)?.setDuration(200)?.start()
-                    return@setOnClickListener
-                }
-                val drawer = buildThinkingDrawer(this@fillAiRich, events, null)
-                drawer.tag = "thinkDrawer"
-                val before = IntArray(2)
-                anchor.getLocationOnScreen(before)
-                // 预测量: 用 col 实际内容宽度 EXACTLY 测高后固定高度添加,
-                // 规避 LinearLayout 双阶段测量(临时宽度与最终宽度换行数不同,
-                // 父容器按第一遍高度提交, 实际布局超出被裁剪, 底角圆角变方角)
-                drawer.measure(
-                    View.MeasureSpec.makeMeasureSpec(col.width - col.paddingLeft - col.paddingRight, View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
-                )
-                val targetH = drawer.measuredHeight.coerceAtLeast(1)
-                    .coerceAtMost(this@fillAiRich.dp(200))   // 轻量版: 抽屉限高 200dp, 超出内部滚动
-                col.addView(drawer, LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, targetH).apply {
-                    topMargin = this@fillAiRich.dp(4)
-                })
-                arrow?.animate()?.rotation(90f)?.setDuration(200)?.start()
-                // 下一帧校正一次滚动: 锁定摘要行屏幕位置, 抽屉只向下伸展(轻量版同款)
-                chatRec.viewTreeObserver.addOnPreDrawListener(
-                    object : android.view.ViewTreeObserver.OnPreDrawListener {
-                        override fun onPreDraw(): Boolean {
-                            chatRec.viewTreeObserver.removeOnPreDrawListener(this)
-                            val after = IntArray(2)
-                            anchor.getLocationOnScreen(after)
-                            val dy = after[1] - before[1]
-                            if (dy != 0) chatRec.scrollBy(0, dy)
-                            return true
-                        }
-                    })
-            }
-        }
-        col.addView(summary)
-        container.addView(obtainChatWrap(col))
-    }
-    // 正文独立气泡: 按 timeline content 事件精确还原交错顺序(新格式), 旧格式回退全部分片
+    // 正文独立段: 按 timeline content 事件精确还原交错顺序(新格式), 旧格式回退全部分片
     val timeline = parseTimeline(timelineJson)
     // 阶段1: rendered 直出/写回仅适用"单段渲染"(timeline content 事件<=1 条 且 content 未分段);
     // 多段时整条 rendered 的 span 区间与单段文本不匹配, 强制走现场渲染(与现状一致, 防纯文本降级)
@@ -371,19 +291,113 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
 
     val segRendered = if (singleSeg) rendered else ""
     val segWriteback = if (singleSeg) writeback else null
+    val col = LinearLayout(this@fillAiRich).apply {
+        orientation = LinearLayout.VERTICAL
+        clipChildren = false
+        layoutParams = LinearLayout.LayoutParams(
+            // 聊天模式守头像走廊: 列宽=chatMaxW(w-120dp), 工具卡/思考行与正文右缘统一停在
+            // 右侧头像内侧, 与用户气泡右锚点对称; Agent 模式维持通栏(2026-12-01)
+            if (ModeConfig.chatMode()) chatMaxW() else ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT)
+    }
+    // 事件行: 按时间线顺序 think→思考行(首行摘要+N字) / tool→工具卡(青春版同款浅色圆角卡)
+    for (e in events) {
+        val isThink = e.type == "think"
+        if (!isThink && e.type != "tool") continue
+        if (isThink) {
+            // 思考行: 扁平通栏, 摘要+N字, 箭头 12dp 图标(收起指右/展开指下)
+            val shell = LinearLayout(this@fillAiRich).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(2), 0, dp(2))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            }
+            val tv = TextView(this@fillAiRich).apply {
+                textSize = 13f
+                setTextColor(THINK_TEXT)
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                text = thinkingSummaryLine(e.text)
+            }
+            val arrow = ImageView(this@fillAiRich).apply {
+                setImageResource(R.drawable.ic_chevron_up)
+                setColorFilter(THINK_TEXT)
+                rotation = 90f   // 收起态指右
+                contentDescription = "展开"
+            }
+            shell.addView(tv, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            shell.addView(arrow, LinearLayout.LayoutParams(dp(12), dp(12)).apply {
+                marginStart = dp(3)
+            })
+            shell.setOnClickListener {
+                val opened = toggleInlineDrawer(this@fillAiRich, shell, listOf(e), null)
+                arrow.animate()?.rotation(if (opened) 180f else 90f)?.setDuration(200)?.start()
+            }
+            col.addView(shell)
+        } else {
+            // 工具卡: 青春版同款浅色圆角卡, 左「工具 · 名称」右「成功 · 耗时」绿色(耗时随时间线落库, 旧数据无 ms 只显示状态)
+            val card = LinearLayout(this@fillAiRich).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), dp(9), dp(12), dp(9))
+                background = rounded(dp(10), floatBubbleColor(BUBBLE_AI))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = dp(3)
+                    bottomMargin = dp(3)
+                }
+            }
+            val title = TextView(this@fillAiRich).apply {
+                textSize = 13f
+                setTextColor(BUBBLE_AI_TEXT)
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                text = "工具 · ${e.name}"
+            }
+            val status = TextView(this@fillAiRich).apply {
+                textSize = 11f
+                maxLines = 1
+                // 耗时(2026-12-01): 时间线存了 ms 则与流式同款「成功 · 耗时」; 旧数据无 ms 退回纯状态
+                text = when {
+                    e.result.isBlank() -> "运行中"
+                    e.ms > 0L && toolIsError(e.result) -> "失败 · " + toolDurationText(e.ms)
+                    e.ms > 0L -> "成功 · " + toolDurationText(e.ms)
+                    toolIsError(e.result) -> "失败"
+                    else -> "成功"
+                }
+                setTextColor(when {
+                    e.result.isBlank() -> toolStatusMuted()
+                    toolIsError(e.result) -> TOOL_STATUS_FAIL
+                    else -> TOOL_STATUS_OK
+                })
+            }
+            card.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            card.addView(status, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                marginStart = dp(8)
+            })
+            card.setOnClickListener {
+                toggleInlineDrawer(this@fillAiRich, card, listOf(e), null)
+            }
+            col.addView(card)
+        }
+    }
     var contentPlaced = false
     if (timeline.isNotEmpty()) {
         timeline.forEach { (type, thinkText, name, arg, result) ->
             if (type == "content" && thinkText.isNotBlank()) {
-                obtainSeg(thinkText, segRendered, segWriteback)?.let { container.addView(obtainChatWrap(it)); contentPlaced = true }
+                obtainSeg(thinkText, segRendered, segWriteback)?.let { col.addView(it); contentPlaced = true }
             }
         }
         if (!contentPlaced && content.isNotBlank()) {
-            contentSegs.forEach { obtainSeg(it, segRendered, segWriteback)?.let { r -> container.addView(obtainChatWrap(r)) } }
+            contentSegs.forEach { obtainSeg(it, segRendered, segWriteback)?.let { r -> col.addView(r); contentPlaced = true } }
         }
     } else if (content.isNotBlank()) {
-        contentSegs.forEach { obtainSeg(it, segRendered, segWriteback)?.let { r -> container.addView(obtainChatWrap(r)) } }
+        contentSegs.forEach { obtainSeg(it, segRendered, segWriteback)?.let { r -> col.addView(r); contentPlaced = true } }
     }
+    if (col.childCount > 0) container.addView(obtainChatWrap(col))
 }
 
 // ===== Discord 改版第一批: 青春版渲染核心单例(注入母体 Markwon 与渲染锁) =====
