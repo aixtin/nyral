@@ -518,7 +518,7 @@ object LocalEngine {
                 // 推理模型(如小米MiMo): 思考内容在 reasoning_content, 正文在 content
                 val rText = if (delta != null && !delta.isNull("reasoning_content")) delta.optString("reasoning_content") else ""
                 if (rText.isNotEmpty()) {
-                    android.util.Log.d("Nyral", "SSE-THINK reasoning_content len=" + rText.length + " head=" + rText.take(40).replace("\n", " "))
+                    android.util.Log.d("Nyral", "SSE-THINK reasoning_content len=" + rText.length)
                     if (mode != MODE_THINKING) {
                         mode = MODE_THINKING
                         cb.onThinkingStart()

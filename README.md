@@ -205,7 +205,7 @@ android-agent-app/
 ## 🔒 Data & Privacy
 
 - Conversations, memory, token stats, and SSH config (encrypted storage) stay on-device by default; no account system
-- No ad SDKs or behavioral tracking; the only third-party SDK is Umeng+ (analytics / crash & performance monitoring / push), initialized only after you accept the in-app privacy policy; the only outbound diagnostic is **anonymous crash reporting** (device model, Android version, crash stack, last 30 runtime log lines — never chat content or PII), on by default and one-tap disable in Appearance Settings → Quick Switches; feedback is uploaded only when you open About → Send Feedback and tap Submit (max 500 chars, same crash channel)
+- No ad SDKs or behavioral tracking; the only third-party SDK is Umeng+ (analytics / crash & performance monitoring / push), initialized only after you accept the in-app privacy policy; the only outbound diagnostic is **anonymous crash reporting** (device model, Android version, crash stack, last 30 runtime log lines — never chat content or PII; logs are sanitized at the source: retrieval keywords are hashed, model reasoning is never logged), on by default and one-tap disable in Appearance Settings → Quick Switches; feedback is uploaded only when you open About → Send Feedback and tap Submit (max 500 chars, same crash channel)
 - The only other startup external request is the GitHub Release update check (404 ignorable)
 - **Note**: chat messages and attachment contents are sent to the model endpoint you configure (OpenAI-compatible); self-host an endpoint for full privacy
 - Permission list and security design (DebugServer protections / dangerous-op gates / data boundaries): see [SECURITY.md](SECURITY.md)
