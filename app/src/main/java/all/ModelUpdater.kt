@@ -156,13 +156,13 @@ object ModelUpdater {
         app!!.getSharedPreferences(PREF, Context.MODE_PRIVATE)
 
     fun statusText(): String {
-        if (app == null) return "语义模型未就绪"
+        val a = app ?: return "not ready"
         return when (state) {
-            ST_DOWNLOADING -> "语义模型下载中 $progress% ($currentTask)" +
+            ST_DOWNLOADING -> a.getString(R.string.mu_downloading, progress, currentTask ?: "") +
                 partFile().let { if (it.exists()) " ${it.length() / 1048576}MB" else "" }
-            ST_READY -> "语义模型已就绪 v$version"
-            ST_FAILED -> "语义模型下载失败，点击重试"
-            else -> "语义模型未下载，点击下载"
+            ST_READY -> a.getString(R.string.mu_ready, version)
+            ST_FAILED -> a.getString(R.string.mu_failed)
+            else -> a.getString(R.string.mu_not_downloaded)
         }
     }
 
