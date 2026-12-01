@@ -1246,4 +1246,12 @@
     <string name="gen_options">选项</string>
     <string name="gen_set_default">设为默认厂商</string>
     <string name="gen_unnamed_vendor">未命名厂商</string>
+    <string name="mu_not_ready">语义模型未就绪</string>
+    <string name="mu_downloading">语义模型下载中 %1$d%% (%2$s)</string>
+    <string name="mu_ready">语义模型已就绪 v%1$d</string>
+    <string name="mu_failed">语义模型下载失败，点击重试</string>
+    <string name="mu_not_downloaded">语义模型未下载，点击下载</string>
+    <string name="mem_follow_main">跟随主对话 · %1$s</string>
+    <string name="mem_enabled_label">已启用 %1$s · %2$s</string>
+    <string name="mem_enabled">已启用 %1$s</string>
 </resources>

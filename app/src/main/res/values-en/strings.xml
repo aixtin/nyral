@@ -1247,4 +1247,12 @@ For everyday chat experience</string>
     <string name="gen_options">Options</string>
     <string name="gen_set_default">Set as default vendor</string>
     <string name="gen_unnamed_vendor">Unnamed vendor</string>
+    <string name="mu_not_ready">Semantic model not ready</string>
+    <string name="mu_downloading">Semantic model downloading %1$d%% (%2$s)</string>
+    <string name="mu_ready">Semantic model ready v%1$d</string>
+    <string name="mu_failed">Semantic model download failed, tap to retry</string>
+    <string name="mu_not_downloaded">Semantic model not downloaded, tap to download</string>
+    <string name="mem_follow_main">Follow main chat · %1$s</string>
+    <string name="mem_enabled_label">Enabled %1$s · %2$s</string>
+    <string name="mem_enabled">Enabled %1$s</string>
 </resources>

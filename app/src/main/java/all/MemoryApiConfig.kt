@@ -80,12 +80,13 @@ object MemoryApiConfig {
 
     /** 设置页副标题用：当前生效的辅助配置描述 */
     fun statusText(): String {
+        val a = app ?: return ""
         val c = load()
         return if (isActive()) {
-            if (c.label.isNotBlank()) "已启用 ${c.label} · ${c.model.trim()}"
-            else "已启用 ${c.model.trim()}"
+            if (c.label.isNotBlank()) a.getString(R.string.mem_enabled_label, c.label, c.model.trim())
+            else a.getString(R.string.mem_enabled, c.model.trim())
         } else {
-            "跟随主对话 · ${ApiConfig.model()}"
+            a.getString(R.string.mem_follow_main, ApiConfig.model())
         }
     }
 
