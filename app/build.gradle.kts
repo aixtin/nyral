@@ -6,6 +6,7 @@ plugins {
     id("jacoco")
     id("io.gitlab.arturbosch.detekt")
 }
+apply(plugin = "com.efs.sdk.plugin")
 
 android {
     namespace = "io.github.aixtin.nyral"
@@ -32,6 +33,9 @@ android {
     }
 
     defaultConfig {
+        buildConfigField("String", "UMENG_MESSAGE_SECRET", "\"${System.getenv("UMENG_PUSH_MESSAGE_SECRET") ?: ""}\"")
+        manifestPlaceholders["UMENG_MESSAGE_SECRET"] = System.getenv("UMENG_PUSH_MESSAGE_SECRET") ?: ""
+
         applicationId = "io.github.aixtin.nyral"
         minSdk = 31
         targetSdk = 36
@@ -129,6 +133,17 @@ android {
     }
 }
 
+
+// 友盟APM插件配置(EfsExtension 字段为包私有且无 setter, 用反射赋值; 实例可能被 Gradle 装饰, 用原始类取字段)
+// 跑单元测试时关闭字节码注入: 注入的页面追踪调用在 Robolectric 下抛 IncompatibleClassChangeError
+configure<com.efs.sdk.plugin.EfsExtension> {
+    val efsCls = com.efs.sdk.plugin.EfsExtension::class.java
+    val runningUnitTests = gradle.startParameter.taskNames.any { it.lowercase().contains("test") }
+    efsCls.getDeclaredField("enable").apply { isAccessible = true }.set(this, !runningUnitTests)
+    efsCls.getDeclaredField("whiteList").apply { isAccessible = true }.set(this, listOf("io.github.aixtin.nyral"))
+    efsCls.getDeclaredField("blackList").apply { isAccessible = true }.set(this, listOf<String>())
+}
+
 dependencies {
     // 安全审查修复(2026-10-03): 安全相关库升级到最新稳定版(jsch/commons-compress/bcprov/xz 均有 CVE 历史)
     implementation("com.squareup.okhttp3:okhttp:4.12.0") // 2026-11-29: 统一 HTTP 栈, 逐步替换散落的 HttpURLConnection
@@ -169,6 +184,10 @@ dependencies {
     testImplementation("androidx.test:core:1.6.1")
     testImplementation("org.json:json:20231013")
     testImplementation("org.hamcrest:hamcrest-core:1.3")
+    implementation("com.umeng.umsdk:common:+")
+    implementation("com.umeng.umsdk:asms:+")
+    implementation("com.umeng.umsdk:apm:+")
+    implementation("com.umeng.umsdk:push:+")
 }
 
 tasks.register<JacocoReport>("jacocoTestReport") {
