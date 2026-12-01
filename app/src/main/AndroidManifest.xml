@@ -35,7 +35,11 @@
         </intent>
     </queries>
 
-    <application android:name=".NyralApp"
+
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+
+    <application
+        android:extractNativeLibs="true" android:name=".NyralApp"
         android:label="Nyral"
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/Theme.Nyral"
@@ -43,6 +47,14 @@
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:largeHeap="true">
+        <!-- 友盟推送配置（UMENG_MESSAGE_SECRET 用 manifestPlaceholder，构建期从环境变量注入） -->
+        <meta-data
+            android:name="UMENG_APPKEY"
+            android:value="6b0e5160a0e89126de79fb8d" />
+        <meta-data
+            android:name="UMENG_MESSAGE_SECRET"
+            android:value="${UMENG_MESSAGE_SECRET}" />
+
 
         <!-- 首启引导页作为 launcher：全新安装先看引导，点"开始授权"后进主界面 -->
         <activity

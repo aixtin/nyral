@@ -31,6 +31,7 @@ import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
+import com.umeng.message.PushAgent
 
 /**
  * 首启引导页（配置向导版）：
@@ -134,6 +135,8 @@ class GuideActivity : Activity() {
         root.addView(scrollView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         root.addView(bottomBar, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         setContentView(root)
+        // 如有隐私弹窗，请移到用户同意隐私政策后再调用
+        PushAgent.getInstance(this).onAppStart()
         showStep(0)
     }
 

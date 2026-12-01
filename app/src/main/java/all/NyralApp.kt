@@ -3,6 +3,9 @@ package io.github.aixtin.nyral
 import android.app.Activity
 import io.github.aixtin.nyral.BuildConfig
 import android.app.Application
+import com.umeng.commonsdk.UMConfigure
+import com.umeng.message.PushAgent
+import com.umeng.message.api.UPushRegisterCallback
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
@@ -28,6 +31,7 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
+import com.umeng.umcrash.UMCrash
 
 /**
  * 全局崩溃兜底(2026-10-19)。
@@ -65,6 +69,55 @@ class NyralApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+
+        // 友盟统计SDK初始化
+        // efs 插件改写过的友盟字节码在 Robolectric(JVM) 下过不了校验(VerifyError),
+        // 真机 ART 正常; 这里兜住 Throwable, 保证单测冒烟与初始化互不拖垮
+        try {
+        UMConfigure.setLogEnabled(true)
+        UMConfigure.preInit(this, "6b0e5160a0e89126de79fb8d", "github")
+        
+        Thread {
+
+        // APM性能监控配置（必须在UMConfigure.init之前调用）
+        val bundle = Bundle().apply {
+            putBoolean(UMCrash.KEY_ENABLE_CRASH_JAVA, true)
+            putBoolean(UMCrash.KEY_ENABLE_CRASH_NATIVE, true)
+            putBoolean(UMCrash.KEY_ENABLE_ANR, true)
+            putBoolean(UMCrash.KEY_ENABLE_PA, true)
+            putBoolean(UMCrash.KEY_ENABLE_LAUNCH, true)
+            putBoolean(UMCrash.KEY_ENABLE_MEM, true)
+            putBoolean(UMCrash.KEY_ENABLE_NET, true)
+            putBoolean(UMCrash.KEY_ENABLE_PAGE, true)
+            putBoolean(UMCrash.KEY_ENABLE_POWER, true)
+            putBoolean(UMCrash.KEY_ENABLE_CODE_LOG, true)
+            putBoolean(UMCrash.KEY_ENABLE_MEMLEAK, true)
+            putLong(UMCrash.KEY_PA_TIMEOUT_TIME, 2000L)
+        }
+        UMCrash.initConfig(bundle)
+
+            UMConfigure.init(
+                this,
+                "6b0e5160a0e89126de79fb8d",
+                "github",
+                UMConfigure.DEVICE_TYPE_PHONE,
+                BuildConfig.UMENG_MESSAGE_SECRET
+            )
+        }.start()
+
+        // 注册推送
+        val mPushAgent = PushAgent.getInstance(this)
+        mPushAgent.register(object : UPushRegisterCallback {
+            override fun onSuccess(deviceToken: String) {
+                Log.i("UmengPush", "deviceToken: " + deviceToken)
+            }
+            override fun onFailure(errCode: String, errDesc: String) {
+                Log.e("UmengPush", "register failed: " + errCode + " " + errDesc)
+            }
+        })
+        } catch (t: Throwable) {
+            Log.w("NyralApp", "umeng init skipped: " + t.javaClass.simpleName)
+        }
         LogStore.init(this)
         // 语义模型状态全局初始化(2026-11-05): 此前仅配置页 init, 设置页等入口未经配置页时读到 app==null,
         // statusText() 兜底返回"未就绪", 造成"明明已下载却显示未下载"的误判
