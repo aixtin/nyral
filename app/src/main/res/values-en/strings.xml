@@ -1161,4 +1161,18 @@ For everyday chat experience</string>
     <string name="mem_model_file">Semantic model file</string>
     <string name="mem_download_retry">Download / Retry</string>
     <string name="mem_downloading">Downloading semantic model (~24MB)</string>
+    <string name="err_empty_hint">The reply didn\'t finish; please try again</string>
+    <string name="err_generic_hint">This reply didn\'t complete. Try again later; expand details if it keeps happening</string>
+    <string name="err_bad_key">Model key invalid or expired. Check the API Key in Settings → Model config</string>
+    <string name="err_forbidden">Server rejected the request (403). The key may lack permission or quota</string>
+    <string name="err_not_found">Endpoint or model name not found (404). Check the URL and model name in model config</string>
+    <string name="err_rate_limit">Too many requests or quota exhausted (429). Retry later or check your plan</string>
+    <string name="err_context_len">This round exceeds the model\'s context limit. Start a new chat or trim attachments</string>
+    <string name="err_timeout">Server response timed out. Network or upstream is slow; retry later</string>
+    <string name="err_cannot_connect">Cannot reach the model server. Check network or proxy settings</string>
+    <string name="err_disconnected">Connection lost; the reply was cut off</string>
+    <string name="err_5xx">Model service temporarily unavailable (5xx). Retry later</string>
+    <string name="err_500">Model service internal error (500). Retry later</string>
+    <string name="err_400">Request rejected by server (400), usually a parameter or capacity issue. See details below</string>
+    <string name="err_interrupted">\n\n[Interrupted: %1$s]</string>
 </resources>
