@@ -184,10 +184,10 @@ object SecurityUi {
         val piReject = PendingIntent.getBroadcast(ctx, codeReject, reject, flags)
         val n = NotificationCompat.Builder(ctx, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
-            .setContentTitle(req.title ?: "安全确认")
-            .setContentText("${req.tool} 请求操作, 请批准或拒绝")
+            .setContentTitle(req.title ?: ctx.getString(R.string.sec_notif_title))
+            .setContentText(ctx.getString(R.string.sec_notif_text, req.tool))
             .setStyle(NotificationCompat.BigTextStyle().bigText(
-                req.body ?: "工具 [${req.tool}] 请求执行危险操作。\n\n参数摘要:\n${(req.display ?: req.arg).take(300)}\n\n2 分钟内未操作将自动拒绝。"))
+                req.body ?: ctx.getString(R.string.sec_notif_body, req.tool, (req.display ?: req.arg).take(300))))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ERROR)
             .setOngoing(true)
@@ -204,7 +204,7 @@ object SecurityUi {
     /** 放行档二次确认(2026-10-04): 安全中心与欢迎卡片共用, Ui.dialog 主题弹窗替代原始 AlertDialog */
     @JvmStatic
     fun confirmDisableGate(a: Activity, onConfirm: () -> Unit, onCancel: () -> Unit = {}) {
-        val (dlg, box) = Ui.dialog(a, "确认关闭门禁？", jellyOvershoot = 1.4f)
+        val (dlg, box) = Ui.dialog(a, a.getString(R.string.sec_gate_off_title), jellyOvershoot = 1.4f)
         dlg.setCancelable(false)
         dlg.setCanceledOnTouchOutside(false)
         box.addView(Ui.dialogText(a,

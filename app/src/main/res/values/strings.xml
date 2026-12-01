@@ -1254,4 +1254,20 @@
     <string name="mem_follow_main">跟随主对话 · %1$s</string>
     <string name="mem_enabled_label">已启用 %1$s · %2$s</string>
     <string name="mem_enabled">已启用 %1$s</string>
+    <string name="sec_gate_off_title">确认关闭门禁？</string>
+    <string name="sec_notif_title">安全确认</string>
+    <string name="sec_notif_text">%1$s 请求操作，请批准或拒绝</string>
+    <string name="sec_notif_body">工具 [%1$s] 请求执行危险操作。\n\n参数摘要:\n%2$s\n\n2 分钟内未操作将自动拒绝。</string>
+    <string name="gate_mode_strict">严格</string>
+    <string name="gate_mode_strict_desc">每次危险操作都确认</string>
+    <string name="gate_mode_auto">自动</string>
+    <string name="gate_mode_auto_desc">高危确认，低风险放行</string>
+    <string name="gate_mode_off">放行</string>
+    <string name="gate_mode_off_desc">关闭门禁，全部放行</string>
+    <string name="gate_mode_short_strict">严格(每次确认)</string>
+    <string name="gate_mode_short_auto">自动(高危确认+窗口期复用)</string>
+    <string name="gate_mode_short_off">放行(关闭门禁)</string>
+    <string name="gate_mode_short_unknown">未知</string>
+    <string name="sec_center_title">安全中心</string>
+    <string name="sec_group_gate">危险操作门禁</string>
 </resources>

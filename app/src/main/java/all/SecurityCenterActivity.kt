@@ -38,7 +38,7 @@ class SecurityCenterActivity : Activity() {
         Ui.statusBar(this)
 
         val root = Ui.pageRoot(this)
-        root.addView(Ui.titleBar(this, "安全中心"))
+        root.addView(Ui.titleBar(this, getString(R.string.sec_center_title)))
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -46,7 +46,7 @@ class SecurityCenterActivity : Activity() {
         }
 
         // 分组1: 危险操作门禁
-        content.addView(Ui.groupLabel(this, "危险操作门禁"))
+        content.addView(Ui.groupLabel(this, getString(R.string.sec_group_gate)))
         val card = Ui.card(this)
         var mode = SecurityConfig.dangerMode(this)
         val group = RadioGroup(this).apply {

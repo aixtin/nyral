@@ -30,7 +30,7 @@ internal fun MainActivity.refreshGateButtons() {
         it.setColorFilter(fg)
         it.background = glass(dp(16), dp(1))
     }
-    gateStatusTv?.text = SecurityConfig.modeText(mode)
+    gateStatusTv?.text = SecurityConfig.modeText(this, mode)
     // D8: 抽屉盾图标色点随档位换色(与锁图标同色语言)
     gateDot?.let {
         it.background = android.graphics.drawable.GradientDrawable().apply {

@@ -45,9 +45,9 @@ internal fun MainActivity.showGateMenu(anchor: View) {
         }
     }
     val modes = listOf(
-        "strict" to "严格" to "每次危险操作都确认",
-        "auto" to "自动" to "高危确认，低风险放行",
-        "off" to "放行" to "关闭门禁，全部放行"
+        "strict" to getString(R.string.gate_mode_strict) to getString(R.string.gate_mode_strict_desc),
+        "auto" to getString(R.string.gate_mode_auto) to getString(R.string.gate_mode_auto_desc),
+        "off" to getString(R.string.gate_mode_off) to getString(R.string.gate_mode_off_desc)
     )
     modes.forEach { (pair, desc) ->
         val (key, label) = pair
