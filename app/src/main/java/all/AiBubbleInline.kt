@@ -168,13 +168,15 @@ internal fun toggleInlineDrawer(
 // ==== 流式侧: 内联思考行 ====
 
 /** 确保思考行存在并移到列末尾(跟随最新活动) */
-internal fun AiBubbleHolder.ensureThinkRow(b: AiBubbleHolder.ThinkingBlock) {
+internal fun AiBubbleHolder.ensureThinkRow(b: AiBubbleHolder.ThinkingBlock, slot: Pair<ViewGroup, Int>? = null) {
     val shell = b.rowShell
     if (shell != null) {
-        // 已存在: 整行移到列末尾, 续写跟随最新输出位置
+        // 已存在: 整行移到列末尾, 续写跟随最新输出位置(已在末尾则不动, 避免无谓重排)
         (shell.parent as? ViewGroup)?.let { p ->
-            p.removeView(shell)
-            addChatBubble(shell)
+            if (p.indexOfChild(shell) != p.childCount - 1) {
+                p.removeView(shell)
+                addChatBubble(shell)
+            }
         }
         b.countView?.visibility = View.VISIBLE
         b.arrow?.visibility = View.GONE
@@ -188,7 +190,15 @@ internal fun AiBubbleHolder.ensureThinkRow(b: AiBubbleHolder.ThinkingBlock) {
     b.lastSnippet = null
     b.lastSnippetNs = 0L
     b.rowShell?.setOnClickListener { toggleThinkDrawer(b) }
-    addChatBubble(b.rowShell)
+    val row = b.rowShell ?: return
+    if (slot != null) {
+        // 原地换装(2026-12-02): 占三点行原槽位, 顶部呼吸对齐三点行(D31 12dp), 行不跳
+        val (p, idx) = slot
+        row.setPadding(0, host.dp(12), 0, host.dp(2))
+        p.addView(row, idx.coerceIn(0, p.childCount))
+    } else {
+        addChatBubble(row)
+    }
     // 挂载前先填充首帧内容(setCurrentText 无动画): 避免空壳先上屏、内容随后淡入
     val s = snippet(tailThinking(b).replace("\n", " ").trim())
     b.label?.setCurrentText(s)
@@ -239,12 +249,14 @@ internal fun AiBubbleHolder.toggleThinkDrawer(b: AiBubbleHolder.ThinkingBlock) {
 // ==== 流式侧: 内联工具行 ====
 
 /** 确保工具行存在并移到列末尾(跟随最新活动) */
-internal fun AiBubbleHolder.ensureToolRow(b: AiBubbleHolder.ToolBlock) {
+internal fun AiBubbleHolder.ensureToolRow(b: AiBubbleHolder.ToolBlock, slot: Pair<ViewGroup, Int>? = null) {
     val shell = b.rowShell
     if (shell != null) {
         (shell.parent as? ViewGroup)?.let { p ->
-            p.removeView(shell)
-            addChatBubble(shell)
+            if (p.indexOfChild(shell) != p.childCount - 1) {
+                p.removeView(shell)
+                addChatBubble(shell)
+            }
         }
         return
     }
@@ -253,7 +265,15 @@ internal fun AiBubbleHolder.ensureToolRow(b: AiBubbleHolder.ToolBlock) {
     b.label = views[1] as TextView
     b.statusView = views[2] as TextView
     b.rowShell?.setOnClickListener { toggleToolDrawer(b) }
-    addChatBubble(b.rowShell)
+    val row = b.rowShell ?: return
+    if (slot != null) {
+        // 原地换装(2026-12-02): 占三点行原槽位, 卡顶对齐三点行内容起点(12dp), 行不跳
+        val (p, idx) = slot
+        (row.layoutParams as? LinearLayout.LayoutParams)?.topMargin = host.dp(12)
+        p.addView(row, idx.coerceIn(0, p.childCount))
+    } else {
+        addChatBubble(row)
+    }
     b.label?.text = host.getString(R.string.tool_title, b.name)
     b.statusView?.text = host.getString(R.string.tool_running)
     b.statusView?.setTextColor(toolStatusMuted())
