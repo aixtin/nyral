@@ -311,6 +311,8 @@ internal fun AiBubbleHolder.showTool(name: String, arg: String) {
     clearToolPending()   // 参数生成完毕, 进入真实工具阶段
     sealCurrentContent()   // 工具调用同样先冻结当前正文段, 与恢复时间线一致
     removeStatus()
+    // 原地换装(2026-12-02): 记下三点行槽位, 工具行原位顶替, 消除删行+插行的切换跳变
+    val slot = loadingRow?.let { lr -> (lr.parent as? ViewGroup)?.let { p -> p to p.indexOfChild(lr) } }
     stopLoading()
     statusSealed = false
     waitStage = "工具"
@@ -322,7 +324,7 @@ internal fun AiBubbleHolder.showTool(name: String, arg: String) {
     if (ModeConfig.actionTrack()) {
         appendTrackEvent(b)   // 行动轨道: 实时补工具珠子
     } else {
-        ensureToolRow(b)   // 内联工具行
+        ensureToolRow(b, slot)   // 内联工具行; slot 非空时原位顶替三点行
     }
     host.onStatusGrown()   // 工具状态行出现/移动: 通知主层锚底跟随(09-24)
 }

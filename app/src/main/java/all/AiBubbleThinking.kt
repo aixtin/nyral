@@ -21,6 +21,8 @@ internal fun AiBubbleHolder.openTimelineSheet(target: Any?) {
 internal fun AiBubbleHolder.showThinking() {
     sealCurrentContent()   // 先冻结当前正文段, 后续正文新起气泡(思考/工具与正文交错时正文拆段)
     removeStatus()
+    // 原地换装(2026-12-02): 记下三点行槽位, 思考行原位顶替, 消除删行+插行的切换跳变
+    val slot = loadingRow?.let { lr -> (lr.parent as? ViewGroup)?.let { p -> p to p.indexOfChild(lr) } }
     stopLoading()
     waitStage = "思考"
     waitStartMs = System.currentTimeMillis()
@@ -38,7 +40,7 @@ internal fun AiBubbleHolder.showThinking() {
     if (ModeConfig.actionTrack()) {
         appendTrackEvent(b)   // 行动轨道: 实时补思考珠子
     } else {
-        ensureThinkRow(b)   // 内联思考行: 已存在则移到列末尾跟随最新活动
+        ensureThinkRow(b, slot)   // 内联思考行: 已存在则移到列末尾跟随最新活动; slot 非空时原位顶替三点行
         refreshThinkSnippet(b, force = true)   // 思考事件即时上屏, 不等节流
     }
     scheduleRefresh()
