@@ -1190,4 +1190,11 @@
     <string name="backup_ok">备份完成</string>
     <string name="restore_ok">还原完成</string>
     <string name="restore_failed">还原失败: %1$s</string>
+    <string name="about_qq_channel">腾讯频道</string>
+    <string name="about_qq_channel_sub">点击加入</string>
+    <string name="fb_title">提个建议</string>
+    <string name="fb_hint">想改什么、哪里别扭，写下来。\n内容会原样发给我，最长 %1$d 字。</string>
+    <string name="fb_input_hint">一句话也行</string>
+    <string name="fb_empty">还没写内容</string>
+    <string name="fb_thanks">收到了，谢谢</string>
 </resources>

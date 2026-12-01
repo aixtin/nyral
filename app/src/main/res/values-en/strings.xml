@@ -1191,4 +1191,11 @@ For everyday chat experience</string>
     <string name="backup_ok">Backup complete</string>
     <string name="restore_ok">Restore complete</string>
     <string name="restore_failed">Restore failed: %1$s</string>
+    <string name="about_qq_channel">QQ Channel</string>
+    <string name="about_qq_channel_sub">Tap to join</string>
+    <string name="fb_title">Suggestion</string>
+    <string name="fb_hint">Tell me what to change or what feels off.\nIt will be sent to me as-is, up to %1$d characters.</string>
+    <string name="fb_input_hint">A single line works too</string>
+    <string name="fb_empty">Nothing written yet</string>
+    <string name="fb_thanks">Got it, thanks</string>
 </resources>

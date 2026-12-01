@@ -107,7 +107,7 @@ class AboutActivity : Activity() {
         // ---- 社区与反馈（腾讯频道 / QQ群 / 意见反馈）----
         content.addView(Ui.groupLabel(this, getString(R.string.about_group_community)))
         val communityCard = Ui.card(this)
-        communityCard.addView(infoRow("腾讯频道", "点击加入").apply {
+        communityCard.addView(infoRow(getString(R.string.about_qq_channel), getString(R.string.about_qq_channel_sub)).apply {
             isClickable = true
             setOnClickListener { openUrl("https://pd.qq.com/s/qlu7z4xm?b=9") }
             Ui.press(this)
