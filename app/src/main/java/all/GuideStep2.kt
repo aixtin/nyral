@@ -170,7 +170,7 @@ internal fun GuideActivity.buildStep2(c: LinearLayout, bottom: LinearLayout) {
                     try {
                         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                     } catch (e: Exception) {
-                        Toast.makeText(this@buildStep2, "无法打开浏览器", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@buildStep2, getString(R.string.guide_no_browser), Toast.LENGTH_SHORT).show()
                     }
                 }
             }

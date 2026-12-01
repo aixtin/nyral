@@ -28,12 +28,12 @@ class AuditActivity : Activity() {
         val root = Ui.pageRoot(this)
 
         // 顶栏: 返回(lucide 箭头) + 标题
-        root.addView(Ui.titleBar(this, "安全审计"))
+        root.addView(Ui.titleBar(this, getString(R.string.audit_title)))
 
         // 统计条
         val summary = loadAudit()
         root.addView(TextView(this).apply {
-            text = "共 ${summary.size} 条记录"
+            text = getString(R.string.audit_count, summary.size)
             textSize = 12f
             setTextColor(Ui.SUB)
             setPadding(dp(16), dp(4), dp(16), dp(4))
@@ -46,7 +46,7 @@ class AuditActivity : Activity() {
         }
         if (summary.isEmpty()) {
             list.addView(TextView(this).apply {
-                text = "暂无审计记录"
+                text = getString(R.string.audit_empty)
                 textSize = 14f
                 setTextColor(Ui.SUB)
                 gravity = android.view.Gravity.CENTER
@@ -119,9 +119,9 @@ class AuditActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
         val badgeText = when {
-            allowed -> "已允许"
-            e.approvedBy == "timeout" -> "超时拒绝"
-            e.approvedBy == "rejected" -> "已拒绝"
+            allowed -> getString(R.string.audit_allowed)
+            e.approvedBy == "timeout" -> getString(R.string.audit_timeout)
+            e.approvedBy == "rejected" -> getString(R.string.audit_rejected)
             else -> e.approvedBy
         }
         // 结果徽标: 同色系半透明底 + 同色文字, 浅色/暗色主题下都可读
@@ -149,7 +149,7 @@ class AuditActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
         toolLine.addView(TextView(this).apply {
-            text = if (e.channel == "notification") "通知" else "气泡"
+            text = if (e.channel == "notification") getString(R.string.audit_channel_notif) else getString(R.string.audit_channel_bubble)
             textSize = 11f
             setTextColor(Ui.SUB)
         })
@@ -157,7 +157,7 @@ class AuditActivity : Activity() {
 
         // 参数摘要
         card.addView(TextView(this).apply {
-            text = e.arg.ifBlank { "(无参数摘要)" }
+            text = e.arg.ifBlank { getString(R.string.audit_no_args) }
             textSize = 12f
             setTextColor(Ui.SUB)
             maxLines = 3

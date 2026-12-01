@@ -68,7 +68,7 @@ class GenConfigActivity : Activity() {
         content.addView(cardQuota)
 
         // 使用统计
-        content.addView(Ui.groupLabel(this, "本月已用"))
+        content.addView(Ui.groupLabel(this, getString(R.string.gen_used_title)))
         val used = GenConfig.monthUsed(this)
         val max = GenConfig.quotaMax(this).coerceAtLeast(1)
         val pct = (used.toFloat() / max).coerceIn(0f, 1f)
@@ -76,9 +76,9 @@ class GenConfigActivity : Activity() {
         cardStat.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(12), dp(12), dp(12))
-            addView(Ui.itemTitle(this@GenConfigActivity, "已生成 $used 张"))
+            addView(Ui.itemTitle(this@GenConfigActivity, getString(R.string.gen_generated, used)))
             addView(usageBar(pct))
-            addView(Ui.hint(this@GenConfigActivity, "剩余额度 ${max - used} 张 · 按自然月滚动"))
+            addView(Ui.hint(this@GenConfigActivity, getString(R.string.gen_remaining, max - used)))
         })
         content.addView(cardStat)
 
@@ -98,7 +98,7 @@ class GenConfigActivity : Activity() {
 
     /** 添加厂商: 与卡片同宽的浅色圆角按钮, 替代裸文本 */
     private fun addVendorBtn(): View = TextView(this).apply {
-        text = "+  添加厂商"
+        text = getString(R.string.gen_add_vendor)
         textSize = 14f
         gravity = Gravity.CENTER
         setTextColor(Ui.PRIMARY)
@@ -139,7 +139,7 @@ class GenConfigActivity : Activity() {
     private fun saveQuota() {
         val q = etQuota.text.toString().trim().toIntOrNull() ?: 100
         GenConfig.setQuotaMax(this, q)
-        Toast.makeText(this, "已保存", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.timer_saved), Toast.LENGTH_SHORT).show()
     }
 
     private fun refreshList() {
@@ -147,7 +147,7 @@ class GenConfigActivity : Activity() {
         val list = GenConfig.configs(this)
         if (list.isEmpty()) {
             listContainer.addView(TextView(this).apply {
-                text = "还没有厂商配置, 点下方「+ 添加厂商」粘贴官方示例开始。"
+                text = getString(R.string.gen_empty)
                 textSize = 12f
                 setTextColor(Ui.SUB)
                 setPadding(dp(2), dp(6), dp(2), dp(6))
@@ -177,7 +177,7 @@ class GenConfigActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         nameRow.addView(TextView(this).apply {
-            text = e.displayName.ifBlank { "(未命名厂商)" }
+            text = e.displayName.ifBlank { getString(R.string.gen_unnamed) }
             textSize = 15f
             setTextColor(Color.BLACK)
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -185,7 +185,7 @@ class GenConfigActivity : Activity() {
         })
         if (e.isDefault) {
             nameRow.addView(TextView(this).apply {
-                text = "默认"
+                text = getString(R.string.gen_default)
                 textSize = 11f
                 setTextColor(Ui.PRIMARY)
                 background = Ui.rounded(Ui.PRIMARY_LIGHT, 8, this@GenConfigActivity)
@@ -196,8 +196,12 @@ class GenConfigActivity : Activity() {
             })
         }
         nameCol.addView(nameRow)
-        nameCol.addView(Ui.itemSub(this,
-            "${e.contract.modelId.ifBlank { "未填模型" }} · ${e.contract.provider.ifBlank { "未知平台" }} · Key ${if (GenConfig.keyOf(this, e).isBlank()) "未填" else "已填"}"))
+        val keyState = if (GenConfig.keyOf(this, e).isBlank()) getString(R.string.gen_key_unset) else getString(R.string.gen_key_set)
+        val metaText = getString(R.string.gen_meta,
+            e.contract.modelId.ifBlank { getString(R.string.gen_no_model) },
+            e.contract.provider.ifBlank { getString(R.string.gen_unknown_platform) },
+            keyState)
+        nameCol.addView(Ui.itemSub(this, metaText))
         row1.addView(nameCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
             leftMargin = dp(10)
             rightMargin = dp(8)
@@ -217,13 +221,13 @@ class GenConfigActivity : Activity() {
             startActivity(Intent(this@GenConfigActivity, GenConfigEditActivity::class.java)
                 .putExtra("entry_id", e.id))
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
-        row3.addView(smallBtn("测试", false) {
+        row3.addView(smallBtn(getString(R.string.gen_test), false) {
             val k = GenConfig.keyOf(this@GenConfigActivity, e)
             if (k.isBlank()) {
-                Toast.makeText(this@GenConfigActivity, "请先填写 Key 再测试", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@GenConfigActivity, getString(R.string.gen_test_need_key), Toast.LENGTH_SHORT).show()
                 return@smallBtn
             }
-            Toast.makeText(this@GenConfigActivity, "测试中...", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@GenConfigActivity, getString(R.string.gen_testing), Toast.LENGTH_SHORT).show()
             Thread {
                 val r = GenTools.testConnection(this@GenConfigActivity, e, k)
                 runOnUiThread {
@@ -231,7 +235,7 @@ class GenConfigActivity : Activity() {
                 }
             }.start()
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
-        row3.addView(smallBtn("删除", true) { confirmDelete(e) },
+        row3.addView(smallBtn(getString(R.string.btn_delete), true) { confirmDelete(e) },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         col.addView(row3)
         card.addView(col)
@@ -240,18 +244,18 @@ class GenConfigActivity : Activity() {
 
     /** 删除确认: 防误触 */
     private fun confirmDelete(e: GenConfig.Entry) {
-        val (dlg, box) = Ui.dialog(this, "删除厂商")
+        val (dlg, box) = Ui.dialog(this, getString(R.string.gen_delete_title))
         box.addView(Ui.dialogText(this,
-            "确定删除「${e.displayName.ifBlank { "未命名厂商" }}」吗?\n删除后需要重新配置才能恢复。"))
+            getString(R.string.gen_delete_confirm, e.displayName.ifBlank { getString(R.string.gen_unnamed) })))
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(14), 0, 0)
         }
-        row.addView(Ui.dialogCancelBtn(this, "取消", { dlg.dismiss() }),
+        row.addView(Ui.dialogCancelBtn(this, getString(R.string.btn_cancel), { dlg.dismiss() }),
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
         row.addView(TextView(this).apply {
-            text = "删除"
+            text = getString(R.string.btn_delete)
             textSize = 15f
             isClickable = true
             gravity = Gravity.CENTER
@@ -263,7 +267,7 @@ class GenConfigActivity : Activity() {
                 dlg.dismiss()
                 GenConfig.delete(this@GenConfigActivity, e.id)
                 refreshList()
-                Toast.makeText(this@GenConfigActivity, "已删除", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@GenConfigActivity, getString(R.string.gen_deleted), Toast.LENGTH_SHORT).show()
             }
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(6) })
         box.addView(row)

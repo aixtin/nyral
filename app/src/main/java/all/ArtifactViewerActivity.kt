@@ -88,12 +88,12 @@ class ArtifactViewerActivity : Activity() {
         fileName = fn
         val f = AttachmentStore.fileOf(this, fileName)
         if (f == null) {
-            Toast.makeText(this, "产物文件不存在", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.av_not_found), Toast.LENGTH_SHORT).show()
             finish(); return
         }
         val meta = ArtifactStore.metaOf(this, fileName)
         if (meta == null) {
-            Toast.makeText(this, "不是 AI 产物，请在文件管理中查看", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.av_not_artifact), Toast.LENGTH_SHORT).show()
             finish(); return
         }
         val artName = meta.optString("artifact_name", "").ifBlank { null } ?: File(fileName).name
@@ -104,7 +104,7 @@ class ArtifactViewerActivity : Activity() {
         val needsText = !(mime.startsWith("video/") || mime.startsWith("audio/") ||
             mime == "application/pdf" || (mime.startsWith("image/") && mime != "image/svg+xml"))
         fileText = if (!needsText) "" else if (f.length() > 8 * 1024 * 1024) {
-            Toast.makeText(this, "文件过大(${f.length() / 1024 / 1024}MB)，请用分享按钮查看", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.av_too_large_mb, f.length() / 1024 / 1024), Toast.LENGTH_LONG).show()
             ""
         } else try {
             f.readText(Charsets.UTF_8)
@@ -129,11 +129,11 @@ class ArtifactViewerActivity : Activity() {
                 }
             }
         }
-        root.addView(Ui.titleBar(this, "产物"))
+        root.addView(Ui.titleBar(this, getString(R.string.av_title)))
 
         // 标题行: 产物名 + 版本
         root.addView(TextView(this).apply {
-            text = "$artName  ·  第 $version 版"
+            text = getString(R.string.av_version, artName, version)
             textSize = 13f
             setTextColor(Ui.SUB)
             setPadding(dp(20), dp(10), dp(20), dp(10))
@@ -175,7 +175,7 @@ class ArtifactViewerActivity : Activity() {
             }
             if (bmp == null) {
                 sv.addView(TextView(this).apply {
-                    text = "图片解码失败(${f.length()} 字节), 请用分享按钮调起外部应用查看"
+                    text = getString(R.string.av_img_fail, f.length())
                     textSize = 13f
                     setTextColor(Color.parseColor("#222222"))
                     setPadding(dp(14), dp(12), dp(14), dp(16))
@@ -189,7 +189,7 @@ class ArtifactViewerActivity : Activity() {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { setMargins(dp(8), dp(8), dp(8), dp(4)) })
                 col.addView(TextView(this).apply {
-                    text = "${f.length()} 字节"
+                    text = getString(R.string.av_bytes, f.length())
                     textSize = 11f
                     setTextColor(Color.parseColor("#999999"))
                     setPadding(dp(14), dp(4), dp(14), dp(12))
@@ -238,7 +238,7 @@ class ArtifactViewerActivity : Activity() {
                 renderer.close()
                 if (pi < totalPages) {
                     pages.addView(TextView(this).apply {
-                        text = "仅预览前 $pi / $totalPages 页(内存限制), 完整内容请用分享按钮查看"
+                        text = getString(R.string.av_pdf_partial, pi, totalPages)
                         textSize = 13f
                         setTextColor(Color.parseColor("#666666"))
                         setPadding(dp(14), dp(8), dp(14), dp(12))
@@ -247,14 +247,14 @@ class ArtifactViewerActivity : Activity() {
             } catch (e: OutOfMemoryError) {
                 LogStore.w("ArtifactViewer", "PDF 渲染 OOM: ${e.message}")
                 pages.addView(TextView(this).apply {
-                    text = "PDF 过大, 渲染内存不足, 请用分享按钮查看\n文件大小: ${f.length()} 字节"
+                    text = getString(R.string.av_pdf_oom, f.length())
                     textSize = 13f
                     setTextColor(Color.parseColor("#222222"))
                     setPadding(dp(14), dp(12), dp(14), dp(16))
                 })
             } catch (e: Exception) {
                 pages.addView(TextView(this).apply {
-                    text = "PDF 渲染失败: ${e.message}\n文件大小: ${f.length()} 字节"
+                    text = getString(R.string.av_pdf_error, e.message, f.length())
                     textSize = 13f
                     setTextColor(Color.parseColor("#222222"))
                     setPadding(dp(14), dp(12), dp(14), dp(16))
@@ -277,7 +277,7 @@ class ArtifactViewerActivity : Activity() {
             // 等比缩放 + 居中: 横屏视频上下留黑垂直居中, 竖屏视频左右留黑水平居中
             wrap.addView(vv, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER))
             val hint = TextView(this).apply {
-                text = "${f.length() / 1024} KB · 点一下播放/暂停"
+                text = getString(R.string.av_media_hint, f.length() / 1024)
                 textSize = 11f
                 setTextColor(Color.parseColor("#CCCCCC"))
                 setPadding(dp(12), dp(6), dp(12), dp(6))
@@ -326,8 +326,8 @@ class ArtifactViewerActivity : Activity() {
             sv.addView(TextView(this).apply {
                 text = if (fileText.length > MAX_VIEW_CHARS) {
                     fileText.substring(0, MAX_VIEW_CHARS) +
-                        "\n\n…已截断, 共 ${fileText.length} 字符, 完整内容请用分享按钮查看"
-                } else fileText.ifBlank { "(二进制或空内容, 请用分享按钮调起外部应用查看)" }
+                        getString(R.string.av_truncated, fileText.length)
+                } else fileText.ifBlank { getString(R.string.av_binary) }
                 textSize = 13f
                 typeface = Typeface.MONOSPACE
                 setTextColor(Color.parseColor("#222222"))

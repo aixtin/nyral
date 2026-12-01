@@ -208,15 +208,15 @@ object SecurityUi {
         dlg.setCancelable(false)
         dlg.setCanceledOnTouchOutside(false)
         box.addView(Ui.dialogText(a,
-            "关闭后 AI 可自由执行危险操作（sh/ssh/写文件等），不再弹确认。\n\n建议保持「自动」或「严格」模式。切换动作将写入审计日志。"))
+            a.getString(R.string.sec_off_warn)))
         box.addView(LinearLayout(a).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(0, Ui.dp(a, 14), 0, 0)
-            addView(Ui.dialogCancelBtn(a, "取消") { dlg.dismiss(); onCancel() },
+            addView(Ui.dialogCancelBtn(a, a.getString(R.string.btn_cancel)) { dlg.dismiss(); onCancel() },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(TextView(a).apply {
-                text = "确认关闭"
+                text = a.getString(R.string.sec_confirm_off)
                 textSize = 15f
                 gravity = Gravity.CENTER
                 isClickable = true

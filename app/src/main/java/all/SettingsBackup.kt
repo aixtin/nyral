@@ -29,25 +29,25 @@ import java.util.concurrent.TimeUnit
 
 internal fun SettingsActivity.startBackupFlow() {
     val ctx = this@startBackupFlow
-    val (dlg, box) = Ui.dialog(ctx, "备份数据")
-    box.addView(Ui.dialogText(ctx, "可选设置一个密码加密备份包，留空则不加密。\n加密后还原必须输密码，忘记将无法恢复，请牢记。"))
+    val (dlg, box) = Ui.dialog(ctx, ctx.getString(R.string.backup_title))
+    box.addView(Ui.dialogText(ctx, ctx.getString(R.string.backup_hint)))
     val et1 = EditText(ctx).apply {
-        hint = "密码（可留空）"
+        hint = ctx.getString(R.string.backup_pw_hint)
         inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         textSize = 14f
     }
     val et2 = EditText(ctx).apply {
-        hint = "再次输入密码"
+        hint = ctx.getString(R.string.backup_pw2_hint)
         inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         textSize = 14f
     }
     box.addView(et1, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
     box.addView(et2, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
-    box.addView(buttonRow(dlg, "开始备份") {
+    box.addView(buttonRow(dlg, ctx.getString(R.string.backup_start)) {
         val p1 = et1.text.toString()
         val p2 = et2.text.toString()
         if (p1 != p2) {
-            Toast.makeText(ctx, "两次输入的密码不一致", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, ctx.getString(R.string.backup_pw_mismatch), Toast.LENGTH_SHORT).show()
             return@buttonRow
         }
         pendingBackupPassword = p1.ifBlank { null }
@@ -92,7 +92,7 @@ internal fun SettingsActivity.doRestore(uri: android.net.Uri) {
         when (BackupManager.archiveKind(raw)) {
             0 -> askConfirmRestore(null)
             1 -> askRestorePassword()
-            else -> { toastUi("不是本应用的备份文件"); raw.delete(); restoreRawFile = null }
+            else -> { toastUi(getString(R.string.backup_not_ours)); raw.delete(); restoreRawFile = null }
         }
     } catch (e: Exception) {
         toastUi("读取备份文件失败: " + e.message)
@@ -101,15 +101,15 @@ internal fun SettingsActivity.doRestore(uri: android.net.Uri) {
 
 internal fun SettingsActivity.askRestorePassword() = runOnUiThread {
     val ctx = this@askRestorePassword
-    val (dlg, box) = Ui.dialog(ctx, "输入备份密码")
-    box.addView(Ui.dialogText(ctx, "该备份包已加密，请输入备份时设置的密码"))
+    val (dlg, box) = Ui.dialog(ctx, ctx.getString(R.string.backup_pw_title))
+    box.addView(Ui.dialogText(ctx, ctx.getString(R.string.backup_pw_needed)))
     val et = EditText(ctx).apply {
-        hint = "密码"
+        hint = ctx.getString(R.string.backup_pw_hint2)
         inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         textSize = 14f
     }
     box.addView(et, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
-    box.addView(buttonRow(dlg, "确定") {
+    box.addView(buttonRow(dlg, ctx.getString(R.string.btn_ok)) {
         dlg.dismiss()
         askConfirmRestore(et.text.toString())
     })
@@ -119,12 +119,12 @@ internal fun SettingsActivity.askRestorePassword() = runOnUiThread {
 internal fun SettingsActivity.askConfirmRestore(password: String?) = runOnUiThread {
     val ctx = this@askConfirmRestore
     val (dlg, box) = Ui.dialog(ctx, "确认还原")
-    box.addView(Ui.dialogText(ctx, "还原会覆盖当前全部数据（对话、产物、设置），\n完成后应用将自动重启。\n确定继续吗？"))
+    box.addView(Ui.dialogText(ctx, ctx.getString(R.string.backup_restore_warn)))
     box.addView(buttonRow(dlg, "还原并重启") {
         dlg.dismiss()
         Thread {
             val raw = restoreRawFile
-            if (raw == null || !raw.exists()) { toastUi("备份文件已失效，请重选"); return@Thread }
+            if (raw == null || !raw.exists()) { toastUi(ctx.getString(R.string.backup_file_gone)); return@Thread }
             var zip = raw
             if (password != null) {
                 val dec = File(cacheDir, "restore_dec.zip")
@@ -134,12 +134,12 @@ internal fun SettingsActivity.askConfirmRestore(password: String?) = runOnUiThre
                 zip = dec
             }
             if (BackupManager.manifestOf(zip) == null) {
-                toastUi(if (password != null) "密码错误或备份文件损坏" else "不是本应用的备份文件")
+                toastUi(if (password != null) ctx.getString(R.string.backup_pw_wrong) else ctx.getString(R.string.backup_not_ours))
                 return@Thread
             }
             val tooNew = BackupManager.findTooNewDb(this@askConfirmRestore, zip)
             if (tooNew != null) {
-                toastUi("该备份来自更新版本的应用(" + tooNew + "), 请先升级应用再还原")
+                toastUi(ctx.getString(R.string.backup_too_new, tooNew))
                 return@Thread
             }
             val r = BackupManager.restore(this@askConfirmRestore, zip)
