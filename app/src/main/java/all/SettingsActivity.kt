@@ -133,20 +133,20 @@ class SettingsActivity : Activity() {
         content.addView(cardModel)
 
         // 分组3：AI 生成(2026-11-04)
-        content.addView(Ui.groupLabel(this, "AI 生成"))
+        content.addView(Ui.groupLabel(this, getString(R.string.settings_group_ai)))
         val cardGen = Ui.card(this)
-        cardGen.addView(settingsItem("生图配置", "", R.drawable.ic_settings_gen, 15, {
+        cardGen.addView(settingsItem(getString(R.string.settings_gen_config), "", R.drawable.ic_settings_gen, 15, {
             startActivity(Intent(this@SettingsActivity, GenConfigActivity::class.java))
         }))
         content.addView(cardGen)
 
         // 分组4：数据备份(2026-11-02)
-        content.addView(Ui.groupLabel(this, "数据"))
+        content.addView(Ui.groupLabel(this, getString(R.string.settings_group_data)))
         val cardData = Ui.card(this)
-        cardData.addView(settingsItem("备份", "", R.drawable.ic_settings_upload, 8, {
+        cardData.addView(settingsItem(getString(R.string.settings_backup), "", R.drawable.ic_settings_upload, 8, {
             startBackupFlow()
         }))
-        cardData.addView(settingsItem("还原备份", "", R.drawable.ic_settings_restore, 4, {
+        cardData.addView(settingsItem(getString(R.string.settings_restore), "", R.drawable.ic_settings_restore, 4, {
             startRestoreFlow()
         }))
         content.addView(cardData)

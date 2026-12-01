@@ -56,7 +56,7 @@ internal fun SettingsActivity.startBackupFlow() {
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "application/octet-stream"
-            putExtra(Intent.EXTRA_TITLE, "Nyral备份_" + fmt.format(java.util.Date()) + ".nyrbak")
+            putExtra(Intent.EXTRA_TITLE, getString(R.string.backup_file_name, fmt.format(java.util.Date())))
         }
         startActivityForResult(intent, 9101)
     })
@@ -74,11 +74,11 @@ internal fun SettingsActivity.startRestoreFlow() {
 
 internal fun SettingsActivity.doBackup(uri: android.net.Uri) {
     try {
-        val os = contentResolver.openOutputStream(uri) ?: throw IllegalStateException("无法写入所选位置")
+        val os = contentResolver.openOutputStream(uri) ?: throw IllegalStateException(getString(R.string.backup_cant_write))
         val r = BackupManager.backup(this, pendingBackupPassword, os)
         toastUi(r.message)
     } catch (e: Exception) {
-        toastUi("备份失败: " + e.message)
+        toastUi(getString(R.string.backup_failed, e.message))
     }
 }
 
@@ -87,7 +87,7 @@ internal fun SettingsActivity.doRestore(uri: android.net.Uri) {
         val raw = File(cacheDir, "restore_tmp.bin")
         raw.delete()
         contentResolver.openInputStream(uri)?.use { ins -> raw.outputStream().use { ins.copyTo(it) } }
-            ?: throw IllegalStateException("无法读取所选文件")
+            ?: throw IllegalStateException(getString(R.string.backup_cant_read))
         restoreRawFile = raw
         when (BackupManager.archiveKind(raw)) {
             0 -> askConfirmRestore(null)
@@ -95,7 +95,7 @@ internal fun SettingsActivity.doRestore(uri: android.net.Uri) {
             else -> { toastUi(getString(R.string.backup_not_ours)); raw.delete(); restoreRawFile = null }
         }
     } catch (e: Exception) {
-        toastUi("读取备份文件失败: " + e.message)
+        toastUi(getString(R.string.backup_read_failed, e.message))
     }
 }
 
@@ -118,9 +118,9 @@ internal fun SettingsActivity.askRestorePassword() = runOnUiThread {
 
 internal fun SettingsActivity.askConfirmRestore(password: String?) = runOnUiThread {
     val ctx = this@askConfirmRestore
-    val (dlg, box) = Ui.dialog(ctx, "确认还原")
+    val (dlg, box) = Ui.dialog(ctx, ctx.getString(R.string.backup_confirm_title))
     box.addView(Ui.dialogText(ctx, ctx.getString(R.string.backup_restore_warn)))
-    box.addView(buttonRow(dlg, "还原并重启") {
+    box.addView(buttonRow(dlg, ctx.getString(R.string.backup_restore_restart)) {
         dlg.dismiss()
         Thread {
             val raw = restoreRawFile
@@ -129,7 +129,7 @@ internal fun SettingsActivity.askConfirmRestore(password: String?) = runOnUiThre
             if (password != null) {
                 val dec = File(cacheDir, "restore_dec.zip")
                 if (!BackupManager.decryptToFile(raw, password, dec)) {
-                    toastUi("密码错误或备份文件损坏"); return@Thread
+                    toastUi(ctx.getString(R.string.backup_pw_wrong)); return@Thread
                 }
                 zip = dec
             }
@@ -144,7 +144,7 @@ internal fun SettingsActivity.askConfirmRestore(password: String?) = runOnUiThre
             }
             val r = BackupManager.restore(this@askConfirmRestore, zip)
             if (r.ok) {
-                toastUi("还原完成，即将重启")
+                toastUi(ctx.getString(R.string.backup_done_restart))
                 android.os.Handler(mainLooper).postDelayed({ BackupManager.restartApp(this@askConfirmRestore) }, 800)
             } else {
                 toastUi(r.message)
@@ -162,7 +162,7 @@ internal fun SettingsActivity.buttonRow(dlg: android.app.Dialog, okText: String,
         gravity = Gravity.CENTER_VERTICAL
         setPadding(0, dp(14), 0, 0)
     }
-    row.addView(Ui.dialogCancelBtn(ctx, "取消", { dlg.dismiss() }),
+    row.addView(Ui.dialogCancelBtn(ctx, ctx.getString(R.string.dialog_cancel), { dlg.dismiss() }),
         LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
     val ok = TextView(ctx).apply {
         text = okText
