@@ -69,7 +69,8 @@ object VoiceSpeaker {
         if (noTable.isBlank()) return
         buf.append(sanitizeDelta(noTable))
         if (buf.length > MAX_BUFFER) buf.delete(0, buf.length - MAX_BUFFER)
-        drain(force = false)
+        // 不在流式过程中切片：表格、标题这类内容之间隔着模型的生成时间，
+        // 提前切出去就会变成“读一半干等三四秒”。整篇收完再一次性合成。
     }
 
     /** 本回合正文结束：把剩余半句也念掉 */
