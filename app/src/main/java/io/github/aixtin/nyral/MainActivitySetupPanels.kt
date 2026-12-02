@@ -149,17 +149,6 @@ internal fun MainActivity.setupAttachPanelAndSideDrawer() {
     }
     gateModeListener = modeListener
     SecurityConfig.addModeListener(modeListener)
-    // 键盘/输入框交接处分割线: 颜色取浏览器主页黑蓝渐变(linear-gradient 160deg #0d1b2a→#1b2a4a→#274060)
-    dockContent.addView(View(this).apply {
-        background = GradientDrawable(
-            GradientDrawable.Orientation.LEFT_RIGHT,
-            intArrayOf(0xFF0d1b2a.toInt(), 0xFF1b2a4a.toInt(), 0xFF274060.toInt())
-        )
-    }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(2)).apply {
-        // 分割线两端向中间缩 16dp: 让开 inputBar 圆角弧线, 避免直角改圆角后线端悬空露缝
-        leftMargin = dp(Ui.SP4)
-        rightMargin = dp(Ui.SP4)
-    })
     // 一体式(定稿): dockContent 只挂输入条整体(状态带/附件预览/输入栏), 由键盘 insets 顶起。
     // 附件选择改为 PopupWindow 弹窗, 不再有底部抽屉占位高度。
     // 输入栏浮层: 挂在 overlayHost 底部浮在消息区上, elevation 保证气泡滚过时压在其上
