@@ -109,98 +109,11 @@ internal fun SettingsActivity.buildVoiceCard(): View {
     refreshLimitChips()
     card.addView(limitRow)
 
-    // 引擎
-    card.addView(Ui.divider(ctx, 12))
-    val engines = listOf("system" to getString(R.string.settings_voice_engine_system), "cloud" to getString(R.string.settings_voice_engine_cloud))
-    val engineChips = ArrayList<Pair<String, TextView>>()
-    val cloudBox = LinearLayout(ctx).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(Ui.dp(ctx, 12), 0, Ui.dp(ctx, 12), Ui.dp(ctx, 12))
-    }
-    fun refreshEngineChips() {
-        val cur = VoiceConfig.engine(ctx)
-        for ((id, tv) in engineChips) Ui.chip(tv, cur == id, ctx)
-        cloudBox.visibility = if (cur == "cloud") View.VISIBLE else View.GONE
-    }
-    val engineRow = LinearLayout(ctx).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        setPadding(Ui.dp(ctx, 12), Ui.dp(ctx, 8), Ui.dp(ctx, 12), Ui.dp(ctx, 8))
-        addView(
-            Ui.itemTitle(ctx, getString(R.string.settings_voice_engine)),
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        )
-    }
-    for ((id, label) in engines) {
-        val tv = TextView(ctx).apply {
-            text = label
-            gravity = Gravity.CENTER
-            setOnClickListener {
-                if (VoiceConfig.engine(ctx) == id) return@setOnClickListener
-                VoiceSpeaker.stop()
-                VoiceConfig.setEngine(ctx, id)
-                refreshEngineChips()
-                sub.text = voiceSubText()
-            }
-        }
-        engineChips.add(id to tv)
-        engineRow.addView(tv, LinearLayout.LayoutParams(Ui.dp(ctx, 64), Ui.dp(ctx, 36)).apply {
-            setMargins(Ui.dp(ctx, 4), 0, Ui.dp(ctx, 4), 0)
-        })
-    }
-    card.addView(engineRow)
-
-    // 云端：Key + 音色
-    cloudBox.addView(Ui.fieldLabel(ctx, getString(R.string.settings_voice_cloud_key)))
-    val keyEdit = Ui.input(ctx, "sk-...")
-    keyEdit.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-    keyEdit.setText(VoiceConfig.cloudKey(ctx))
-    keyEdit.addTextChangedListener(object : TextWatcher {
-        override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-        override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-        override fun afterTextChanged(s: Editable?) {
-            VoiceConfig.setCloudKey(ctx, s?.toString()?.trim().orEmpty())
-        }
-    })
-    cloudBox.addView(keyEdit)
-
-    cloudBox.addView(Ui.fieldLabel(ctx, getString(R.string.settings_voice_cloud_voice)))
-    val voices = listOf("anna", "bella", "alex", "benjamin")
-    val voiceChips = ArrayList<Pair<String, TextView>>()
-    fun refreshVoiceChips() {
-        val cur = VoiceConfig.cloudVoice(ctx).substringAfterLast(':')
-        for ((id, tv) in voiceChips) Ui.chip(tv, cur == id, ctx)
-    }
-    val voiceRow = LinearLayout(ctx).apply {
-        orientation = LinearLayout.HORIZONTAL
-        setPadding(0, 0, 0, 0)
-    }
-    for (v in voices) {
-        val tv = TextView(ctx).apply {
-            text = v
-            gravity = Gravity.CENTER
-            setOnClickListener {
-                VoiceConfig.setCloudVoice(ctx, "FunAudioLLM/CosyVoice2-0.5B:$v")
-                refreshVoiceChips()
-            }
-        }
-        voiceChips.add(v to tv)
-        voiceRow.addView(tv, LinearLayout.LayoutParams(0, Ui.dp(ctx, 36), 1f).apply {
-            setMargins(Ui.dp(ctx, 2), 0, Ui.dp(ctx, 2), 0)
-        })
-    }
-    refreshVoiceChips()
-    cloudBox.addView(voiceRow)
-
-    card.addView(cloudBox)
-    refreshEngineChips()
-
     return card
 }
 
 private fun SettingsActivity.voiceSubText(): String {
     val rate = VoiceConfig.rate(this)
     val prefix = if (VoiceConfig.enabled(this)) getString(R.string.settings_voice_on) else getString(R.string.settings_voice_off)
-    val engine = if (VoiceConfig.engine(this) == "cloud") "CosyVoice" else getString(R.string.settings_voice_engine_system)
-    return "$prefix · $engine · " + String.format("%.1fx", rate)
+    return "$prefix · " + String.format("%.1fx", rate)
 }

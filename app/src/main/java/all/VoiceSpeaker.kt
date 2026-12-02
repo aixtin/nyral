@@ -82,7 +82,6 @@ object VoiceSpeaker {
 
     /** 停止朗读并清空状态（用户打断 / 切会话 / 关闭开关） */
     fun stop() {
-        VoiceCloud.stop()
         try {
             tts?.stop()
         } catch (e: Exception) {
@@ -184,13 +183,6 @@ object VoiceSpeaker {
             val stop = cut.lastIndexOfAny(charArrayOf('。', '，', '！', '？', '\n'))
             if (stop > limit / 2) cut = cut.substring(0, stop)
             t = cut.trimEnd('，', '、', ' ')
-        }
-        // 云端优先：填了 key 且选了云端引擎，就走 /v1/audio/speech
-        val c = appCtx
-        if (c != null && VoiceConfig.engine(c) == "cloud" && VoiceConfig.cloudKey(c).isNotBlank()) {
-            Log.i(TAG, "cloud speak: " + t.take(12))
-            VoiceCloud.speak(t)
-            return
         }
         val engine = ensureEngine() ?: return
         if (!ready) {
