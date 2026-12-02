@@ -54,7 +54,7 @@ object VoiceConfig {
     }
 
     // 朗读长度上限（字符），0 = 全文
-    fun readLimit(ctx: Context): Int = sp(ctx).getInt("read_limit", 150)
+    fun readLimit(ctx: Context): Int = sp(ctx).getInt("read_limit", 0)
 
     fun setReadLimit(ctx: Context, v: Int) {
         sp(ctx).edit().putInt("read_limit", v).apply()
