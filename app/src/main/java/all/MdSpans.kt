@@ -26,10 +26,9 @@ import org.commonmark.ext.gfm.tables.TableBody
 import org.commonmark.ext.gfm.tables.TableCell
 import org.commonmark.ext.gfm.tables.TableHead
 import org.commonmark.ext.gfm.tables.TableRow
-import org.json.JSONArray
 
 /** 文本区间样式类型 */
-enum class MdSpanType { BOLD, ITALIC, INLINE_CODE, STRIKETHROUGH, LINK, CODE_BLOCK, HEADING, QUOTE, TABLE_ROW, TABLE_BLOCK, HR, LIST_ITEM, IMAGE }
+enum class MdSpanType { BOLD, ITALIC, INLINE_CODE, STRIKETHROUGH, LINK, CODE_BLOCK, HEADING, QUOTE, HR, LIST_ITEM, IMAGE }
 
 /** 单个样式区间: [start,end) 左闭右开, 作用于 displayText */
 data class MdSpan(val start: Int, val end: Int, val type: MdSpanType, val extra: String? = null)
@@ -183,81 +182,31 @@ object MdToSpans {
                 sb.append("\n\n")
             }
             is TableBlock -> {
+                // 表格块由 render/TableSegmentView 渲染; 落到这里的残留表格按纯文本行降级
                 if (sb.isNotEmpty() && !sb.endsWith("\n")) sb.append("\n\n")
-                val tableStart = sb.length
-                // 预扫描: 收集整表所有行文本, 计算每列最大字符数(封顶16), 供各行统一列宽,
-                // 修复"每行各自长短不一像积木"——各行 span 独立算宽导致外框不统一
-                val colMaxChars = ArrayList<Int>()
-                var scan = node.firstChild
-                while (scan != null) {
-                    if (scan is TableHead || scan is TableBody) {
-                        var srow = scan.firstChild
-                        while (srow != null) {
-                            if (srow is TableRow) {
-                                var idx = 0
-                                var scell = srow.firstChild
-                                while (scell != null) {
-                                    if (scell is TableCell) {
-                                        val t = collectCellText(scell)
-                                        while (colMaxChars.size <= idx) colMaxChars.add(0)
-                                        colMaxChars[idx] = maxOf(colMaxChars[idx], minOf(t.length, MAX_TABLE_CELL_CHARS))
-                                        idx++
-                                    }
-                                    scell = scell.next
-                                }
-                            }
-                            srow = srow.next
-                        }
-                    }
-                    scan = scan.next
-                }
                 var c = node.firstChild
-                var dataRowIdx = 0
                 while (c != null) {
                     if (c is TableHead || c is TableBody) {
                         var row = c.firstChild
                         while (row != null) {
                             if (row is TableRow) {
-                                val cells = ArrayList<TableCell>()
+                                var first = true
                                 var cell = row.firstChild
                                 while (cell != null) {
-                                    if (cell is TableCell) cells.add(cell)
+                                    if (cell is TableCell) {
+                                        if (!first) sb.append(" ")
+                                        first = false
+                                        walkChildren(cell, sb, spans)
+                                    }
                                     cell = cell.next
                                 }
-                                val lineStart = sb.length
-                                val isHeader = c is TableHead
-                                val odd = (!isHeader) && (dataRowIdx % 2 == 1)
-                                cells.forEachIndexed { i, tc ->
-                                    if (i > 0) sb.append(" ")
-                                    walkChildren(tc, sb, spans)
-                                }
                                 sb.append("\n")
-                                // 表格行 span: extra 编码 cells(文本+对齐) + header/odd 标志,
-                                // 表格块已由 render/TableSegmentView 渲染, 该编码只留给裸文本路径, 不再有 span 消费方
-                                val arr = JSONArray()
-                                arr.put(if (isHeader) 1 else 0)
-                                arr.put(if (odd) 1 else 0)
-                                val cellsArr = JSONArray()
-                                cells.forEach { tc ->
-                                    val cArr = JSONArray()
-                                    cArr.put(alignmentCode(tc.alignment))
-                                    cArr.put(collectCellText(tc))
-                                    cellsArr.put(cArr)
-                                }
-                                arr.put(cellsArr)
-                                // 第4项: 整表统一列宽(每列最大字符数), 供渲染端所有行共享同一表格宽
-                                val colArr = JSONArray()
-                                colMaxChars.forEach { colArr.put(it) }
-                                arr.put(colArr)
-                                spans += MdSpan(lineStart, (sb.length - 1).coerceAtLeast(lineStart), MdSpanType.TABLE_ROW, arr.toString())
-                                if (!isHeader) dataRowIdx++
                             }
                             row = row.next
                         }
                     }
                     c = c.next
                 }
-                spans += MdSpan(tableStart, (sb.length - 1).coerceAtLeast(tableStart), MdSpanType.TABLE_BLOCK)
                 sb.append("\n\n")
             }
             is StrongEmphasis -> {
@@ -346,7 +295,5 @@ object MdToSpans {
     private fun walkChildrenSkip(node: Node, sb: StringBuilder, spans: MutableList<MdSpan>, skipChars: Int) =
         mdSpanWalkChildrenSkip(node, sb, spans, skipChars)
     private fun stripHtmlTags(html: String): String = mdSpanStripHtmlTags(html)
-    private fun alignmentCode(a: TableCell.Alignment?): Int = mdSpanAlignmentCode(a)
-    private fun collectCellText(cell: TableCell): String = mdSpanCollectCellText(cell)
     private fun digText(n: Node?, t: StringBuilder) = mdSpanDigText(n, t)
 }

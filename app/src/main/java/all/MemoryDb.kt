@@ -73,11 +73,6 @@ class MemoryDb(context: Context) : SQLiteOpenHelper(context, "memory.db", null, 
 
     /** 由时间戳格式化日期 yyyy-MM-dd；date 为空时的兜底派生 */
 
-    data class DiagArchive(
-        val id: Long, val createdAt: Long, val levelMax: Int,
-        val okCount: Int, val failCount: Int, val digest: String, val sessionId: Long
-    )
-
     data class SearchHit(
         val sessionId: Long,
         val title: String,

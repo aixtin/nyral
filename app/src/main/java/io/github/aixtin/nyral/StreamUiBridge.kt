@@ -318,7 +318,7 @@ internal class StreamUiBridge(
                             val body = gradBody ?: run { activity.chatAdapter.remove(doneRow); return }
                             activity.chatAdapter.replaceRow(doneRow, ChatRow.AiRich(
                                 doneRow.id, holder.thinkingSnapshot(), body,
-                                holder.toolsSnapshot(), holder.timelineSnapshot(), "", gradTs))
+                                holder.toolsSnapshot(), holder.timelineSnapshot(), gradTs))
                             // 短回复补显(2026-12-01): 锚底被触摸/抽屉/键盘压缩中途打断时,
                             // 整行能放进视口的短回复尾部停在让位线下, 收尾一次贴底补显
                             activity.revealClippedShortReply()
@@ -386,7 +386,7 @@ internal class StreamUiBridge(
                             if (errRow != null) {
                                 activity.chatAdapter.replaceRow(errRow, ChatRow.AiRich(
                                     errRow.id, holder.thinkingSnapshot(), body,
-                                    holder.toolsSnapshot(), holder.timelineSnapshot(), "",
+                                    holder.toolsSnapshot(), holder.timelineSnapshot(),
                                     System.currentTimeMillis()))
                             } else {
                                 activity.buildRowsFromMessages { }

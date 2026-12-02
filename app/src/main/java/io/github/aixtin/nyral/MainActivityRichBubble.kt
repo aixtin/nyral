@@ -1,130 +1,19 @@
 package io.github.aixtin.nyral
 
-import android.graphics.Outline
-import android.app.Activity
-import android.app.Application
-import android.app.Dialog
-import android.Manifest
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.ContentValues
-import android.content.Context
-import android.content.ContentUris
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.ColorFilter
-import android.graphics.Paint
-import android.graphics.PixelFormat
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
-import android.graphics.Rect
-import android.graphics.Typeface
-import android.media.AudioFormat
-import android.media.AudioManager
-import android.media.AudioRecord
-import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
-import android.media.MediaRecorder
-import android.net.Uri
-import android.os.Environment
-import android.provider.MediaStore
-import android.provider.Settings
-import android.util.Base64
 import android.util.Log
-import android.util.LruCache
-import android.animation.ValueAnimator
-import android.view.animation.OvershootInterpolator
-import android.view.animation.DecelerateInterpolator
-import android.graphics.drawable.BitmapDrawable
-import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.Drawable
-import android.graphics.drawable.GradientDrawable
-import android.os.Build
-import android.os.Bundle
-import android.graphics.Matrix
-import android.graphics.SurfaceTexture
-import android.view.TextureView
-import android.os.Handler
-import android.view.LayoutInflater
-import android.os.Looper
-import android.text.Editable
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.TextPaint
 import android.text.TextUtils
-import android.text.TextWatcher
-import android.text.method.LinkMovementMethod
-import android.text.style.ClickableSpan
 import android.view.Gravity
-import android.view.GestureDetector
-import android.view.KeyEvent
-import android.view.MotionEvent
 import android.view.View
-import android.view.ViewOutlineProvider
 import android.view.ViewGroup
-import android.view.Window
-import android.view.inputmethod.EditorInfo
-import android.view.inputmethod.InputConnection
-import android.view.inputmethod.InputConnectionWrapper
-import android.view.inputmethod.InputMethodManager
-import android.widget.Button
-import android.widget.MediaController
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
-import androidx.media3.common.MediaItem
-import androidx.media3.common.Player
-import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.PlayerView
-import android.widget.SeekBar
-import android.widget.VideoView
-import android.widget.Toast
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
-import android.widget.EditText
-import android.widget.FrameLayout
-import android.widget.PopupWindow
 import android.widget.LinearLayout
-import android.widget.ProgressBar
-import android.widget.ScrollView
-import android.widget.HorizontalScrollView
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import android.widget.ImageView
 import android.widget.TextView
-import java.io.ByteArrayOutputStream
-import java.io.File
-import java.io.InputStream
-import java.lang.ref.WeakReference
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.math.abs
-import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.Markwon
-import io.noties.markwon.MarkwonSpansFactory
-import io.noties.markwon.ext.strikethrough.StrikethroughPlugin
-import io.noties.markwon.ext.tables.TableTheme
-import io.noties.markwon.core.MarkwonTheme
-import org.commonmark.node.FencedCodeBlock
-import org.commonmark.node.Link
-import io.noties.markwon.core.CoreProps
-import org.commonmark.node.IndentedCodeBlock
 import io.github.aixtin.nyral.render.MarkdownContentRenderer
-import io.noties.markwon.SpanFactory
-import io.noties.markwon.RenderProps
-import io.noties.markwon.MarkwonConfiguration
-import org.commonmark.node.Code
-import android.text.style.TypefaceSpan
-internal fun MainActivity.aiBubbleWithThinking(thinking: String, content: String, toolsJson: String = "", timelineJson: String = "", rendered: String = "", writeback: ((Spanned) -> Unit)? = null, rowSeq: Long = -1L): LinearLayout { // RECALLSRC_FIX
+internal fun MainActivity.aiBubbleWithThinking(thinking: String, content: String, toolsJson: String = "", timelineJson: String = "", rowSeq: Long = -1L): LinearLayout { // RECALLSRC_FIX
     val container = LinearLayout(this@aiBubbleWithThinking).apply {
         orientation = LinearLayout.VERTICAL
         clipChildren = false   // 气泡阴影不被容器裁剪
@@ -142,14 +31,14 @@ internal fun MainActivity.aiBubbleWithThinking(thinking: String, content: String
             topMargin = dp(Ui.SP2)
         }
     }
-    fillAiRich(container, thinking, content, toolsJson, timelineJson, rendered, writeback, rowSeq) // RECALLSRC_FIX
+    fillAiRich(container, thinking, content, toolsJson, timelineJson, rowSeq) // RECALLSRC_FIX
     return container
 }
 
 /** AiRich 行池化绑定（09-28 第二波）：复用外层容器 View 树，先回收旧子树再原地填充 */
 internal fun MainActivity.bindAiRichPooled(container: LinearLayout, row: ChatRow.AiRich) {
     recycleAiRichChildren(container)
-    fillAiRich(container, row.thinking, row.content, row.tools, row.timeline, row.rendered, null, row.id) // RECALLSRC_V1
+    fillAiRich(container, row.thinking, row.content, row.tools, row.timeline, row.id) // RECALLSRC_V1
 
 }
 
@@ -185,7 +74,7 @@ internal fun MainActivity.recycleAiRichChildren(container: LinearLayout) {
 }
 
 /** AiRich 容器原地填充（原 aiBubbleWithThinking apply 体）：分片 TextView/AI 头像/chatWrap 从池取用 */
-internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, content: String, toolsJson: String, timelineJson: String, rendered: String = "", writeback: ((Spanned) -> Unit)? = null, rowSeq: Long = -1L) { // RECALLSRC_V1
+internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, content: String, toolsJson: String, timelineJson: String, rowSeq: Long = -1L) { // RECALLSRC_V1
     // D2(2026-11-29): Discord 消息头——连续消息组首条显示 名字+时间
     (chatRows.firstOrNull { it.id == rowSeq } as? ChatRow.AiRich)?.let { hdrRow ->
         if (chatGroupStart(hdrRow)) container.addView(chatMsgHeader(hdrRow))
@@ -241,7 +130,7 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
         return col
     }
 
-    fun obtainSeg(seg: String, segRendered: String = "", segWriteback: ((Spanned) -> Unit)? = null): View? {
+    fun obtainSeg(seg: String): View? {
         val renderContent = ModeConfig.stripChatProtocolPrefix(seg)
         if (renderContent.isBlank()) return null   // 空气泡兜底(09-25): 纯协议前缀段不建视图
         if (ModeConfig.chatPlainText()) {
@@ -289,13 +178,6 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
     val events = statusEventsOf(timelineJson, thinking, toolsJson)
     // 正文独立段: 按 timeline content 事件精确还原交错顺序(新格式), 旧格式回退全部分片
     val timeline = parseTimeline(timelineJson)
-    // rendered 快照只读直出(写回链路 2026-12-02 已下线), 仅适用"单段渲染"(timeline content 事件<=1 条 且 content 未分段);
-    // 多段时整条 rendered 的 span 区间与单段文本不匹配, 强制走现场渲染(与现状一致, 防纯文本降级)
-    val contentEvts = timeline.count { it[0] == "content" }
-    val singleSeg = contentEvts <= 1 && contentSegs.size <= 1
-
-    val segRendered = if (singleSeg) rendered else ""
-    val segWriteback = if (singleSeg) writeback else null
     val col = LinearLayout(this@fillAiRich).apply {
         orientation = LinearLayout.VERTICAL
         clipChildren = false
@@ -402,14 +284,14 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
     if (timeline.isNotEmpty()) {
         timeline.forEach { (type, thinkText, name, arg, result) ->
             if (type == "content" && thinkText.isNotBlank()) {
-                obtainSeg(thinkText, segRendered, segWriteback)?.let { addSegFirst(it); contentPlaced = true }
+                obtainSeg(thinkText)?.let { addSegFirst(it); contentPlaced = true }
             }
         }
         if (!contentPlaced && content.isNotBlank()) {
-            contentSegs.forEach { obtainSeg(it, segRendered, segWriteback)?.let { r -> addSegFirst(r); contentPlaced = true } }
+            contentSegs.forEach { obtainSeg(it)?.let { r -> addSegFirst(r); contentPlaced = true } }
         }
     } else if (content.isNotBlank()) {
-        contentSegs.forEach { obtainSeg(it, segRendered, segWriteback)?.let { r -> addSegFirst(r); contentPlaced = true } }
+        contentSegs.forEach { obtainSeg(it)?.let { r -> addSegFirst(r); contentPlaced = true } }
     }
     if (col.childCount > 0) container.addView(obtainChatWrap(col))
 }
