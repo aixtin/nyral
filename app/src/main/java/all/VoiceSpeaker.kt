@@ -51,6 +51,7 @@ object VoiceSpeaker {
     /** 新回合开始：打断上一段朗读，清空缓冲 */
     fun newTurn() {
         tableAnnounced = false
+        noticePending = false
         stop()
     }
 
@@ -60,7 +61,17 @@ object VoiceSpeaker {
         if (delta.isEmpty()) return
         if (!VoiceConfig.enabled(ctx)) return
 
-        buf.append(sanitizeDelta(delta))
+        // 表格在流式里会被切成半行（前一块是「| 维度 | A.」，后一块是「设备端离线 | B.」），
+        // 光靠整行匹配拦不住。含竖线的行一律不念：正常中文正文几乎不会出现 |。
+        if (delta.contains('|') && !tableAnnounced) {
+            tableAnnounced = true
+            noticePending = true
+        }
+        val noTable = if (delta.contains('|')) {
+            delta.split("\n").filter { !it.contains('|') }.joinToString("\n")
+        } else delta
+        if (noTable.isBlank()) return
+        buf.append(sanitizeDelta(noTable))
         if (buf.length > MAX_BUFFER) buf.delete(0, buf.length - MAX_BUFFER)
         drain(force = false)
     }
@@ -154,15 +165,21 @@ object VoiceSpeaker {
     }
 
     @Volatile private var tableAnnounced = false
+    @Volatile private var noticePending = false
 
     private fun speakText(raw: String) {
         var t = OralSpeak.run(raw).trim()
-        // 表格不念；流式分块会把同一张表切成很多段，所以每轮只提醒一次
+        // 表格不念；流式分块会把同一张表切成很多段，所以每轮只提醒一次，
+        // 且不单独念——单独成句会在标题和正文之间硬插一刀，听着就是断掉
         if (!tableAnnounced && OralSpeak.containsTable(raw)) {
             tableAnnounced = true
-            t = "表格我放在屏幕上了。" + t
+            noticePending = true
         }
         if (t.isEmpty()) return
+        if (noticePending) {
+            t = "表格我放在屏幕上了。" + t
+            noticePending = false
+        }
         // 长文只读开头：聊长文时全念完要几分钟，听的人早跑了
         val limit = VoiceConfig.readLimit(appCtx ?: return)
         if (limit > 0 && t.length > limit) {

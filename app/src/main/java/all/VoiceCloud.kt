@@ -18,34 +18,49 @@ import java.util.concurrent.TimeUnit
 /**
  * 云端 TTS（OpenAI 兼容 /v1/audio/speech）。
  *
- * 2026-12-03 首版：硅基流动 CosyVoice2，逐句下载 mp3 → MediaPlayer 顺序播放。
- * 之所以不用系统 TTS 的队列：云端每句要 0.5~1.5s，串行播放才能保证不断句、不重叠。
+ * 2026-12-03 首版：逐句下载 mp3 → MediaPlayer 顺序播放。
+ * 2026-12-03 二版：边播边预取下一句。之前是「播完才去合成」，每句之间空 0.7~1s，
+ * 听感就是信号不好、字咬不清。现在下一句在当前句播放时就已经下好了。
  */
 object VoiceCloud {
 
     private const val TAG = "NyralVoice"
 
-    private val exec = Executors.newFixedThreadPool(2)
+    private val net = Executors.newFixedThreadPool(3)
     private val main = Handler(Looper.getMainLooper())
     private val client = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .build()
 
-    private val pending = ArrayList<String>()
+    private val queue = ArrayList<String>()
+    private val lock = Any()
+
     private var playing = false
     private var player: MediaPlayer? = null
+
+    /** 预取结果：下一次要播的文本与已下好的文件 */
+    private var nextText: String? = null
+    private var nextFile: File? = null
+    private var fetching = false
+
     @Volatile private var gen = 0
 
     fun speak(text: String) {
         if (text.isBlank()) return
-        synchronized(pending) { pending.add(text) }
-        if (!playing) startNext()
+        synchronized(queue) { queue.add(text) }
+        if (!playing) startLoop()
     }
 
     fun stop() {
         gen++
-        synchronized(pending) { pending.clear() }
+        synchronized(queue) { queue.clear() }
+        synchronized(lock) {
+            nextFile?.delete()
+            nextFile = null
+            nextText = null
+            fetching = false
+        }
         playing = false
         main.post {
             try {
@@ -57,24 +72,75 @@ object VoiceCloud {
         }
     }
 
-    private fun startNext() {
-        val text = synchronized(pending) {
-            if (pending.isEmpty()) null else pending.removeAt(0)
-        }
-        if (text == null) {
+    private fun startLoop() {
+        if (playing) return
+        playing = true
+        playNext()
+    }
+
+    private fun playNext() {
+        val t = synchronized(queue) { if (queue.isEmpty()) null else queue.removeAt(0) }
+        if (t == null) {
             playing = false
+            synchronized(lock) {
+                nextFile?.delete()
+                nextFile = null
+                nextText = null
+            }
             return
         }
-        playing = true
         val myGen = gen
-        exec.execute {
-            val f = fetch(text)
+
+        // 已经预取好了就直接播，省掉这一句的等待
+        val ready = synchronized(lock) {
+            if (nextText == t) {
+                val f = nextFile
+                nextFile = null
+                nextText = null
+                f
+            } else null
+        }
+        if (ready != null) {
+            playFile(ready, myGen)
+            prefetch()
+            return
+        }
+
+        net.execute {
+            val f = fetch(t)
             main.post {
                 if (myGen != gen) {
                     f?.delete()
                     return@post
                 }
-                if (f == null) startNext() else playFile(f, myGen)
+                if (f == null) playNext() else playFile(f, myGen)
+            }
+        }
+        prefetch()
+    }
+
+    /** 播放/下载的同时，把队列里下一句先合成好 */
+    private fun prefetch() {
+        var text: String? = null
+        synchronized(lock) {
+            if (fetching || nextFile != null) return
+            synchronized(queue) {
+                if (queue.isNotEmpty()) text = queue[0]
+            }
+            if (text != null) fetching = true
+        }
+        val t = text ?: return
+        val myGen = gen
+        net.execute {
+            val f = fetch(t)
+            synchronized(lock) {
+                if (myGen == gen && f != null) {
+                    nextText = t
+                    nextFile = f
+                } else {
+                    f?.delete()
+                }
+                fetching = false
             }
         }
     }
@@ -103,7 +169,6 @@ object VoiceCloud {
                     return null
                 }
                 val bytes = resp.body?.bytes() ?: return null
-                Log.i(TAG, "tts ok ${bytes.size}B")
                 val f = File(ctx.cacheDir, "tts_${System.nanoTime()}.mp3")
                 f.writeBytes(bytes)
                 f
@@ -133,7 +198,7 @@ object VoiceCloud {
                 f.delete()
                 if (myGen == gen) {
                     player = null
-                    startNext()
+                    playNext()
                 }
             }
             mp.setOnErrorListener { p, what, extra ->
@@ -145,18 +210,17 @@ object VoiceCloud {
                 }
                 f.delete()
                 player = null
-                if (myGen == gen) startNext()
+                if (myGen == gen) playNext()
                 true
             }
             mp.prepare()
-            Log.i(TAG, "play ${f.length()}B")
             mp.start()
             player = mp
         } catch (e: Exception) {
             Log.w(TAG, "play: ${e.message}")
             f.delete()
             player = null
-            if (myGen == gen) startNext()
+            if (myGen == gen) playNext()
         }
     }
 
