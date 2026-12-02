@@ -153,8 +153,16 @@ object VoiceSpeaker {
     }
 
     private fun speakText(raw: String) {
-        val t = OralSpeak.run(raw).trim()
+        var t = OralSpeak.run(raw).trim()
         if (t.isEmpty()) return
+        // 长文只读开头：聊长文时全念完要几分钟，听的人早跑了
+        val limit = VoiceConfig.readLimit(appCtx ?: return)
+        if (limit > 0 && t.length > limit) {
+            var cut = t.substring(0, limit)
+            val stop = cut.lastIndexOfAny(charArrayOf('。', '，', '！', '？', '\n'))
+            if (stop > limit / 2) cut = cut.substring(0, stop)
+            t = cut.trimEnd('，', '、', ' ') + "。剩下的写在屏幕上。"
+        }
         // 云端优先：填了 key 且选了云端引擎，就走 /v1/audio/speech
         val c = appCtx
         if (c != null && VoiceConfig.engine(c) == "cloud" && VoiceConfig.cloudKey(c).isNotBlank()) {

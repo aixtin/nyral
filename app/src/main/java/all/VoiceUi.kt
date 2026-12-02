@@ -75,6 +75,40 @@ internal fun SettingsActivity.buildVoiceCard(): View {
     refreshRateChips()
     card.addView(rateRow)
 
+    // 朗读长度
+    card.addView(Ui.divider(ctx, 12))
+    val limits = listOf(60 to "简短", 150 to "一段", 0 to "全文")
+    val limitChips = ArrayList<Pair<Int, TextView>>()
+    fun refreshLimitChips() {
+        val cur = VoiceConfig.readLimit(ctx)
+        for ((v, tv) in limitChips) Ui.chip(tv, cur == v, ctx)
+    }
+    val limitRow = LinearLayout(ctx).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(Ui.dp(ctx, 12), Ui.dp(ctx, 8), Ui.dp(ctx, 12), Ui.dp(ctx, 8))
+        addView(
+            Ui.itemTitle(ctx, getString(R.string.settings_voice_limit)),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        )
+    }
+    for ((v, label) in limits) {
+        val tv = TextView(ctx).apply {
+            text = label
+            gravity = Gravity.CENTER
+            setOnClickListener {
+                VoiceConfig.setReadLimit(ctx, v)
+                refreshLimitChips()
+            }
+        }
+        limitChips.add(v to tv)
+        limitRow.addView(tv, LinearLayout.LayoutParams(0, Ui.dp(ctx, 36), 1f).apply {
+            setMargins(Ui.dp(ctx, 4), 0, Ui.dp(ctx, 4), 0)
+        })
+    }
+    refreshLimitChips()
+    card.addView(limitRow)
+
     // 引擎
     card.addView(Ui.divider(ctx, 12))
     val engines = listOf("system" to getString(R.string.settings_voice_engine_system), "cloud" to getString(R.string.settings_voice_engine_cloud))

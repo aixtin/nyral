@@ -1280,4 +1280,5 @@ For everyday chat experience</string>
     <string name="settings_voice_engine_cloud">Cloud</string>
     <string name="settings_voice_cloud_key">Cloud TTS key</string>
     <string name="settings_voice_cloud_voice">Voice</string>
+    <string name="settings_voice_limit">Read length</string>
 </resources>
