@@ -24,39 +24,32 @@ object VoiceConfig {
     fun setRate(ctx: Context, v: Float) {
         sp(ctx).edit().putFloat("rate", v).apply()
     }
-    // ---- 云端引擎（OpenAI 兼容 /v1/audio/speech）----
-    fun engine(ctx: Context): String = sp(ctx).getString("engine", "system") ?: "system"
-
-    fun setEngine(ctx: Context, v: String) {
-        sp(ctx).edit().putString("engine", v).apply()
-    }
-
-    fun cloudBase(ctx: Context): String =
-        sp(ctx).getString("cloud_base", "https://api.siliconflow.cn/v1")
-            ?: "https://api.siliconflow.cn/v1"
-
-    fun cloudKey(ctx: Context): String = sp(ctx).getString("cloud_key", "") ?: ""
-
-    fun setCloudKey(ctx: Context, v: String) {
-        sp(ctx).edit().putString("cloud_key", v).apply()
-    }
-
-    fun cloudModel(ctx: Context): String =
-        sp(ctx).getString("cloud_model", "FunAudioLLM/CosyVoice2-0.5B")
-            ?: "FunAudioLLM/CosyVoice2-0.5B"
-
-    fun cloudVoice(ctx: Context): String =
-        sp(ctx).getString("cloud_voice", "FunAudioLLM/CosyVoice2-0.5B:anna")
-            ?: "FunAudioLLM/CosyVoice2-0.5B:anna"
-
-    fun setCloudVoice(ctx: Context, v: String) {
-        sp(ctx).edit().putString("cloud_voice", v).apply()
-    }
-
     // 朗读长度上限（字符），0 = 全文
     fun readLimit(ctx: Context): Int = sp(ctx).getInt("read_limit", 0)
 
     fun setReadLimit(ctx: Context, v: Int) {
         sp(ctx).edit().putInt("read_limit", v).apply()
+    }
+
+    // 端侧 Kokoro 是否优先（默认关：24k 音质不如系统 TTS，仅作实验选项）
+    fun kokoroEnabled(ctx: Context): Boolean = sp(ctx).getBoolean("kokoro_enabled", false)
+
+    fun setKokoroEnabled(ctx: Context, on: Boolean) {
+        sp(ctx).edit().putBoolean("kokoro_enabled", on).apply()
+    }
+
+    // 系统 TTS 音色名，空 = 自动挑中文默认
+    fun ttsVoice(ctx: Context): String = sp(ctx).getString("tts_voice", "") ?: ""
+
+    fun setTtsVoice(ctx: Context, v: String) {
+        sp(ctx).edit().putString("tts_voice", v).apply()
+    }
+
+    // 端侧 Kokoro 音色（中文用 zf_/zm_ 开头）
+    fun kokoroVoice(ctx: Context): String =
+        sp(ctx).getString("kokoro_voice", "zf_xiaobei") ?: "zf_xiaobei"
+
+    fun setKokoroVoice(ctx: Context, v: String) {
+        sp(ctx).edit().putString("kokoro_voice", v).apply()
     }
 }

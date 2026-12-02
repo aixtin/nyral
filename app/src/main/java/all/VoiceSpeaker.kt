@@ -184,6 +184,13 @@ object VoiceSpeaker {
             if (stop > limit / 2) cut = cut.substring(0, stop)
             t = cut.trimEnd('，', '、', ' ')
         }
+        // 端侧 Kokoro：模型在就优先用（测试期强制）
+        val kc = appCtx
+        if (kc != null && VoiceConfig.kokoroEnabled(kc) && KokoroTts.available(kc)) {
+            Log.i(TAG, "kokoro speak: " + t.take(12))
+            KokoroTts.speak(kc, t)
+            return
+        }
         val engine = ensureEngine() ?: return
         if (!ready) {
             Log.w(TAG, "engine not ready, queue: ${t.take(16)}")
@@ -195,9 +202,42 @@ object VoiceSpeaker {
             engine.setSpeechRate(r)
             rateApplied = r
         }
-        seq++
-        val code = engine.speak(t, TextToSpeech.QUEUE_ADD, null, "nyral-$seq")
-        if (code != TextToSpeech.SUCCESS) Log.w(TAG, "speak failed code=$code")
+        speakPieces(engine, t)
+    }
+
+
+    /** 统一的入队发声：分句 + 指定音乐流，避免引擎 30 秒超时与窄带通路 */
+    private fun speakPieces(engine: TextToSpeech, text: String) {
+        val params = android.os.Bundle().apply {
+            putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, android.media.AudioManager.STREAM_MUSIC)
+        }
+        val pieces = splitForEngine(text)
+        Log.i(TAG, "speak len=" + text.length + " pieces=" + pieces.size + " head=" + text.take(24).replace("\n", " "))
+        for (piece in pieces) {
+            seq++
+            val c = engine.speak(piece, TextToSpeech.QUEUE_ADD, params, "nyral-" + seq)
+            if (c != TextToSpeech.SUCCESS) Log.w(TAG, "speak failed code=" + c)
+        }
+    }
+
+    /** 按句切块，单块不超过 48 字；只在标点处断，不切碎语义 */
+    private fun splitForEngine(text: String): List<String> {
+        if (text.length <= 48) return listOf(text)
+        val out = ArrayList<String>()
+        val sb = StringBuilder()
+        for (ch in text) {
+            sb.append(ch)
+            val boundary = ch == 0x3002.toChar() || ch == 0xFF01.toChar() || ch == 0xFF1F.toChar() ||
+                ch == 0xFF1B.toChar() || ch == 0x0A.toChar() || (ch == 0xFF0C.toChar() && sb.length >= 32)
+            if (boundary) {
+                val s = sb.toString().trim()
+                if (s.isNotEmpty()) out.add(s)
+                sb.setLength(0)
+            }
+        }
+        val rest = sb.toString().trim()
+        if (rest.isNotEmpty()) out.add(rest)
+        return if (out.isEmpty()) listOf(text) else out
     }
 
     private fun ensureEngine(): TextToSpeech? {
@@ -253,8 +293,7 @@ object VoiceSpeaker {
                         e.setSpeechRate(r)
                         rateApplied = r
                         for (q in queued) {
-                            seq++
-                            e.speak(q, TextToSpeech.QUEUE_ADD, null, "nyral-$seq")
+                            speakPieces(e, q)
                         }
                     }
                 }
@@ -283,7 +322,9 @@ object VoiceSpeaker {
                 override fun onStart(utteranceId: String?) {
                     Log.i(TAG, "speak start $utteranceId")
                 }
-                override fun onDone(utteranceId: String?) {}
+                override fun onDone(utteranceId: String?) {
+                    Log.i(TAG, "speak done ")
+                }
                 @Deprecated("Deprecated in Java")
                 override fun onError(utteranceId: String?) {
                     Log.w(TAG, "utterance error $utteranceId")
@@ -293,7 +334,9 @@ object VoiceSpeaker {
                     Log.w(TAG, "utterance error $utteranceId code=$errorCode")
                 }
 
-                override fun onStop(utteranceId: String?, interrupted: Boolean) {}
+                override fun onStop(utteranceId: String?, interrupted: Boolean) {
+                    Log.w(TAG, "speak stopped  interrupted=" + interrupted)
+                }
             })
         } catch (e: Exception) {
             Log.w(TAG, "listener: ${e.message}")
@@ -301,6 +344,30 @@ object VoiceSpeaker {
         if (inst == null) {
             engineTry = idx + 1
             startEngine(engineTry)
+        }
+    }
+
+    /** 打印中文音色清单，并在配置指定时切换到对应音色 */
+    private fun logAndPickVoice(e: TextToSpeech) {
+        try {
+            val all = e.voices ?: return
+            val zh = all.filter { it.locale.language == "zh" }
+            Log.i(TAG, "sys voices total=" + all.size + " zh=" + zh.size)
+            for (v in zh) {
+                Log.i(TAG, "  voice " + v.name + " [" + v.locale.toLanguageTag() + "]" +
+                    (if (v.isNetworkConnectionRequired) " net" else "") +
+                    " q=" + v.quality)
+            }
+            val want = appCtx?.let { VoiceConfig.ttsVoice(it) } ?: ""
+            if (want.isNotEmpty()) {
+                val hit = zh.firstOrNull { it.name == want } ?: all.firstOrNull { it.name == want }
+                if (hit != null) {
+                    val ok = e.setVoice(hit)
+                    Log.i(TAG, "setVoice " + want + " -> " + ok)
+                } else Log.w(TAG, "voice not found: " + want)
+            }
+        } catch (ex: Exception) {
+            Log.w(TAG, "voices: " + ex.message)
         }
     }
 
@@ -316,6 +383,7 @@ object VoiceSpeaker {
             if (r == TextToSpeech.LANG_AVAILABLE || r == TextToSpeech.LANG_COUNTRY_AVAILABLE ||
                 r == TextToSpeech.LANG_COUNTRY_VAR_AVAILABLE
             ) {
+                logAndPickVoice(e)
                 return true
             }
         }
