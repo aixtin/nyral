@@ -73,7 +73,7 @@
 红线是数据自托管、不依赖第三方服务端。聊天记忆需要跨会话可用，且要控制 token 成本。
 
 ### 方案
-- 向量：bge-small ONNX 端内语义向量（量化模型 + vocab 内置于 assets）
+- 向量：bge-small ONNX 端内语义向量（量化模型 + vocab 不打包进 APK，首次启动按 ECDSA P-256 签名清单从 Gitee 分片下载、GitHub raw 备源，MD5 校验后落 filesDir）
 - 存储：SQLite
 - 召回：**语义向量 + 关键词 LIKE 双路召回**，互为兜底
 - 分层：短期滚动窗口 → 中期摘要（辅助模型后台压缩）→ 长期全量原文 + 语义检索
@@ -102,6 +102,8 @@ MainActivity 膨胀到约 4200 行，单文件承载聊天主界面、气泡渲�
 
 ### 结果量级
 MainActivity 由约 4200 行降至约 2400 行，拆分期间每次变更均伴随单选/编译/真机验证，未引入回归。
+
+现状（2026-12-02）：`io/github/aixtin/nyral/MainActivity.kt` 1,036 行，UI 构建已外提到同包 25 个 `MainActivity*.kt` 扩展文件与 `render/` 段管线（见 ADR-016）。
 
 ### 经验
 大文件拆分必须遵循"少量试点 → 每步可编译 → 真机验证 → 再下一步"节奏；全量重排风险远高于渐进式。
@@ -186,7 +188,7 @@ MainActivity 由约 4200 行降至约 2400 行，拆分期间每次变更均伴�
 
 ## ADR-010 交互双模式：聊天 vs Agent
 
-- **状态**：已采纳
+- **状态**：已采纳（2026-11-08 修订：聊天模式改为恒渲染 Markdown）
 - **日期**：2026-09-01
 
 ### 背景
@@ -194,8 +196,8 @@ MainActivity 由约 4200 行降至约 2400 行，拆分期间每次变更均伴�
 
 ### 方案
 - `ModeConfig.chatMode()` 读 `mode_config.xml` 的 `chat_mode` 布尔（默认开）
-- **渲染分支**：聊天模式返回并排头像气泡（AI 左/用户右、圆形头像、正文纯文本、思考折叠小字"已思考XX字，点按展开"）；Agent 模式原样走原渲染链，**零改动零回归**
-- **AI 禁 MD**：聊天模式下不剥 Markdown span，改由 LocalEngine system 提示词兜底禁止输出 Markdown
+- **渲染分支**：聊天模式返回并排头像气泡（AI 左/用户右、圆形头像、正文渲染 Markdown、思考折叠小字"已思考XX字，点按展开"）；Agent 模式原样走原渲染链，**零改动零回归**
+- **AI 禁 MD（2026-11-08 撤销）**：当时聊天模式保留纯文本正文、由 system 提示词兜底禁止输出 Markdown；现聊天模式正文恒渲染 Markdown，「显示 Markdown」开关下线、格位改为「视频直发」，代码中已无「禁止输出 Markdown」类提示词
 - **会话隔离**：onCreate 恢复 / maybeSaveCurrent / refreshSessionList 三处携带 mode，模式切换后 onResume 重载；两模式共享同一记忆库
 
 ### 结论
@@ -227,7 +229,7 @@ MainActivity 由约 4200 行降至约 2400 行，拆分期间每次变更均伴�
 
 ## ADR-012 过程可视化：透明悬浮迷你终端
 
-- **状态**：已采纳（MVP）
+- **状态**：已废弃（2026-11-29 移除，`AITerminal.kt` / `AITerminalService.kt` 已删除）
 - **日期**：2026-09-02
 
 ### 背景
@@ -280,8 +282,8 @@ Markdown 表格在消息流内多方案渲染均不理想：Markwon 原生表格
 - **前期迭代（09-29 ~ 10-01，span 体系内演进）**：首列整格空白修复（collectCellText 递归 digText 覆盖 Code/内联节点，commit 669dea9）→ 横滑 v3 公共版（TableScrollWrap 统一包裹全部渲染点，naturalMode 自然宽测量）→ 整表统一列宽（v7 colMaxChars 预扫描全表列宽）→ 样式系列（框线改 PRIMARY、最低宽对齐正文气泡、顶边封顶、单元格内边距）→ 方案 B 边框修复（availW 扣除内边距、按 colWidths 画列竖线、行线调浅）
 - **方案 A**：Markwon 原生表格 + 样式覆盖——流式期间无法实时排版，窄屏横向滚动体验差
 - **方案 B**：气泡内独立 TableView 块化（初版）——块化思路成立，但行容器未处理垂直对齐、collectCellText 漏 Code/内联节点，含行内代码的整格渲染空白；列宽压缩无保底导致右半段消失待修复
-- **方案 C（最终）**：MdTableView 重写，气泡内独立 TableView 块化：
-  - 表格块与流式渲染管线解耦：完整块走缓存，尾部未完成块轻量 parse（衔接 D 路线 MdBlocks/MdStreamRenderer）
+- **方案 C（最终）**：`MdTableView` 重写，气泡内独立 TableView 块化（现载体为 `render/TableSegmentView.kt`）：
+  - 表格块与流式渲染管线解耦：完整块走缓存，尾部未完成块轻量 parse（衔接 D 路线；该管线现为 `render/SegmentSplitter` + `SegmentStreamApplier`，原 `MdBlocks` / `MdStreamRenderer` 已移除）
   - 行容器 LinearLayout 显式 `gravity=CENTER_VERTICAL`，单元格垂直居中（聊天/Agent 双模式一致）
   - `collectCellText` 覆盖 Code/内联节点，杜绝含行内代码单元格整格空白
   - 表格块 `WRAP_CONTENT` 自适应；聊天模式气泡宽度恢复对称到头像内侧、Agent 模式保持全屏
@@ -306,7 +308,7 @@ D 路线实时 Markdown 渲染落地后，历史消息重载/恢复需重新走 
 
 ### 方案（阶段1）
 - **存储**：`session_msgs` 加 `rendered TEXT` + `rendered_version INTEGER DEFAULT 0`（onOpen 幂等补齐），`updateRendered(sid,seq,json,ver)` 增量写回
-- **序列化**：新增 `RenderedCodec.kt`（Spanned ↔ JSON，VERSION=1），覆盖系统 span（Style/RelativeSize/ForegroundColor/BackgroundColor/Strikethrough/URL/Typeface/Bullet/LeadingMargin）+ 项目自绘 span（RoundedCodeBlock/RoundedBlockBg/RoundedTableRow/Table），只存结构化 span 不含布局态
+- **序列化**：新增 `RenderedCodec.kt`（Spanned ↔ JSON，VERSION=1；该文件现已不在仓库，rendered 单段直出逻辑仍在 `MainActivityRichBubble.kt` 的 singleSeg 判定中，`session_msgs.rendered` / `rendered_version` 列与 `MemoryDb.updateRendered` 保留），覆盖系统 span（Style/RelativeSize/ForegroundColor/BackgroundColor/Strikethrough/URL/Typeface/Bullet/LeadingMargin）+ 项目自绘 span（RoundedCodeBlock/RoundedBlockBg/RoundedTableRow/Table），只存结构化 span 不含布局态
 - **读取链**：`setMarkdownCached` 三级读取——`mdCache` 命中 → `rendered` 反序列化命中 → 现场渲染；四渲染出口统一 `writeBackRendered()` 写内存 + DB
 - **单段判定**：`contentEvts <= 1 && contentSegs.size <= 1` 才写回（多段 content 的 span 区间不匹配，按设计强制现场渲染，合法跳过）
 
@@ -382,18 +384,18 @@ chat() 运行在 executor 工作线程，请求处理在独立线程，UI 事件
 |-----|---------|
 | 001/003 | `LocalEngine.kt`（工具注册 + 路由 + 原生 function calling） |
 | 002 | `ApiConfig.kt` / `ModelEditActivity.kt`（自定义 Provider） |
-| 004 | `MemoryDb.kt` / `MemoryKeeper.kt` / `MemoryEmbedder.kt` / `BertTokenizer.kt` |
-| 005 | `MainUi.kt` / `UiKit.kt` / `BubbleSpans.kt` / `AiBubbleHolder.kt`（拆分产物） |
+| 004 | `MemoryDb.kt`(92) / `MemoryKeeper.kt` / `MemoryEmbedder.kt`(156) / `BertTokenizer.kt`(106) |
+| 005 | `UiKit.kt`(238) / `BubbleSpans.kt`(133) / `AiBubbleHolder.kt`(260) / `MainUi.kt`(6，仅剩转发)（拆分产物） |
 | 006 | `MemoryDb.kt`（会话持久化） |
 | 008 | 录音模块（AudioRecord + WAV） |
 | 009 | `MemoryDb.kt`（seq 窗口化）/ `MainActivity.kt`（MEM_WINDOW/截断常量）/ `LocalEngine.kt`（`MAX_OUTPUT_CHARS`/`capOut`） |
 | 010 | `ModeConfig.kt` / `LocalEngine.kt`（system 禁 MD）/ 消息渲染（并排头像 + 思考折叠） |
-| 011 | `DebugServer.kt`（object，ServerSocket + SSE）/ `LocalEngine.kt`（`toolList`）/ `MainActivity.kt`（SSE 转发） |
-| 012 | `AITerminal.kt` + `AITerminalService.kt`（悬浮窗 + 前台服务）/ `MainActivity.kt`（7 处事件转发） |
+| 011 | `DebugServer.kt`(206) + `DebugRoutes.kt`(75)（ServerSocket + SSE，36 个 `/v1/*`）/ `LocalEngine.kt`（`toolList`） |
+| 012 | 已整体删除（`AITerminal.kt` / `AITerminalService.kt` 均不在仓库） |
 | 013 | `AndroidManifest.xml`（`MANAGE_EXTERNAL_STORAGE`）/ `WorkDir.kt` |
-| 014 | `MdTableView.kt`（气泡内独立 TableView 块化渲染）/ `MdSpans.kt` / `MdBlocks.kt` / `MdStreamRenderer.kt`（D 路线流式管线衔接） |
-| 015 | `MemoryDb.kt`（rendered 列）/ `RenderedCodec.kt`（Spanned↔JSON）/ `MainActivity.kt`（三级读取 + writeBackRendered） |
-| 016 | `ChatSessionState.kt` / `ChatFlowController.kt` / `StreamUiBridge.kt` / `MainActivitySession.kt` / `MainActivityInputBar.kt` / `MainActivityVoice.kt` |
+| 014 | `render/TableSegmentView.kt`(77)（气泡内表格块化渲染）/ `MdSpans.kt`(352) / `MdSpannable.kt`(245) / `render/SegmentSplitter.kt`(57) + `render/SegmentStreamApplier.kt`(56)（D 路线流式管线） |
+| 015 | `MemoryDbInit.kt` + `MemoryDbSessionMsgs.kt`（rendered 列与 updateRendered）/ `MainActivityRichBubble.kt`（singleSeg 直出判定） |
+| 016 | `ChatSessionState.kt`(90) / `ChatFlowController.kt`(259) / `StreamUiBridge.kt`(415) / `all/MainActivitySession.kt`(305) / `all/MainActivityInputBar.kt`(90) / `all/MainActivityVoice.kt`(327) |
 | 017 | `SecurityConfig.kt` / `SecurityUi.kt` / `LocalEngine.kt`（调用前挂起门禁） |
 
 ## 附：模块实现锚点（附件解码链路）

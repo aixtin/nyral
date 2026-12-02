@@ -1,6 +1,6 @@
 # Nyral 发布流程（Release Process）
 
-> 版本基线：v2.13.0 / versionCode 157（2026-11-22）。
+> 版本基线：v2.15.0 / versionCode 164（2026-12-02）。
 
 > 适用仓库：aixtin/nyral　　本文档是发版的唯一操作手册。
 > 原则：机器只认两个版本号来源 —— `app/build.gradle.kts` 与 GitHub tag；其余全是文档，漏改不会报错，只会慢慢烂掉。
@@ -77,21 +77,17 @@ CI 也会产出签名包（`.github/workflows/android.yml` 的 `build-release`�
   2. 不许勾 **Pre-release** —— 同上
   3. 不许传错资产名或压缩包（必须是可直接安装的 .apk）
 
-### 3.3 双 README（两份都要，只改中文版是高频事故）
-- [ ] `README.md`（英）
-- [ ] `README.zh-CN.md`（中）
-  - [ ] 版本记录/更新日志顶部追加一条：版本 + 日期 + versionCode + 变更要点
-  - [ ] 路线图（Roadmap）里本次完成的项打勾
-  - [ ] 「系统要求」段有变化就改（**本次 minSdk 24→29 必须改**：现在写的是「Android 7.0+（minSdk 24），完整功能需 Android 10+」，要改成单一说法「Android 10 及以上」，不要再留「能装但功能残缺」的中间态）
-  - [ ] 构建命令段核对（已知问题：README.zh-CN 里的 `cd nyral/android-agent-app` 是错路径，仓库根目录即工程目录，顺便修掉）
+### 3.3 README（只维护一份正文）
+- [ ] `README.md`：版本记录顶部追加一条：版本 + 日期 + versionCode + 变更要点
+- [ ] 路线图里本次完成项打勾
+- [ ] 「系统要求」段有变化就改（当前口径：Android 12 / minSdk 31 及以上、arm64-v8a）
+- [ ] `README.zh-CN.md` 只是一行指向 `README.md` 的指针，无正文，不必同步内容
 
 ### 3.4 docs/README.md（开发者文档）
-- [ ] 「构建 → 前置要求」表里的「目标设备 Android 7.0+（minSdk 24）」→ 改新值
-- [ ] 「版本号：……（当前 v2.1.1 / versionCode 34）」→ 改新值（**这行现在就是过期的，本次务必同步**）
-- [ ] 发布流程节回顾一遍，与本文档保持一致
+- [ ] 「构建 → 前置要求」表里的工具链与目标设备口径（现为 Gradle 8.13 / JDK 17 / Android 12+、arm64-v8a）有变化就改
+- [ ] 发布流程节（6 步摘要）回顾一遍，与本文档保持一致
 - [ ] 模块清单表：本次新增/改名/删除的 Kotlin 文件补进对应表格
-- [ ] 文档索引里 ADR 条数（现写「15 条」）与实际一致
-- [ ] 顺手修：docs/README 写「Gradle 无 wrapper，需本机系统 Gradle」，而 README 写「已内置 gradlew（锁定 8.13）」——两处矛盾，统一为「仓库已含 gradlew，也支持本机 Gradle 8.13」
+- [ ] 架构决策摘要表的条数与状态（现 17 条）与 ADR 文件一致
 
 ### 3.5 TODO.md
 - [ ] 本次完成的待办项打勾
@@ -108,7 +104,7 @@ CI 也会产出签名包（`.github/workflows/android.yml` 的 `build-release`�
 | 触发条件 | 要改的东西 |
 |----------|-----------|
 | 有架构级决策 | `docs/ADR-架构决策记录.md` 追加 ADR-0xx（背景 → 方案 → 取舍 → 结论）+ 同步 docs/README 的 ADR 索引表 |
-| 安全相关变更（门禁/沙箱/密钥处理/支持版本） | `SECURITY.md` + `SECURITY.zh-CN.md`。**本次 minSdk 变更动到「支持版本」，两张都看** |
+| 安全相关变更（门禁/沙箱/密钥处理/支持版本） | `SECURITY.md` + `SECURITY.zh-CN.md`，两份都要改；权限表以 `AndroidManifest.xml` 实际的 18 项为准 |
 | 数据边界、权限、对外请求有变化 | `PRIVACY.md`（新增联网端点、遥测、权限都必须在此体现） |
 | 新增/移除第三方依赖 | README 许可证表 + `.github/ci/license-check.py` 白名单，两者必须对得上（CI 会卡） |
 | 新增文件/模块 | `ARCHITECTURE.md`、`AGENTS.md`、docs/README 模块表 |
@@ -138,11 +134,11 @@ CI 也会产出签名包（`.github/workflows/android.yml` 的 `build-release`�
 
 ---
 
-## 7. 固化到仓库（建议）
+## 7. 固化现状（2026-12-02）
 
-1. 把本文档放到仓库 `docs/RELEASE_PROCESS.md`，并在 `docs/README.md` 文档索引表加一行。
-2. 在根 `README.md` / `README.zh-CN.md` 的「构建」节末尾加一句：`发布流程见 docs/RELEASE_PROCESS.md`。
-3. （可选，收益高）把 §3 的必改清单做成 `scripts/release.sh`：读 versionName 参数 → 校验 versionCode 递增 → 改 build.gradle → 全量 grep 文档里的旧版本号并列出未同步文件 → 提示手动确认。这样以后漏改文档会当场被脚本点名，而不是等三个月后发现 docs 还停在 v2.1.1。
+1. 本文档位置：`docs/RELEASE_PROCESS.md`，`docs/README.md` 文档索引表已有条目。
+2. 根 `README.md`「构建」节末尾有指向本文档的一行。
+3. `scripts/release.sh` 尚未落地——`scripts/` 现只有 `sensitive_scan.sh` 与 `ui-regression/`。设想的行为：读 versionName 参数 → 校验 versionCode 递增 → 改 `app/build.gradle.kts` → 全仓 grep 旧版本号并列出未同步文件 → 提示手动确认。
 
 ---
 
