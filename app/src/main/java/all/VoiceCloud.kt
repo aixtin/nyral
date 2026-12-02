@@ -154,7 +154,7 @@ object VoiceCloud {
             put("model", VoiceConfig.cloudModel(ctx))
             put("input", text)
             put("voice", VoiceConfig.cloudVoice(ctx))
-            put("response_format", "mp3")
+            put("response_format", "wav")
             put("speed", VoiceConfig.rate(ctx).toDouble())
         }.toString()
         val req = Request.Builder()
@@ -169,7 +169,7 @@ object VoiceCloud {
                     return null
                 }
                 val bytes = resp.body?.bytes() ?: return null
-                val f = File(ctx.cacheDir, "tts_${System.nanoTime()}.mp3")
+                val f = File(ctx.cacheDir, "tts_${System.nanoTime()}.wav")
                 f.writeBytes(bytes)
                 f
             }
