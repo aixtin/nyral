@@ -13,6 +13,7 @@ Nyral 由 **atin**（GitHub [@aixtin](https://github.com/aixtin)，Gitee 同名�
 
 - 项目：Nyral 安卓 App（包名 `io.github.aixtin.nyral`），Kotlin 单模块，构建 gradle 8.13
 - 源码：`app/src/main/java/`，业务模块文件集中在 `app/src/main/java/all/`（按功能域拆分，同包）
+- 规模：333 个 Kotlin 文件、59,280 行（非空非注释 48,349 行）
 - 数据：`ApiConfig.kt` 等含密钥文件权限 600，严禁改动或外发
 - 硬门禁：`SecurityConfig.kt` 阻塞式确认（弹窗即暂停，拒绝即停，允许才继续）；同参数别老弹窗
 
@@ -24,7 +25,7 @@ Nyral 由 **atin**（GitHub [@aixtin](https://github.com/aixtin)，Gitee 同名�
 # 关1 编译（最快，改完先跑这个）
 ./gradlew :app:compileDebugKotlin --console=plain -q
 
-# 关2 单测（当前 49/49 全绿，历史拆刀从未破坏）
+# 关2 单测（25 个测试文件、175 个用例）
 ./gradlew :app:testDebugUnitTest --console=plain
 
 # 关3 APK
@@ -38,7 +39,7 @@ adb -s <DEVICE_SERIAL> install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## 3. 上帝文件拆分规范（本工程核心工作流）
 
-目标：把几百上千行的"上帝文件"按功能域拆成 `all/` 下的小文件。模式固定为 **同包扩展函数 + 放宽 internal**，纯重排、不改变行为。
+目标：把几百上千行的“上帝文件”按功能域拆成 `all/` 下的小文件。模式固定为 **同包扩展函数 + 放宽 internal**，纯重排、不改变行为。
 
 ### 3.1 拆前必须备份
 
@@ -72,7 +73,7 @@ cp app/src/main/java/all/Xxx.kt backups_split_<刀名>_$(date +%s)/
 
 ### 3.4 进度参考
 
-BrowserPage 已按此模式拆 8 刀（1796 → 146 行），产物 12 个域文件（含 init 域/扫描域/JS 桥独立类），每刀四关全绿。备份目录按 §3.1 约定保留在工程根。
+BrowserPage 已按此模式拆 8 刀（1796 → 169 行），产物 14 个域文件（含 init 域、扫描域、点击域、JS 桥独立类），每刀四关全绿。备份目录按 §3.1 约定保留在工程根。
 
 ## 4. 装机链路速查
 
