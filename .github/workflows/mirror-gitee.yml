@@ -1,0 +1,34 @@
+name: mirror-gitee
+
+# 把 GitHub 的所有分支与 tag 强制镜像到 Gitee，Gitee 侧无需任何设置。
+# 触发：任何 push（含 tag）或手动。
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: mirror-gitee
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    name: Push to Gitee
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Mirror refs to Gitee
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+        run: |
+          set -euo pipefail
+          git clone --quiet --mirror \
+            "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" /tmp/mirror.git
+          cd /tmp/mirror.git
+          git push --quiet --force "https://aixtin:${GITEE_TOKEN}@gitee.com/aixtin/Nyral.git" \
+            '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
+          echo "镜像完成，HEAD=$(git rev-parse --short HEAD)"
