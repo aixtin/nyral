@@ -5,7 +5,7 @@ import android.util.Log
 import android.view.View
 import java.util.ArrayList
 
-/** Markdown 语法预判与历史渲染路径(MainActivity 扩展): 列表/表格语法、自研链回退、长文分片 —— 自 MainActivityMd.kt 拆出 */
+/** Markdown 语法预判与历史渲染路径(MainActivity 扩展): 列表/表格语法、自研链回退、长文分片 —— 自 MainActivity 的 Markdown/状态解析区拆出 */
 /** 轻量预判 Markdown 表格语法(竖线表): 首行含 |, 次行为分隔行(|---|), 允许行间空行 */
 internal fun containsTableSyntax(md: String): Boolean {
     val lines = md.split('\n')

@@ -9,7 +9,7 @@ import android.text.style.ReplacementSpan
 /**
  * 行内代码圆角底色 span(D3 2026-11-29 Discord 浅色质感):
  * 替代直角 BackgroundColorSpan, 等宽字体 + 浅灰小圆角底。
- * 流式(MdSpannable)与收尾(markwon/RenderedCodec)两路共用。
+ * 流式(MdSpannable)与收尾(markwon)两路共用。
  */
 class RoundedCodeSpan(
     val bgColor: Int,

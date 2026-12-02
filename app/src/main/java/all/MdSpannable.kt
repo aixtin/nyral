@@ -32,10 +32,10 @@ import org.json.JSONArray
 /**
  * MdSpans -> SpannableStringBuilder (D路线第4步).
  * TextView 系渲染载体, 与 Compose AnnotatedString 等价的区间样式映射。
- * 流式(2026-09-22): 文本区间样式映射; 方案B(2026-10-01)表格改走块化 MdBlocksView, 不再构造表格 span
+ * 流式(2026-09-22): 文本区间样式映射; 方案B(2026-10-01)表格改走块化 render/TableSegmentView, 不再构造表格 span
  * 标题按 level 分级倍率对齐 markwon headingTextSizeMultipliers, 代码块整块圆角背景。
  */
-/** 附件/产物占位链接 span: 点击走 attLinkOpener 进预览分发; 快照按 att:// url 类型往返(RenderedCodec) */
+/** 附件/产物占位链接 span: 点击走 attLinkOpener 进预览分发 */
 class AttLinkSpan(val file: String) : ClickableSpan() {
     override fun onClick(widget: View) { MdSpannable.attLinkOpener?.invoke(file) }
     override fun updateDrawState(ds: TextPaint) { ds.isUnderlineText = false; ds.color = MdSpannable.linkColor }

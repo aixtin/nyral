@@ -46,7 +46,7 @@ class MdSpans(val displayText: String, val spans: List<MdSpan>) {
 /** CommonMark Node -> MdSpans 转换器 (D路线第2步: spans 中间层) */
 object MdToSpans {
 
-    /** 表格单列字符上限: 与 RoundedTableRowSpan.MAX_CELL_CHARS 对齐, 超长折行 */
+    /** 表格单列字符上限: 超长折行(表格块实际由 render/TableSegmentView 渲染, 这里只服务裸文本路径) */
     private const val MAX_TABLE_CELL_CHARS = 16
 
     /** 脚注引用形如 [^1], commonmark 0.13 无脚注扩展时被解析为 link reference, 需降级为纯文本 */
@@ -233,7 +233,7 @@ object MdToSpans {
                                 }
                                 sb.append("\n")
                                 // 表格行 span: extra 编码 cells(文本+对齐) + header/odd 标志,
-                                // MdSpannable 据此构造 RoundedTableRowSpan 复用 markwon 同款视觉
+                                // 表格块已由 render/TableSegmentView 渲染, 该编码只留给裸文本路径, 不再有 span 消费方
                                 val arr = JSONArray()
                                 arr.put(if (isHeader) 1 else 0)
                                 arr.put(if (odd) 1 else 0)

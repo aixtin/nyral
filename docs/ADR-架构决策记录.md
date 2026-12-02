@@ -307,9 +307,9 @@ Markdown 表格在消息流内多方案渲染均不理想：Markwon 原生表格
 D 路线实时 Markdown 渲染落地后，历史消息重载/恢复需重新走 markwon 解析（CPU 开销 + 偶发并发风险），且流式期间完成的富文本渲染结果未持久化，重启即失。
 
 ### 方案（阶段1）
-- **存储**：`session_msgs` 加 `rendered TEXT` + `rendered_version INTEGER DEFAULT 0`（onOpen 幂等补齐），`updateRendered(sid,seq,json,ver)` 增量写回
-- **序列化**：新增 `RenderedCodec.kt`（Spanned ↔ JSON，VERSION=1；该文件现已不在仓库，rendered 单段直出逻辑仍在 `MainActivityRichBubble.kt` 的 singleSeg 判定中，`session_msgs.rendered` / `rendered_version` 列与 `MemoryDb.updateRendered` 保留），覆盖系统 span（Style/RelativeSize/ForegroundColor/BackgroundColor/Strikethrough/URL/Typeface/Bullet/LeadingMargin）+ 项目自绘 span（RoundedCodeBlock/RoundedBlockBg/RoundedTableRow/Table），只存结构化 span 不含布局态
-- **读取链**：`setMarkdownCached` 三级读取——`mdCache` 命中 → `rendered` 反序列化命中 → 现场渲染；四渲染出口统一 `writeBackRendered()` 写内存 + DB
+- **存储**：`session_msgs` 加 `rendered TEXT` + `rendered_version INTEGER DEFAULT 0`（onOpen 幂等补齐），`updateRendered(sid,seq,json,ver)` 增量写回（现状：该函数已于 2026-12-02 随死代码清理移除，列结构保留）
+- **序列化**：新增 `RenderedCodec.kt`（Spanned ↔ JSON，VERSION=1；该文件现已不在仓库，rendered 单段直出逻辑仍在 `MainActivityRichBubble.kt` 的 singleSeg 判定中，`session_msgs.rendered` / `rendered_version` 列保留，`MemoryDb.updateRendered` 已于 2026-12-02 移除），覆盖系统 span（Style/RelativeSize/ForegroundColor/BackgroundColor/Strikethrough/URL/Typeface/Bullet/LeadingMargin）+ 项目自绘 span（RoundedCodeBlock/RoundedBlockBg/RoundedTableRow/Table），只存结构化 span 不含布局态
+- **读取链**：（现状：`setMarkdownCached` / `writeBackRendered` / `RenderedCodec` 均已不在仓库；只剩 `singleSeg` 判定后的 `rendered` 只读直出，`writeback` 参数在所有调用点恒为 null，历史行快照不再更新）
 - **单段判定**：`contentEvts <= 1 && contentSegs.size <= 1` 才写回（多段 content 的 span 区间不匹配，按设计强制现场渲染，合法跳过）
 
 ### 取舍
@@ -390,7 +390,7 @@ chat() 运行在 executor 工作线程，请求处理在独立线程，UI 事件
 | 008 | 录音模块（AudioRecord + WAV） |
 | 009 | `MemoryDb.kt`（seq 窗口化）/ `MainActivity.kt`（MEM_WINDOW/截断常量）/ `LocalEngine.kt`（`MAX_OUTPUT_CHARS`/`capOut`） |
 | 010 | `ModeConfig.kt` / `LocalEngine.kt`（system 禁 MD）/ 消息渲染（并排头像 + 思考折叠） |
-| 011 | `DebugServer.kt`(206) + `DebugRoutes.kt`(75)（ServerSocket + SSE，36 个 `/v1/*`）/ `LocalEngine.kt`（`toolList`） |
+| 011 | `DebugServer.kt`(206) + `DebugHttp.kt`(245) + `DebugRoutes.kt`(75)（ServerSocket + SSE，41 个 `/v1/*` 端点，其中 36 个有 Kotlin 对照表）/ `LocalEngine.kt`（`toolList`） |
 | 012 | 已整体删除（`AITerminal.kt` / `AITerminalService.kt` 均不在仓库） |
 | 013 | `AndroidManifest.xml`（`MANAGE_EXTERNAL_STORAGE`）/ `WorkDir.kt` |
 | 014 | `render/TableSegmentView.kt`(77)（气泡内表格块化渲染）/ `MdSpans.kt`(352) / `MdSpannable.kt`(245) / `render/SegmentSplitter.kt`(57) + `render/SegmentStreamApplier.kt`(56)（D 路线流式管线） |

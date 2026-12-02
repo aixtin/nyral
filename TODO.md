@@ -1,6 +1,6 @@
 # Nyral 待办
 
-> 版本基线：v2.15.0 / versionCode 164。代码现状：333 个 Kotlin 文件 / 59,280 行（非空非注释 48,349），25 个内置工具，25 个测试文件 / 175 个 `@Test`，Manifest 18 项权限，MainActivity 1,036 行。
+> 版本基线：v2.15.0 / versionCode 164。代码现状：333 个 Kotlin 文件 / 58,169 行（非空非注释 47,391），25 个内置工具，25 个测试文件 / 175 个 `@Test`，Manifest 18 项权限，MainActivity 1,036 行。
 
 ## 待办
 
