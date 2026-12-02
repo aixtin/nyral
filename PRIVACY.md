@@ -1,15 +1,16 @@
 # Privacy Policy
 
-Last updated: 2026-12-01
+Last updated: 2026-12-02
 
 Nyral ("the App") is developed by aixtin. This document describes what data the App stores, what it sends over the network, and how you can control your data.
 
 ## 1. Data Stored Locally
 
-All personal data stays on your device by default. The App uses a local database (`memory.db`, SQLite) to store:
+All personal data stays on your device by default. The App uses local SQLite databases (`memory.db`, `timer.db`, `knowledge.db`, `pattern.db`) to store:
 
 - Your conversation history and session metadata.
 - Local memory entries used to improve continuity across sessions.
+- Timer tasks and their run records.
 - Local logs used for troubleshooting.
 
 Other local data includes:
@@ -17,7 +18,7 @@ Other local data includes:
 - Attachments and files you manage through the App (stored under app-managed storage).
 - App preferences and settings (provider configuration, UI options, etc.).
 
-The App also bundles an on-device text embedding model. Text vectorization happens entirely on your device; no text is sent to a remote service for embedding.
+The App also uses an on-device text embedding model (bge-small, quantized ONNX). It is not bundled in the APK: on first launch the App downloads it in 4 MB shards from the developer's Gitee release (GitHub raw as fallback), verifies an ECDSA P-256 signed manifest and MD5 sums, then loads it locally. Text vectorization happens entirely on your device; no text is sent to a remote service for embedding.
 
 ## 2. Data Sent Over the Network
 
@@ -27,13 +28,17 @@ The App does not operate its own cloud service. It only connects to the destinat
 
 To generate responses, the App sends your conversation content (the messages you send, plus relevant recent context) to the model service provider you choose. By default this is **DeepSeek** (`api.deepseek.com`). You can switch to other built-in providers (e.g. Zhipu GLM, Xiaomi MiMo) or configure a custom endpoint in Settings.
 
-- What is transmitted: the text of your messages and the immediate conversation context needed to produce a reply.
-- What is not transmitted: other local data (attachments, files, logs, preferences) is not uploaded to the provider.
+- What is transmitted: the text of your messages, the immediate conversation context, and any attachment content the selected model accepts inline (image / video / audio / extracted document text).
+- What is not transmitted: logs, preferences, and files you did not attach stay on your device.
 - Please review the provider's own privacy policy for how it handles your data. DeepSeek's policy is available at <https://platform.deepseek.com/>.
 
 ### 2.2 Update Check
 
-The App periodically checks the official GitHub repository (`github.com/aixtin/nyral`) for new releases. This request only sends basic HTTP metadata and does not include personal data.
+The App periodically checks the official GitHub / Gitee repository (`github.com/aixtin/nyral`, `gitee.com/aixtin/Nyral`) for new releases. This request only sends basic HTTP metadata and does not include personal data.
+
+### 2.2.1 Embedding Model Download
+
+On first launch (and when the model version changes) the App requests a manifest and 4 MB model shards from `gitee.com/aixtin/nyral-models` (falling back to `raw.githubusercontent.com/aixtin/nyral`). No personal data is included in these requests.
 
 ### 2.3 Umeng+ SDK (initialized only after consent)
 
@@ -53,13 +58,13 @@ Since v2.15 the App integrates the Umeng+ SDK (operator: Umeng U-Xin (Beijing) T
 
 | Permission | Purpose |
 |---|---|
-| Internet | Model service requests, update checks, browser and MCP access |
+| Internet | Model service requests, search & fetch, update checks, model download, browser and MCP access |
 | Microphone | Voice input for messages |
 | Camera | Taking a photo you explicitly request from the attachment row; the system camera app captures it and only the resulting image is passed back to the app |
 | Storage / Media | Managing files and attachments you choose to open or save |
 | Overlay | Floating window feature (e.g. browser overlay) |
 | Install packages | Installing APK files you explicitly select |
-| Notifications | Showing message and download notifications |
+| Notifications | Showing message, timer and download notifications |
 
 Permissions are only used for the features described above.
 
