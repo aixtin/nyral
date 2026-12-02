@@ -4,18 +4,8 @@ import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-/** 点击思考入口: 打开底部抽屉, 按该事件在时间线中的 index 定位并高亮(target 为空取最新事件) */
-internal fun AiBubbleHolder.openTimelineSheet(target: Any?) {
-    val pairs = statusEvents()
-    if (pairs.isEmpty()) return
-    val focus = if (target == null) pairs.size - 1
-    else pairs.indexOfFirst { it.second === target }.takeIf { it >= 0 } ?: (pairs.size - 1)
-    TimelineSheet(host).show(pairs.map { it.first }, focus.coerceAtLeast(0))
-}
 
 /** 思考段开始: 新建思考块(多轮思考按真实顺序进脉络时间线), 内联思考行切 💭 态实时刷新片段 */
 internal fun AiBubbleHolder.showThinking() {

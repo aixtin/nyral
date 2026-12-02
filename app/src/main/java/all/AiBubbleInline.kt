@@ -17,8 +17,6 @@ import android.widget.TextView
 // 字数右对齐(minWidth 40dp 稳宽), 箭头 12dp 图标(收起指右/展开指下);
 // 旧状态行/片段轮播机制退役(ensureStatusRow/carousel 等不再被默认路径调用, 代码暂留待清理批删除)
 
-internal const val INLINE_DRAWER_TAG = "nyral_inline_drawer"
-
 /** 思考行视图组: 扁平通栏行(整行点击) = label(片段/摘要 TextSwitcher, weight=1) + count(N字, 右对齐) + arrow(图标) */
 internal fun buildThinkRowViews(host: MainActivity): List<View> {
     val row = LinearLayout(host).apply {

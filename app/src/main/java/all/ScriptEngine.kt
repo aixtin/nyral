@@ -4,7 +4,6 @@ import org.mozilla.javascript.ClassShutter
 import org.mozilla.javascript.Context
 import org.mozilla.javascript.ScriptableObject
 import org.mozilla.javascript.Undefined
-import java.io.File
 import java.util.concurrent.Callable
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
@@ -276,16 +275,4 @@ object ScriptEngine {
         return try { org.json.JSONObject(t).optLong("timeout_ms", 15000L) } catch (e: Exception) { 15000L }
     }
 
-    /** 输出截断: 保留头尾各半, 中段折叠 */
-    private fun capOutput(s: String, max: Int = OUT_CAP): String =
-        if (s.length <= max) s
-        else s.take(max / 2) + "\n...[输出过长, 共${s.length}字符, 已截断]...\n" + s.takeLast(max / 2)
-
-    /** 清理旧脚本/输出: 仅保留最近 20 份(按修改时间), 防 filesDir 膨胀 */
-    private fun cleanupOldScripts(dir: File) {
-        try {
-            val all = dir.listFiles()?.sortedByDescending { it.lastModified() } ?: return
-            if (all.size > 40) all.drop(40).forEach { it.delete() }
-        } catch (e: Exception) {}
-    }
 }

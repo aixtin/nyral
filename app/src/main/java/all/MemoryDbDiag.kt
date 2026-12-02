@@ -2,28 +2,6 @@ package io.github.aixtin.nyral
 
 import kotlin.concurrent.withLock
 
-/** 落一份体检档案; 全量明细只留最近 5 份, 更早的抹掉明细(摘要永久保留) */
-internal fun MemoryDb.saveDiagArchive(levelMax: Int, okCount: Int, failCount: Int, digest: String, detailRaw: String, sessionId: Long): Long {
-    lock.withLock {
-        val db = writableDatabase
-        val id = db.insert("diag_archive", null, android.content.ContentValues().apply {
-            put("created_at", System.currentTimeMillis())
-            put("device", android.os.Build.MODEL ?: "")
-            put("level_max", levelMax)
-            put("ok_count", okCount)
-            put("fail_count", failCount)
-            put("digest", digest.take(MemoryDb.MAX_FIELD_LEN))
-            put("detail_raw", detailRaw.take(MemoryDb.MAX_FIELD_LEN))
-            put("session_id", sessionId)
-        })
-        db.execSQL(
-            "UPDATE diag_archive SET detail_raw = NULL WHERE detail_raw IS NOT NULL AND id NOT IN " +
-                "(SELECT id FROM diag_archive WHERE detail_raw IS NOT NULL ORDER BY created_at DESC, id DESC LIMIT 5)"
-        )
-        return id
-    }
-}
-
 /** 档案列表(仅摘要, 新→旧) */
 internal fun MemoryDb.listDiagArchives(limit: Int = 20): List<MemoryDb.DiagArchive> {
     lock.withLock {
@@ -41,43 +19,6 @@ internal fun MemoryDb.listDiagArchives(limit: Int = 20): List<MemoryDb.DiagArchi
 }
 
 /** 最近一份档案 */
-internal fun MemoryDb.latestDiagArchive(): MemoryDb.DiagArchive? = listDiagArchives(1).firstOrNull()
-
-/** 按 id 取档案摘要 */
-internal fun MemoryDb.getDiagArchive(id: Long): MemoryDb.DiagArchive? {
-    lock.withLock {
-        readableDatabase.rawQuery(
-            "SELECT id, created_at, level_max, ok_count, fail_count, digest, session_id FROM diag_archive WHERE id = ?",
-            arrayOf(id.toString())
-        ).use { c ->
-            if (c.moveToFirst()) {
-                return MemoryDb.DiagArchive(c.getLong(0), c.getLong(1), c.getInt(2), c.getInt(3), c.getInt(4), c.getString(5) ?: "", c.getLong(6))
-            }
-        }
-        return null
-    }
-}
-
-/** 档案全量明细; null 表示已被滚动淘汰(只剩摘要) */
-internal fun MemoryDb.diagArchiveDetail(id: Long): String? {
-    lock.withLock {
-        readableDatabase.rawQuery(
-            "SELECT detail_raw FROM diag_archive WHERE id = ?",
-            arrayOf(id.toString())
-        ).use { c ->
-            if (c.moveToFirst() && !c.isNull(0)) return c.getString(0)
-        }
-        return null
-    }
-}
-
-/** 删除某体检会话关联的全部档案(用户选"连档案一起删") */
-internal fun MemoryDb.deleteDiagArchivesBySession(sessionId: Long) {
-    lock.withLock {
-        writableDatabase.execSQL("DELETE FROM diag_archive WHERE session_id = ?", arrayOf(sessionId.toString()))
-    }
-}
-
 /** 设置/取消会话置顶 */
 internal fun MemoryDb.setPinned(id: Long, pinned: Boolean) {
     lock.withLock {

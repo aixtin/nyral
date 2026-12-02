@@ -1,40 +1,6 @@
 package io.github.aixtin.nyral
 
-import android.annotation.SuppressLint
-import android.app.Dialog
-import android.content.Context
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
-import android.os.Build
-import android.os.SystemClock
-import android.view.Gravity
-import android.view.MotionEvent
-import android.view.View
-import android.view.ViewGroup
-import android.view.animation.DecelerateInterpolator
-import android.webkit.JavascriptInterface
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceRequest
-import android.webkit.WebSettings
-import android.webkit.CookieManager
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import android.webkit.ValueCallback
-import android.webkit.WebChromeClient.FileChooserParams
-import android.net.Uri
-import android.widget.EditText
-import android.widget.FrameLayout
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
 import java.util.concurrent.CountDownLatch
-import android.widget.Toast
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 internal data class Element(val x: Int, val y: Int, val w: Int, val h: Int, val label: String)
 
@@ -130,15 +96,3 @@ internal fun BrowserPage.scrollBySync(delta: Int): String {
 /** 当前已识别元素快照(视口坐标), 供调试接口返回 JSON */
 internal fun BrowserPage.elementsSnapshot(): List<Map<String, Any>> =
     elements.mapIndexed { i, e -> mapOf("index" to i, "x" to e.x, "y" to e.y, "w" to e.w, "h" to e.h, "label" to e.label) }
-
-/** AI 可读元素清单: "共N个: [i]「label」(x,y wxh)", 供 browser_scan 工具返回 */
-internal fun BrowserPage.snapshotText(): String {
-    if (elements.isEmpty()) return "页面暂无识别到可操作元素(可能动态加载中)。建议: 1)稍等1秒再调 browser(action=scan) 重扫; 2)用 browser(action=text) 读取整页文字; 3)用 browser(action=scroll) 滚动页面后再 browser(action=scan); 仍无则页面可能纯展示, 可考虑 web(action=search) 补充"
-    val sb = StringBuilder("页面共识别 ${elements.size} 个可操作元素(视口坐标, 滚动页面后坐标会变, 应重新 scan):\n")
-    for ((i, e) in elements.withIndex()) {
-        sb.append("[$i]「${e.label}」 坐标(${e.x},${e.y}) 尺寸${e.w}x${e.h}\n")
-    }
-    return sb.toString().trimEnd()
-}
-
-

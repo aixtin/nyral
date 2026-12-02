@@ -11,7 +11,6 @@ import android.content.Context
  */
 object SecurityConfig {
     private const val PREFS = "nyral_security"
-    private const val KEY_DANGER = "danger_confirm"
     private const val KEY_DANGER_MODE = "danger_mode"
     private const val KEY_ROOT_GRANT = "root_auto_grant"
 

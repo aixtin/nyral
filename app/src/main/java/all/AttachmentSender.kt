@@ -3,15 +3,11 @@ package io.github.aixtin.nyral
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
-import android.graphics.pdf.PdfRenderer
-import android.media.MediaMetadataRetriever
 import android.net.Uri
-import android.os.ParcelFileDescriptor
 import android.util.Base64
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -19,10 +15,6 @@ import android.widget.TextView
 import android.widget.Toast
 import kotlinx.coroutines.launch
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
-import java.io.File
-import kotlin.math.max
-import kotlin.math.min
 
 /**
  * 附件发送链路（从 MainActivity 抽离，持有 host 访问其内部成员）。
@@ -34,14 +26,12 @@ import kotlin.math.min
 internal class AttachmentSender(internal val host: MainActivity) {
 
     internal val MAX_IMAGE_SIDE = 2048
-    private val MAX_VIDEO_BYTES = 37 * 1024 * 1024 // MiMo 视频 base64 ≤50MB(原始约 ≤37MB); 用于 GIF 转 MP4 产物校验
     internal val SMALL_VIDEO_BYTES = 30 * 1024 * 1024 // 视频直发阈值(2026-11-23 双链路): ≤30MB 且 ≤120s 且 H.264 直发(video_url), 超限落库抽帧
     internal val SMALL_VIDEO_SEC = 120 * 1000L
     /** 服务端可解码的直发编码: 仅 H.264(avc); HEVC/AV1/VP9 未实测, 一律走本地抽帧链路 */
     internal val DIRECT_VIDEO_CODEC = "video/avc"
     internal val MAX_AUDIO_DIRECT_BYTES = 10 * 1024 * 1024 // 音频直发阈值: ≤10MB 且 ≤120s 直发(input_audio)
     internal val MAX_AUDIO_DIRECT_SEC = 120 * 1000L
-    private val MAX_AUDIO_SEC = 10 * 60 * 1000L // 音频直发时长阈值: >10min 不再直发, 改落库交 AI
     internal val GIF_ANIM_MAX_BYTES = 20 * 1024 * 1024 // 动图转视频的源 GIF 上限(超出回退静态图), 防超大内存占用
 
     internal fun dp(v: Int) = host.dp(v)

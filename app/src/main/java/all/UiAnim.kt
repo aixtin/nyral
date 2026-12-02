@@ -1,27 +1,12 @@
 package io.github.aixtin.nyral
 
-import android.animation.ValueAnimator
 import android.app.Activity
-import android.app.Dialog
-import android.content.Context
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Typeface
-import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.GradientDrawable
 import android.os.Build
-import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
 import android.view.animation.OvershootInterpolator
 import android.view.animation.DecelerateInterpolator
-import android.widget.EditText
-import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
 
 /**
  * 通用按压回弹：按下 scale 缩小约 0.9，松开 Overshoot 回弹 1.0。
@@ -42,26 +27,6 @@ internal fun Ui.press(v: View) {
             }
         }
         false
-    }
-}
-
-/** 弹窗果冻展开：锚点按屏幕上下半区自适应，pivot 指向锚点边缘，Overshoot 弹性放大 */
-internal fun Ui.jellyShow(v: View, overshoot: Float = 2.2f, startScale: Float = 0.15f, duration: Long = 360) {
-    v.post {
-        val screenH = v.resources.displayMetrics.heightPixels
-        val loc = IntArray(2)
-        v.getLocationOnScreen(loc)
-        val centerY = loc[1] + v.height / 2f
-        v.pivotX = v.width / 2f
-        v.pivotY = if (centerY < screenH / 2f) 0f else v.height.toFloat()
-        v.scaleX = startScale
-        v.scaleY = startScale
-        v.alpha = 0f
-        v.animate()
-            .scaleX(1f).scaleY(1f).alpha(1f)
-            .setDuration(duration)
-            .setInterpolator(OvershootInterpolator(overshoot))
-            .start()
     }
 }
 

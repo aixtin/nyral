@@ -1,44 +1,12 @@
 package io.github.aixtin.nyral
 
-import android.animation.ValueAnimator
 import android.app.Activity
-import android.app.Dialog
-import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Typeface
-import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.GradientDrawable
-import android.os.Build
-import android.view.Gravity
-import android.view.MotionEvent
-import android.view.View
-import android.view.ViewGroup
-import android.view.animation.OvershootInterpolator
-import android.view.animation.DecelerateInterpolator
-import android.widget.EditText
-import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
 
 /** Lucide x 图标（矢量描边 → 指定颜色/尺寸 BitmapDrawable，全局替换 ×/✕） */
 internal fun Ui.lucideX(a: Activity, color: Int, sizeDp: Int): android.graphics.drawable.BitmapDrawable {
     val px = dp(a, sizeDp)
     val src = a.resources.getDrawable(R.drawable.lucide_x, a.theme).mutate()
-    src.setTint(color)
-    val bmp = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888)
-    val c = android.graphics.Canvas(bmp)
-    src.setBounds(0, 0, px, px)
-    src.draw(c)
-    return android.graphics.drawable.BitmapDrawable(a.resources, bmp)
-}
-
-/** Lucide square 图标（描边圆角方块，停止生成语义；用于停止按钮） */
-internal fun Ui.lucideSquare(a: Activity, color: Int, sizeDp: Int): android.graphics.drawable.BitmapDrawable {
-    val px = dp(a, sizeDp)
-    val src = a.resources.getDrawable(R.drawable.lucide_square, a.theme).mutate()
     src.setTint(color)
     val bmp = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888)
     val c = android.graphics.Canvas(bmp)
