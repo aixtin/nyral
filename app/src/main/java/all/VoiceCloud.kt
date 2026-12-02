@@ -2,99 +2,99 @@ package io.github.aixtin.nyral
 
 import android.content.Context
 import android.media.AudioAttributes
-import android.media.AudioFormat
-import android.media.AudioManager
-import android.media.AudioTrack
+import android.media.MediaPlayer
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
-import java.io.InputStream
+import java.io.File
 import java.util.concurrent.Executors
-import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
 /**
- * 云端 TTS —— 直接往 AudioTrack 里写 PCM 的流式实现。
+ * 云端 TTS（OpenAI 兼容 /v1/audio/speech）。
  *
- * 参考豆包 15.7.0 的 com.larus.audioplayer.impl.stream.AudioStreamPlayer：
- * 常驻一个 AudioTrack（MODE_STREAM），边收 HTTP 边 write，段与段之间不关设备，
- * 所以不会出现「线断了又接上」。MediaPlayer 那套（每段 new + release）已废弃。
+ * 2026-12-03：整轮回答只发一次合成请求（VoiceSpeaker 侧已改成整篇一次送），
+ * 所以这里一个 wav、一个 MediaPlayer 播完 —— 只有一个文件，没有段，也就没有段间断点。
+ * 之前试过 AudioTrack 常驻写 PCM，但在这台小米上写进去了、播放头不走、听不到声，
+ * 先回退到 MediaPlayer，等有真机日志再上流式。
  */
 object VoiceCloud {
 
     private const val TAG = "NyralVoice"
-    private const val SAMPLE_RATE = 24000
-    private const val CHUNK = 4096
 
+    private val exec = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
     private val client = OkHttpClient.Builder()
-        .connectTimeout(8, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
         .build()
 
-    private val queue = LinkedBlockingQueue<String>()
-    private val worker = Executors.newSingleThreadExecutor()
-    private var workerStarted = false
+    private val queue = ArrayList<String>()
+    private var playing = false
+    private var player: MediaPlayer? = null
 
-    private var track: AudioTrack? = null
     @Volatile private var gen = 0
-    @Volatile private var idleSince = 0L
 
     fun speak(text: String) {
         if (text.isBlank()) return
-        val myGen = gen
-        queue.offer(text)
-        ensureWorker()
-        Log.i(TAG, "queue speak(${text.length}) gen=$myGen")
+        synchronized(queue) { queue.add(text) }
+        if (!playing) {
+            playing = true
+            playNext()
+        }
     }
 
     fun stop() {
         gen++
-        queue.clear()
-        worker.execute {
-            pauseAndFlush()
+        synchronized(queue) { queue.clear() }
+        playing = false
+        main.post {
+            try {
+                player?.release()
+            } catch (e: Exception) {
+                Log.w(TAG, "release: ${e.message}")
+            }
+            player = null
         }
     }
 
-    @Synchronized
-    private fun ensureWorker() {
-        if (workerStarted) return
-        workerStarted = true
-        worker.execute {
-            while (true) {
-                val text = try {
-                    queue.poll(2, TimeUnit.SECONDS)
-                } catch (e: InterruptedException) {
-                    null
+    private fun playNext() {
+        val t = synchronized(queue) { if (queue.isEmpty()) null else queue.removeAt(0) }
+        if (t == null) {
+            playing = false
+            return
+        }
+        val myGen = gen
+        exec.execute {
+            val f = fetch(t)
+            main.post {
+                if (myGen != gen) {
+                    f?.delete()
+                    return@post
                 }
-                if (text == null) {
-                    // 空闲：保留设备一小会儿，之后释放，避免长期占着音频焦点
-                    if (System.currentTimeMillis() - idleSince > 5000) releaseTrack()
-                    continue
-                }
-                idleSince = System.currentTimeMillis()
-                val myGen = gen
-                playOne(text, myGen)
-                idleSince = System.currentTimeMillis()
+                if (f == null) playNext() else playFile(f, myGen)
             }
         }
     }
 
-    private fun playOne(text: String, myGen: Int) {
-        val ctx = ctx() ?: return
+    private fun fetch(text: String): File? {
+        val ctx = ctx() ?: return null
         val base = VoiceConfig.cloudBase(ctx).trimEnd('/')
         val key = VoiceConfig.cloudKey(ctx)
         if (key.isBlank()) {
             Log.w(TAG, "no key")
-            return
+            return null
         }
         val body = JSONObject().apply {
             put("model", VoiceConfig.cloudModel(ctx))
             put("input", text)
             put("voice", VoiceConfig.cloudVoice(ctx))
-            put("response_format", "pcm")
+            put("response_format", "wav")
             put("speed", VoiceConfig.rate(ctx).toDouble())
         }.toString()
         val req = Request.Builder()
@@ -102,97 +102,68 @@ object VoiceCloud {
             .addHeader("Authorization", "Bearer $key")
             .post(body.toRequestBody("application/json".toMediaType()))
             .build()
-
-        var bytes = 0L
-        try {
+        return try {
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) {
                     Log.w(TAG, "tts http ${resp.code}: ${resp.body?.string()?.take(120)}")
-                    return
+                    return null
                 }
-                val input: InputStream = resp.body?.byteStream() ?: return
-                val t = ensureTrack() ?: return
-                val buf = ByteArray(CHUNK)
-                while (true) {
-                    if (myGen != gen) return
-                    val n = input.read(buf)
-                    if (n <= 0) break
-                    // AudioTrack 阻塞写：缓冲满了会等，等的过程就是正常的播放节奏
-                    var off = 0
-                    while (off < n) {
-                        val w = t.write(buf, off, n - off)
-                        if (w < 0) {
-                            Log.w(TAG, "write err $w")
-                            return
-                        }
-                        off += w
-                    }
-                    bytes += n
-                }
+                val bytes = resp.body?.bytes() ?: return null
+                val f = File(ctx.cacheDir, "tts_${System.nanoTime()}.wav")
+                f.writeBytes(bytes)
+                Log.i(TAG, "tts ok ${bytes.size}B")
+                f
             }
-            Log.i(TAG, "played ${bytes / 2} samples")
         } catch (e: Exception) {
-            Log.w(TAG, "tts stream: ${e.message}")
-        }
-    }
-
-    @Synchronized
-    private fun ensureTrack(): AudioTrack? {
-        track?.let { if (it.state == AudioTrack.STATE_INITIALIZED) return it }
-        releaseTrack()
-        return try {
-            val minBuf = AudioTrack.getMinBufferSize(
-                SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT
-            )
-            // 1 秒缓冲 + 最小值：给网络抖动留余量，欠载也不至于卡死
-            val bufSize = maxOf(minBuf * 2, SAMPLE_RATE * 2)
-            val t = AudioTrack(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                    .build(),
-                AudioFormat.Builder()
-                    .setSampleRate(SAMPLE_RATE)
-                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                    .build(),
-                bufSize,
-                AudioTrack.MODE_STREAM,
-                AudioManager.AUDIO_SESSION_ID_GENERATE
-            )
-            t.play()
-            track = t
-            Log.i(TAG, "AudioTrack ready buf=$bufSize min=$minBuf")
-            t
-        } catch (e: Exception) {
-            Log.w(TAG, "track: ${e.message}")
+            Log.w(TAG, "tts fetch: ${e.message}")
             null
         }
     }
 
-    private fun pauseAndFlush() {
-        try {
-            track?.pause()
-            track?.flush()
-            track?.play()
-        } catch (e: Exception) {
-            Log.w(TAG, "pause: ${e.message}")
-        }
-    }
-
-    @Synchronized
-    private fun releaseTrack() {
-        try {
-            track?.stop()
-        } catch (e: Exception) {
-            // ignore
+    private fun playFile(f: File, myGen: Int) {
+        if (myGen != gen) {
+            f.delete()
+            return
         }
         try {
-            track?.release()
+            val mp = MediaPlayer()
+            mp.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
+            mp.setDataSource(f.absolutePath)
+            mp.setOnCompletionListener {
+                it.release()
+                f.delete()
+                if (myGen == gen) {
+                    player = null
+                    playNext()
+                }
+            }
+            mp.setOnErrorListener { p, what, extra ->
+                Log.w(TAG, "player error $what/$extra")
+                try {
+                    p.release()
+                } catch (e: Exception) {
+                    // ignore
+                }
+                f.delete()
+                player = null
+                if (myGen == gen) playNext()
+                true
+            }
+            mp.prepare()
+            mp.start()
+            player = mp
+            Log.i(TAG, "play ${f.length()}B")
         } catch (e: Exception) {
-            // ignore
+            Log.w(TAG, "play: ${e.message}")
+            f.delete()
+            player = null
+            if (myGen == gen) playNext()
         }
-        track = null
     }
 
     private fun ctx(): Context? = VoiceSpeaker.appContextForCloud()
