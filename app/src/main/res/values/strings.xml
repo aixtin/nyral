@@ -1268,4 +1268,10 @@
     <string name="gate_mode_short_unknown">未知</string>
     <string name="sec_center_title">安全中心</string>
     <string name="sec_group_gate">危险操作门禁</string>
+    <string name="settings_group_voice">语音</string>
+    <string name="settings_voice_read">朗读回复</string>
+    <string name="settings_voice_on">已开启</string>
+    <string name="settings_voice_off">已关闭</string>
+    <string name="settings_voice_sub_hint">边生成边念</string>
+    <string name="settings_voice_rate">语速</string>
 </resources>

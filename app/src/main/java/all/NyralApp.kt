@@ -69,6 +69,7 @@ class NyralApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        VoiceSpeaker.attach(this)
 
         // 友盟统计SDK初始化
         // efs 插件改写过的友盟字节码在 Robolectric(JVM) 下过不了校验(VerifyError),

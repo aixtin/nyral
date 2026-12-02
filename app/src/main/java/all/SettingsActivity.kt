@@ -140,6 +140,10 @@ class SettingsActivity : Activity() {
         }))
         content.addView(cardGen)
 
+        // 分组3.5：语音（2026-12-03 首版，系统 TTS）
+        content.addView(Ui.groupLabel(this, getString(R.string.settings_group_voice)))
+        content.addView(buildVoiceCard())
+
         // 分组4：数据备份(2026-11-02)
         content.addView(Ui.groupLabel(this, getString(R.string.settings_group_data)))
         val cardData = Ui.card(this)
