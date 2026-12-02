@@ -1274,4 +1274,9 @@
     <string name="settings_voice_off">已关闭</string>
     <string name="settings_voice_sub_hint">边生成边念</string>
     <string name="settings_voice_rate">语速</string>
+    <string name="settings_voice_engine">音色引擎</string>
+    <string name="settings_voice_engine_system">系统</string>
+    <string name="settings_voice_engine_cloud">云端</string>
+    <string name="settings_voice_cloud_key">云端 TTS Key</string>
+    <string name="settings_voice_cloud_voice">音色</string>
 </resources>

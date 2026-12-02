@@ -24,4 +24,32 @@ object VoiceConfig {
     fun setRate(ctx: Context, v: Float) {
         sp(ctx).edit().putFloat("rate", v).apply()
     }
+    // ---- 云端引擎（OpenAI 兼容 /v1/audio/speech）----
+    fun engine(ctx: Context): String = sp(ctx).getString("engine", "system") ?: "system"
+
+    fun setEngine(ctx: Context, v: String) {
+        sp(ctx).edit().putString("engine", v).apply()
+    }
+
+    fun cloudBase(ctx: Context): String =
+        sp(ctx).getString("cloud_base", "https://api.siliconflow.cn/v1")
+            ?: "https://api.siliconflow.cn/v1"
+
+    fun cloudKey(ctx: Context): String = sp(ctx).getString("cloud_key", "") ?: ""
+
+    fun setCloudKey(ctx: Context, v: String) {
+        sp(ctx).edit().putString("cloud_key", v).apply()
+    }
+
+    fun cloudModel(ctx: Context): String =
+        sp(ctx).getString("cloud_model", "FunAudioLLM/CosyVoice2-0.5B")
+            ?: "FunAudioLLM/CosyVoice2-0.5B"
+
+    fun cloudVoice(ctx: Context): String =
+        sp(ctx).getString("cloud_voice", "FunAudioLLM/CosyVoice2-0.5B:anna")
+            ?: "FunAudioLLM/CosyVoice2-0.5B:anna"
+
+    fun setCloudVoice(ctx: Context, v: String) {
+        sp(ctx).edit().putString("cloud_voice", v).apply()
+    }
 }

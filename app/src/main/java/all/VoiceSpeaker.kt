@@ -41,6 +41,8 @@ object VoiceSpeaker {
     /** 引擎还在初始化时先攒着，ready 后一次性补播（否则第一句必丢） */
     private val pending = ArrayList<String>()
 
+    internal fun appContextForCloud(): Context? = appCtx
+
     /** Application 启动时调用一次，只存 Context，不建引擎 */
     fun attach(ctx: Context) {
         appCtx = ctx.applicationContext
@@ -71,6 +73,7 @@ object VoiceSpeaker {
 
     /** 停止朗读并清空状态（用户打断 / 切会话 / 关闭开关） */
     fun stop() {
+        VoiceCloud.stop()
         try {
             tts?.stop()
         } catch (e: Exception) {
@@ -152,6 +155,13 @@ object VoiceSpeaker {
     private fun speakText(text: String) {
         val t = text.trim()
         if (t.isEmpty()) return
+        // 云端优先：填了 key 且选了云端引擎，就走 /v1/audio/speech
+        val c = appCtx
+        if (c != null && VoiceConfig.engine(c) == "cloud" && VoiceConfig.cloudKey(c).isNotBlank()) {
+            Log.i(TAG, "cloud speak: " + t.take(12))
+            VoiceCloud.speak(t)
+            return
+        }
         val engine = ensureEngine() ?: return
         if (!ready) {
             Log.w(TAG, "engine not ready, queue: ${t.take(16)}")
