@@ -35,6 +35,8 @@ object OralSpeak {
     private val HEADING = Regex("^\\s*#{1,6}\\s*", RegexOption.MULTILINE)
     private val SELF_INTRO = Regex("^\\s*我是\\s*Nyral\\s*[，,：:]\\s*")
     private val BRACKET = Regex("[（(][^）)]{0,20}[）)]")
+    /** markdown 表格整行（含 |---| 分隔行）：朗读念出来就是一串乱码，整块跳过 */
+    private val TABLE_BLOCK = Regex("(?m)^\\s*\\|.*\\|\\s*$")
 
     fun run(raw: String): String {
         var s = raw.trim()
@@ -43,6 +45,12 @@ object OralSpeak {
         s = BULLET.replace(s, "")
         s = s.replace("*", "").replace("`", "")
         s = BRACKET.replace(s, "")
+        // 表格：不念，整块拿掉，末尾给一句提示
+        val hadTable = TABLE_BLOCK.containsMatchIn(s)
+        if (hadTable) {
+            s = TABLE_BLOCK.replace(s, "")
+            s = s.replace(Regex("\\n{3,}"), "\n")
+        }
         // 开头自报家门最像客服，直接吞掉（只吞第一句的前半截）
         s = SELF_INTRO.replace(s, "")
         for ((a, b) in REPLACE) s = s.replace(a, b)
@@ -51,6 +59,7 @@ object OralSpeak {
         s = s.replace("；", "。")
         s = s.replace(Regex("[ \\t]+"), " ")
         s = s.replace(Regex("\\n{2,}"), "\n")
+        if (hadTable) s = s.trim() + " 表格我放在屏幕上了。"
         return s.trim()
     }
 }
