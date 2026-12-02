@@ -67,13 +67,13 @@ object TtsTextNormalizer {
   private val SENTENCE_REGEX = Regex(SENTENCE_BOUNDARY_PATTERN)
 
   /** Minimum effective character length of the first clause before splitting at punctuation. */
-  internal const val MIN_FIRST_CLAUSE_CHARS = 20
+  internal const val MIN_FIRST_CLAUSE_CHARS = 12
 
   /** Minimum effective character length of subsequent clauses before splitting at punctuation. */
-  internal const val MIN_SUBSEQUENT_CLAUSE_CHARS = 32
+  internal const val MIN_SUBSEQUENT_CLAUSE_CHARS = 16
 
   /** Minimum effective character length that must remain after a clause split. */
-  internal const val MIN_REMAINING_CLAUSE_CHARS = 20
+  internal const val MIN_REMAINING_CLAUSE_CHARS = 12
 
   /**
    * Converts Unicode emoji characters into spoken English word descriptions (e.g. 😊 -> "smiling
