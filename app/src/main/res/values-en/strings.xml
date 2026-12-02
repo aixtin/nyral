@@ -1269,4 +1269,10 @@ For everyday chat experience</string>
     <string name="gate_mode_short_unknown">Unknown</string>
     <string name="sec_center_title">Security Center</string>
     <string name="sec_group_gate">Risky action gate</string>
+    <string name="settings_group_voice">Voice</string>
+    <string name="settings_voice_read">Read replies aloud</string>
+    <string name="settings_voice_on">On</string>
+    <string name="settings_voice_off">Off</string>
+    <string name="settings_voice_sub_hint">speaks as it streams</string>
+    <string name="settings_voice_rate">Speed</string>
 </resources>

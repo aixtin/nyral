@@ -33,6 +33,11 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- 2026-12-03 语音朗读: 需要看见系统/厂商自带的 TTS synth 服务(如 com.xiaomi.mibrain.speech),
+             否则 Android 11+ 包可见性会让 queryIntentServices 返回空 -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
     </queries>
 
 

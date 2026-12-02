@@ -71,6 +71,7 @@ internal fun AiBubbleHolder.stripMarkdownForChat(raw: String): String {
 }
 
 internal fun AiBubbleHolder.finishContent() {
+    VoiceSpeaker.finishTurn()
     waitStage = ""   // 收尾: 等待计时结束
     waitStartMs = 0L
     done = true
