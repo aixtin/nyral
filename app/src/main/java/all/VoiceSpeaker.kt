@@ -50,6 +50,7 @@ object VoiceSpeaker {
 
     /** 新回合开始：打断上一段朗读，清空缓冲 */
     fun newTurn() {
+        tableAnnounced = false
         stop()
     }
 
@@ -152,8 +153,15 @@ object VoiceSpeaker {
         if (force) buf.setLength(0)
     }
 
+    @Volatile private var tableAnnounced = false
+
     private fun speakText(raw: String) {
         var t = OralSpeak.run(raw).trim()
+        // 表格不念；流式分块会把同一张表切成很多段，所以每轮只提醒一次
+        if (!tableAnnounced && OralSpeak.containsTable(raw)) {
+            tableAnnounced = true
+            t = "表格我放在屏幕上了。" + t
+        }
         if (t.isEmpty()) return
         // 长文只读开头：聊长文时全念完要几分钟，听的人早跑了
         val limit = VoiceConfig.readLimit(appCtx ?: return)
