@@ -59,7 +59,7 @@ internal fun mdSpanStripHtmlTags(html: String): String {
     return noTags.replace(Regex("""(?m)^[ \t]+$"""), "").trim()
 }
 
-/** TableCell.Alignment -> RoundedTableRowSpan.ALIGN_* */
+/** TableCell.Alignment -> 对齐码(0 左 / 1 中 / 2 右) */
 internal fun mdSpanAlignmentCode(a: TableCell.Alignment?): Int = when (a) {
     TableCell.Alignment.CENTER -> 1
     TableCell.Alignment.RIGHT -> 2

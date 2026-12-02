@@ -166,7 +166,7 @@ internal fun MainActivity.recycleAiRichChildren(container: LinearLayout) {
                 if (i == 0 && c is TextView) {
                     aiAvatarPool.add(c)
                 } else if (c is TextView) {
-                    c.text = ""   // 清占位, 防 setMarkdownCached 命中校验误判
+                    c.text = ""   // 清占位, 防池化行复用残留文本
                     c.minimumHeight = 0   // 09-28: 清等高占位固定高度残留, 防池化行复用高度异常
                     c.setTag(MainActivity.KEY_RENDER_MD, null)   // 09-28 第五波: 清幂等 tag——text 已清空而 tag 残留时,
                     // 同内容行滚回复用会命中 bind 幂等(tag==md)跳过渲染, 上屏空白气泡(只剩思考气泡)
@@ -289,7 +289,7 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
     val events = statusEventsOf(timelineJson, thinking, toolsJson)
     // 正文独立段: 按 timeline content 事件精确还原交错顺序(新格式), 旧格式回退全部分片
     val timeline = parseTimeline(timelineJson)
-    // 阶段1: rendered 直出/写回仅适用"单段渲染"(timeline content 事件<=1 条 且 content 未分段);
+    // rendered 快照只读直出(写回链路 2026-12-02 已下线), 仅适用"单段渲染"(timeline content 事件<=1 条 且 content 未分段);
     // 多段时整条 rendered 的 span 区间与单段文本不匹配, 强制走现场渲染(与现状一致, 防纯文本降级)
     val contentEvts = timeline.count { it[0] == "content" }
     val singleSeg = contentEvts <= 1 && contentSegs.size <= 1

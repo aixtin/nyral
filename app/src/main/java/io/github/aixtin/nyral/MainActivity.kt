@@ -192,7 +192,7 @@ class MainActivity : Activity() {
                     builder.setFactory(Code::class.java) { _, _ ->
                         RoundedCodeSpan(Ui.SURFACE, (4f * resources.displayMetrics.density).toInt())
                     }
-                    // 引用块: 灰竖条 + 次级灰文字(与流式 QuoteBarSpan 同视觉; 系统 QuoteSpan 不入 RenderedCodec)
+                    // 引用块: 灰竖条 + 次级灰文字(与流式 QuoteBarSpan 同视觉; 系统 QuoteSpan 不用(自绘 QuoteBarSpan 同视觉))
                     builder.setFactory(BlockQuote::class.java) { _, _ ->
                         arrayOf(
                             QuoteBarSpan(MdSpannable.quoteBarColor, (4f * resources.displayMetrics.density).toInt(), (12f * resources.displayMetrics.density).toInt()),

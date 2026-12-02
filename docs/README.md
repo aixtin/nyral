@@ -15,7 +15,7 @@
 
 ## 工程结构
 
-源码分两处：主包 `app/src/main/java/io/github/aixtin/nyral/` 放入口、会话、渲染；功能域集中在 `app/src/main/java/all/`。合计 333 个 Kotlin 文件、59,280 行（非空非注释 48,349 行），Manifest 注册 35 个 Activity。
+源码分两处：主包 `app/src/main/java/io/github/aixtin/nyral/` 放入口、会话、渲染；功能域集中在 `app/src/main/java/all/`。合计 333 个 Kotlin 文件、58,169 行（非空非注释 47,391 行），Manifest 注册 35 个 Activity。
 
 ### 引擎与对话
 
@@ -26,8 +26,8 @@
 | `all/StreamPipeline.kt`、`StreamSanitizer*.kt`、`StreamTail.kt` | 流式行解析、正文清洗、收尾补尾 |
 | `all/ToolExecutor.kt`（613 行） | 工具分发、参数归一、browser 系列、ask_user |
 | `MainActivity.kt`（1,036 行） | 主界面装配：视图树、侧栏、标题栏、输入栏、发送入口 |
-| `MainActivitySetupInit/Chat/Input/Panels/Gestures.kt` | 启动装配：基础状态、会话与气泡容器、输入栏、面板、手势 |
-| `MainActivityChatAppend/RichBubble/VideoBubbles/Rows/Scroll/Ime.kt` | 消息上屏、富文本与视频气泡、行构建、滚动、键盘 |
+| `MainActivitySetupInit.kt` / `SetupChat` / `SetupInput` / `SetupPanels` / `SetupGestures` | 启动装配：基础状态、会话与气泡容器、输入栏、面板、手势 |
+| `MainActivityChatAppend.kt` / `RichBubble` / `VideoBubbles` / `Rows` / `Scroll` / `Ime` | 消息上屏、富文本与视频气泡、行构建、滚动、键盘 |
 | `ChatFlowController.kt` | 一次发送的编排：落库 → 建流式行 → 调引擎 → 回调 → 收尾 |
 | `StreamUiBridge.kt`（415 行） | 引擎回调到 UI：思考、工具、正文、收尾、错误全分支 |
 | `ChatSessionState.kt` | 会话状态机：收编流式字段 |
@@ -107,14 +107,14 @@
 | `all/TimerTaskDb.kt`、`TimerRunsDb.kt`、`TimerTaskUi.kt` | 任务表、运行台账、列表 |
 | `all/TimerScheduler.kt`、`TimerDispatch.kt` | `setAlarmClock` 排布、slot 原子占位 |
 | `all/TimerBootJobService.kt`、`TimerReconciler.kt`、`TimerRecovery.kt` | 15 分钟兜底 Job、宽限对账、补跑 |
-| `all/TimerTaskActivity/EditActivity/DetailActivity/HealthActivity.kt` | 列表 / 编辑 / 详情 / 体检四页 |
+| `all/TimerTaskActivity.kt` / `TimerTaskEditActivity` / `TimerTaskDetailActivity` / `TimerHealthActivity` | 列表 / 编辑 / 详情 / 体检四页 |
 | `all/TaskService.kt`、`TaskRun.kt`、`TaskFgs.kt` | 执行前台服务、运行、保活通知 |
 
 ### 调试 / MCP
 
 | 载体 | 职责 |
 |---|---|
-| `all/DebugServer.kt`、`DebugHttp.kt`、`DebugRoutes.kt` | 仅 debug 的 HTTP 服务，36 个 `/v1/*`，`X-Auth-Token`（兼容 Bearer） |
+| `all/DebugServer.kt`、`DebugHttp.kt`、`DebugRoutes.kt` | 仅 debug 的 HTTP 服务，41 个 `/v1/*` 端点（其中 36 个有 DebugRoutes 对照表），`X-Auth-Token`（兼容 Bearer） |
 | `all/McpClientManager.kt`、`McpConfigStore.kt` | MCP 客户端（Streamable HTTP）与配置加密 |
 | `all/McpServer.kt` | 手机端只读 MCP Server（`/mcp`，3 个工具） |
 

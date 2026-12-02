@@ -5,7 +5,7 @@ import android.util.Log
 import android.view.View
 import java.util.ArrayList
 
-/** 状态时间线/工具 JSON 解析(顶层): 历史消息还原 think/tool 事件 —— 自 MainActivityMd.kt 拆出 */
+/** 状态时间线/工具 JSON 解析(顶层): 历史消息还原 think/tool 事件 —— 自 MainActivity 的 Markdown/状态解析区拆出 */
 /** 历史消息 -> 脉络时间线事件(think/tool), 供单行状态行摘要与展开渲染(09-24 新形态);
  *  优先 timeline 交错还原, 旧数据(无 timeline)回退 thinking/tools 扁平还原 */
 internal fun statusEventsOf(timelineJson: String, thinking: String, toolsJson: String): List<StatusEvent> {

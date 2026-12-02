@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — Nyral 架构说明
 
-> 按 v2.15.0（versionCode 164）源码整理。规模：`app/src/main/java` 共 333 个 Kotlin 文件、59,280 行（非空非注释 48,349 行），Manifest 注册 35 个 Activity。
+> 按 v2.15.0（versionCode 164）源码整理。规模：`app/src/main/java` 共 333 个 Kotlin 文件、58,169 行（非空非注释 47,391 行），Manifest 注册 35 个 Activity。
 
 ## 1. 顶层结构
 
@@ -101,7 +101,7 @@ ChatFlowController
 - **定时任务**：`TimerTaskDb`、`TimerScheduler`、`TimerDispatch`、`TimerBootJobService`、`TimerReconciler`、`TimerRecovery`、`TimerRunsDb`、`TaskService`。
 - **安全**：`SecurityConfig`（三档门禁与票据）、`SecurityUi`（阻塞式确认）、`SecurityConfirmReceiver`（通知确认）、审计类页面。
 - **MCP**：`McpClientManager`（Streamable HTTP 客户端）、`McpServer`（手机端只读服务）、`McpConfigStore`。
-- **调试**：`DebugServer` + `DebugHttp` + `DebugRoutes`（36 个 `/v1/*`，仅 debug）。
+- **调试**：`DebugServer` + `DebugHttp` + `DebugRoutes`（41 个 `/v1/*` 端点，其中 36 个有 Kotlin 对照路由表；仅 debug）。
 
 ## 7. 数据文件
 

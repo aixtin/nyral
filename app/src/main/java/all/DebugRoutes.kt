@@ -2,8 +2,9 @@ package io.github.aixtin.nyral
 
 /**
  * DebugServer 鉴权/路由/SSE 帧纯函数对照(2026-10-05):
- * 与 DebugServer.handle 的 when 路由表与鉴权逻辑一致(Kotlin 对照实现, 不改运行时行为, 零回归)。
- * 端点列表须与 DebugServer.kt 保持一致, 新增端点时同步补登。
+ * 与 DebugHttp 的 when 路由表与鉴权逻辑一致(Kotlin 对照实现, 不改运行时行为, 零回归)。
+ * 覆盖 41 个端点中的 36 个; DebugHttp 另有 5 个未纳入对照表(cancel、chatstate、
+ * provider/mock、timeouts、trace), 新增端点时同步补登。
  */
 object DebugRoutes {
 
