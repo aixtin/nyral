@@ -150,7 +150,13 @@ object VoiceSpeaker {
             if (force) buf.setLength(0)
             return
         }
-        val chunks = TtsTextNormalizer.segmentTextIntoChunks(text, includeIncompleteTail = force)
+        if (force) {
+            // 整篇一次合成：一个 wav、一次播放，段与段之间不会再有“断线又接上”
+            speakText(text)
+            buf.setLength(0)
+            return
+        }
+        val chunks = TtsTextNormalizer.segmentTextIntoChunks(text, includeIncompleteTail = false)
         if (chunks.isEmpty()) return
         var consumed = 0
         for (c in chunks) {
