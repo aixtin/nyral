@@ -81,7 +81,7 @@ CI 也会产出签名包（`.github/workflows/android.yml` 的 `build-release`�
 - [ ] `README.md`：版本记录顶部追加一条：版本 + 日期 + versionCode + 变更要点
 - [ ] 路线图里本次完成项打勾
 - [ ] 「系统要求」段有变化就改（当前口径：Android 12 / minSdk 31 及以上、arm64-v8a）
-- [ ] `README.zh-CN.md` 只是一行指向 `README.md` 的指针，无正文，不必同步内容
+- [ ] 仓库里没有第二份中文 README（`README.zh-CN.md` 已于 2026-12-02 删除，主 `README.md` 就是中文）
 
 ### 3.4 docs/README.md（开发者文档）
 - [ ] 「构建 → 前置要求」表里的工具链与目标设备口径（现为 Gradle 8.13 / JDK 17 / Android 12+、arm64-v8a）有变化就改
