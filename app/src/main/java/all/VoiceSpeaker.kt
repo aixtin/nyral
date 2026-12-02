@@ -152,8 +152,8 @@ object VoiceSpeaker {
         if (force) buf.setLength(0)
     }
 
-    private fun speakText(text: String) {
-        val t = text.trim()
+    private fun speakText(raw: String) {
+        val t = OralSpeak.run(raw).trim()
         if (t.isEmpty()) return
         // 云端优先：填了 key 且选了云端引擎，就走 /v1/audio/speech
         val c = appCtx
