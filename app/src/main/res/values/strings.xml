@@ -1279,4 +1279,5 @@
     <string name="settings_voice_engine_cloud">云端</string>
     <string name="settings_voice_cloud_key">云端 TTS Key</string>
     <string name="settings_voice_cloud_voice">音色</string>
+    <string name="settings_voice_limit">朗读长度</string>
 </resources>

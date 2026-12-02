@@ -89,6 +89,7 @@ object VoiceCloud {
             put("input", text)
             put("voice", VoiceConfig.cloudVoice(ctx))
             put("response_format", "mp3")
+            put("speed", VoiceConfig.rate(ctx).toDouble())
         }.toString()
         val req = Request.Builder()
             .url("$base/audio/speech")
@@ -149,7 +150,6 @@ object VoiceCloud {
             }
             mp.prepare()
             Log.i(TAG, "play ${f.length()}B")
-            mp.setPlaybackParams(mp.playbackParams.setSpeed(VoiceConfig.rate(ctx() ?: return)))
             mp.start()
             player = mp
         } catch (e: Exception) {
