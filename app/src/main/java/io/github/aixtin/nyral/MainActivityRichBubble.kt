@@ -191,7 +191,7 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
         if (chatGroupStart(hdrRow)) container.addView(chatMsgHeader(hdrRow))
     }
     // 正文独立气泡(浅色背景, 不折叠), 与流式 appendContent 一致; 阶段2 分片: 超长正文按段落切多段渲染
-    // 方案B(2026-10-01): 含表格的消息走块化(独立 MdTableView), 不再走 markwon span 表格
+    // 方案B(2026-10-01): 含表格的消息走块化(render/TableSegmentView), 不再走 markwon span 表格
     /** 历史正文 TextView 池化获取(含池复用清理) */
     fun obtainSegTv(): TextView = aiRichSegPool.removeLastOrNull() ?: TextView(this@fillAiRich).apply {
         textSize = 15f
