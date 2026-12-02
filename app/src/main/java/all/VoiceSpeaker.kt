@@ -176,12 +176,14 @@ object VoiceSpeaker {
         // 且不单独念——单独成句会在标题和正文之间硬插一刀，听着就是断掉
         if (t.isEmpty()) return
         // 长文只读开头：聊长文时全念完要几分钟，听的人早跑了
-        val limit = VoiceConfig.readLimit(appCtx ?: return)
+        // 0 = 全文；接口单次输入有上限，兜底 1500 字
+        var limit = VoiceConfig.readLimit(appCtx ?: return)
+        if (limit <= 0) limit = 1500
         if (limit > 0 && t.length > limit) {
             var cut = t.substring(0, limit)
             val stop = cut.lastIndexOfAny(charArrayOf('。', '，', '！', '？', '\n'))
             if (stop > limit / 2) cut = cut.substring(0, stop)
-            t = cut.trimEnd('，', '、', ' ') + "。剩下的写在屏幕上。"
+            t = cut.trimEnd('，', '、', ' ')
         }
         // 云端优先：填了 key 且选了云端引擎，就走 /v1/audio/speech
         val c = appCtx
