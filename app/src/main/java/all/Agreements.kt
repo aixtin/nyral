@@ -18,8 +18,8 @@ import android.widget.TextView
  */
 object Agreements {
 
-    /** 隐私政策版本：v2 起新增友盟+SDK 披露（2026-12-01），升版后老用户需重新同意 */
-    const val POLICY_VERSION = 2
+    /** 隐私政策版本：v3 补全作者服务器实收数据（崩溃日志 40 条、定时任务对账事件、意见反馈）与联网去向（2026-12-02）；v2 新增友盟+SDK 披露（2026-12-01）。升版后老用户需重新同意 */
+    const val POLICY_VERSION = 3
 
     /** 免责声明（与仓库 DISCLAIMER.md 同口径的 App 内简版，文案见 strings.xml） */
     fun disclaimerText(ctx: Context): String = ctx.getString(R.string.agr_disclaimer)

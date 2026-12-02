@@ -96,6 +96,12 @@ object ObsEvent {
      */
     fun emit(ctx: Context, kind: String, why: String, fields: Map<String, String>, dedup: String? = null) {
         val app = appCtx ?: ctx.applicationContext.also { appCtx = it }
+        // 2026-12-02: 对账事件与崩溃上报同一开关(外观设置 → 快捷开关 → 崩溃与诊断上报)。
+        // 此前这里不看开关, 用户关了"崩溃上报"仍会往外发事件, 与隐私政策"关闭后不再上传"不符。
+        if (!CrashReportConfig.enabled(app)) {
+            Log.i(TAG, "崩溃与诊断上报已关闭, 事件丢弃 kind=" + kind)
+            return
+        }
         val w = if (WHY_ALLOWED.contains(why)) why else "unknown"
         io.execute {
             try {
@@ -198,6 +204,11 @@ object ObsEvent {
 
     /** 取最多 BATCH_MAX 个文件拼一份 body 发出去, 200 才删本地 */
     private fun flushOnce(ctx: Context) {
+        // 开关在发之前再判一次: 队列里可能残留关闭之前写下的文件
+        if (!CrashReportConfig.enabled(ctx)) {
+            Log.i(TAG, "崩溃与诊断上报已关闭, 队列保留不外发")
+            return
+        }
         val blockedUntil = ctx.getSharedPreferences(BLOCK_PREFS, Context.MODE_PRIVATE)
             .getLong(KEY_BLOCK_UNTIL, 0L)
         if (System.currentTimeMillis() < blockedUntil) {

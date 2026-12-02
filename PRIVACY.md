@@ -44,14 +44,15 @@ On first launch (and when the model version changes) the App requests a manifest
 
 Since v2.15 the App integrates the Umeng+ SDK (operator: Umeng U-Xin (Beijing) Technology Co., Ltd.) for usage analytics, crash and performance monitoring, and message push. The SDK is initialized **only after you accept this policy** in-app (the upgrade dialog or first-run guide); before that it performs no data collection.
 
-- What is transmitted: device information (IMEI/MAC/Android ID/OAID/OpenUDID/GUID/SIM IMSI/ICCID), location information, and network information, as disclosed in the in-app privacy policy.
+- What is transmitted: device identifiers (OAID, Android ID, etc., depending on OS version and authorization), device and app version information, and network status, as disclosed in the in-app privacy policy. The app requests no phone or SMS permission, so IMEI, IMSI and ICCID are never collected.
 - Umeng SDK data processing rules: <https://www.umeng.com/page/policy>
 
 ### 2.4 Features You Explicitly Use
 
+- **Web search and page fetching**: when the model calls the search tool, your keywords are submitted directly to the search engine in use (built-in engines: Baidu, Bing, Google, Sogou, Shenma, Zhihu) as a normal query URL; fetched pages are requested directly from the target site. The engine sees the query exactly as it would from a browser.
 - **Browser component**: when you use the built-in browser, it loads the pages you open, and requests follow the same network rules as a normal browser (including cookies for the sites you visit).
 - **MCP servers**: if you enable MCP servers, the App connects to the addresses you configured. No data is sent to an MCP server unless you actively use it.
-- **Image generation (AI image tools)**: when you use the image generation feature, the prompt text and generation settings you provide are sent to the image provider you configured (built-in: Zhipu GLM-Image/CogView at open.bigmodel.cn, Volcano Ark Seedream at ark.cn-beijing.volces.com; or any custom OpenAI-compatible endpoint). Only the data needed to generate the image is transmitted; other local data stays on your device.
+- **Image generation (AI image tools)**: when you use the image generation feature, the prompt text and generation settings you provide are sent to the image provider you configured (built-in: Zhipu GLM-Image/CogView at open.bigmodel.cn, Volcano Ark Seedream at ark.cn-beijing.volces.com, Tencent Hunyuan Image at tokenhub.tencentmaas.com; or any custom OpenAI-compatible endpoint). Only the data needed to generate the image is transmitted; other local data stays on your device.
 - **Remote debug (Developer mode)**: the DebugServer is disabled by default; when enabled on your local network, it exposes debugging interfaces only on your LAN.
 
 ## 3. Permissions
@@ -66,19 +67,27 @@ Since v2.15 the App integrates the Umeng+ SDK (operator: Umeng U-Xin (Beijing) T
 | Install packages | Installing APK files you explicitly select |
 | Notifications | Showing message, timer and download notifications |
 
-Permissions are only used for the features described above.
+Permissions are only used for the features described above. The App requests no phone, SMS, contacts, location or advertising-ID permission.
 
 ## 4. Analytics, Advertising and Diagnostics
 
 The App includes no advertising or behavioral-tracking SDKs, and has no account system. It integrates one third-party SDK: Umeng+ (usage analytics, crash and performance monitoring, push — see Section 2.3), which is initialized only after you accept the in-app privacy policy. Other outbound diagnostics are the anonymous crash reporting, the update check, and the optional feedback you choose to send from the About page.
 
-### Crash Reporting (on by default, user can disable)
+### Crash & diagnostics reporting (on by default, user can disable)
 
-To help locate and fix crashes, the App writes a local log when a crash / ANR / unexplained exit occurs, and anonymously uploads it over HTTPS on the next cold start to the developer's own server (atin.asia/crash). The payload contains only device model, Android version, crash stack, and the latest 30 runtime log lines — never chat content, account info, or any personally identifiable data. Runtime log lines are sanitized at the source: memory-retrieval keywords are recorded as a length-plus-hash (never raw text), and model reasoning content is never logged. This is the only data the App sends to the developer's own server beyond what you explicitly configure (model endpoint, MCP servers, browser) and the Umeng SDK described in Section 2.3. It is **enabled by default and can be turned off anytime**: Appearance Settings → Quick Switches → Crash Reporting. Reports are stored on the developer's server for up to 30 days and are automatically purged afterwards; the server also enforces per-day and total storage quotas to prevent abuse. Crash data is never sold, shared, or used for profiling.
+Everything the App sends to the developer's own server (atin.asia/crash) is listed here in full: crash reports, timer reconciliation events, and feedback. There is no other telemetry, and no behavioral analytics on the developer's side.
 
-### Feedback (same switch)
+**Crash reports.** When a crash / ANR / unexplained exit occurs the App writes a local log and anonymously uploads it over HTTPS on the next cold start. The payload contains only device model, Android version, crash stack, the latest 40 runtime log lines, and the per-install random ID (sent as the `X-Install-Id` header) — never chat content, account info, or any personally identifiable data. Log lines are sanitized before upload: email addresses, `user@host` strings, URL parameter values and absolute paths are masked; memory-retrieval keywords are recorded as a length-plus-hash (never raw text), and model reasoning content is never logged.
 
-There is no automatic prompt after an upgrade. To send feedback, open Settings → About → Send Feedback, type your message (at most 500 characters) and tap Submit. Only then is the text uploaded to the same atin.asia/crash endpoint as `type: FEEDBACK`, together with the app version name/code, Android version, timestamp, and the per-install random ID also sent in the `X-Install-Id` header. Closing the dialog without submitting sends nothing. This feature is disabled together with Crash Reporting.
+**Timer reconciliation events.** So that scheduled tasks which silently fail to fire can be found, the App sends batch events (up to 50 events, or every 5 minutes) with: an event kind, a fixed failure-reason enum, a timestamp, app version name/code, device model, Android SDK level, and a small field map holding the timer's task ID, its task name redacted to at most 32 characters, the cron expression and the reason code. Task content, prompts, chat messages and tool outputs are never included.
+
+**Single switch.** Crash reports and timer reconciliation events are controlled by one switch, **enabled by default and can be turned off anytime**: Appearance Settings → Quick Switches → Crash & diagnostics. Once off, nothing is queued or uploaded, and logs stay in the app's private directory.
+
+Reports and events are stored on the developer's server for up to 30 days and are automatically purged afterwards; the server also enforces per-day and total storage quotas to prevent abuse. This data is never sold, shared, or used for profiling.
+
+### Feedback (user-initiated only)
+
+There is no automatic prompt after an upgrade. To send feedback, open Settings → About → Send Feedback, type your message (at most 500 characters) and tap Submit. Only then is the text uploaded to the same atin.asia/crash endpoint as `type: FEEDBACK`, together with the app version name/code, Android version, timestamp, and the per-install random ID also sent in the `X-Install-Id` header. Closing the dialog without submitting sends nothing. Feedback is only ever sent when you press Submit; the Crash & diagnostics switch described above does not suppress a submission you make deliberately.
 
 ## 5. Data Control and Deletion
 

@@ -1,6 +1,6 @@
 # 免责声明 / Disclaimer
 
-Last updated: 2026-12-01
+Last updated: 2026-12-02
 
 > 本文档与应用内「设置 → 关于 → 免责声明」同口径。英文版见下方的 English section。
 
@@ -14,7 +14,7 @@ Last updated: 2026-12-01
 
 二、数据与 API 披露（重要）
 
-1. 本应用不集成任何本地模型，所有对话均通过你自行配置的第三方 AI 服务商 API（如 OpenAI 兼容接口）实现。
+1. 本应用不内置任何本地大语言模型，对话均由你自行配置的第三方 AI 服务商 API（如 OpenAI 兼容接口）完成。应用另有一个仅用于记忆检索的小型嵌入模型（bge-small-zh，ONNX），首次启动时从作者的 Gitee 发布页下载（GitHub 为备用源）并校验签名，向量化全程在本机运行，文本不会因生成向量而外发。
 
 2. 你在对话中提交的内容、附带的上下文（如记忆检索结果、工具调用参数、文件内容片段）将通过网络请求发送至你所配置的模型服务商服务器处理，数据并不只停留在本地设备。
 
@@ -46,7 +46,7 @@ This app is provided "as is" without any express or implied warranty of any kind
 
 II. Data and API Disclosure (Important)
 
-1. This app does not bundle any local model. All conversations are served through third-party AI provider APIs (e.g. OpenAI-compatible endpoints) that you configure yourself.
+1. This app bundles no local large language model; all conversations are served through third-party AI provider APIs (e.g. OpenAI-compatible endpoints) that you configure yourself. It also downloads one small embedding model (bge-small-zh, ONNX) used solely for memory retrieval from the developer's Gitee release page (GitHub raw as fallback), verifies its signature on first launch, and runs vectorization entirely on your device; your text is never sent out to produce vectors.
 
 2. Content you submit in conversations, along with attached context (such as memory retrieval results, tool call parameters, file content snippets), will be sent over the network to the model provider you configured for processing; data is not stored only on your local device.
 
