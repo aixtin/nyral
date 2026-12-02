@@ -82,17 +82,6 @@ internal fun MemoryDb.updateSession(id: Long, title: String, msgs: List<MemoryDb
     }
 }
 
-/** 增量写回单条消息渲染产物(阶段1): 流式/历史渲染完成后落库, 防中途退出丢失 */
-internal fun MemoryDb.updateRendered(sessionId: Long, seq: Int, rendered: String, version: Int) {
-    if (rendered.isBlank()) return
-    lock.withLock {
-        writableDatabase.execSQL(
-            "UPDATE session_msgs SET rendered = ?, rendered_version = ? WHERE session_id = ? AND seq = ?",
-            arrayOf(rendered.take(MemoryDb.MAX_FIELD_LEN), version, sessionId.toString(), seq.toString())
-        )
-    }
-}
-
 /** 读取某个会话的全部消息 (role, content, thinking, tools, timeline, rendered, rendered_version, date) */
 internal fun MemoryDb.loadSessionMessages(id: Long): List<MemoryDb.SessionMsg> {
     lock.withLock {

@@ -199,47 +199,6 @@ internal fun MemoryDb.loadIndexPage(limit: Int = 30): List<MemoryDb.IndexRow> {
     }
 }
 
-/** 按 id 取全文: 第二轮"回取详情"用 */
-internal fun MemoryDb.getByIds(ids: List<Long>): List<MemoryDb.Mem> {
-    if (ids.isEmpty()) return emptyList()
-    lock.withLock {
-        val out = ArrayList<MemoryDb.Mem>()
-        val ph = ids.joinToString(",") { "?" }
-        readableDatabase.rawQuery(
-            "SELECT id, content, ts, embedding, session_title, src_session_id, src_msg_no " +
-                "FROM memory WHERE id IN ($ph)",
-            ids.map { it.toString() }.toTypedArray()
-        ).use { c ->
-            while (c.moveToNext()) {
-                out.add(MemoryDb.Mem(
-                    id = c.getLong(0),
-                    content = c.getString(1),
-                    ts = c.getLong(2),
-                    embedding = BytesToFloatArray(c.getBlob(3)),
-                    sessionTitle = if (c.isNull(4)) null else c.getString(4),
-                    srcSessionId = if (c.isNull(5)) null else c.getLong(5),
-                    srcMsgNo = if (c.isNull(6)) null else c.getInt(6)
-                ))
-            }
-        }
-        return out
-    }
-}
-
-/** 索引缺口: 有记忆但无索引的条数 */
-internal fun MemoryDb.indexGapCount(): Int = lock.withLock {
-    readableDatabase.rawQuery(
-        "SELECT count(*) FROM memory WHERE id NOT IN (SELECT mem_id FROM mem_index)", null
-    ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
-}
-
-/** 索引总条数 */
-internal fun MemoryDb.indexCount(): Int = lock.withLock {
-    readableDatabase.rawQuery("SELECT count(*) FROM mem_index", null).use { c ->
-        if (c.moveToFirst()) c.getInt(0) else 0
-    }
-}
-
 /** 第一段回填: 本地截断占位标题(零模型成本)。只补缺口行, 已有索引不覆盖; 返回待精修条数 */
 internal fun MemoryDb.backfillTitlesLocal(): Int = lock.withLock {
     writableDatabase.execSQL(
@@ -270,18 +229,6 @@ internal fun MemoryDb.pendingIndexRows(limit: Int = 20): List<MemoryDb.PendingIn
         }
     }
     list
-}
-
-/** 重建 summary 用: 只取 content+ts, 不反序列化向量 */
-internal fun MemoryDb.allContents(): List<MemoryDb.ContentRow> {
-    lock.withLock {
-        val db = readableDatabase
-        val list = mutableListOf<MemoryDb.ContentRow>()
-        db.rawQuery("SELECT content, ts FROM memory ORDER BY ts DESC", null).use { c ->
-            while (c.moveToNext()) list.add(MemoryDb.ContentRow(c.getString(0), c.getLong(1)))
-        }
-        return list
-    }
 }
 
 /** B5 修复(2026-10-20): LIKE 通配符转义, 防止 %/_ 被当作通配符 */

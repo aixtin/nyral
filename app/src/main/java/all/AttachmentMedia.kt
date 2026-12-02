@@ -65,15 +65,6 @@ internal fun AttachmentSender.videoMetaJson(uri: Uri, name: String, size: Long, 
     }
 }
 
-/** 视频元信息 → 工作目录 .meta.json(供 AI 后续按需观看/抽帧; 失败不阻断发送) */
-internal fun AttachmentSender.writeVideoMeta(uri: Uri, name: String, size: Long) {
-    try {
-        val dur = videoDurationMs(uri)
-        val meta = videoMetaJson(uri, name, size, "video/mp4", dur) ?: return
-        WorkDir.write(host, name + ".meta.json", meta.toString().toByteArray())
-    } catch (e: Exception) { /* meta 失败不阻断发送 */ }
-}
-
 /**
  * 视频编码 mime(如 video/avc、video/hevc), 取不到返回空串。
  * 直发链路只认 H.264: HEVC/AV1/VP9 服务端解码未实测, 强行直发会 400 或被静默丢弃。

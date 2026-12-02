@@ -1,15 +1,6 @@
 package io.github.aixtin.nyral
 
 import kotlin.concurrent.withLock
-internal fun MemoryDb.saveSummary(content: String) {
-    lock.withLock {
-        val db = writableDatabase
-        db.execSQL(
-            "INSERT OR REPLACE INTO summary(id, content, ts) VALUES(1, ?, ?)",
-            arrayOf(content, System.currentTimeMillis())
-        )
-    }
-}
 
 internal fun MemoryDb.loadSummary(): String? {
     lock.withLock {
@@ -79,10 +70,3 @@ internal fun MemoryDb.pendingLastTs(): Long {
         return -1L
     }
 }
-
-internal fun MemoryDb.clearPending() {
-    lock.withLock {
-        writableDatabase.execSQL("DELETE FROM pending")
-    }
-}
-

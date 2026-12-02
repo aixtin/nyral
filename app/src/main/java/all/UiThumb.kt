@@ -1,47 +1,11 @@
 package io.github.aixtin.nyral
 
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.ColorFilter
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.PixelFormat
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
-import android.graphics.RectF
-import android.graphics.drawable.Drawable
-import android.graphics.drawable.GradientDrawable
-import android.media.MediaCodec
-import android.media.MediaExtractor
-import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
-import android.media.MediaMuxer
-import android.net.Uri
-import android.os.Handler
-import android.os.HandlerThread
-import android.util.Log
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.BackgroundColorSpan
-import android.text.TextPaint
-import android.widget.Toast
-import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.PlayerView
-import android.graphics.SurfaceTexture
-import android.view.Surface
-import android.view.TextureView
-import android.view.ViewGroup
-import android.app.Activity
-import java.io.ByteArrayOutputStream
 import java.io.File
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 
 // ---- 视频异步取帧缓存与回调(系统栈取帧失败时的 ExoPlayer 兜底) ----
 internal val sThumbCache = object : android.util.LruCache<String, Bitmap>(32 * 1024 * 1024) {
@@ -107,107 +71,6 @@ fun isThumbPending(fname: String): Boolean = sThumbInFlight.contains(fname)
 /** 注册取帧完成后的刷新回调(key=附件文件名), 取到帧后在主线程执行 cb */
 fun registerThumbRefresh(fname: String, cb: () -> Unit) {
     sThumbCallbacks.getOrPut(fname) { mutableListOf() }.add(cb)
-}
-
-/**
- * 纯 Java MediaExtractor 只读视频轨道真实宽高(不解码/不抓帧/无 SurfaceView),
- * 用于"临时取不到缩略图"时给内嵌循环播放气泡一个贴近真实比例的尺寸框, 避免死板 4:3。
- * 失败返回 null 由调用方 16:9 兜底。
- */
-fun videoDimensionsFast(f: File): Pair<Int, Int>? {
-    return try {
-        var w = 0; var h = 0
-        val ex = MediaExtractor()
-        try {
-            val pfd = android.os.ParcelFileDescriptor.open(f, android.os.ParcelFileDescriptor.MODE_READ_ONLY)
-            try { ex.setDataSource(pfd.fileDescriptor, 0, -1) } finally { pfd.close() }
-        } catch (t: Throwable) {
-            ex.setDataSource(f.absolutePath)
-        }
-        val n = ex.trackCount
-        for (i in 0 until n) {
-            val fmt = ex.getTrackFormat(i)
-            val mime = fmt.getString(MediaFormat.KEY_MIME) ?: continue
-            if (mime.startsWith("video/")) {
-                w = fmt.getInteger(MediaFormat.KEY_WIDTH)
-                h = fmt.getInteger(MediaFormat.KEY_HEIGHT)
-                break
-            }
-        }
-        ex.release()
-        if (w > 0 && h > 0) Pair(w, h) else null
-    } catch (t: Throwable) { null }
-}
-
-/**
- * 视频首帧缩略图(最长边 ~200dp) + 居中半透明播放三角, 作为视频气泡; 取帧/解码失败返回 null。
- * @param allowGrab false 时禁用底部 ExoPlayer 全屏抓帧兜底: 系统快路径失败直接返回 null,
- *        由调用方用固定宽高兜底 —— 仅用于"该视频本就可直接播放、只是取不到缩略图"的场景
- *        (内嵌循环播放气泡已用真实播放器渲染, 抓帧会真机全屏闪放视频 + 抢占合成层/解码器,
- *        反而把气泡顶成黑块消失), 避免无谓的侵入式抓帧。
- */
-fun decodeVideoThumbnail(f: File, density: Float, ctx: Context, allowGrab: Boolean = true, withPlayButton: Boolean = true): Bitmap? {
-    return try {
-        val cacheKey = if (withPlayButton) f.name else f.name + "|raw"
-        sThumbCache.get(cacheKey)?.let { return it }
-        val req = dp(density, 200)
-        // 快路径: 系统 MediaMetadataRetriever(普通视频毫秒级), 抽出独立函数供后台线程复用
-        var frame: Bitmap? = mmrFrame(f)
-        // 兜底: 系统栈被拒(平台 extractor 拒绝的转发视频) → ExoPlayer 异步取帧(自带纯 Java mp4 解析):
-        // 非阻塞, 先返回 null 渲染文件卡片, 取到帧后回调刷新当前气泡为缩略图
-        if (frame == null) {
-            if (!allowGrab) return null   // 该调用方不需要全屏抓帧: 直接放弃, 由调用方 16:9 兜底
-            // 滚动中不入队取帧(避免滑动过程批量占 ExoGate 抓帧, 松手刷新后自动补取)
-            if (sScrolling) return null
-            val key = f.name
-            try {
-                Log.i("UiKit", "DT A 进入ExoPlayer兜底 inflight=" + sThumbInFlight.contains(key) + " cache=" + (sThumbCache.get(key) != null) + " failed=" + sThumbFailed.containsKey(key))
-                if (sThumbInFlight.contains(key)) return null
-                // 失败到顶后进入冷却期: 冷却期内稳定文件卡片不重复自动取帧(避免无效风暴);
-                // 冷却结束后的下一次渲染(滚动/重进/回前台)自动重新取帧, 取回即恢复缩略图自愈
-                val failAt = sThumbFailed[key]
-                if (failAt != null && android.os.SystemClock.uptimeMillis() - failAt < THUMB_FAIL_COOLDOWN_MS) return null
-                sThumbFailed.remove(key)
-                sThumbInFlight.add(key)
-                enqueueThumb(ThumbJob(ctx, f, key, 0))
-                Log.i("UiKit", "DT B 视频取帧入队返回")
-            } catch (t: Throwable) {
-                Log.w("UiKit", "DT C 视频取帧入队异常", t)
-                sThumbInFlight.remove(key)
-            }
-        }
-        val src = frame ?: return null
-        // 从帧直接缩放而非采样: 帧是已解码的完整位图(抽出独立函数供后台线程复用)
-        val scaled = scaleThumbFrame(src, req) ?: return null
-        if (!withPlayButton) {
-            // 纯帧输出(调用方自行统一画固定大小播放三角): 避免与 UiKit 自带三角叠加成"大套小"
-            sThumbCache.put(cacheKey, scaled)
-            return scaled
-        }
-        // 叠加播放三角: 半透明黑圆底 + 白色右三角
-        val out = Bitmap.createBitmap(scaled.width, scaled.height, Bitmap.Config.ARGB_8888)
-        val c = Canvas(out)
-        c.drawBitmap(scaled, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG))
-        if (scaled !== out) scaled.recycle()
-        val cx = out.width / 2f
-        val cy = out.height / 2f
-        val r = minOf(out.width, out.height) * 0.18f
-        val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x99000000.toInt() }
-        c.drawCircle(cx, cy, r, bg)
-        val tri = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-        val s = r * 0.55f
-        val path = Path().apply {
-            moveTo(cx - s * 0.4f, cy - s)
-            lineTo(cx - s * 0.4f, cy + s)
-            lineTo(cx + s * 0.9f, cy)
-            close()
-        }
-        c.drawPath(path, tri)
-        // 缓存最终输出(缩放+播放三角后的活位图)而非完整帧: 完整帧随后被 recycle,
-        // 缓存命中返回已回收 Bitmap 会让恢复渲染拿到完整分辨率(触发视频气泡意外撑满屏)
-        sThumbCache.put(cacheKey, out)
-        out
-    } catch (e: Exception) { null }
 }
 
 /** MMR 快路径取首帧(独立函数, 主线程同步/后台异步共用); 失败返回 null */

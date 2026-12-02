@@ -110,26 +110,6 @@ internal fun MemoryDb.touchSessionUsed(id: Long) {
     }
 }
 
-/** 分组头计数: 指定类型会话条数(不受列表 20 条上限影响) */
-internal fun MemoryDb.countSessions(kind: Int = MemoryDb.KIND_NORMAL, mode: Int = 0): Int {
-    lock.withLock {
-        readableDatabase.rawQuery(
-            "SELECT COUNT(*) FROM sessions WHERE mode = ? AND kind = ?",
-            arrayOf(mode.toString(), kind.toString())
-        ).use { c ->
-            if (c.moveToFirst()) return c.getInt(0)
-        }
-        return 0
-    }
-}
-
-/** 清空会话正文, 保留会话壳(体检会话与档案解耦: 清对话不丢档案) */
-internal fun MemoryDb.clearSessionMessages(id: Long) {
-    lock.withLock {
-        writableDatabase.execSQL("DELETE FROM session_msgs WHERE session_id = ?", arrayOf(id.toString()))
-    }
-}
-
 /** 取会话类型(0 普通 / 1 定时任务 / 2 体检); 不存在或老库无值时按普通处理 */
 internal fun MemoryDb.sessionKindOf(id: Long): Int {
     lock.withLock {
@@ -137,19 +117,6 @@ internal fun MemoryDb.sessionKindOf(id: Long): Int {
             if (c.moveToFirst()) return c.getInt(0)
         }
         return MemoryDb.KIND_NORMAL
-    }
-}
-
-/** 按类型取最近一条会话(体检会话复用判定用); 无则 null */
-internal fun MemoryDb.findSessionByKind(kind: Int, mode: Int = 0): Long? {
-    lock.withLock {
-        readableDatabase.rawQuery(
-            "SELECT id FROM sessions WHERE kind = ? AND mode = ? ORDER BY updated_at DESC LIMIT 1",
-            arrayOf(kind.toString(), mode.toString())
-        ).use { c ->
-            if (c.moveToFirst()) return c.getLong(0)
-        }
-        return null
     }
 }
 

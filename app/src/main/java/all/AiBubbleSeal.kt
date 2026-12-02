@@ -36,30 +36,6 @@ internal fun AiBubbleHolder.inTableTail(buf: StringBuilder): Boolean {
     return pipes >= 2
 }
 
-/** 封段: 段式容器在屏时打字机自行终切; 未挂容器(异常兜底)现场建容器段式收尾 */
-internal fun AiBubbleHolder.sealBlock(b: AiBubbleHolder.ContentBlock) {
-    b.done = true
-    activeContent = null
-    if (!ModeConfig.chatPlainText() && b.text.isNotBlank()) {
-        if (b.typeActive) return   // 打字机活跃: 追平后由 stepBlock 段式终切
-        ensureSegContainer(b)?.let {
-            segFinal(b)
-            removeBodyDots()
-        }
-        return
-    }
-    sealContentPlaceholder(b)   // 纯文本模式: 占位保持时间线顺序
-}
-
-/** 新建正文段(独立气泡), 登记时间线 */
-internal fun AiBubbleHolder.newContentBlock(): AiBubbleHolder.ContentBlock {
-    val nb = AiBubbleHolder.ContentBlock()
-    activeContent = nb
-    contentBlocks.add(nb)
-    timelineEvents.add(nb)
-    return nb
-}
-
 /** 整行只有一个工具调用壳标签(不含属性/内容): UI 层最终兜底用 */
 
 /** 剔除纯工具标签行; 保留原有换行结构, 未命中时原样返回(零拷贝) */

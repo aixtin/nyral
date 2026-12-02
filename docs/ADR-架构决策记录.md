@@ -385,7 +385,7 @@ chat() 运行在 executor 工作线程，请求处理在独立线程，UI 事件
 | 001/003 | `LocalEngine.kt`（工具注册 + 路由 + 原生 function calling） |
 | 002 | `ApiConfig.kt` / `ModelEditActivity.kt`（自定义 Provider） |
 | 004 | `MemoryDb.kt`(92) / `MemoryKeeper.kt` / `MemoryEmbedder.kt`(156) / `BertTokenizer.kt`(106) |
-| 005 | `UiKit.kt`(238) / `BubbleSpans.kt`(133) / `AiBubbleHolder.kt`(260) / `MainUi.kt`(6，仅剩转发)（拆分产物） |
+| 005 | `UiKit.kt`(238) / `BubbleSpans.kt`(133) / `AiBubbleHolder.kt`(260)（拆分产物；原 `MainUi.kt` 空壳已于 2026-12-02 清理删除） |
 | 006 | `MemoryDb.kt`（会话持久化） |
 | 008 | 录音模块（AudioRecord + WAV） |
 | 009 | `MemoryDb.kt`（seq 窗口化）/ `MainActivity.kt`（MEM_WINDOW/截断常量）/ `LocalEngine.kt`（`MAX_OUTPUT_CHARS`/`capOut`） |

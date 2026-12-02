@@ -285,67 +285,6 @@ internal fun BrowserPage.refreshEngineLabel() {
     if (drawerEngineTagInitialized) drawerEngineTag.text = "$e"
 }
 
-/** 切到另一引擎, 复用当前关键词(空则取搜索框文本, 仍空则开其首页) */
-internal fun BrowserPage.gotoEngine(i: Int) {
-    if (i !in engines.indices) return
-    val kw = lastKeyword
-    val e = engines[i]
-    val url = if (kw.isEmpty()) e.home else e.search.replace("{q}", java.net.URLEncoder.encode(kw, "UTF-8"))
-    web.loadUrl(url)
-    engineIdx = i
-    if (kw.isNotEmpty()) lastKeyword = kw
-    saveEngines(); refreshEngineLabel()
-    paintStatus(act.getString(R.string.br_search_fmt, e.name, kw.ifEmpty { act.getString(R.string.br_home) }))
-}
-
-/** 本地数据管理入口: v1 说明展示 + 一键清除 WebView 登录会话 */
-internal fun BrowserPage.showDataDialog() {
-    val e = engines.getOrNull(engineIdx)
-    val body = StringBuilder()
-    body.append(act.getString(R.string.br_dialog_body1))
-    body.append(act.getString(R.string.br_dialog_body2))
-    body.append(act.getString(R.string.br_dialog_body3, e?.name ?: act.getString(R.string.br_none)))
-    body.append(act.getString(R.string.br_dialog_body4))
-    Dialog(act).apply {
-        setTitle(act.getString(R.string.br_local_data))
-        val box = LinearLayout(act).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(act.dp(18), act.dp(10), act.dp(18), act.dp(14))
-        }
-        box.addView(TextView(act).apply {
-            text = body.toString()
-            textSize = 13f
-            setTextColor(Ui.TEXT)
-            background = GradientDrawable().apply {
-                setColor(Ui.INPUT_BG)
-                cornerRadius = act.dp(10).toFloat()
-            }
-            setPadding(act.dp(12), act.dp(12), act.dp(12), act.dp(12))
-        })
-        box.addView(TextView(act).apply {
-            text = act.getString(R.string.br_clear_all_sessions)
-            textSize = 13f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            setPadding(act.dp(12), act.dp(10), act.dp(12), act.dp(10))
-            background = GradientDrawable().apply {
-                setColor(Ui.DANGER)
-                cornerRadius = act.dp(12).toFloat()
-            }
-            setOnClickListener {
-                android.webkit.CookieManager.getInstance().removeAllCookies(null)
-                web.clearCache(true)
-                Toast.makeText(act, act.getString(R.string.br_cleared_all), Toast.LENGTH_SHORT).show()
-                dismiss()
-            }
-            Ui.press(this)
-        })
-        setContentView(box)
-        Ui.blurBehind(act, this)
-        show()
-    }
-}
-
 /* ===================== 引擎配置持久化(SharedPreferences) ===================== */
 
 /** 内置预设引擎: 百度/必应/谷歌/搜狗/神马/知乎 */

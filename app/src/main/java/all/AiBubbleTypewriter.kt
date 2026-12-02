@@ -38,9 +38,6 @@ internal fun AiBubbleHolder.resumeTypewriter() {
 /** 状态行是否活跃(思考/工具阶段单行状态行在屏): 供 MainActivity 判断状态行锚底(09-24) */
 internal fun AiBubbleHolder.hasStatusRow(): Boolean = statusCol != null
 
-/** 当前模型吐字速率(字符/秒) EMA 值, 供涌动滚动分支使用 */
-internal fun AiBubbleHolder.currentModelRate(): Double = modelRate
-
 /** 墨水节奏(方案2): 最近环形窗瞬时速率(字符/秒), 直接反映当前吐字快慢;
  *  窗未填满或全为停顿采样时回落 EMA, 保证起步期不误判 */
 internal fun AiBubbleHolder.instRate(): Double {
@@ -66,24 +63,6 @@ internal fun AiBubbleHolder.keepBubbleWidth(b: AiBubbleHolder.ContentBlock, tv: 
             tv.minimumWidth = b.maxShownW
         }
     }
-}
-
-/** 输出中暗色态: 新正文段创建即调用, 气泡背景+文字亮度压暗(随模型速率动态),
- *  暗色降低逐字刷新/换行重排的视觉"闪感"; 原始亮色与参数存段上, 完成时渐亮恢复 */
-internal fun AiBubbleHolder.dimBlock(b: AiBubbleHolder.ContentBlock, tv: TextView) {
-    if (b.dimmed) return
-    b.dimmed = true
-    b.dimBaseBg = Color.TRANSPARENT  // D2: 正文无底色, 打字机只暗文字
-    b.dimBaseText = BUBBLE_AI_TEXT
-    // 速率映射: 慢模型重暗+长缓出, 快模型轻暗+短过渡; modelRate 未建立(0)时取中间默认
-    val mr = modelRate.toFloat()
-    val t = if (mr <= 0f) 0.5f else ((mr - 10f) / 30f).coerceIn(0f, 1f)
-    b.dimFactor = TYPE_DIM_FACTOR_SLOW + (TYPE_DIM_FACTOR_FAST - TYPE_DIM_FACTOR_SLOW) * t
-    b.brightenMs = TYPE_BRIGHTEN_MS_SLOW + ((TYPE_BRIGHTEN_MS_FAST - TYPE_BRIGHTEN_MS_SLOW) * t).toLong()
-    val bg = rounded(host.dp(8), dimColor(b.dimBaseBg, b.dimFactor))
-    b.dimBg = bg
-    tv.background = bg
-    tv.setTextColor(dimColor(b.dimBaseText, b.dimFactor))
 }
 
 /** 全局消息气泡透明度变更后的段级同步: 段上缓存的亮/暗背景色按新全局 alpha 重算,

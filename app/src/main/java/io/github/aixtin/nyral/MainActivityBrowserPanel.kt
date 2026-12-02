@@ -1,7 +1,6 @@
 package io.github.aixtin.nyral
 
 import android.media.MediaPlayer
-import android.view.View
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
 import androidx.media3.exoplayer.ExoPlayer
 /** 当前模型是否支持语音输入: 预设=内置能力表, 手动=用户配置勾选(与附件弹窗能力判断同一来源) */
@@ -41,10 +40,4 @@ internal fun MainActivity.adjustBrowserWindow() {
     inputBar.getLocationInWindow(ibLoc)
     val h = (ibLoc[1] - top - gap).coerceAtLeast(dp(120))
     browserPage.setWindowRect(top, h)
-}
-
-internal fun MainActivity.setBrowserBarVisible(v: Boolean) {
-    // 2026-10-30: 控制条与手柄已废弃, 只切状态带右侧"面板/接管"两个入口
-    val vis = if (v) View.VISIBLE else View.GONE
-    if (browserBarSegIsInit()) browserBarSeg.visibility = vis
 }

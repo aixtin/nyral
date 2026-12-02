@@ -124,66 +124,6 @@ internal fun LocalEngine.parseToolSpec(spec: String): Pair<String, String> {
     return normalizeToolName(name) to arg
 }
 
-/** 解析 XML 工具调用: 兼容四形态
- *  A) <tool_call><tool_name>x</tool_name><param>...</param></tool_call> (标准/单行/跨行/属性)
- *  B) <tool_call>x<arg_key>k</arg_key><arg_value>v</arg_value>...</tool_call> (deepseek-flash 平铺泄漏变体, 2026-11-01)
- *  C) <tool_call><tool_name>x</tool_name><arg_key>k</arg_key><arg_value>v</arg_value></tool_call> (混合)
- *  D) <工具名>{"arg":"val"}</工具名> (JSON 包裹泄漏, 如 <memory_search>{"query":".."}</memory_search>; 过滤元标签)
- */
-internal fun LocalEngine.parseXmlToolCall(xml: String): Pair<String, String>? {
-    val name = Regex("<tool_name>\\s*([^<]+?)\\s*</tool_name>").find(xml)?.groupValues?.get(1)?.trim()
-    if (name != null) {
-        val arg = Regex("<param>([\\s\\S]*?)</param>").find(xml)?.groupValues?.get(1)?.trim()
-        if (arg != null) return normalizeToolName(name) to arg
-        // 标准名 + arg_key 参数(混合形态 C)
-        val parsed = parseArgKeyArgs(xml)
-        if (parsed != null) return normalizeToolName(name) to parsed
-        return normalizeToolName(name) to ""
-    }
-    // 变体 B: 工具名裸写在 <tool_call> 后(可能带 <tool_name> 包裹)
-    val naked = Regex("<tool_call>\\s*(?:<tool_name>\\s*)?([^<]+?)(?:\\s*</tool_name>)?\\s*(?=<arg_key|</tool_call>)").find(xml)?.groupValues?.get(1)?.trim()
-    if (naked != null) {
-        val nm = normalizeToolName(naked)
-        if (nm.isEmpty()) return null
-        val parsed = parseArgKeyArgs(xml)
-        return nm to (parsed ?: "")
-    }
-    // 变体 E: <function_call name="工具名">参数或裸名</function_call>(OpenAI/Anthropic 风格壳, 2026-11-09)
-    Regex("<(?:function_call|tool_use|invoke)\\s+name=\"([^\"]+)\"\\s*>([\\s\\S]*?)</(?:function_call|tool_use|invoke)>")
-        .find(xml)?.let { m ->
-            val nm = normalizeToolName(m.groupValues[1])
-            val body = m.groupValues[2].trim()
-            if (nm.isNotEmpty()) {
-                val arg = when {
-                    body.isEmpty() -> ""
-                    body.startsWith("{") -> body
-                    else -> JSONObject().put("name", body).toString()
-                }
-                return nm to arg
-            }
-        }
-    // 否则模型会一直重复写这个空壳(实测三轮逐级退化)
-    Regex("<tool_detail>\\s*([^<]+?)\\s*</tool_detail>").find(xml)?.let { m ->
-        val body = m.groupValues[1].trim()
-        if (body.isNotEmpty()) {
-            val arg = if (body.startsWith("{")) body else JSONObject().put("name", body).toString()
-            return TOOL_DETAIL to arg
-        }
-    }
-    // 变体 D: <工具名>{"arg":"val"}</工具名> 逐标签扫描, 跳过元标签, 取第一个有效工具
-    val metaTags = setOf("tool_call", "tool_name", "tool_detail", "tool_param", "param", "arg_key", "arg_value", "calls")
-    val jsonTags = Regex("<([a-z][a-z0-9_]*)>\\s*(\\{[\\s\\S]*?\\})\\s*</\\1>").findAll(xml).toList()
-    for (m in jsonTags) {
-        val tag = m.groupValues[1].trim()
-        if (tag in metaTags) continue
-        val nm = normalizeToolName(tag)
-        if (nm.isEmpty()) continue
-        return nm to m.groupValues[2].trim()
-    }
-    return null
-}
-
-
 /**
  * 出口兜底净化(2026-11-09): 入口拦截按模式有多条路径, 实测仍有单行漏网
  * (如孤立 </tool_call> 绕过缓冲直接进 accumulated, 落库后污染下一轮上下文,
@@ -273,32 +213,6 @@ internal fun LocalEngine.parseArgKeyArgs(xml: String): String? {
 }
 
 
-
-/** 解析 DSML 文本中的工具调用: 返回 (工具名, JSON 参数字符串) 列表; 无有效 invoke 返回空列表 */
-internal fun LocalEngine.parseDsmlToolCalls(text: String): List<Pair<String, String>> {
-    val calls = mutableListOf<Pair<String, String>>()
-    val invokeRe = Regex("<[｜|]{1,2}DSML[｜|]{1,2}\\s*invoke\\s+name=\"([^\"]+)\"[^>]*>([\\s\\S]*?)(?=<[｜|]{1,2}DSML[｜|]{1,2}\\s*invoke|</[｜|]{1,2}DSML|$)")
-    val paramRe = Regex("<[｜|]{1,2}DSML[｜|]{1,2}\\s*parameter\\s+name=\"([^\"]+)\"[^>]*>([\\s\\S]*?)</[｜|]{1,2}DSML")
-    for (m in invokeRe.findAll(text)) {
-        val name = normalizeToolName(m.groupValues[1].trim())
-        if (name.isEmpty()) continue
-        val args = JSONObject()
-        for (p in paramRe.findAll(m.groupValues[2])) {
-            val key = p.groupValues[1].trim()
-            val v = p.groupValues[2].trim()
-            if (key.isEmpty()) continue
-            // 参数值智能定标: 合法 JSON 字面量(对象/数组/数字/布尔)按原类型入参, 其余按字符串
-            args.put(key, try {
-                when (val parsed = org.json.JSONTokener(v).nextValue()) {
-                    is JSONObject, is JSONArray, is Int, is Long, is Double, is Boolean -> parsed
-                    else -> v
-                }
-            } catch (e: Exception) { v })
-        }
-        calls.add(name to args.toString())
-    }
-    return calls
-}
 
 /** 剥除文本中的 DSML 泄漏块(含未闭合半截): 防止会话历史脏数据回流上下文引发模型模仿(恶性循环) */
 internal fun LocalEngine.stripDsml(s: String): String {
