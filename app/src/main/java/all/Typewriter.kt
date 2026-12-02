@@ -54,9 +54,11 @@ object TypewriterCenter {
             }
             dbgCnt++
             var any = false
-            val it = holders.iterator()
-            while (it.hasNext()) {
-                if (it.next().tickFrame(virtNs)) any = true
+            // 快照遍历: tickFrame 内可能 register/unregister 修改 holders,
+            // 直接迭代弱引用集合会 ConcurrentModificationException(UAPM 2026-12-01 崩溃)
+            val snapshot = holders.toTypedArray()
+            for (h in snapshot) {
+                if (h.tickFrame(virtNs)) any = true
             }
             if (any) post()
         }
