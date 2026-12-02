@@ -190,30 +190,6 @@ internal fun LocalEngine.xmlTagsClosed(s: String): Boolean {
     return open.all { tag -> Regex("</$tag>").containsMatchIn(s) }
 }
 
-/** 解析 <arg_key>k</arg_key><arg_value>v</arg_value> 成对参数为 JSON 字符串; 无配对返回 null */
-internal fun LocalEngine.parseArgKeyArgs(xml: String): String? {
-    val keys = Regex("<arg_key>([\\s\\S]*?)</arg_key>").findAll(xml).map { it.groupValues[1].trim() }.toList()
-    val vals = Regex("<arg_value>([\\s\\S]*?)</arg_value>").findAll(xml).map { it.groupValues[1].trim() }.toList()
-    if (keys.isEmpty()) return null
-    val args = JSONObject()
-    val n = minOf(keys.size, vals.size)
-    for (i in 0 until n) {
-        val k = keys[i]
-        if (k.isEmpty()) continue
-        val v = vals[i]
-        // 参数值智能定标: 合法 JSON 字面量(对象/数组/数字/布尔)按原类型入参, 其余按字符串
-        args.put(k, try {
-            when (val parsed = org.json.JSONTokener(v).nextValue()) {
-                is JSONObject, is JSONArray, is Int, is Long, is Double, is Boolean -> parsed
-                else -> v
-            }
-        } catch (e: Exception) { v })
-    }
-    return args.toString()
-}
-
-
-
 /** 剥除文本中的 DSML 泄漏块(含未闭合半截): 防止会话历史脏数据回流上下文引发模型模仿(恶性循环) */
 internal fun LocalEngine.stripDsml(s: String): String {
     if (!s.contains("DSML")) return s

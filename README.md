@@ -250,7 +250,7 @@ app/src/main/java/
     └── ...
 ```
 
-333 个 Kotlin 文件、58,169 行（非空非注释 47,391 行）、35 个注册 Activity；`MainActivity.kt` 为最大单文件（1,036 行）。
+332 个 Kotlin 文件、57,452 行（非空非注释 46,711 行）、35 个注册 Activity；`MainActivity.kt` 为最大单文件（1,036 行）。
 
 ## 数据文件
 

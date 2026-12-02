@@ -2,22 +2,6 @@ package io.github.aixtin.nyral
 
 import kotlin.concurrent.withLock
 
-/** 档案列表(仅摘要, 新→旧) */
-internal fun MemoryDb.listDiagArchives(limit: Int = 20): List<MemoryDb.DiagArchive> {
-    lock.withLock {
-        val out = mutableListOf<MemoryDb.DiagArchive>()
-        readableDatabase.rawQuery(
-            "SELECT id, created_at, level_max, ok_count, fail_count, digest, session_id FROM diag_archive ORDER BY created_at DESC, id DESC LIMIT ?",
-            arrayOf(limit.toString())
-        ).use { c ->
-            while (c.moveToNext()) {
-                out.add(MemoryDb.DiagArchive(c.getLong(0), c.getLong(1), c.getInt(2), c.getInt(3), c.getInt(4), c.getString(5) ?: "", c.getLong(6)))
-            }
-        }
-        return out
-    }
-}
-
 /** 最近一份档案 */
 /** 设置/取消会话置顶 */
 internal fun MemoryDb.setPinned(id: Long, pinned: Boolean) {

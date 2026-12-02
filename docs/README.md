@@ -15,7 +15,7 @@
 
 ## 工程结构
 
-源码分两处：主包 `app/src/main/java/io/github/aixtin/nyral/` 放入口、会话、渲染；功能域集中在 `app/src/main/java/all/`。合计 333 个 Kotlin 文件、58,169 行（非空非注释 47,391 行），Manifest 注册 35 个 Activity。
+源码分两处：主包 `app/src/main/java/io/github/aixtin/nyral/` 放入口、会话、渲染；功能域集中在 `app/src/main/java/all/`。合计 332 个 Kotlin 文件、57,452 行（非空非注释 46,711 行），Manifest 注册 35 个 Activity。
 
 ### 引擎与对话
 

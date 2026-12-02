@@ -1,128 +1,14 @@
 package io.github.aixtin.nyral
 
-import android.graphics.Outline
-import android.app.Activity
-import android.app.Application
-import android.app.Dialog
-import android.Manifest
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.ContentValues
-import android.content.Context
-import android.content.ContentUris
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.ColorFilter
-import android.graphics.Paint
-import android.graphics.PixelFormat
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
-import android.graphics.Rect
 import android.graphics.Typeface
-import android.media.AudioFormat
-import android.media.AudioManager
-import android.media.AudioRecord
-import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
-import android.media.MediaRecorder
-import android.net.Uri
-import android.os.Environment
-import android.provider.MediaStore
-import android.provider.Settings
-import android.util.Base64
-import android.util.Log
-import android.util.LruCache
-import android.animation.ValueAnimator
-import android.view.animation.OvershootInterpolator
-import android.view.animation.DecelerateInterpolator
-import android.graphics.drawable.BitmapDrawable
-import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.Drawable
-import android.graphics.drawable.GradientDrawable
-import android.os.Build
-import android.os.Bundle
-import android.graphics.Matrix
-import android.graphics.SurfaceTexture
-import android.view.TextureView
-import android.os.Handler
-import android.view.LayoutInflater
-import android.os.Looper
-import android.text.Editable
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.TextPaint
-import android.text.TextUtils
-import android.text.TextWatcher
-import android.text.method.LinkMovementMethod
-import android.text.style.ClickableSpan
 import android.view.Gravity
-import android.view.GestureDetector
-import android.view.KeyEvent
-import android.view.MotionEvent
 import android.view.View
-import android.view.ViewOutlineProvider
 import android.view.ViewGroup
-import android.view.Window
-import android.view.inputmethod.EditorInfo
-import android.view.inputmethod.InputConnection
-import android.view.inputmethod.InputConnectionWrapper
-import android.view.inputmethod.InputMethodManager
-import android.widget.Button
-import android.widget.MediaController
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
-import androidx.media3.common.MediaItem
-import androidx.media3.common.Player
-import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.PlayerView
-import android.widget.SeekBar
-import android.widget.VideoView
-import android.widget.Toast
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
-import android.widget.EditText
-import android.widget.FrameLayout
-import android.widget.PopupWindow
 import android.widget.LinearLayout
-import android.widget.ProgressBar
-import android.widget.ScrollView
-import android.widget.HorizontalScrollView
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import android.widget.ImageView
 import android.widget.TextView
-import java.io.ByteArrayOutputStream
-import java.io.File
-import java.io.InputStream
-import java.lang.ref.WeakReference
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.math.abs
-import io.noties.markwon.AbstractMarkwonPlugin
-import io.noties.markwon.Markwon
-import io.noties.markwon.MarkwonSpansFactory
-import io.noties.markwon.ext.strikethrough.StrikethroughPlugin
-import io.noties.markwon.ext.tables.TableTheme
-import io.noties.markwon.core.MarkwonTheme
-import org.commonmark.node.FencedCodeBlock
-import org.commonmark.node.Link
-import io.noties.markwon.core.CoreProps
-import org.commonmark.node.IndentedCodeBlock
-import io.noties.markwon.SpanFactory
-import io.noties.markwon.RenderProps
-import io.noties.markwon.MarkwonConfiguration
-import org.commonmark.node.Code
-import android.text.style.TypefaceSpan
 
 /** 帧驱动打字机回调接口与全局打字机中心已抽离至 Typewriter.kt */
 
@@ -142,7 +28,6 @@ internal fun MainActivity.chatRowPoolType(row: ChatRow): Int = when (row) {
 internal fun MainActivity.isPoolableUserText(content: String): Boolean =
     !content.contains("[视频:") && !content.contains("[图片]") &&
         !content.contains("[音频]") && !content.contains("[文件:")
-
 
 // ===== Discord 行式布局(D2, 2026-11-29): 消息头与连续消息分组 =====
 internal const val MSG_HEADER_TAG = "nyral_msg_header"
@@ -224,7 +109,7 @@ internal fun MainActivity.bindPooledView(v: View, row: ChatRow) {
 
 internal fun MainActivity.buildRowView(row: ChatRow): View = when (row) {
     is ChatRow.User -> chatWrap(bubble(row.content, isUser = true).also { it.tag = POOLED_BUBBLE_TAG }, true)
-    is ChatRow.AiRich -> aiBubbleWithThinking(row.thinking, row.content, row.tools, row.timeline, row.rendered, null, row.id) // RECALLSRC_FIX
+    is ChatRow.AiRich -> aiBubbleWithThinking(row.thinking, row.content, row.tools, row.timeline, row.id) // RECALLSRC_FIX
     is ChatRow.Sys -> TextView(this).apply {
         text = row.text
         textSize = 12f

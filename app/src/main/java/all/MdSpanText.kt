@@ -6,7 +6,6 @@ import org.commonmark.node.Node
 import org.commonmark.node.Paragraph
 import org.commonmark.node.SoftLineBreak
 import org.commonmark.node.Text
-import org.commonmark.ext.gfm.tables.TableCell
 
 /** MdToSpans 的遍历与文本收集辅助（实现层，object 内留薄壳）。 */
 
@@ -57,20 +56,6 @@ internal fun mdSpanStripHtmlTags(html: String): String {
     val noComments = html.replace(Regex("""(?s)<!--.*?-->"""), "")
     val noTags = noComments.replace(Regex("""<[^>]*>"""), "")
     return noTags.replace(Regex("""(?m)^[ \t]+$"""), "").trim()
-}
-
-/** TableCell.Alignment -> 对齐码(0 左 / 1 中 / 2 右) */
-internal fun mdSpanAlignmentCode(a: TableCell.Alignment?): Int = when (a) {
-    TableCell.Alignment.CENTER -> 1
-    TableCell.Alignment.RIGHT -> 2
-    else -> 0
-}
-
-/** 收集 cell 内全部文本(含 Code/Emphasis/Link 等内联子节点), 供表格行 span 复用 markwon 视觉 */
-internal fun mdSpanCollectCellText(cell: TableCell): String {
-    val t = StringBuilder()
-    mdSpanDigText(cell.firstChild, t)
-    return t.toString()
 }
 
 /** 递归下钻取纯文本: 认 Code/软硬换行, 其余节点继续下钻(修表格含行内代码整格空白) */
