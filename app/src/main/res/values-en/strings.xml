@@ -1025,6 +1025,7 @@
     <string name="err_500">Model service internal error (500). Retry later</string>
     <string name="err_400">Request rejected by server (400), usually a parameter or capacity issue. See details below</string>
     <string name="err_interrupted">\n\n[Interrupted: %1$s]</string>
+    <string name="err_interrupted_plain">\n\n[Interrupted]</string>
     <string name="settings_group_ai">AI Generation</string>
     <string name="settings_gen_config">Image Gen</string>
     <string name="settings_group_data">Data</string>

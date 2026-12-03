@@ -37,8 +37,9 @@ object ErrorText {
     private val PASS_THROUGH = listOf("未配置", "请先")
 
     /** 中断标记: 追加在半截正文末尾(与〔已中断〕同形, 但写明原因) */
-    fun mark(ctx: Context, reason: String) =
-        ctx.getString(R.string.err_interrupted, reason)
+    fun mark(ctx: Context, reason: String): String =
+        if (exposeRaw(ctx, reason)) ctx.getString(R.string.err_interrupted, reason)
+        else ctx.getString(R.string.err_interrupted_plain)
 
     /** 原始异常 -> 人话(能看懂 + 知道下一步做什么) */
     fun humanize(ctx: Context, raw: String): String {
