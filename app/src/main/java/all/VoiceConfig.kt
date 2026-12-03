@@ -31,12 +31,6 @@ object VoiceConfig {
         sp(ctx).edit().putInt("read_limit", v).apply()
     }
 
-    // 端侧 Kokoro 是否优先（默认关：24k 音质不如系统 TTS，仅作实验选项）
-    fun kokoroEnabled(ctx: Context): Boolean = sp(ctx).getBoolean("kokoro_enabled", false)
-
-    fun setKokoroEnabled(ctx: Context, on: Boolean) {
-        sp(ctx).edit().putBoolean("kokoro_enabled", on).apply()
-    }
 
     // 系统 TTS 音色名，空 = 自动挑中文默认
     fun ttsVoice(ctx: Context): String = sp(ctx).getString("tts_voice", "") ?: ""
@@ -45,13 +39,6 @@ object VoiceConfig {
         sp(ctx).edit().putString("tts_voice", v).apply()
     }
 
-    // 端侧 Kokoro 音色（中文用 zf_/zm_ 开头）
-    fun kokoroVoice(ctx: Context): String =
-        sp(ctx).getString("kokoro_voice", "zf_xiaobei") ?: "zf_xiaobei"
-
-    fun setKokoroVoice(ctx: Context, v: String) {
-        sp(ctx).edit().putString("kokoro_voice", v).apply()
-    }
 
     // ---- 引擎选择：system（默认） / deepseek ----
     fun ttsEngine(ctx: Context): String = sp(ctx).getString("tts_engine", "system") ?: "system"

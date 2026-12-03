@@ -201,13 +201,6 @@ object VoiceSpeaker {
             DeepSeekTts.speak(dsCtx, t, tag)
             return
         }
-        // 端侧 Kokoro：模型在就优先用（测试期强制）
-        val kc = appCtx
-        if (kc != null && VoiceConfig.kokoroEnabled(kc) && KokoroTts.available(kc)) {
-            Log.i(TAG, "kokoro speak: " + t.take(12))
-            KokoroTts.speak(kc, t)
-            return
-        }
         val engine = ensureEngine() ?: return
         if (!ready) {
             Log.w(TAG, "engine not ready, queue: ${t.take(16)}")
