@@ -1280,4 +1280,9 @@
     <string name="settings_voice_cloud_key">云端 TTS Key</string>
     <string name="settings_voice_cloud_voice">音色</string>
     <string name="settings_voice_limit">朗读长度</string>
+    <string name="appr_voice_title">朗读声音</string>
+    <string name="appr_voice_pick">选择朗读声音</string>
+    <string name="appr_voice_system">系统 TTS</string>
+    <string name="appr_voice_female">DeepSeek · 女声</string>
+    <string name="appr_voice_male">DeepSeek · 男声</string>
 </resources>
