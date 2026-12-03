@@ -70,7 +70,12 @@ object VoiceConfig {
             setDeepseekKey(ctx, legacy)
             return legacy
         }
-        return ""
+        // 语音这边没单独配 key 时，跟随模型配置里的 DeepSeek（同一个账号，没必要填两遍）。
+        // 只认官方端点，指向第三方的自定义 provider 不能拿来当 TTS 用。
+        val p = apiConfigProviders().firstOrNull {
+            it.id == "deepseek" && it.key.isNotBlank() && it.defaultBase.contains("api.deepseek.com")
+        }
+        return p?.key ?: ""
     }
 
     fun setDeepseekKey(ctx: Context, v: String) {
