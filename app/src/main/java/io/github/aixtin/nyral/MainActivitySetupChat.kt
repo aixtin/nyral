@@ -130,6 +130,25 @@ internal fun MainActivity.setupRootLayout() {
         setOnClickListener { startActivity(Intent(this@setupRootLayout, AppearanceActivity::class.java)) }
         Ui.press(this)
     }.also { mainTitleText = it })
+    // 右上角语音总开关: 关掉后不再自动朗读回复（手动点喇叭重听仍可用）
+    val voiceToggle = ImageView(this).apply {
+        setColorFilter(Ui.TEXT)
+        setPadding(dp(Ui.SP3), dp(Ui.SP2), dp(Ui.SP3), dp(Ui.SP2))
+        setOnClickListener {
+            val on = !VoiceConfig.enabled(this@setupRootLayout)
+            VoiceConfig.setEnabled(this@setupRootLayout, on)
+            if (!on) VoiceSpeaker.stop()
+            setImageResource(if (on) R.drawable.ic_voice_on else R.drawable.ic_voice_off)
+            android.widget.Toast.makeText(
+                this@setupRootLayout,
+                if (on) "回复会自动朗读" else "已关闭自动朗读",
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+        }
+        Ui.press(this)
+        post { setImageResource(if (VoiceConfig.enabled(this@setupRootLayout)) R.drawable.ic_voice_on else R.drawable.ic_voice_off) }
+    }
+    titleBar.addView(voiceToggle)
     titleBar.addView(ImageView(this).apply {
         setColorFilter(Ui.TEXT)
         setPadding(dp(Ui.SP3), dp(Ui.SP2), dp(Ui.SP3), dp(Ui.SP2))
