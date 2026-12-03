@@ -229,91 +229,91 @@
         <activity
             android:name=".SshConfigActivity"
             android:exported="false"
-            android:label="SSH 连接配置"
+            android:label="@string/ssh_title"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
             android:name=".GenConfigActivity"
             android:exported="false"
-            android:label="AI 生成设置"
+            android:label="@string/gen_settings_title"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
             android:name=".GenConfigEditActivity"
             android:exported="false"
-            android:label="厂商配置"
+            android:label="@string/mfr_title"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
             android:name=".SettingsActivity"
             android:exported="false"
-            android:label="设置"
+            android:label="@string/settings_title"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <!-- 头像 1:1 自由裁剪页 -->
         <activity
             android:name=".AvatarCropActivity"
             android:exported="false"
-            android:label="裁剪头像"
+            android:label="@string/crop_title"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
             android:name=".ModelConfigActivity"
             android:exported="false"
-            android:label="模型配置"
+            android:label="@string/mcfg_01"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
             android:name=".ModelEditActivity"
             android:exported="false"
-            android:label="添加模型"
+            android:label="@string/title_model_add"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
             android:name=".MemModelConfigActivity"
             android:exported="false"
-            android:label="记忆辅助模型"
+            android:label="@string/mmcfg_01"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
             android:name=".MemoryListActivity"
             android:exported="false"
-            android:label="长期记忆"
+            android:label="@string/settings_memory"
             android:theme="@style/Theme.Nyral.NoActionBar" />
         <activity
             android:name=".FileListActivity"
             android:exported="false"
-            android:label="文件管理"
+            android:label="@string/settings_files"
             android:theme="@style/Theme.Nyral.NoActionBar" />
         <activity
             android:name=".FileAuditActivity"
             android:exported="false"
-            android:label="删除日志"
+            android:label="@string/fa_title"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
             android:name=".MemorySummaryActivity"
             android:exported="false"
-            android:label="整理记忆索引"
+            android:label="@string/msum_02"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
             android:name=".LogActivity"
             android:exported="false"
-            android:label="运行日志"
+            android:label="@string/log_01"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
             android:name=".AboutActivity"
             android:exported="false"
-            android:label="关于"
+            android:label="@string/about_01"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <!-- 检查更新页：版本详情 + 更新日志 + 下载渠道 -->
         <activity
             android:name=".UpdateActivity"
             android:exported="false"
-            android:label="检查更新"
+            android:label="@string/upd_title"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <!-- 权限管理: 查看/补开全部依赖权限 -->
@@ -324,7 +324,7 @@
         <activity
             android:name=".PermissionsActivity"
             android:exported="false"
-            android:label="权限管理"
+            android:label="@string/perm_01"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
 
@@ -332,7 +332,7 @@
         <activity
             android:name=".ChatBackgroundActivity"
             android:exported="false"
-            android:label="聊天背景"
+            android:label="@string/appr_17"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <!-- 附件持久化访问: 通过 content:// 让系统查看器打开 app 私有目录里的附件文件 -->
@@ -344,45 +344,45 @@
         <activity
             android:name=".PersonalityActivity"
             android:exported="false"
-            android:label="AI 个性化"
+            android:label="@string/persona_title"
             android:theme="@style/Theme.Nyral.NoActionBar" />
         <activity
             android:name=".UserProfileActivity"
             android:exported="false"
-            android:label="我的资料"
+            android:label="@string/persona_group_user"
             android:theme="@style/Theme.Nyral.NoActionBar" />
         <activity
             android:name=".AppearanceActivity"
             android:exported="false"
-            android:label="外观设置"
+            android:label="@string/appr_01"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
             android:name=".McpConfigActivity"
             android:exported="false"
-            android:label="MCP 服务"
+            android:label="@string/mcp_01"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
             android:name=".KnowledgeBaseActivity"
             android:exported="false"
-            android:label="知识库"
+            android:label="@string/appr_kb"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.Nyral.NoActionBar" />
         <activity
             android:name=".KnowledgeEntryActivity"
             android:exported="false"
-            android:label="知识详情"
+            android:label="@string/kb_detail_title"
             android:theme="@style/Theme.Nyral.NoActionBar" />
         <activity
             android:name=".KnowledgeTrashActivity"
             android:exported="false"
-            android:label="回收区"
+            android:label="@string/kb_trash"
             android:theme="@style/Theme.Nyral.NoActionBar" />
         <activity
             android:name=".KnowledgeAuditActivity"
             android:exported="false"
-            android:label="变更审计"
+            android:label="@string/kb_audit"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
 
