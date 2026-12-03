@@ -32,6 +32,12 @@ internal fun MainActivity.aiBubbleWithThinking(thinking: String, content: String
         }
     }
     fillAiRich(container, thinking, content, toolsJson, timelineJson, rowSeq) // RECALLSRC_FIX
+    if (content.isNotBlank()) {
+        try {
+            container.addView(replayIcon(content))
+        } catch (_: Exception) {
+        }
+    }
     return container
 }
 
@@ -74,6 +80,20 @@ internal fun MainActivity.recycleAiRichChildren(container: LinearLayout) {
 }
 
 /** AiRich 容器原地填充（原 aiBubbleWithThinking apply 体）：分片 TextView/AI 头像/chatWrap 从池取用 */
+
+/** 历史气泡的重听小喇叭：与流式气泡底部那颗保持一致 */
+internal fun MainActivity.replayIcon(body: String): android.widget.TextView =
+    android.widget.TextView(this).apply {
+        text = "\uD83D\uDD0A"
+        textSize = 14f
+        alpha = 0.55f
+        setPadding(dp(8), dp(2), dp(8), dp(4))
+        setOnClickListener {
+            alpha = 1f
+            VoiceSpeaker.replay(body)
+        }
+    }
+
 internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, content: String, toolsJson: String, timelineJson: String, rowSeq: Long = -1L) { // RECALLSRC_V1
     // D2(2026-11-29): Discord 消息头——连续消息组首条显示 名字+时间
     (chatRows.firstOrNull { it.id == rowSeq } as? ChatRow.AiRich)?.let { hdrRow ->
@@ -84,7 +104,7 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
     /** 历史正文 TextView 池化获取(含池复用清理) */
     fun obtainSegTv(): TextView = aiRichSegPool.removeLastOrNull() ?: TextView(this@fillAiRich).apply {
         textSize = 15f
-        setLineSpacing(dp(3).toFloat(), 1f)
+        setLineSpacing(dp(3).toFloat(), 1.45f)
         includeFontPadding = false
         setTextColor(BUBBLE_AI_TEXT)
         setPadding(0, dp(10), 0, dp(Ui.SP2))   // D31c: 文本段顶 10dp 对齐头像字心(topMargin 被 chatWrap 覆盖)
