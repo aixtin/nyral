@@ -77,7 +77,11 @@ internal fun SettingsActivity.buildVoiceCard(): View {
 
     // 朗读长度
     card.addView(Ui.divider(ctx, 12))
-    val limits = listOf(60 to "简短", 150 to "一段", 0 to "全文")
+    val limits = listOf(
+        60 to getString(R.string.settings_voice_limit_short),
+        150 to getString(R.string.settings_voice_limit_para),
+        0 to getString(R.string.settings_voice_limit_full)
+    )
     val limitChips = ArrayList<Pair<Int, TextView>>()
     fun refreshLimitChips() {
         val cur = VoiceConfig.readLimit(ctx)
