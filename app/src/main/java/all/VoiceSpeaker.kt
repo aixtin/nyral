@@ -184,6 +184,13 @@ object VoiceSpeaker {
             if (stop > limit / 2) cut = cut.substring(0, stop)
             t = cut.trimEnd('，', '、', ' ')
         }
+        // DeepSeek 官方 TTS：配了 key 且引擎选 deepseek 时优先
+        val dsCtx = appCtx
+        if (dsCtx != null && VoiceConfig.ttsEngine(dsCtx) == "deepseek" && DeepSeekTts.available(dsCtx)) {
+            Log.i(TAG, "deepseek speak len=" + t.length)
+            DeepSeekTts.speak(dsCtx, t)
+            return
+        }
         // 端侧 Kokoro：模型在就优先用（测试期强制）
         val kc = appCtx
         if (kc != null && VoiceConfig.kokoroEnabled(kc) && KokoroTts.available(kc)) {

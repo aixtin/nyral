@@ -52,4 +52,26 @@ object VoiceConfig {
     fun setKokoroVoice(ctx: Context, v: String) {
         sp(ctx).edit().putString("kokoro_voice", v).apply()
     }
+
+    // ---- 引擎选择：system（默认） / deepseek ----
+    fun ttsEngine(ctx: Context): String = sp(ctx).getString("tts_engine", "system") ?: "system"
+
+    fun setTtsEngine(ctx: Context, v: String) {
+        sp(ctx).edit().putString("tts_engine", v).apply()
+    }
+
+    // ---- DeepSeek 官方 TTS ----
+    fun deepseekKey(ctx: Context): String = sp(ctx).getString("deepseek_key", "") ?: ""
+
+    fun setDeepseekKey(ctx: Context, v: String) {
+        sp(ctx).edit().putString("deepseek_key", v).apply()
+    }
+
+    // stella 女声 / tide 男声
+    fun deepseekVoice(ctx: Context): String =
+        sp(ctx).getString("deepseek_voice", "stella") ?: "stella"
+
+    fun setDeepseekVoice(ctx: Context, v: String) {
+        sp(ctx).edit().putString("deepseek_voice", v).apply()
+    }
 }

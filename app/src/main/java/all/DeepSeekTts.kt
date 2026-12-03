@@ -1,0 +1,164 @@
+package io.github.aixtin.nyral
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import android.util.Log
+import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URL
+
+/**
+ * DeepSeek 官方 TTS（POST /v1/tools/tts，format=pcm）。
+ * 返回 24kHz / 16bit / 单声道裸 PCM，边合成边下发，直接流式写入 AudioTrack。
+ */
+object DeepSeekTts {
+
+    private const val TAG = "NyralDS"
+    private const val ENDPOINT = "https://api.deepseek.com/v1/tools/tts"
+    private const val RATE = 24000
+
+    @Volatile private var cancelled = false
+    private var worker: Thread? = null
+    private var track: AudioTrack? = null
+
+    fun available(ctx: Context): Boolean = VoiceConfig.deepseekKey(ctx).isNotEmpty()
+
+    fun speak(ctx: Context, text: String) {
+        stop()
+        val key = VoiceConfig.deepseekKey(ctx)
+        if (key.isEmpty()) return
+        val voice = VoiceConfig.deepseekVoice(ctx)
+        cancelled = false
+        worker = Thread {
+            try {
+                run(key, voice, text)
+            } catch (e: Exception) {
+                Log.w(TAG, "speak: " + e.message)
+            } finally {
+                try {
+                    track?.pause()
+                    track?.flush()
+                } catch (_: Exception) {}
+            }
+        }.also { it.start() }
+    }
+
+    fun stop() {
+        cancelled = true
+        worker?.interrupt()
+        worker = null
+        try {
+            track?.pause()
+            track?.flush()
+        } catch (_: Exception) {}
+    }
+
+    fun release() {
+        stop()
+        try {
+            track?.release()
+        } catch (_: Exception) {}
+        track = null
+    }
+
+    private fun run(key: String, voice: String, text: String) {
+        val conn = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 15000
+            readTimeout = 60000
+            doOutput = true
+            setRequestProperty("Authorization", "Bearer " + key)
+            setRequestProperty("Content-Type", "application/json")
+        }
+        val body = "{\"text\":" + quote(text) +
+            ",\"voice_id\":\"" + voice + "\",\"format\":\"pcm\",\"filter_markdown\":true}"
+        try {
+            conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val code = conn.responseCode
+            Log.i(TAG, "http=" + code + " chars=" + text.length)
+            if (code != 200) {
+                val err = try {
+                    (conn.errorStream ?: conn.inputStream).bufferedReader().readText()
+                } catch (_: Exception) {
+                    ""
+                }
+                Log.w(TAG, "error: " + err.take(200))
+                return
+            }
+            val input: InputStream = conn.inputStream
+            // 先把整段 PCM 收完再播：接口秒回，流式写入反而容易被 AudioTrack 阻塞卡死
+            val buf = ByteArray(8192)
+            val acc = java.io.ByteArrayOutputStream()
+            while (!cancelled) {
+                val n = input.read(buf)
+                if (n <= 0) break
+                acc.write(buf, 0, n)
+            }
+            input.close()
+            val pcm = acc.toByteArray()
+            Log.i(TAG, "downloaded bytes=" + pcm.size + " sec=" + (pcm.size / 48000.0))
+            if (pcm.isEmpty() || cancelled) return
+            val t = ensureTrack() ?: return
+            var off = 0
+            while (off < pcm.size && !cancelled) {
+                val w = t.write(pcm, off, minOf(8192, pcm.size - off), AudioTrack.WRITE_BLOCKING)
+                if (w <= 0) break
+                off += w
+            }
+            Log.i(TAG, "played bytes=" + off)
+            Thread.sleep(400)
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun ensureTrack(): AudioTrack? {
+        track?.let { if (it.state == AudioTrack.STATE_INITIALIZED) return it }
+        try {
+            val min = AudioTrack.getMinBufferSize(
+                RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT
+            )
+            val t = AudioTrack.Builder()
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setSampleRate(RATE)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .build()
+                )
+                .setBufferSizeInBytes(maxOf(min * 4, RATE))
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .build()
+            t.play()
+            track = t
+            Log.i(TAG, "track ready rate=" + RATE + " buf=" + maxOf(min * 4, RATE))
+            return t
+        } catch (e: Exception) {
+            Log.w(TAG, "track: " + e.message)
+            return null
+        }
+    }
+
+    private fun quote(s: String): String {
+        val sb = StringBuilder("\"")
+        for (c in s) {
+            when (c) {
+                '"' -> sb.append("\\\"")
+                '\\' -> sb.append("\\\\")
+                '\n' -> sb.append("\\n")
+                '\r' -> sb.append("\\r")
+                '\t' -> sb.append("\\t")
+                else -> if (c < ' ') sb.append(' ') else sb.append(c)
+            }
+        }
+        return sb.append("\"").toString()
+    }
+}
