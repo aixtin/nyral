@@ -31,6 +31,9 @@ object VoiceSpeaker {
     private var initFailed = false
     private var rateApplied = -1f
     private var seq = 0
+    /** 已入队还没播完的句子数：系统引擎靠它决定什么时候熄灯 */
+    private val inflight = java.util.concurrent.atomic.AtomicInteger(0)
+    private val ui = android.os.Handler(android.os.Looper.getMainLooper())
 
     private var engineNames: List<String?> = emptyList()
     private var engineTry = 0
@@ -39,7 +42,7 @@ object VoiceSpeaker {
     private var inCode = false
 
     /** 引擎还在初始化时先攒着，ready 后一次性补播（否则第一句必丢） */
-    private val pending = ArrayList<String>()
+    private val pending = ArrayList<Pair<String, Long>>()
 
     internal fun appContextForCloud(): Context? = appCtx
 
@@ -93,6 +96,8 @@ object VoiceSpeaker {
         }
         buf.setLength(0)
         inCode = false
+        inflight.set(0)
+        VoiceState.set(false)
     }
 
     /** 关闭开关时调用：停声音并释放引擎 */
@@ -198,9 +203,10 @@ object VoiceSpeaker {
             return
         }
         val engine = ensureEngine() ?: return
+        VoiceState.claim(rowId)
         if (!ready) {
             Log.w(TAG, "engine not ready, queue: ${t.take(16)}")
-            if (pending.size < 8) pending.add(t)
+            if (pending.size < 8) pending.add(t to rowId)
             return
         }
         val r = VoiceConfig.rate(appCtx ?: return)
@@ -224,6 +230,15 @@ object VoiceSpeaker {
             val c = engine.speak(piece, TextToSpeech.QUEUE_ADD, params, "nyral-" + seq)
             if (c != TextToSpeech.SUCCESS) Log.w(TAG, "speak failed code=" + c)
         }
+    }
+
+    /** 一句结束：队列清空才熄灯。留 260ms 迟滞，系统引擎换句的缝隙不至于闪一下 */
+    private fun settle() {
+        if (inflight.decrementAndGet() > 0) return
+        inflight.set(0)
+        ui.postDelayed({
+            if (inflight.get() == 0) VoiceState.set(false)
+        }, 260)
     }
 
     /** 按句切块，单块不超过 48 字；只在标点处断，不切碎语义 */
@@ -304,7 +319,8 @@ object VoiceSpeaker {
                         val r = VoiceConfig.rate(appCtx ?: return@OnInitListener)
                         e.setSpeechRate(r)
                         rateApplied = r
-                        for (q in queued) {
+                        for ((q, rid) in queued) {
+                            VoiceState.claim(rid)
                             speakPieces(e, q)
                         }
                     }
@@ -333,21 +349,27 @@ object VoiceSpeaker {
             inst?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) {
                     Log.i(TAG, "speak start $utteranceId")
+                    inflight.incrementAndGet()
+                    VoiceState.set(true)
                 }
                 override fun onDone(utteranceId: String?) {
                     Log.i(TAG, "speak done ")
+                    settle()
                 }
                 @Deprecated("Deprecated in Java")
                 override fun onError(utteranceId: String?) {
                     Log.w(TAG, "utterance error $utteranceId")
+                    settle()
                 }
 
                 override fun onError(utteranceId: String?, errorCode: Int) {
                     Log.w(TAG, "utterance error $utteranceId code=$errorCode")
+                    settle()
                 }
 
                 override fun onStop(utteranceId: String?, interrupted: Boolean) {
                     Log.w(TAG, "speak stopped  interrupted=" + interrupted)
+                    settle()
                 }
             })
         } catch (e: Exception) {
