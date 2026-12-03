@@ -1289,4 +1289,8 @@ For everyday chat experience</string>
     <string name="mfr_title">Provider Config</string>
     <string name="kb_detail_title">Knowledge Detail</string>
     <string name="cd_replay">Read again</string>
+    <string name="doc_title">Docs</string>
+    <string name="kb_icon_entry">E</string>
+    <string name="kb_icon_book_l">B</string>
+    <string name="kb_icon_chapter_l">C</string>
 </resources>

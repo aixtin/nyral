@@ -1288,4 +1288,8 @@
     <string name="mfr_title">厂商配置</string>
     <string name="kb_detail_title">知识详情</string>
     <string name="cd_replay">重听</string>
+    <string name="doc_title">文档</string>
+    <string name="kb_icon_entry">条</string>
+    <string name="kb_icon_book_l">书</string>
+    <string name="kb_icon_chapter_l">章</string>
 </resources>

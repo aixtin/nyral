@@ -29,7 +29,7 @@ class DocPlaceholderActivity : Activity() {
         Ui.statusBar(this)
 
         val root = Ui.pageRoot(this)
-        root.addView(Ui.titleBar(this, "文档"))
+        root.addView(Ui.titleBar(this, getString(R.string.doc_title)))
 
         val sv = ScrollView(this).apply {
             isFillViewport = true
