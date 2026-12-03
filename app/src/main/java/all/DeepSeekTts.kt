@@ -160,7 +160,12 @@ object DeepSeekTts {
             } catch (e: Exception) {
                 Log.w(TAG, "cache write: " + e.message)
             }
-            playPcm(pcm)
+            setPlaying(true) // 网络分支也要点亮气泡喇叭，否则自动朗读一直不亮
+            try {
+                playPcm(pcm)
+            } finally {
+                setPlaying(false)
+            }
             Thread.sleep(400)
         } finally {
             conn.disconnect()

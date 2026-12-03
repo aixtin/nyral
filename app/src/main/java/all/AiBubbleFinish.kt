@@ -71,7 +71,7 @@ internal fun AiBubbleHolder.stripMarkdownForChat(raw: String): String {
 }
 
 internal fun AiBubbleHolder.finishContent() {
-    VoiceSpeaker.finishTurn()
+    VoiceSpeaker.finishTurn(contentBlocks.joinToString("\n") { it.text })
     waitStage = ""   // 收尾: 等待计时结束
     waitStartMs = 0L
     done = true
@@ -289,9 +289,8 @@ internal fun AiBubbleHolder.attachReplayRow() {
         val self = this
         fun refresh(on: Boolean) {
             if (on) {
-                self.setColorFilter(io.github.aixtin.nyral.Ui.PRIMARY)
                 self.alpha = 1f
-                io.github.aixtin.nyral.VoicePulse.start(self)
+                io.github.aixtin.nyral.VoicePulse.start(self, io.github.aixtin.nyral.Ui.PRIMARY)
             } else {
                 io.github.aixtin.nyral.VoicePulse.stop(self)
                 self.setImageResource(R.drawable.ic_speak)
@@ -303,7 +302,15 @@ internal fun AiBubbleHolder.attachReplayRow() {
             refresh(true)
             VoiceSpeaker.replay(body)
         }
-        DeepSeekTts.observe { on -> self.post { refresh(on && DeepSeekTts.currentTag == body) } }
+        DeepSeekTts.observe { on ->
+            self.post { refresh(on && (io.github.aixtin.nyral.speechSame(DeepSeekTts.currentTag, body) || VoiceSpeaker.activeBubble === this)) }
+        }
+        // 喇叭是收尾才挂上的，可能错过“开始播放”那一下；挂上时先对一次当前状态
+        self.post {
+            refresh(DeepSeekTts.playing && (io.github.aixtin.nyral.speechSame(DeepSeekTts.currentTag, body) || VoiceSpeaker.activeBubble === this))
+        }
+        DeepSeekTts.observe { on ->
+        }
     }
     box.addView(tv)
 }

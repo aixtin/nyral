@@ -49,7 +49,11 @@ object VoiceSpeaker {
     }
 
     /** 新回合开始：打断上一段朗读，清空缓冲 */
+    /** 当前正在自动朗读的那条气泡（UI 侧在开始吐字时挂上，靠它点亮底部小喇叭） */
+    @Volatile var activeBubble: Any? = null
+
     fun newTurn() {
+        activeBubble = null
         tableAnnounced = false
         noticePending = false
         stop()
@@ -74,10 +78,10 @@ object VoiceSpeaker {
     }
 
     /** 本回合正文结束：把剩余半句也念掉 */
-    fun finishTurn() {
+    fun finishTurn(tag: String = "") {
         val ctx = appCtx ?: return
         if (!VoiceConfig.enabled(ctx)) return
-        drain(force = true)
+        drain(force = true, tag = tag)
     }
 
     /** 停止朗读并清空状态（用户打断 / 切会话 / 关闭开关） */
@@ -117,7 +121,7 @@ object VoiceSpeaker {
     private fun sanitizeDelta(raw: String): String =
         raw.replace(Regex("<[a-zA-Z_/][^>\\n]{0,40}>"), " ")
 
-    private fun drain(force: Boolean) {
+    private fun drain(force: Boolean, tag: String = "") {
         if (buf.isEmpty()) return
 
         // 1) 代码块整体跳过：流式下 ``` 可能被切成半截，末尾两个反引号先留在缓冲里
@@ -136,7 +140,7 @@ object VoiceSpeaker {
         if (!inCode && buf.length >= 2 && buf.endsWith("``")) {
             val keep = buf.substring(buf.length - 2)
             buf.setLength(buf.length - 2)
-            drainText(force)
+            drainText(force, tag)
             buf.append(keep)
             return
         }
@@ -144,10 +148,10 @@ object VoiceSpeaker {
             if (buf.length > 16) buf.delete(0, buf.length - 16)
             return
         }
-        drainText(force)
+        drainText(force, tag)
     }
 
-    private fun drainText(force: Boolean) {
+    private fun drainText(force: Boolean, tag: String = "") {
         val text = buf.toString()
         if (text.isBlank()) {
             if (force) buf.setLength(0)
@@ -155,7 +159,7 @@ object VoiceSpeaker {
         }
         if (force) {
             // 整篇一次合成：一个 wav、一次播放，段与段之间不会再有“断线又接上”
-            speakText(text)
+            speakText(text, tag)
             buf.setLength(0)
             return
         }
