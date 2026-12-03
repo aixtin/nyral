@@ -279,7 +279,7 @@ internal fun AiBubbleHolder.attachReplayRow() {
     val d = box.resources.displayMetrics.density
     fun dp(v: Int) = (v * d).toInt() + 0
     val tv = android.widget.ImageView(box.context).apply {
-        setImageResource(R.drawable.ic_speak)
+        setImageResource(R.drawable.ic_voice_on)
         setColorFilter(BUBBLE_AI_TEXT)
         alpha = 0.55f
         scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
@@ -293,7 +293,7 @@ internal fun AiBubbleHolder.attachReplayRow() {
                 io.github.aixtin.nyral.VoicePulse.start(self, io.github.aixtin.nyral.Ui.PRIMARY)
             } else {
                 io.github.aixtin.nyral.VoicePulse.stop(self)
-                self.setImageResource(R.drawable.ic_speak)
+                self.setImageResource(R.drawable.ic_voice_on)
                 self.setColorFilter(BUBBLE_AI_TEXT)
                 self.alpha = 0.55f
             }
