@@ -59,7 +59,7 @@ internal fun MainActivity.bubble(content: String, isUser: Boolean): View {
         }
         textSize = 15f
         val edgeImage = pureImage || pureVideo
-        setLineSpacing(if (edgeImage) 0f else dp(3).toFloat(), 1f)
+        setLineSpacing(if (edgeImage) 0f else dp(3).toFloat(), 1.45f)   // 与正文视图统一, 避免同一段文字不同路径行距跳变
         // 纯图片/纯视频气泡关掉系统字体上下留白, 行高紧贴内容, 消除残余细边
         includeFontPadding = !edgeImage
         setTextColor(if (isUser) BUBBLE_USER_TEXT else BUBBLE_AI_TEXT)

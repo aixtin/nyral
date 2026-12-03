@@ -19,6 +19,7 @@ object DeepSeekTts {
     private const val ENDPOINT = "https://api.deepseek.com/v1/tools/tts"
     private const val RATE = 24000
 
+    private val PLAY_LOCK = Any()
     @Volatile private var cancelled = false
     private var worker: Thread? = null
     private var track: AudioTrack? = null
@@ -47,8 +48,15 @@ object DeepSeekTts {
 
     fun stop() {
         cancelled = true
-        worker?.interrupt()
+        val old = worker
         worker = null
+        old?.interrupt()
+        if (old != null && old !== Thread.currentThread()) {
+            try {
+                old.join(400)
+            } catch (_: Exception) {
+            }
+        }
         try {
             track?.pause()
             track?.flush()
@@ -132,14 +140,30 @@ object DeepSeekTts {
 
     /** 把一段完整 PCM 写进 AudioTrack */
     private fun playPcm(pcm: ByteArray) {
+        synchronized(PLAY_LOCK) {
         val t = ensureTrack() ?: return
+        try {
+            if (t.playState != AudioTrack.PLAYSTATE_PLAYING) t.play()
+        } catch (e: Exception) {
+            Log.w(TAG, "play: " + e.message)
+        }
         var off = 0
+        var stall = 0
         while (off < pcm.size && !cancelled) {
             val w = t.write(pcm, off, minOf(8192, pcm.size - off), AudioTrack.WRITE_BLOCKING)
-            if (w <= 0) break
-            off += w
+            if (w > 0) {
+                off += w
+                stall = 0
+            } else {
+                if (++stall > 50) break
+                try {
+                    Thread.sleep(10)
+                } catch (_: Exception) {
+                }
+            }
         }
-        Log.i(TAG, "played bytes=" + off)
+        Log.i(TAG, "played bytes=" + off + "/" + pcm.size)
+        }
     }
 
     private fun ensureTrack(): AudioTrack? {
