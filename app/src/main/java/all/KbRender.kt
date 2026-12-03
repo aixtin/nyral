@@ -33,7 +33,7 @@ internal fun KnowledgeBaseActivity.renderBooks() {
         val chapters = db.chapterCount(b.id)
         val entries = db.entryCountOfBook(b.id)
         card.addView(rowCard(
-            icon = b.title.ifEmpty { "书" }.first().toString(),
+            icon = b.title.ifEmpty { getString(R.string.kb_icon_book_l) }.first().toString(),
             title = b.title,
             sub = getString(R.string.kb_book_sub, chapters, entries, KnowledgeUi.rel(this, b.updatedTs)),
             onClick = {
@@ -62,7 +62,7 @@ internal fun KnowledgeBaseActivity.renderSearch() {
     val card = Ui.card(this)
     hits.forEachIndexed { i, hit ->
         card.addView(rowCard(
-            icon = hit.entry.title.ifEmpty { "条" }.first().toString(),
+            icon = hit.entry.title.ifEmpty { getString(R.string.kb_icon_entry) }.first().toString(),
             title = hit.entry.title,
             sub = "《${hit.bookTitle}》· ${hit.chapterTitle}",
             meta = getString(R.string.kb_entry_meta_short, hit.entry.version, KnowledgeUi.rel(this, hit.entry.updatedTs)),
@@ -88,7 +88,7 @@ internal fun KnowledgeBaseActivity.renderChapters() {
         val entries = db.entryCount(c.id)
         val kw = keywordsText(c.keywords)
         card.addView(rowCard(
-            icon = c.title.ifEmpty { "章" }.first().toString(),
+            icon = c.title.ifEmpty { getString(R.string.kb_icon_chapter_l) }.first().toString(),
             title = c.title,
             sub = if (kw.isEmpty()) getString(R.string.kb_n_entries, entries)
             else getString(R.string.kb_chapter_sub, entries, kw),
@@ -114,7 +114,7 @@ internal fun KnowledgeBaseActivity.renderEntries() {
     val card = Ui.card(this)
     entries.forEachIndexed { i, e ->
         card.addView(rowCard(
-            icon = e.title.ifEmpty { "条" }.first().toString(),
+            icon = e.title.ifEmpty { getString(R.string.kb_icon_entry) }.first().toString(),
             title = e.title,
             sub = summaryOf(e.content),
             meta = getString(R.string.kb_entry_meta_short, e.version, KnowledgeUi.rel(this, e.updatedTs)),
