@@ -22,6 +22,8 @@ object DeepSeekTts {
     private val PLAY_LOCK = Any()
     private val listeners = java.util.concurrent.CopyOnWriteArraySet<(Boolean) -> Unit>()
     @Volatile var currentText: String = ""
+    /** 调用方打的标记（原始未归一化文本）：气泡靠它判断“这条是不是我在念” */
+    @Volatile var currentTag: String = ""
     @Volatile var playing: Boolean = false
         private set
 
@@ -46,13 +48,14 @@ object DeepSeekTts {
 
     fun available(ctx: Context): Boolean = VoiceConfig.deepseekKey(ctx).isNotEmpty()
 
-    fun speak(ctx: Context, text: String) {
+    fun speak(ctx: Context, text: String, tag: String = "") {
         stop()
         val key = VoiceConfig.deepseekKey(ctx)
         if (key.isEmpty()) return
         val voice = VoiceConfig.deepseekVoice(ctx)
         cancelled = false
         currentText = text
+        currentTag = tag
         worker = Thread {
             try {
                 run(ctx, key, voice, text)
