@@ -93,10 +93,13 @@ internal fun MainActivity.replayIcon(body: String): android.view.View =
         layoutParams = android.widget.LinearLayout.LayoutParams(dp(22), dp(22))
         val self = this
         fun refresh(on: Boolean) {
+            android.util.Log.i("NyralVoice", "icon state=" + on + " color=" + io.github.aixtin.nyral.Ui.PRIMARY)
             if (on) {
+                self.setImageResource(R.drawable.ic_voice_playing)
                 self.setColorFilter(io.github.aixtin.nyral.Ui.PRIMARY)
                 self.alpha = 1f
             } else {
+                self.setImageResource(R.drawable.ic_voice_on)
                 self.setColorFilter(BUBBLE_AI_TEXT)
                 self.alpha = 0.55f
             }
@@ -105,7 +108,7 @@ internal fun MainActivity.replayIcon(body: String): android.view.View =
             refresh(true)
             VoiceSpeaker.replay(body)
         }
-        DeepSeekTts.observe { on -> self.post { refresh(on) } }
+        DeepSeekTts.observe { on -> self.post { refresh(on && DeepSeekTts.currentText == body) } }
     }
 
 internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, content: String, toolsJson: String, timelineJson: String, rowSeq: Long = -1L) { // RECALLSRC_V1
