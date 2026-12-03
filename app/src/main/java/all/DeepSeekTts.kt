@@ -21,7 +21,6 @@ object DeepSeekTts {
 
     private val PLAY_LOCK = Any()
     private val listeners = java.util.concurrent.CopyOnWriteArraySet<(Boolean) -> Unit>()
-    @Volatile var currentText: String = ""
     /** 调用方打的标记（原始未归一化文本）：气泡靠它判断“这条是不是我在念” */
     @Volatile var currentTag: String = ""
     @Volatile var playing: Boolean = false
@@ -54,7 +53,6 @@ object DeepSeekTts {
         if (key.isEmpty()) return
         val voice = VoiceConfig.deepseekVoice(ctx)
         cancelled = false
-        currentText = text
         currentTag = tag
         worker = Thread {
             try {
@@ -98,6 +96,23 @@ object DeepSeekTts {
 
 
     /** 缓存文件：按 文本+音色 的指纹命名，重听直接读文件，不再调接口 */
+    /** 缓存封顶：念过的音频不清理会一直涨（24k/16bit 单声道每秒约 48KB） */
+    private fun trimCache(ctx: Context) {
+        try {
+            val dir = java.io.File(ctx.cacheDir, "tts")
+            val files = dir.listFiles() ?: return
+            var total = files.sumOf { it.length() }
+            if (total <= 150L * 1024 * 1024) return
+            for (f in files.sortedBy { it.lastModified() }) {
+                if (total <= 120L * 1024 * 1024) break
+                total -= f.length()
+                f.delete()
+            }
+            Log.i(TAG, "cache trimmed to " + total)
+        } catch (_: Exception) {
+        }
+    }
+
     private fun cacheFile(ctx: Context, voice: String, text: String): java.io.File {
         val dir = java.io.File(ctx.cacheDir, "tts")
         if (!dir.exists()) dir.mkdirs()
@@ -157,6 +172,7 @@ object DeepSeekTts {
             if (pcm.isEmpty() || cancelled) return
             try {
                 cached.writeBytes(pcm)
+                trimCache(ctx)
             } catch (e: Exception) {
                 Log.w(TAG, "cache write: " + e.message)
             }

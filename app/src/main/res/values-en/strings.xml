@@ -20,28 +20,16 @@
     <string name="toast_no_camera">No usable camera found; cannot take a photo</string>
     <string name="toast_camera_no_photo">No photo captured; the camera may be unavailable</string>
     <string name="toast_att_max_trim">Max %1$d files at once; kept the first %2$d</string>
-    <string name="toast_att_video_too_long">Skipped %1$d video(s) over %2$d min</string>
-    <string name="toast_att_video_trim_both">Skipped %1$d video(s) over %2$d min; max %3$d at once, kept %3$d</string>
     <string name="toast_att_max_drop">Max %1$d files at once; extra dropped</string>
     <string name="toast_att_empty">File is empty or corrupted, not supported</string>
-    <string name="toast_att_unk_fmt">Cannot detect real file format, not supported</string>
     <string name="toast_att_read_fail">Failed to read attachment: %1$s</string>
-    <string name="toast_att_fake_media">This file is actually text, not a real %1$s; rejected</string>
-    <string name="toast_att_pdf_large">PDF too large (&gt;%1$sMB), not supported</string>
-    <string name="toast_att_pdf_abnormal">PDF too large (&gt;%1$sMB) or malformed, not supported</string>
-    <string name="toast_att_file_large">File too large (&gt;%1$sMB), not supported</string>
     <!-- 附件类型标签(video压缩/伪造类型提示的%1$s前置词) -->
     <string name="att_label_video">Video</string>
     <string name="att_label_live_video">Live Photo</string>
     <string name="att_label_image">Image</string>
     <string name="att_label_audio">Audio</string>
     <!-- 视频压缩 -->
-    <string name="toast_video_compressing">%1$s exceeds 50MB, compressing locally...</string>
-    <string name="toast_video_compress_fail">%1$s compression failed: %2$s</string>
-    <string name="toast_video_comp_over">%1$s still over 50MB after compression, not supported</string>
     <!-- 文档/PDF 解析 -->
-    <string name="toast_pdf_unparsable">Cannot parse this PDF (no text layer and rendering failed), not supported</string>
-    <string name="toast_doc_unparsable">Cannot extract text from this document, not supported</string>
     <!-- 模型编辑页 -->
     <string name="title_model_add">Add Model</string>
     <string name="title_model_edit">Edit Model</string>
@@ -74,20 +62,16 @@
     <string name="hint_preset_name_locked">Preset provider names cannot be changed</string>
     <string name="label_auth_type">Auth Type</string>
     <string name="hint_auth_header_example">e.g. X-API-Key / Authorization</string>
-    <string name="hint_auth_type_desc">Bearer = standard OpenAI-compatible; x-api-key = some providers; Custom Header = other auth headers</string>
     <string name="label_model_name">Model Name</string>
     <string name="hint_model_input">Fetch or type manually</string>
     <string name="btn_fetch">Fetch</string>
     <string name="toast_fill_model_name">Please enter a model name first</string>
     <string name="toast_model_already_exists">This model is already in the list</string>
     <string name="toast_model_added">Added %1$s</string>
-    <string name="hint_fetch_desc">Tap Fetch to load the provider model list online; select to auto-fill</string>
     <string name="label_models">Models</string>
     <string name="label_effort">Reasoning Effort</string>
-    <string name="hint_effort_desc">Auto = no parameter; unsupported levels are ignored automatically</string>
     <string name="label_caps">Capabilities</string>
     <string name="hint_caps_preset_locked">Preset capabilities are built-in, display only</string>
-    <string name="hint_caps_desc">Check the input/tool capabilities this model supports; text is enabled by default</string>
     <string name="toast_fill_base_and_model">Fill in Base URL and pick a model from Fetch</string>
     <string name="toast_testing">Testing connectivity...</string>
     <string name="toast_test_fail">Connectivity test failed, not saved: %1$s</string>
@@ -102,7 +86,6 @@
     <string name="settings_title">Settings</string>
     <string name="settings_group_conn">Connections</string>
     <string name="settings_ssh_config">SSH Config</string>
-    <string name="settings_ssh_config_sub">Targets / key management</string>
     <string name="settings_mcp">MCP Services</string>
     <string name="settings_memory">Long-term Memory</string>
     <string name="settings_memory_count">%1$d memories stored</string>
@@ -112,40 +95,26 @@
     <string name="settings_model_current">Current: %1$s · %2$s</string>
     <string name="settings_mem_model">Memory Assist Model</string>
     <string name="settings_mem_model_sub">Summary/index API · %1$s</string>
-    <string name="settings_group_look">Appearance</string>
-    <string name="settings_look">Appearance</string>
-    <string name="settings_look_sub">Home/sidebar title · note · chat mode &amp; background</string>
-    <string name="settings_ai_persona">AI Persona</string>
-    <string name="settings_ai_persona_sub">AI name · persona · avatars</string>
     <string name="settings_group_other">Other</string>
     <string name="settings_ask_user">Input Clarification</string>
-    <string name="settings_ask_user_sub">Ask before acting when requests are ambiguous</string>
     <string name="settings_log">Run Logs</string>
-    <string name="settings_log_sub">Main log / assist AI log</string>
     <string name="settings_upload_size">Upload Size Limit</string>
     <string name="settings_upload_size_sub">Attachment limit · current %1$d MB</string>
     <string name="settings_video_direct">Send Video Directly</string>
-    <string name="settings_video_direct_sub">Videos ≤30MB and ≤2min (H.264) are sent as-is to video-capable models · enabling ignores size/duration</string>
     <string name="settings_video_direct_on">Video direct send on: size/duration limits ignored</string>
     <string name="settings_video_direct_off">Off: videos sent within limits, otherwise frame extraction</string>
     <string name="settings_token">Token Stats</string>
     <string name="settings_token_sub">Cumulative tokens / requests</string>
     <string name="settings_anim_scale">Animation Slow-mo</string>
-    <string name="settings_anim_scale_sub">Global animation 10x slow · debug animation bugs</string>
     <string name="settings_anim_scale_noroot">Root permission required to enable animation slow-mo</string>
     <string name="settings_anim_scale_fail">Failed to set animation scale</string>
     <string name="settings_debug">Debug Service</string>
     <string name="settings_perm">Permissions</string>
     <string name="settings_perm_sub">View and grant all permissions</string>
     <string name="settings_about">About</string>
-    <string name="settings_about_sub">Nyral · local engine</string>
-    <string name="settings_about_motto">All the love running on this device comes from my partner</string>
     <string name="settings_token_total">Main AI %1$d · Assist AI %2$d tokens</string>
     <string name="settings_debug_enable">Enable Debug Service</string>
-    <string name="settings_debug_enable_hint">Local HTTP interface, requires Token auth</string>
-    <string name="settings_debug_release_hint">Debug builds only</string>
     <string name="settings_debug_lan">Allow LAN access</string>
-    <string name="settings_debug_lan_hint">Local only by default (adb forward works)</string>
     <string name="settings_debug_port">Port</string>
     <string name="settings_debug_token">Access Token</string>
     <string name="settings_debug_reset">Reset</string>
@@ -165,11 +134,9 @@
     <string name="settings_stats_today_total">Today total %1$d tokens</string>
     <string name="settings_btn_clear">Clear</string>
     <string name="settings_dialog_clear_token">Clear token stats?</string>
-    <string name="settings_clear_token_hint">This cannot be undone; cumulative and today data for both AIs will reset to zero.</string>
     <string name="settings_btn_confirm_clear">Confirm Clear</string>
     <string name="settings_token_zero">Main AI 0 · Assist AI 0 tokens</string>
     <string name="settings_dialog_upload_title">Change Upload Size Limit</string>
-    <string name="settings_upload_hint">Attachment upload limit in MB, 1~500, default 20</string>
     <string name="settings_hint_upload_example">e.g. 50</string>
     <string name="settings_btn_save">Save</string>
     <string name="settings_toast_upload_invalid">Enter a positive integer (MB)</string>
@@ -199,7 +166,6 @@
     <string name="memory_edit_title">Edit Memory</string>
     <string name="memory_field_content">Content</string>
     <string name="memory_hint_input">Enter memory content</string>
-    <string name="memory_hint_revector">Recomputing semantic vectors after save may affect search results</string>
     <string name="memory_computing">Computing semantic vectors…</string>
     <string name="memory_delete_title">Delete Memory</string>
     <string name="memory_confirm_delete_one">Delete this memory? This cannot be undone.</string>
@@ -211,7 +177,6 @@
     <string name="persona_ai_persona">AI Persona</string>
     <string name="persona_hint_avatar_set">Custom avatar set</string>
     <string name="persona_hint_change">Change avatar</string>
-    <string name="persona_me">Me</string>
     <string name="persona_group_user">My Profile</string>
     <string name="persona_user_name">My Name</string>
     <string name="persona_user_hobby">My Hobbies</string>
@@ -243,27 +208,17 @@
     <string name="cb_group_preset">Presets</string>
     <string name="cb_custom_entry">Custom</string>
     <string name="cb_custom_dialog_title">Custom Background</string>
-    <string name="cb_group_custom">Custom Image</string>
-    <string name="cb_wash_group">Custom Image Background</string>
     <string name="cb_wash_title">Overall Brightening</string>
-    <string name="cb_wash_hint">A white veil brightens the background so text stays readable; when off the original image shows and flat text like the thinking row may be harder to read. On by default</string>
-    <string name="cb_sub_auto_blur">Auto pre-blur after selection</string>
     <string name="cb_group_effect">Effects</string>
-    <string name="cb_group_blur">Blur Strength</string>
     <string name="cb_blur_title">Blur Strength</string>
     <string name="cb_blur_original">Blur: Original</string>
     <string name="cb_blur_level">Blur: %1$d</string>
-    <string name="cb_blur_hint">Left = original, right = heaviest; applies when you release</string>
-    <string name="cb_group_reset">Reset Default</string>
     <string name="cb_reset_title">Reset Background</string>
-    <string name="cb_reset_sub">Back to plain light background</string>
     <string name="cb_toast_restored">Default background restored</string>
-    <string name="cb_group_bar">Transparent top bar and input field</string>
     <string name="cb_bar_none">Opaque</string>
     <string name="cb_bar_alpha">Translucent</string>
     <string name="cb_bar_blur">Frosted glass</string>
     <string name="cb_bar_alpha_title">Opacity</string>
-    <string name="cb_bar_hint">Message area transparency is not supported yet; frosted glass needs a custom image background to be visible</string>
     <string name="cb_toast_preset">Preset background applied</string>
     <string name="cb_original">Original</string>
     <string name="cb_err_read">Cannot read image</string>
@@ -272,7 +227,6 @@
     <!-- SSH 配置页 -->
     <string name="ssh_title">SSH Connections</string>
     <string name="ssh_add">Add Connection</string>
-    <string name="ssh_tip">Tip: tap an entry to edit; password/private key choose one, leave both empty for none.\nData is encrypted with Android Keystore.</string>
     <string name="ssh_err_empty">File is empty</string>
     <string name="ssh_key_file_label">Key File</string>
     <string name="ssh_toast_key_imported">Key imported</string>
@@ -312,25 +266,15 @@
     <string name="appr_02">Title Settings</string>
     <string name="appr_03">Home Title</string>
     <string name="appr_04">Enter home title (empty to restore default Nyral)</string>
-    <string name="appr_05">Home title · empty = default · max 20 chars</string>
     <string name="appr_06">Sidebar Title</string>
     <string name="appr_07">Enter sidebar title (empty to restore default Nyral)</string>
-    <string name="appr_08">Sidebar title · empty = default · max 20 chars</string>
     <string name="appr_09">Sidebar Note</string>
     <string name="appr_10">Enter note (empty to restore default)</string>
-    <string name="appr_11">Note · empty = default · max 18 chars</string>
     <string name="appr_12">Save</string>
     <string name="appr_13">Title and note saved</string>
-    <string name="appr_14">Chat</string>
     <string name="appr_15">Chat Mode</string>
-    <string name="appr_16">Side-by-side avatars · Markdown rendering</string>
     <string name="appr_17">Chat Background</string>
-    <string name="appr_18">Gradient presets / custom image</string>
-    <string name="appr_26">Show Markdown</string>
-    <string name="appr_27">Long answers formatted with lists/bold/tables · off = plain text</string>
     <string name="perm_01">Permissions</string>
-    <string name="perm_02">Granted 0 / 0</string>
-    <string name="perm_03">Some devices auto-revoke rarely used permissions; tap any "missing" item to re-grant.</string>
     <string name="perm_04">If the dialog was denied and stopped prompting, use "Grant" from system settings to re-enable</string>
     <string name="perm_05">Notifications</string>
     <string name="perm_06">Alerts like AI task completion</string>
@@ -343,11 +287,7 @@
     <string name="perm_13">Install Unknown Apps</string>
     <string name="perm_14">In-app self-update installs</string>
     <string name="perm_15">All permissions granted</string>
-    <string name="perm_16">Granted %1$d / %2$d</string>
     <string name="perm_17">Not needed</string>
-    <string name="perm_18">Granted</string>
-    <string name="perm_19">Missing</string>
-    <string name="perm_20">Missing · Grant</string>
     <string name="perm_21">Cannot open overlay settings</string>
     <string name="perm_22">Cannot open file access settings</string>
     <string name="perm_23">Cannot open install source settings</string>
@@ -394,7 +334,6 @@
     <string name="mcp_20">Cancel</string>
     <string name="about_01">About</string>
     <string name="about_02">Local AI Agent</string>
-    <string name="about_03">Likes spreading dog food</string>
     <string name="about_04">Positioning</string>
     <string name="about_05">Android Agent</string>
     <string name="about_06">Version</string>
@@ -438,14 +377,11 @@
     <string name="mmcfg_02">Save</string>
     <string name="mmcfg_03">Independent Config</string>
     <string name="mmcfg_04">Use a separate assist model API</string>
-    <string name="mmcfg_05">When off, follows the main chat API (default fallback, behaves as before)</string>
     <string name="mmcfg_06">Name (optional)</string>
     <string name="mmcfg_07">e.g. Memory Index Model</string>
     <string name="mmcfg_08">Model Name</string>
     <string name="mmcfg_09">e.g. deepseek-chat</string>
     <string name="mmcfg_10">Fetch</string>
-    <string name="mmcfg_11">Prefer a lightweight model (e.g. deepseek-chat / glm-4-flash) for faster indexing</string>
-    <string name="mmcfg_12">Note: the assist model only distills archived conversations into summary indexes; vectorization and retrieval of raw memories always run locally on BGE, unaffected by this config.</string>
     <string name="mmcfg_13">Balance</string>
     <string name="mmcfg_14">Insufficient</string>
     <string name="mmcfg_15">Config is correct but balance is insufficient; saved, usable after top-up</string>
@@ -482,7 +418,6 @@
     <string name="about_27">https://qun.qq.com/universal-share/share?ac=1&amp;authKey=kyxRze78CB2vLS0MIbwVdwbO%2FPkV12GUqZoL8x%2FQsdVPkkselnkBnlctyVQkInEA&amp;busi_data=eyJncm91cENvZGUiOiIyNDM0NjQ1NzIiLCJ0b2tlbiI6IjF4cThsZWQxbklma3Znc0N6UU54eEd2R04wWGRLS0Z1ajFXK01VQTMvTFdMRzRMUHBuanhqZHRQWDVYa1dTT2MiLCJ1aW4iOiIyMTE3ODgwMjAifQ%3D%3D&amp;data=c42AopbvmmkUNOjzv9J3S7p4T3w8xeLakhSm9yHCC4OLPZ2EelGZhgLAQTIwcJBbGAWViVla_PFA2wGjoIvliw&amp;svctype=4&amp;tempid=h5_group_info</string>
     <string name="mmcfg_27">Connectivity test failed, not saved: %1$s</string>
     <string name="mmcfg_28">Independent assist model enabled. %1$s</string>
-    <string name="mmcfg_29">Independent assist model enabled</string>
     <string name="mmcfg_30">%1$d models selected</string>
     <string name="mui_hint_search">Search sessions</string>
     <string name="mui_records">Session History</string>
@@ -550,14 +485,11 @@
     <string name="guide_app_name">Nyral</string>
     <string name="guide_slogan">AI assistant on your phone</string>
     <string name="guide_f1_t">Smart Chat</string>
-    <string name="guide_f1_d">Connect mainstream LLMs, switch between models</string>
     <string name="guide_f2_t">Tool Calling</string>
     <string name="guide_f2_d">Web search, page fetching, file processing</string>
     <string name="guide_f3_t">Local Files</string>
-    <string name="guide_f3_d">Read and analyze documents and images on device</string>
     <string name="guide_f4_t">Remote Access</string>
     <string name="guide_f4_d">SSH straight to your servers</string>
-    <string name="guide_perm_note">These features need notification, microphone, overlay, and file permissions; adjust anytime in Settings → Permissions.</string>
     <string name="guide_start">Get Started</string>
     <string name="guide_later">Later</string>
     <string name="guide_agree_pre">I have read and agree to</string>
@@ -569,36 +501,23 @@
     <string name="guide_dlg_read_go">Please scroll to the bottom</string>
     <string name="guide_dlg_read">I have read and agree</string>
     <!-- 首启模式选择弹窗 -->
-    <string name="guide_mode_title">Choose Usage Mode</string>
-    <string name="guide_mode_sub">Each mode offers a different experience</string>
-    <string name="guide_mode_recommend">★ Recommended</string>
-    <string name="guide_mode_agent_title">Agent Mode</string>
-    <string name="guide_mode_chat_title">Chat Mode</string>
-    <string name="guide_mode_tip">Switch anytime in Settings → Appearance</string>
     <!-- 首启授权页(替代模式选择弹窗, 独立 Activity) -->
     <string name="guide_perm_progress">%1$d of %2$d ready</string>
     <string name="guide_perm_progress_done">All set — good to go</string>
-    <string name="guide_perm_title">Finish Permissions &amp; Setup</string>
     <string name="guide_perm_intro">Grant the following to let the agent work; granted items show "Done". Adjust anytime in Settings → Permissions.</string>
     <string name="guide_perm_go">Grant</string>
     <string name="guide_perm_done">Done</string>
     <string name="guide_perm_enter">Enter App</string>
     <string name="guide_perm_skip">Skip for now</string>
-    <string name="guide_mode_card_title">Usage Mode</string>
     <!-- 无障碍控制服务 -->
     <string name="accessibility_service_label">Nyral Accessibility Control</string>
     <string name="accessibility_service_desc">Lets AI read screen elements and control third-party apps (prototype). Keep it on after enabling; used only within this app.</string>
     <!-- 主题 -->
-    <string name="appr_28">Theme</string>
     <string name="appr_29">Theme</string>
     <string name="appr_30">Current: %1$s</string>
     <string name="appr_31">Choose Theme</string>
-    <string name="appr_32">Quick Switches</string>
     <string name="appr_grp_chat">Chat</string>
     <string name="appr_grp_func">Tools</string>
-    <string name="appr_33">On</string>
-    <string name="appr_34">Off</string>
-    <string name="appr_35">Needs permission</string>
     <string name="appr_36">Default</string>
     <string name="appr_37">Gradient Presets</string>
     <string name="appr_38">Custom Image</string>
@@ -609,7 +528,6 @@
     <string name="br_highlight_fmt">Highlight: %1$s</string>
     <string name="br_element">element</string>
     <string name="br_takeover">✋ Take Over</string>
-    <string name="br_ready">AI Ready</string>
     <string name="br_think">Think</string>
     <string name="br_no_think">(no thinking summary yet)</string>
     <string name="br_return_ai">🤖 Return to AI</string>
@@ -628,7 +546,6 @@
     <string name="br_copy">Copy</string>
     <string name="br_engine_mgr">Engine Manager</string>
     <string name="br_login_data">Login Data</string>
-    <string name="br_close_page">✕ Close</string>
     <string name="br_add_tab">＋ Add</string>
     <string name="br_add_engine_btn">＋ Add Search Engine (name + {q} template)</string>
     <string name="br_default_engine">Default engine → %1$s</string>
@@ -645,7 +562,6 @@
     <string name="br_name_tmpl_empty">Name and search template are required</string>
     <string name="br_tmpl_need_q">Search template must contain {q}</string>
     <string name="br_saved">Saved</string>
-    <string name="br_data_intro">· Login sites = auth state saved after logging in once in the browser (site_auth.json), lets AI fetch with login silently.\n· Each site can be cleared individually; "Clear All" wipes all auth state and browser cache.</string>
     <string name="br_no_sites">No saved login sites yet</string>
     <string name="br_recent_saved">Last saved: %1$s (re-login to overwrite if auth is invalid)</string>
     <string name="br_clear">Clear</string>
@@ -654,16 +570,8 @@
     <string name="br_cleared_all">Cleared all sessions and cache</string>
     <string name="br_nothing_copy">Nothing to copy</string>
     <string name="br_copied">Copied: %1$s</string>
-    <string name="br_search_fmt">%1$s search: %2$s</string>
     <string name="br_home">Home</string>
     <string name="br_visiting">AI is visiting %1$s</string>
-    <string name="br_dialog_body1">· Auth state is stored in app-private storage (WebView Cookie/DOM Storage), visible only on this device, wiped on uninstall\n</string>
-    <string name="br_dialog_body2">· One-tap clear for all site sessions\n</string>
-    <string name="br_dialog_body3">· Current default engine: %1$s\n</string>
-    <string name="br_dialog_body4">· Custom engines: add/edit/delete in later versions</string>
-    <string name="br_none">None</string>
-    <string name="br_local_data">Browser Local Data</string>
-    <string name="br_clear_all_sessions">Clear All Login Sessions</string>
     <!-- 媒体预览 -->
     <string name="mp_file_missing">Attachment file no longer exists</string>
     <string name="mp_preview">Preview</string>
@@ -677,15 +585,8 @@
     <string name="mp_pause">Pause</string>
     <!-- 主界面 -->
     <string name="ma_site_saved">Auth state for %1$s saved</string>
-    <string name="ma_welcome">Welcome back · All ready</string>
-    <string name="ma_me">Me</string>
     <string name="ma_release_send">Release to Send</string>
     <string name="ma_voice_msg">[voice message]</string>
-    <string name="think_expand">💭 Thought %1$d chars, tap to expand</string>
-    <string name="think_expanded">💭 %1$s</string>
-    <string name="tool_collapsed">🔧 Tool: %1$s</string>
-    <string name="think_prefix">Thinking: %1$s</string>
-    <string name="gen_loading">Generating…</string>
     <!-- 后台任务通知 -->
     <string name="ts_channel_name">Task Running</string>
     <string name="ts_channel_desc">Foreground notification while AI processes tasks, prevents the process from being killed</string>
@@ -697,12 +598,8 @@
     <string name="tk_running">Scheduled job is running</string>
     <string name="tk_content">AI scheduled job is on, silently running in the background; tap to manage tasks</string>
     <!-- 聊天背景 -->
-    <string name="cba_img_badge">IMG</string>
-    <string name="cba_def_badge">DFT</string>
     <!-- 侧栏 -->
     <string name="mui_new_chat">＋ New Chat</string>
-    <string name="mui_timer_task">Scheduled Tasks</string>
-    <string name="mui_settings">⚙ Settings</string>
     <string name="mui_role_user">Me</string>
     <string name="mui_role_ai">AI</string>
     <!-- 附件打开/分享 -->
@@ -739,13 +636,8 @@
     <string name="cap_audio">Audio</string>
     <string name="cap_tool">Tool Calling</string>
     <!-- 引导页模式描述（补齐） -->
-    <string name="guide_mode_agent_desc">No avatars, Markdown rendering retained
-For full Agent capabilities and style fidelity</string>
-    <string name="guide_mode_chat_desc">Side-by-side avatars, clean plain text
-For everyday chat experience</string>
 
     <!-- guide new strings (v2.5.0) -->
-    <string name="guide_mode_t">Mode Intro</string>
     <string name="guide_mode_chat_t">Chat Mode</string>
     <string name="guide_mode_chat_d">Everyday conversation, ask and get answers</string>
     <string name="guide_mode_agent_t">Agent Mode</string>
@@ -754,50 +646,31 @@ For everyday chat experience</string>
     <string name="guide_point_file_d">Document &amp; image analysis</string>
     <string name="guide_step_provider_title">Choose a model provider</string>
     <string name="guide_step_provider_sub">Pick a provider; you can change it later in Settings</string>
-    <string name="guide_custom_provider">Custom provider</string>
     <string name="guide_more_provider">More</string>
     <string name="guide_more_provider_desc">For custom providers and advanced config, go to Settings → Model Config → + Add → Add model</string>
-    <string name="guide_custom_provider_hint">For custom providers, go to Settings → Models to add</string>
     <string name="guide_provider_pick_hint">Please pick a provider first</string>
     <string name="guide_step_key_title">Enter the API Key for %1$s</string>
     <string name="guide_key_hint">Tap here: what an API Key is and where to get one</string>
     <string name="guide_key_help_title">What is an API Key?</string>
     <string name="guide_key_help_body">An API Key is your access credential issued by the AI provider, used to identify your account and bill usage.&#10;&#10;How to get one:&#10;1. Open the provider\'s official site and sign in&#10;2. Go to the console and find \"API Key\" or \"Token\"&#10;3. Create and copy the generated key&#10;4. Paste it into the field above</string>
     <string name="guide_get_key">Get a Key on the official site</string>
-    <string name="guide_key_placeholder">Paste your API Key</string>
     <string name="guide_test_conn">Test connection</string>
     <string name="guide_testing">Testing…</string>
     <string name="guide_test_ok">Connected</string>
     <string name="guide_test_fail">Connection failed</string>
     <string name="guide_next">Next</string>
     <string name="guide_back">Back</string>
-    <string name="guide_done_config">Done</string>
     <string name="guide_skip_config">Set up later</string>
     <string name="guide_key_empty_hint">Please enter your API Key first</string>
-    <string name="guide_model_hint">Model (defaults are pre-filled)</string>
-    <string name="guide_pick_models">Choose models (multi-select)</string>
     <string name="guide_conn_error_confirm">Connection issue. Continue anyway?</string>
-    <string name="guide_key_dialog_title">Enter API Key</string>
-    <string name="guide_key_dialog_hint">Paste your API Key</string>
     <string name="guide_model_placeholder">Best model is picked automatically once the key is entered</string>
-    <string name="guide_key_tap_hint">Tap to enter API Key</string>
-    <string name="guide_key_saved">Key saved, tap to change</string>
     <string name="guide_replace_model">Replace</string>
     <string name="guide_pick_one_model">Choose a model</string>
-    <string name="guide_confirm_fetch">Confirm and fetch models</string>
-    <string name="guide_tab_intro">Highlights</string>
-    <string name="guide_tab_provider">Choose provider</string>
-    <string name="guide_tab_key">Enter Key</string>
-    <string name="guide_tab_done">Finish &amp; settings</string>
 
     <string name="att_label_file">File</string>
     <string name="toast_video_stored_lib">%1$s is large; stored in the private attachment library and will be sent as an index card</string>
     <string name="toast_video_store_fail">Failed to store %1$s: %2$s</string>
-    <string name="toast_video_too_long">%1$s is longer than 3 minutes and cannot be sent</string>
-    <string name="toast_video_too_big">%1$s exceeds 50MB and cannot be sent</string>
-    <string name="toast_audio_too_long">Audio longer than 10 minutes cannot be sent</string>
     <string name="settings_files">File Manager</string>
-    <string name="settings_files_sub">Attachment list / view / export / delete</string>
     <string name="files_empty">Attachment library is empty.\nAttachments uploaded in chats are stored here automatically</string>
     <string name="files_view">View</string>
     <string name="files_export">Export</string>
@@ -812,18 +685,11 @@ For everyday chat experience</string>
     <string name="files_exported">Exported to %1$s</string>
     <string name="files_export_fail">Export failed: %1$s</string>
     <string name="settings_slow_ball">Floating slow-motion ball</string>
-    <string name="settings_slow_ball_sub">Floating ball toggles global slow motion · drag to move · long-press to close</string>
     <string name="settings_slow_ball_noroot">Root access is required to enable the floating slow-motion ball</string>
     <string name="settings_slow_ball_fail">Failed to start the floating slow-motion ball</string>
     <string name="slow_ball_on">Slow</string>
     <string name="slow_ball_off">Fast</string>
     <string name="slow_ball_closed">Floating slow-motion ball closed</string>
-    <string name="settings_kb">Knowledge Base</string>
-    <string name="settings_kb_sub">Distill knowledge into chapters after discussing with AI; off by default</string>
-    <string name="settings_kb_toast_on">Knowledge auto-distillation enabled; discussions will be distilled asynchronously</string>
-    <string name="settings_kb_toast_off">Knowledge auto-distillation disabled</string>
-    <string name="settings_kb_entry">Knowledge Base</string>
-    <string name="settings_kb_entry_sub">Browse books, trash and change audit</string>
     <string name="kb_title">Knowledge Base</string>
     <string name="kb_chapters">Chapters</string>
     <string name="kb_entries">Entries</string>
@@ -875,15 +741,12 @@ For everyday chat experience</string>
     <string name="kb_action_restore">Restore</string>
     <string name="kb_action_purge">Delete permanently</string>
     <string name="cb_group_msg_alpha">Message Bubble Opacity</string>
-    <string name="cb_msg_alpha_title">Opacity</string>
-    <string name="cb_msg_alpha_hint">0 = fully opaque, 100 = fully transparent, default 45; image, video and file bubbles are not affected</string>
     <string name="log_13">Exported to</string>
     <string name="log_14">Export failed</string>
     <string name="appr_kb">Knowledge Base</string>
     <string name="appr_kb_dialog_title">Enable Knowledge Base</string>
     <string name="appr_kb_dialog_msg">This is an experimental feature that consumes a lot of tokens. Enable it?</string>
     <string name="appr_39">Action Track</string>
-    <string name="appr_40">Timeline split · bead actions + frameless text</string>
     <string name="appr_crash">Crash &amp; diagnostics</string>
     <string name="appr_umeng">Umeng Analytics &amp; Push</string>
     <string name="settings_umeng_next_launch">Saved, takes effect on next launch</string>
@@ -893,7 +756,6 @@ For everyday chat experience</string>
     <string name="mp_save_fail">Save failed</string>
     <string name="ts_stage_thinking">Thinking</string>
     <string name="ts_stage_tool">Calling tool</string>
-    <string name="ts_stage_reply">Replying</string>
     <string name="ts_action_cancel">Cancel</string>
     <string name="ts_action_retry">Retry</string>
         <string name="theme_discord">Discord style</string>
@@ -919,13 +781,6 @@ For everyday chat experience</string>
     <string name="guide_mode_pick_tip">Tap a card to pick a mode; you can switch it later in Settings</string>
 
     <!-- Scheduled-job keep-alive guide (2026-11-12) -->
-    <string name="keepalive_card_title">Keep scheduled jobs alive</string>
-    <string name="keepalive_card_desc">Whether a scheduled job (morning briefing, greeting and so on) actually fires on time depends on two things: (1) notification permission; (2) the system auto-start allowlist. Without auto-start, the process can be killed while idle and the job will not come back on its own — nothing is delivered at the scheduled time.</string>
-    <string name="keepalive_card_btn">Open auto-start settings</string>
-    <string name="keepalive_notif_btn">Check notification settings</string>
-    <string name="keepalive_toast_auto">System page opened — allow \"Auto-start / background activity\" for this app</string>
-    <string name="keepalive_toast_fallback">No vendor auto-start page found; app details opened instead — look for \"Auto-start / background management\" there</string>
-    <string name="keepalive_toast_fail">Could not open that settings page — go to System settings → Apps → this app → Auto-start manually</string>
     <!-- Update page -->
     <string name="upd_title">Check for updates</string>
     <string name="upd_checking">Checking for updates…</string>
@@ -968,9 +823,6 @@ For everyday chat experience</string>
     <string name="timeline_tool">Tool: %1$s</string>
     <string name="timeline_arg">\nArgs: %1$s</string>
     <string name="timeline_result">\nResult: %1$s</string>
-    <string name="timeline_title">Timeline</string>
-    <string name="timeline_events">%1$d events</string>
-    <string name="cd_close">Close</string>
     <string name="gate_title">Danger gate</string>
     <string name="security_confirm_title">Security confirmation</string>
     <string name="security_tool">Tool: %1$s</string>
@@ -1245,7 +1097,6 @@ For everyday chat experience</string>
     <string name="gen_options">Options</string>
     <string name="gen_set_default">Set as default vendor</string>
     <string name="gen_unnamed_vendor">Unnamed vendor</string>
-    <string name="mu_not_ready">Semantic model not ready</string>
     <string name="mu_downloading">Semantic model downloading %1$d%% (%2$s)</string>
     <string name="mu_ready">Semantic model ready v%1$d</string>
     <string name="mu_failed">Semantic model download failed, tap to retry</string>
@@ -1273,13 +1124,7 @@ For everyday chat experience</string>
     <string name="settings_voice_read">Read replies aloud</string>
     <string name="settings_voice_on">On</string>
     <string name="settings_voice_off">Off</string>
-    <string name="settings_voice_sub_hint">speaks as it streams</string>
     <string name="settings_voice_rate">Speed</string>
-    <string name="settings_voice_engine">Voice engine</string>
-    <string name="settings_voice_engine_system">System</string>
-    <string name="settings_voice_engine_cloud">Cloud</string>
-    <string name="settings_voice_cloud_key">Cloud TTS key</string>
-    <string name="settings_voice_cloud_voice">Voice</string>
     <string name="settings_voice_limit">Read length</string>
     <string name="appr_voice_title">Reading voice</string>
     <string name="appr_voice_pick">Choose reading voice</string>

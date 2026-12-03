@@ -49,11 +49,7 @@ object VoiceSpeaker {
     }
 
     /** 新回合开始：打断上一段朗读，清空缓冲 */
-    /** 当前正在自动朗读的那条气泡（UI 侧在开始吐字时挂上，靠它点亮底部小喇叭） */
-    @Volatile var activeBubble: Any? = null
-
     fun newTurn() {
-        activeBubble = null
         tableAnnounced = false
         noticePending = false
         stop()
@@ -180,7 +176,7 @@ object VoiceSpeaker {
     private fun speakText(raw: String, tag: String = "") {
         var t = OralSpeak.run(raw).trim()
         // 中断/超时的系统状态串不是给人听的内容，念出来只剩噪音
-        t = t.replace(Regex("[（(]已停止[^）)]*[）)]"), "").replace(Regex("[（(]上游超时[^）)]*[）)]"), "").trim()
+        t = t.replace(Regex("[（(]已停止[^）)\n]*[）)]"), "").replace(Regex("[（(]上游超时[^）)\n]*[）)]"), "").trim()
         // 表格不念；流式分块会把同一张表切成很多段，所以每轮只提醒一次，
         // 且不单独念——单独成句会在标题和正文之间硬插一刀，听着就是断掉
         if (t.isEmpty()) return
