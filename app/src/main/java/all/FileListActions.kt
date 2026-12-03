@@ -22,7 +22,7 @@ internal fun FileListActivity.confirmBatchDelete() {
         return
     }
     val (dlg, box) = Ui.dialog(this, getString(R.string.files_batch_delete))
-    box.addView(Ui.dialogText(this, getString(R.string.files_delete_msg, selected.size)))
+    box.addView(Ui.dialogText(this, getString(R.string.files_delete_msg_n, selected.size)))
     box.addView(Ui.dangerBtn(this, getString(R.string.files_delete_confirm)) {
         dlg.dismiss()
         var ok = 0
