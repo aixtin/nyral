@@ -87,8 +87,9 @@ internal fun MainActivity.replayIcon(body: String): android.view.View =
         setImageResource(R.drawable.ic_voice_on)
         setColorFilter(BUBBLE_AI_TEXT)
         alpha = 0.55f
-        setPadding(dp(8), dp(4), dp(8), dp(4))
-        layoutParams = android.widget.LinearLayout.LayoutParams(dp(18), dp(18))
+        scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+        setPadding(0, dp(2), 0, dp(4))
+        layoutParams = android.widget.LinearLayout.LayoutParams(dp(22), dp(22))
         setOnClickListener {
             alpha = 1f
             VoiceSpeaker.replay(body)
