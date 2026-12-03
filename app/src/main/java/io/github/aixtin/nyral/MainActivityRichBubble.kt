@@ -94,10 +94,11 @@ internal fun MainActivity.replayIcon(body: String): android.view.View =
         val self = this
         fun refresh(on: Boolean) {
             if (on) {
-                self.setImageResource(R.drawable.ic_voice_playing)
                 self.setColorFilter(io.github.aixtin.nyral.Ui.PRIMARY)
                 self.alpha = 1f
+                io.github.aixtin.nyral.VoicePulse.start(self)
             } else {
+                io.github.aixtin.nyral.VoicePulse.stop(self)
                 self.setImageResource(R.drawable.ic_speak)
                 self.setColorFilter(BUBBLE_AI_TEXT)
                 self.alpha = 0.55f

@@ -138,6 +138,7 @@ internal fun MainActivity.setupRootLayout() {
             val on = !VoiceConfig.enabled(this@setupRootLayout)
             VoiceConfig.setEnabled(this@setupRootLayout, on)
             if (!on) VoiceSpeaker.stop()
+            VoicePulse.stop(this)
             setImageResource(if (on) R.drawable.ic_voice_on else R.drawable.ic_voice_off)
             android.widget.Toast.makeText(
                 this@setupRootLayout,
@@ -152,10 +153,16 @@ internal fun MainActivity.setupRootLayout() {
     // 顶栏图标跟随播放态：播放中染主色，停下恢复正文色（关闭时始终是灰色划掉态）
     DeepSeekTts.observe { on ->
         voiceToggle.post {
-            if (!VoiceConfig.enabled(this@setupRootLayout)) {
-                voiceToggle.setColorFilter(Ui.TEXT)
+            if (on && VoiceConfig.enabled(this@setupRootLayout)) {
+                voiceToggle.setColorFilter(Ui.PRIMARY)
+                VoicePulse.start(voiceToggle)
             } else {
-                voiceToggle.setColorFilter(if (on) Ui.PRIMARY else Ui.TEXT)
+                VoicePulse.stop(voiceToggle)
+                voiceToggle.setColorFilter(Ui.TEXT)
+                voiceToggle.setImageResource(
+                    if (VoiceConfig.enabled(this@setupRootLayout)) R.drawable.ic_voice_on
+                    else R.drawable.ic_voice_off
+                )
             }
         }
     }
