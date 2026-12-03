@@ -21,6 +21,7 @@ object DeepSeekTts {
 
     private val PLAY_LOCK = Any()
     private val listeners = java.util.concurrent.CopyOnWriteArraySet<(Boolean) -> Unit>()
+    @Volatile var currentText: String = ""
     @Volatile var playing: Boolean = false
         private set
 
@@ -51,6 +52,7 @@ object DeepSeekTts {
         if (key.isEmpty()) return
         val voice = VoiceConfig.deepseekVoice(ctx)
         cancelled = false
+        currentText = text
         worker = Thread {
             try {
                 run(ctx, key, voice, text)
