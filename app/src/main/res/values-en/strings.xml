@@ -677,6 +677,7 @@
     <string name="files_delete">Delete</string>
     <string name="files_delete_title">Delete attachment</string>
     <string name="files_delete_msg">This cannot be undone. Delete \"%1$s\"?</string>
+    <string name="files_delete_msg_n">This cannot be undone. Delete %1$d file(s)?</string>
     <string name="files_delete_confirm">Delete</string>
     <string name="files_deleted">Deleted</string>
     <string name="files_delete_fail">Delete failed</string>
