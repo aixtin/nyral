@@ -84,7 +84,7 @@ internal fun MainActivity.recycleAiRichChildren(container: LinearLayout) {
 /** 历史气泡的重听小喇叭：与流式气泡底部那颗保持一致 */
 internal fun MainActivity.replayIcon(body: String): android.view.View =
     android.widget.ImageView(this).apply {
-        setImageResource(R.drawable.ic_speak)
+        setImageResource(R.drawable.ic_voice_on)
         setColorFilter(BUBBLE_AI_TEXT)
         alpha = 0.55f
         scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
@@ -98,7 +98,7 @@ internal fun MainActivity.replayIcon(body: String): android.view.View =
                 io.github.aixtin.nyral.VoicePulse.start(self, io.github.aixtin.nyral.Ui.PRIMARY)
             } else {
                 io.github.aixtin.nyral.VoicePulse.stop(self)
-                self.setImageResource(R.drawable.ic_speak)
+                self.setImageResource(R.drawable.ic_voice_on)
                 self.setColorFilter(BUBBLE_AI_TEXT)
                 self.alpha = 0.55f
             }
