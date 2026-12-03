@@ -61,10 +61,21 @@ object VoiceConfig {
     }
 
     // ---- DeepSeek 官方 TTS ----
-    fun deepseekKey(ctx: Context): String = sp(ctx).getString("deepseek_key", "") ?: ""
+    /** 读 key：优先解密；旧版明文则迁移为密文并抹掉明文 */
+    fun deepseekKey(ctx: Context): String {
+        val enc = sp(ctx).getString("deepseek_key_enc", "") ?: ""
+        if (enc.isNotEmpty()) return KeyStoreCrypto.decrypt(enc)
+        val legacy = sp(ctx).getString("deepseek_key", "") ?: ""
+        if (legacy.isNotEmpty()) {
+            setDeepseekKey(ctx, legacy)
+            return legacy
+        }
+        return ""
+    }
 
     fun setDeepseekKey(ctx: Context, v: String) {
-        sp(ctx).edit().putString("deepseek_key", v).apply()
+        val enc = KeyStoreCrypto.encrypt(v)
+        sp(ctx).edit().putString("deepseek_key_enc", enc).remove("deepseek_key").apply()
     }
 
     // stella 女声 / tide 男声

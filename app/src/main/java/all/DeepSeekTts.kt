@@ -33,7 +33,7 @@ object DeepSeekTts {
         cancelled = false
         worker = Thread {
             try {
-                run(key, voice, text)
+                run(ctx, key, voice, text)
             } catch (e: Exception) {
                 Log.w(TAG, "speak: " + e.message)
             } finally {
@@ -63,7 +63,24 @@ object DeepSeekTts {
         track = null
     }
 
-    private fun run(key: String, voice: String, text: String) {
+
+    /** 缓存文件：按 文本+音色 的指纹命名，重听直接读文件，不再调接口 */
+    private fun cacheFile(ctx: Context, voice: String, text: String): java.io.File {
+        val dir = java.io.File(ctx.cacheDir, "tts")
+        if (!dir.exists()) dir.mkdirs()
+        val md = java.security.MessageDigest.getInstance("SHA-1")
+        val raw = md.digest((voice + "|" + text).toByteArray(Charsets.UTF_8))
+        val name = raw.joinToString("") { String.format("%02x", it) }.take(32) + ".pcm"
+        return java.io.File(dir, name)
+    }
+
+    private fun run(ctx: Context, key: String, voice: String, text: String) {
+        val cached = cacheFile(ctx, voice, text)
+        if (cached.exists() && cached.length() > 0) {
+            Log.i(TAG, "cache hit bytes=" + cached.length() + " chars=" + text.length)
+            playPcm(cached.readBytes())
+            return
+        }
         val conn = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 15000
@@ -100,18 +117,29 @@ object DeepSeekTts {
             val pcm = acc.toByteArray()
             Log.i(TAG, "downloaded bytes=" + pcm.size + " sec=" + (pcm.size / 48000.0))
             if (pcm.isEmpty() || cancelled) return
-            val t = ensureTrack() ?: return
-            var off = 0
-            while (off < pcm.size && !cancelled) {
-                val w = t.write(pcm, off, minOf(8192, pcm.size - off), AudioTrack.WRITE_BLOCKING)
-                if (w <= 0) break
-                off += w
+            try {
+                cached.writeBytes(pcm)
+            } catch (e: Exception) {
+                Log.w(TAG, "cache write: " + e.message)
             }
-            Log.i(TAG, "played bytes=" + off)
+            playPcm(pcm)
             Thread.sleep(400)
         } finally {
             conn.disconnect()
         }
+    }
+
+
+    /** 把一段完整 PCM 写进 AudioTrack */
+    private fun playPcm(pcm: ByteArray) {
+        val t = ensureTrack() ?: return
+        var off = 0
+        while (off < pcm.size && !cancelled) {
+            val w = t.write(pcm, off, minOf(8192, pcm.size - off), AudioTrack.WRITE_BLOCKING)
+            if (w <= 0) break
+            off += w
+        }
+        Log.i(TAG, "played bytes=" + off)
     }
 
     private fun ensureTrack(): AudioTrack? {
