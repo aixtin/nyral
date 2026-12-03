@@ -87,6 +87,10 @@ object VoiceSpeaker {
         } catch (e: Exception) {
             Log.w(TAG, "stop: ${e.message}")
         }
+        try {
+            DeepSeekTts.stop()
+        } catch (_: Exception) {
+        }
         buf.setLength(0)
         inCode = false
     }
