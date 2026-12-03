@@ -107,7 +107,7 @@ internal fun MainActivity.replayIcon(body: String): android.view.View =
             refresh(true)
             VoiceSpeaker.replay(body)
         }
-        DeepSeekTts.observe { on -> self.post { refresh(on && DeepSeekTts.currentTag == body) } }
+        DeepSeekTts.observe { on -> self.post { refresh(on && io.github.aixtin.nyral.speechSame(DeepSeekTts.currentTag, body)) } }
     }
 
 internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, content: String, toolsJson: String, timelineJson: String, rowSeq: Long = -1L) { // RECALLSRC_V1
