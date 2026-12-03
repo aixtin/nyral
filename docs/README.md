@@ -89,6 +89,15 @@
 | `all/BrowserSlideController.kt` | 双击右缘 32dp 开关，滑动手势禁用 |
 | `all/UiControlService.kt` | 无障碍服务：前台窗口节点树、点击、输入、截图 |
 
+### 语音
+
+| 载体 | 职责 |
+|---|---|
+| `all/VoiceSpeaker.kt` | 朗读编排：整轮收完再合成、按句入队、系统引擎逐个回退、缓存回收 |
+| `all/DeepSeekTts.kt` | 官方语音：24k PCM 边收边写入 AudioTrack、磁盘缓存与上限清理 |
+| `all/VoiceState.kt` | 全局播放态（是否出声 + 正在念哪一行），顶栏与气泡据此点亮 |
+| `all/VoiceConfig.kt`、`all/VoiceUi.kt` | 引擎 / 音色 / 语速 / 朗读长度配置与设置卡片 |
+
 ### 附件与产物
 
 | 载体 | 职责 |
