@@ -151,7 +151,7 @@ internal fun MainActivity.setupRootLayout() {
     }
     titleBar.addView(voiceToggle)
     // 顶栏图标跟随播放态：播放中染主色，停下恢复正文色（关闭时始终是灰色划掉态）
-    DeepSeekTts.observe { on ->
+    VoiceState.observe { on ->
         voiceToggle.post {
             if (on && VoiceConfig.enabled(this@setupRootLayout)) {
                 VoicePulse.start(voiceToggle, Ui.PRIMARY)

@@ -20,26 +20,8 @@ object DeepSeekTts {
     private const val RATE = 24000
 
     private val PLAY_LOCK = Any()
-    private val listeners = java.util.concurrent.CopyOnWriteArraySet<(Boolean) -> Unit>()
-    /** 正在朗读的行号：气泡靠它认领（整数比较，不依赖文本是否一字不差） */
-    @Volatile var currentRowId: Long = 0L
-    @Volatile var playing: Boolean = false
-        private set
-
-    /** 订阅播放态变化（true=正在放，false=结束/被打断） */
-    fun observe(l: (Boolean) -> Unit) {
-        listeners.add(l)
-    }
-
-    private fun setPlaying(v: Boolean) {
-        playing = v
-        for (l in listeners) {
-            try {
-                l(v)
-            } catch (_: Exception) {
-            }
-        }
-    }
+    // 播放态与行号认领统一放在 VoiceState：系统 TTS 与 DeepSeek 共用同一份状态，
+    // 否则切到系统引擎时顶栏/气泡没人上报，波形永远不亮
 
     @Volatile private var cancelled = false
     private var worker: Thread? = null
@@ -53,7 +35,7 @@ object DeepSeekTts {
         if (key.isEmpty()) return
         val voice = VoiceConfig.deepseekVoice(ctx)
         cancelled = false
-        currentRowId = rowId
+        VoiceState.claim(rowId)
         worker = Thread {
             try {
                 run(ctx, key, voice, text)
@@ -70,7 +52,7 @@ object DeepSeekTts {
 
     fun stop() {
         cancelled = true
-        setPlaying(false)
+        VoiceState.set(false)
         val old = worker
         worker = null
         old?.interrupt()
@@ -126,11 +108,11 @@ object DeepSeekTts {
         val cached = cacheFile(ctx, voice, text)
         if (cached.exists() && cached.length() > 0) {
             Log.i(TAG, "cache hit bytes=" + cached.length() + " chars=" + text.length)
-            setPlaying(true)
+            VoiceState.set(true)
             try {
                 playPcm(cached.readBytes())
             } finally {
-                setPlaying(false)
+                VoiceState.set(false)
             }
             return
         }
@@ -176,11 +158,11 @@ object DeepSeekTts {
             } catch (e: Exception) {
                 Log.w(TAG, "cache write: " + e.message)
             }
-            setPlaying(true) // 网络分支也要点亮气泡喇叭，否则自动朗读一直不亮
+            VoiceState.set(true) // 网络分支也要点亮气泡喇叭，否则自动朗读一直不亮
             try {
                 playPcm(pcm)
             } finally {
-                setPlaying(false)
+                VoiceState.set(false)
             }
             Thread.sleep(400)
         } finally {

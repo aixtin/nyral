@@ -107,7 +107,7 @@ internal fun MainActivity.replayIcon(body: String, rowId: Long = -1L): android.v
             refresh(true)
             VoiceSpeaker.replay(body, rowId)
         }
-        DeepSeekTts.observe { on -> self.post { refresh(on && rowId > 0L && DeepSeekTts.currentRowId == rowId) } }
+        VoiceState.observe { on -> self.post { refresh(on && rowId > 0L && VoiceState.currentRowId == rowId) } }
     }
 
 internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, content: String, toolsJson: String, timelineJson: String, rowSeq: Long = -1L) { // RECALLSRC_V1

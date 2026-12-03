@@ -302,14 +302,12 @@ internal fun AiBubbleHolder.attachReplayRow() {
             refresh(true)
             VoiceSpeaker.replay(body, rowSeq)
         }
-        DeepSeekTts.observe { on ->
-            self.post { refresh(on && rowSeq > 0L && DeepSeekTts.currentRowId == rowSeq) }
+        VoiceState.observe { on ->
+            self.post { refresh(on && rowSeq > 0L && VoiceState.currentRowId == rowSeq) }
         }
         // 喇叭是收尾才挂上的，可能错过“开始播放”那一下；挂上时先对一次当前状态
         self.post {
-            refresh(DeepSeekTts.playing && rowSeq > 0L && DeepSeekTts.currentRowId == rowSeq)
-        }
-        DeepSeekTts.observe { on ->
+            refresh(VoiceState.playing && rowSeq > 0L && VoiceState.currentRowId == rowSeq)
         }
     }
     box.addView(tv)
