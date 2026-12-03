@@ -1281,4 +1281,9 @@ For everyday chat experience</string>
     <string name="settings_voice_cloud_key">Cloud TTS key</string>
     <string name="settings_voice_cloud_voice">Voice</string>
     <string name="settings_voice_limit">Read length</string>
+    <string name="appr_voice_title">Reading voice</string>
+    <string name="appr_voice_pick">Choose reading voice</string>
+    <string name="appr_voice_system">System TTS</string>
+    <string name="appr_voice_female">DeepSeek · Female</string>
+    <string name="appr_voice_male">DeepSeek · Male</string>
 </resources>

@@ -101,6 +101,7 @@ class AppearanceActivity : Activity() {
             UmengConfig.setEnabled(this, on)
             Toast.makeText(this, getString(R.string.settings_umeng_next_launch), Toast.LENGTH_SHORT).show()
         })
+        cardFunc.addView(actionRow(R.drawable.ic_voice_on, getString(R.string.appr_voice_title), { voiceLabel() }) { showVoicePicker() })
         content.addView(cardFunc)
 
         // ---- 分组：标题设置 ----
@@ -290,6 +291,54 @@ class AppearanceActivity : Activity() {
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
     /** 主题选择弹窗：单选，选中即保存并全量即时生效 */
+    /** 朗读声音：系统 TTS / DeepSeek 女声 / DeepSeek 男声 */
+    private fun voiceLabel(): String = when {
+        VoiceConfig.ttsEngine(this) != "deepseek" -> getString(R.string.appr_voice_system)
+        VoiceConfig.deepseekVoice(this) == "tide" -> getString(R.string.appr_voice_male)
+        else -> getString(R.string.appr_voice_female)
+    }
+
+    private fun showVoicePicker() {
+        val (dlg, box) = Ui.dialog(this, getString(R.string.appr_voice_pick))
+        val curEng = VoiceConfig.ttsEngine(this)
+        val curVoice = VoiceConfig.deepseekVoice(this)
+        val items = listOf(
+            Triple(getString(R.string.appr_voice_system), "system", ""),
+            Triple(getString(R.string.appr_voice_female), "deepseek", "stella"),
+            Triple(getString(R.string.appr_voice_male), "deepseek", "tide")
+        )
+        for ((label, eng, voice) in items) {
+            val selected = eng == curEng && (eng != "deepseek" || voice == curVoice)
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(14), dp(15), dp(14), dp(15))
+                isClickable = true
+                Ui.press(this)
+                setOnClickListener {
+                    VoiceConfig.setTtsEngine(this@AppearanceActivity, eng)
+                    if (voice.isNotEmpty()) VoiceConfig.setDeepseekVoice(this@AppearanceActivity, voice)
+                    VoiceSpeaker.stop()
+                    rowRefreshers.forEach { it() }
+                    dlg.dismiss()
+                }
+            }
+            item.addView(TextView(this).apply {
+                text = if (selected) "\u25CF" else "\u25CB"
+                textSize = 18f
+                setTextColor(if (selected) Ui.PRIMARY else Ui.SUB)
+            })
+            item.addView(TextView(this).apply {
+                text = label
+                textSize = 15f
+                setTextColor(Ui.TEXT)
+                setPadding(dp(12), 0, 0, 0)
+            })
+            box.addView(item)
+        }
+        dlg.show()
+    }
+
     private fun showThemePicker() {
         val (dlg, box) = Ui.dialog(this, getString(R.string.appr_31))
         val cur = ThemeManager.current(this).id
