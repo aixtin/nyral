@@ -247,6 +247,12 @@ object VoiceSpeaker {
         return if (out.isEmpty()) listOf(text) else out
     }
 
+    /** 重听：不受自动朗读开关约束，整篇重播（有缓存则零成本） */
+    fun replay(raw: String) {
+        if (raw.isBlank()) return
+        speakText(raw)
+    }
+
     private fun ensureEngine(): TextToSpeech? {
         tts?.let { return it }
         if (initFailed) return null
