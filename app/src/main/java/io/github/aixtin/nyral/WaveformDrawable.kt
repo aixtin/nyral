@@ -40,13 +40,28 @@ class WaveformDrawable : Drawable() {
         }
     }
 
+    private var wanted = false
+
     fun start() {
-        if (!animator.isStarted) animator.start()
+        wanted = true
+        if (isVisible && !animator.isStarted) animator.start()
     }
 
     fun stop() {
+        wanted = false
         if (animator.isStarted) animator.cancel()
         phase = 0f
+        invalidateSelf()
+    }
+
+    /** 视图离屏/回收时 View 会把 drawable 设为不可见：这里顺手停掉动画，否则列表滚走的图标还在后台空转 */
+    override fun setVisible(visible: Boolean, restart: Boolean): Boolean {
+        if (visible) {
+            if (wanted && !animator.isStarted) animator.start()
+        } else if (animator.isStarted) {
+            animator.cancel()
+        }
+        return super.setVisible(visible, restart)
     }
 
     var color: Int

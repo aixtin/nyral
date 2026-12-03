@@ -303,11 +303,11 @@ internal fun AiBubbleHolder.attachReplayRow() {
             VoiceSpeaker.replay(body)
         }
         DeepSeekTts.observe { on ->
-            self.post { refresh(on && (io.github.aixtin.nyral.speechSame(DeepSeekTts.currentTag, body) || VoiceSpeaker.activeBubble === this)) }
+            self.post { refresh(on && (io.github.aixtin.nyral.speechSame(DeepSeekTts.currentTag, body))) }
         }
         // 喇叭是收尾才挂上的，可能错过“开始播放”那一下；挂上时先对一次当前状态
         self.post {
-            refresh(DeepSeekTts.playing && (io.github.aixtin.nyral.speechSame(DeepSeekTts.currentTag, body) || VoiceSpeaker.activeBubble === this))
+            refresh(DeepSeekTts.playing && (io.github.aixtin.nyral.speechSame(DeepSeekTts.currentTag, body)))
         }
         DeepSeekTts.observe { on ->
         }
