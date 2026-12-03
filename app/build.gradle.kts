@@ -160,7 +160,6 @@ dependencies {
         exclude(group = "com.atlassian.commonmark")
     }
     implementation("androidx.media3:media3-exoplayer:1.5.1")
-    implementation("com.google.mediapipe:tasks-audio:1.2.3") // 端侧 TTS（Kokoro 82M）
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.media3:media3-ui:1.5.1")
     // Shizuku: 免 root 的 adb 级执行通道(诊断采集用, 需用户安装 Shizuku 并授权)
