@@ -1285,4 +1285,7 @@
     <string name="appr_voice_system">系统 TTS</string>
     <string name="appr_voice_female">DeepSeek · 女声</string>
     <string name="appr_voice_male">DeepSeek · 男声</string>
+    <string name="mfr_title">厂商配置</string>
+    <string name="kb_detail_title">知识详情</string>
+    <string name="cd_replay">重听</string>
 </resources>

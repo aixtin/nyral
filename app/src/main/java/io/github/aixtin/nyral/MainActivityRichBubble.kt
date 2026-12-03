@@ -88,7 +88,7 @@ internal fun MainActivity.replayIcon(body: String): android.view.View =
         setColorFilter(BUBBLE_AI_TEXT)
         alpha = 0.55f
         scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-        contentDescription = "重听"
+        contentDescription = getString(R.string.cd_replay)
         setPadding(0, dp(2), 0, dp(4))
         layoutParams = android.widget.LinearLayout.LayoutParams(dp(22), dp(22))
         val self = this

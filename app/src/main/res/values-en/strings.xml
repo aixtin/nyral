@@ -1286,4 +1286,7 @@ For everyday chat experience</string>
     <string name="appr_voice_system">System TTS</string>
     <string name="appr_voice_female">DeepSeek · Female</string>
     <string name="appr_voice_male">DeepSeek · Male</string>
+    <string name="mfr_title">Provider Config</string>
+    <string name="kb_detail_title">Knowledge Detail</string>
+    <string name="cd_replay">Read again</string>
 </resources>
