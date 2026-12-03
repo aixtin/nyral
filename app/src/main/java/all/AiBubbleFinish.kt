@@ -278,11 +278,12 @@ internal fun AiBubbleHolder.attachReplayRow() {
     if (body.isBlank()) return
     val d = box.resources.displayMetrics.density
     fun dp(v: Int) = (v * d).toInt() + 0
-    val tv = TextView(box.context).apply {
-        text = "\uD83D\uDD0A"
-        textSize = 14f
-        setPadding(dp(8), dp(2), dp(8), dp(4))
+    val tv = android.widget.ImageView(box.context).apply {
+        setImageResource(R.drawable.ic_voice_on)
+        setColorFilter(BUBBLE_AI_TEXT)
         alpha = 0.55f
+        setPadding(dp(8), dp(4), dp(8), dp(4))
+        layoutParams = android.widget.LinearLayout.LayoutParams(dp(18), dp(18))
         setOnClickListener {
             alpha = 1f
             VoiceSpeaker.replay(body)

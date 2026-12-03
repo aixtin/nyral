@@ -82,12 +82,13 @@ internal fun MainActivity.recycleAiRichChildren(container: LinearLayout) {
 /** AiRich 容器原地填充（原 aiBubbleWithThinking apply 体）：分片 TextView/AI 头像/chatWrap 从池取用 */
 
 /** 历史气泡的重听小喇叭：与流式气泡底部那颗保持一致 */
-internal fun MainActivity.replayIcon(body: String): android.widget.TextView =
-    android.widget.TextView(this).apply {
-        text = "\uD83D\uDD0A"
-        textSize = 14f
+internal fun MainActivity.replayIcon(body: String): android.view.View =
+    android.widget.ImageView(this).apply {
+        setImageResource(R.drawable.ic_voice_on)
+        setColorFilter(BUBBLE_AI_TEXT)
         alpha = 0.55f
-        setPadding(dp(8), dp(2), dp(8), dp(4))
+        setPadding(dp(8), dp(4), dp(8), dp(4))
+        layoutParams = android.widget.LinearLayout.LayoutParams(dp(18), dp(18))
         setOnClickListener {
             alpha = 1f
             VoiceSpeaker.replay(body)
