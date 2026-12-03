@@ -112,6 +112,7 @@ internal fun AiBubbleHolder.finishContent() {
         }
     }
     revealStep.run()
+    attachReplayRow()
 }
 
 /** 收尾定格: 停轮播藏计数, 状态行定格为摘要(可点击展开时间线);
@@ -268,4 +269,24 @@ internal fun AiBubbleHolder.addLine(text: String, color: Int, italic: Boolean, s
     // 交互行(点击展开/收起)不能 textIsSelectable: 该模式下首次点击会被文本选择机制吞掉, 需点两次才响应
     if (selectable) host.makeCopyable(tv)
     return tv
+}
+
+/** 回答气泡底部的小喇叭：重播本条回复（走缓存，不重复计费） */
+internal fun AiBubbleHolder.attachReplayRow() {
+    val box = bubbleBox ?: return
+    val body = contentBlocks.joinToString("\n") { it.text }
+    if (body.isBlank()) return
+    val d = box.resources.displayMetrics.density
+    fun dp(v: Int) = (v * d).toInt() + 0
+    val tv = TextView(box.context).apply {
+        text = "\uD83D\uDD0A"
+        textSize = 14f
+        setPadding(dp(8), dp(2), dp(8), dp(4))
+        alpha = 0.55f
+        setOnClickListener {
+            alpha = 1f
+            VoiceSpeaker.replay(body)
+        }
+    }
+    box.addView(tv)
 }
