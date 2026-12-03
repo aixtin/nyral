@@ -20,6 +20,25 @@ object DeepSeekTts {
     private const val RATE = 24000
 
     private val PLAY_LOCK = Any()
+    private val listeners = java.util.concurrent.CopyOnWriteArraySet<(Boolean) -> Unit>()
+    @Volatile var playing: Boolean = false
+        private set
+
+    /** 订阅播放态变化（true=正在放，false=结束/被打断） */
+    fun observe(l: (Boolean) -> Unit) {
+        listeners.add(l)
+    }
+
+    private fun setPlaying(v: Boolean) {
+        playing = v
+        for (l in listeners) {
+            try {
+                l(v)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     @Volatile private var cancelled = false
     private var worker: Thread? = null
     private var track: AudioTrack? = null
@@ -48,6 +67,7 @@ object DeepSeekTts {
 
     fun stop() {
         cancelled = true
+        setPlaying(false)
         val old = worker
         worker = null
         old?.interrupt()
@@ -86,7 +106,12 @@ object DeepSeekTts {
         val cached = cacheFile(ctx, voice, text)
         if (cached.exists() && cached.length() > 0) {
             Log.i(TAG, "cache hit bytes=" + cached.length() + " chars=" + text.length)
-            playPcm(cached.readBytes())
+            setPlaying(true)
+            try {
+                playPcm(cached.readBytes())
+            } finally {
+                setPlaying(false)
+            }
             return
         }
         val conn = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {

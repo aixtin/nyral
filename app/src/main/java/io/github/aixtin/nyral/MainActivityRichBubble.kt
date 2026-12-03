@@ -88,12 +88,24 @@ internal fun MainActivity.replayIcon(body: String): android.view.View =
         setColorFilter(BUBBLE_AI_TEXT)
         alpha = 0.55f
         scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+        contentDescription = "重听"
         setPadding(0, dp(2), 0, dp(4))
         layoutParams = android.widget.LinearLayout.LayoutParams(dp(22), dp(22))
+        val self = this
+        fun refresh(on: Boolean) {
+            if (on) {
+                self.setColorFilter(io.github.aixtin.nyral.Ui.PRIMARY)
+                self.alpha = 1f
+            } else {
+                self.setColorFilter(BUBBLE_AI_TEXT)
+                self.alpha = 0.55f
+            }
+        }
         setOnClickListener {
-            alpha = 1f
+            refresh(true)
             VoiceSpeaker.replay(body)
         }
+        DeepSeekTts.observe { on -> self.post { refresh(on) } }
     }
 
 internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, content: String, toolsJson: String, timelineJson: String, rowSeq: Long = -1L) { // RECALLSRC_V1
