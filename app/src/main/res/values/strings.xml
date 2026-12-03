@@ -1126,6 +1126,9 @@
     <string name="settings_voice_off">已关闭</string>
     <string name="settings_voice_rate">语速</string>
     <string name="settings_voice_limit">朗读长度</string>
+    <string name="settings_voice_limit_short">简短</string>
+    <string name="settings_voice_limit_para">一段</string>
+    <string name="settings_voice_limit_full">全文</string>
     <string name="appr_voice_title">朗读声音</string>
     <string name="appr_voice_pick">选择朗读声音</string>
     <string name="appr_voice_system">系统 TTS</string>
