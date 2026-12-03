@@ -58,6 +58,8 @@ internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTicka
     internal val toolBlocks = ArrayList<ToolBlock>()
     // 交错时间线: 思考块/工具块/正文标记按真实出现顺序追加, 供持久化恢复交替顺序(v8)
     internal val timelineEvents = ArrayList<Any>()
+    /** 本条回复的行号：朗读点亮靠它认领，不再拿正文文本比对 */
+    internal var rowSeq: Long = -1L
     internal var done = false
     internal var loadingRow: View? = null   // 思考完成等待正文时的加载指示行(chatMode 下为 chatWrap 外层行)
     internal var loadingAnim: ValueAnimator? = null   // 三点呼吸灯动画(阶段3: 对齐竞品 isLoading 呼吸灯)

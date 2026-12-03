@@ -34,7 +34,7 @@ internal fun MainActivity.aiBubbleWithThinking(thinking: String, content: String
     fillAiRich(container, thinking, content, toolsJson, timelineJson, rowSeq) // RECALLSRC_FIX
     if (content.isNotBlank()) {
         try {
-            container.addView(replayIcon(content))
+            container.addView(replayIcon(content, rowSeq))
         } catch (_: Exception) {
         }
     }
@@ -82,7 +82,7 @@ internal fun MainActivity.recycleAiRichChildren(container: LinearLayout) {
 /** AiRich 容器原地填充（原 aiBubbleWithThinking apply 体）：分片 TextView/AI 头像/chatWrap 从池取用 */
 
 /** 历史气泡的重听小喇叭：与流式气泡底部那颗保持一致 */
-internal fun MainActivity.replayIcon(body: String): android.view.View =
+internal fun MainActivity.replayIcon(body: String, rowId: Long = -1L): android.view.View =
     android.widget.ImageView(this).apply {
         setImageResource(R.drawable.ic_voice_on)
         setColorFilter(BUBBLE_AI_TEXT)
@@ -105,9 +105,9 @@ internal fun MainActivity.replayIcon(body: String): android.view.View =
         }
         setOnClickListener {
             refresh(true)
-            VoiceSpeaker.replay(body)
+            VoiceSpeaker.replay(body, rowId)
         }
-        DeepSeekTts.observe { on -> self.post { refresh(on && io.github.aixtin.nyral.speechSame(DeepSeekTts.currentTag, body)) } }
+        DeepSeekTts.observe { on -> self.post { refresh(on && rowId > 0L && DeepSeekTts.currentRowId == rowId) } }
     }
 
 internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, content: String, toolsJson: String, timelineJson: String, rowSeq: Long = -1L) { // RECALLSRC_V1

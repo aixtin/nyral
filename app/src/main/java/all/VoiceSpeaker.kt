@@ -74,10 +74,10 @@ object VoiceSpeaker {
     }
 
     /** 本回合正文结束：把剩余半句也念掉 */
-    fun finishTurn(tag: String = "") {
+    fun finishTurn(rowId: Long = 0L) {
         val ctx = appCtx ?: return
         if (!VoiceConfig.enabled(ctx)) return
-        drain(force = true, tag = tag)
+        drain(force = true, rowId = rowId)
     }
 
     /** 停止朗读并清空状态（用户打断 / 切会话 / 关闭开关） */
@@ -117,7 +117,7 @@ object VoiceSpeaker {
     private fun sanitizeDelta(raw: String): String =
         raw.replace(Regex("<[a-zA-Z_/][^>\\n]{0,40}>"), " ")
 
-    private fun drain(force: Boolean, tag: String = "") {
+    private fun drain(force: Boolean, rowId: Long = 0L) {
         if (buf.isEmpty()) return
 
         // 1) 代码块整体跳过：流式下 ``` 可能被切成半截，末尾两个反引号先留在缓冲里
@@ -126,7 +126,7 @@ object VoiceSpeaker {
             val idx = s.indexOf("```")
             if (idx < 0) break
             if (!inCode) {
-                speakText(s.substring(0, idx))
+                speakText(s.substring(0, idx), rowId)
                 inCode = true
             } else {
                 inCode = false
@@ -136,7 +136,7 @@ object VoiceSpeaker {
         if (!inCode && buf.length >= 2 && buf.endsWith("``")) {
             val keep = buf.substring(buf.length - 2)
             buf.setLength(buf.length - 2)
-            drainText(force, tag)
+            drainText(force, rowId)
             buf.append(keep)
             return
         }
@@ -144,10 +144,10 @@ object VoiceSpeaker {
             if (buf.length > 16) buf.delete(0, buf.length - 16)
             return
         }
-        drainText(force, tag)
+        drainText(force, rowId)
     }
 
-    private fun drainText(force: Boolean, tag: String = "") {
+    private fun drainText(force: Boolean, rowId: Long = 0L) {
         val text = buf.toString()
         if (text.isBlank()) {
             if (force) buf.setLength(0)
@@ -155,7 +155,7 @@ object VoiceSpeaker {
         }
         if (force) {
             // 整篇一次合成：一个 wav、一次播放，段与段之间不会再有“断线又接上”
-            speakText(text, tag)
+            speakText(text, rowId)
             buf.setLength(0)
             return
         }
@@ -163,7 +163,7 @@ object VoiceSpeaker {
         if (chunks.isEmpty()) return
         var consumed = 0
         for (c in chunks) {
-            speakText(c.cleanSpokenText)
+            speakText(c.cleanSpokenText, rowId)
             consumed = c.endIndex
         }
         if (consumed > 0 && consumed <= buf.length) buf.delete(0, consumed)
@@ -173,7 +173,7 @@ object VoiceSpeaker {
     @Volatile private var tableAnnounced = false
     @Volatile private var noticePending = false
 
-    private fun speakText(raw: String, tag: String = "") {
+    private fun speakText(raw: String, rowId: Long = 0L) {
         var t = OralSpeak.run(raw).trim()
         // 中断/超时的系统状态串不是给人听的内容，念出来只剩噪音
         t = t.replace(Regex("[（(]已停止[^）)\n]*[）)]"), "").replace(Regex("[（(]上游超时[^）)\n]*[）)]"), "").trim()
@@ -194,7 +194,7 @@ object VoiceSpeaker {
         val dsCtx = appCtx
         if (dsCtx != null && VoiceConfig.ttsEngine(dsCtx) == "deepseek" && DeepSeekTts.available(dsCtx)) {
             Log.i(TAG, "deepseek speak len=" + t.length)
-            DeepSeekTts.speak(dsCtx, t, tag)
+            DeepSeekTts.speak(dsCtx, t, rowId)
             return
         }
         val engine = ensureEngine() ?: return
@@ -247,9 +247,9 @@ object VoiceSpeaker {
     }
 
     /** 重听：不受自动朗读开关约束，整篇重播（有缓存则零成本） */
-    fun replay(raw: String) {
+    fun replay(raw: String, rowId: Long = 0L) {
         if (raw.isBlank()) return
-        speakText(raw, raw)
+        speakText(raw, rowId)
     }
 
     private fun ensureEngine(): TextToSpeech? {

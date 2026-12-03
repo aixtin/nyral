@@ -88,6 +88,7 @@ internal class StreamUiBridge(
         // 换布(2026-12-01): 流式行预占真实行号(与收尾静态 AiRich 同 id)——
         // 回复将落在本轮草稿位(messages.size), 收尾原地转正走同 id 变更, 不再拆行重建
         val row = ChatRow.Streaming(activity.sessionBaseSeq + activity.messages.size.toLong(), holder)
+        holder.rowSeq = row.id
         session.attachStreaming(row)
         activity.chatAdapter.add(row) { activity.scrollToBottom(true) }
         val box = holder.createStreamingBox()
