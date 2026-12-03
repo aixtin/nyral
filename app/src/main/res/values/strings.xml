@@ -1024,6 +1024,7 @@
     <string name="err_500">模型服务内部报错（500），稍后重试</string>
     <string name="err_400">请求被服务端拒绝（400），多为参数或容量问题，详情见下方</string>
     <string name="err_interrupted">\n\n〔已中断：%1$s〕</string>
+    <string name="err_interrupted_plain">\n\n〔已中断〕</string>
     <string name="settings_group_ai">AI 生成</string>
     <string name="settings_gen_config">生图配置</string>
     <string name="settings_group_data">数据</string>
