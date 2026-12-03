@@ -154,8 +154,7 @@ internal fun MainActivity.setupRootLayout() {
     DeepSeekTts.observe { on ->
         voiceToggle.post {
             if (on && VoiceConfig.enabled(this@setupRootLayout)) {
-                voiceToggle.setColorFilter(Ui.PRIMARY)
-                VoicePulse.start(voiceToggle)
+                VoicePulse.start(voiceToggle, Ui.PRIMARY)
             } else {
                 VoicePulse.stop(voiceToggle)
                 voiceToggle.setColorFilter(Ui.TEXT)

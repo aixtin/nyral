@@ -94,9 +94,8 @@ internal fun MainActivity.replayIcon(body: String): android.view.View =
         val self = this
         fun refresh(on: Boolean) {
             if (on) {
-                self.setColorFilter(io.github.aixtin.nyral.Ui.PRIMARY)
                 self.alpha = 1f
-                io.github.aixtin.nyral.VoicePulse.start(self)
+                io.github.aixtin.nyral.VoicePulse.start(self, io.github.aixtin.nyral.Ui.PRIMARY)
             } else {
                 io.github.aixtin.nyral.VoicePulse.stop(self)
                 self.setImageResource(R.drawable.ic_speak)
