@@ -173,7 +173,7 @@ object VoiceSpeaker {
     @Volatile private var tableAnnounced = false
     @Volatile private var noticePending = false
 
-    private fun speakText(raw: String) {
+    private fun speakText(raw: String, tag: String = "") {
         var t = OralSpeak.run(raw).trim()
         // 表格不念；流式分块会把同一张表切成很多段，所以每轮只提醒一次，
         // 且不单独念——单独成句会在标题和正文之间硬插一刀，听着就是断掉
@@ -192,7 +192,7 @@ object VoiceSpeaker {
         val dsCtx = appCtx
         if (dsCtx != null && VoiceConfig.ttsEngine(dsCtx) == "deepseek" && DeepSeekTts.available(dsCtx)) {
             Log.i(TAG, "deepseek speak len=" + t.length)
-            DeepSeekTts.speak(dsCtx, t)
+            DeepSeekTts.speak(dsCtx, t, tag)
             return
         }
         // 端侧 Kokoro：模型在就优先用（测试期强制）
@@ -254,7 +254,7 @@ object VoiceSpeaker {
     /** 重听：不受自动朗读开关约束，整篇重播（有缓存则零成本） */
     fun replay(raw: String) {
         if (raw.isBlank()) return
-        speakText(raw)
+        speakText(raw, raw)
     }
 
     private fun ensureEngine(): TextToSpeech? {

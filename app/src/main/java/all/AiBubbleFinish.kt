@@ -279,7 +279,7 @@ internal fun AiBubbleHolder.attachReplayRow() {
     val d = box.resources.displayMetrics.density
     fun dp(v: Int) = (v * d).toInt() + 0
     val tv = android.widget.ImageView(box.context).apply {
-        setImageResource(R.drawable.ic_voice_on)
+        setImageResource(R.drawable.ic_speak)
         setColorFilter(BUBBLE_AI_TEXT)
         alpha = 0.55f
         scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
@@ -288,13 +288,12 @@ internal fun AiBubbleHolder.attachReplayRow() {
         layoutParams = android.widget.LinearLayout.LayoutParams(dp(22), dp(22))
         val self = this
         fun refresh(on: Boolean) {
-            android.util.Log.i("NyralVoice", "icon state=" + on + " color=" + io.github.aixtin.nyral.Ui.PRIMARY)
             if (on) {
                 self.setImageResource(R.drawable.ic_voice_playing)
                 self.setColorFilter(io.github.aixtin.nyral.Ui.PRIMARY)
                 self.alpha = 1f
             } else {
-                self.setImageResource(R.drawable.ic_voice_on)
+                self.setImageResource(R.drawable.ic_speak)
                 self.setColorFilter(BUBBLE_AI_TEXT)
                 self.alpha = 0.55f
             }
@@ -303,7 +302,7 @@ internal fun AiBubbleHolder.attachReplayRow() {
             refresh(true)
             VoiceSpeaker.replay(body)
         }
-        DeepSeekTts.observe { on -> self.post { refresh(on && DeepSeekTts.currentText == body) } }
+        DeepSeekTts.observe { on -> self.post { refresh(on && DeepSeekTts.currentTag == body) } }
     }
     box.addView(tv)
 }
