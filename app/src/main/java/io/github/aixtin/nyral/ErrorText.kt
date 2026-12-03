@@ -48,8 +48,8 @@ object ErrorText {
         return when {
             m.isEmpty() -> ctx.getString(R.string.err_empty_hint)
             hit != null -> ctx.getString(hit.second)
-            PASS_THROUGH.any { m.contains(it) } -> m
-            isPlainShort(m) -> m
+            PASS_THROUGH.any { m.contains(it) } -> if (exposeRaw(ctx, m)) m else ctx.getString(R.string.err_generic_hint)
+            isPlainShort(m) -> if (exposeRaw(ctx, m)) m else ctx.getString(R.string.err_generic_hint)
             else -> ctx.getString(R.string.err_generic_hint)
         }
     }
@@ -61,6 +61,15 @@ object ErrorText {
         return m.length > DETAIL_TEXT_LIMIT ||
             m.contains("http") || m.contains("{") || m.contains("error")
     }
+
+    /** 英文界面不把中文异常原文糊上屏: 含 CJK 就退回通用文案(原始报文仍可展开) */
+    private fun exposeRaw(ctx: Context, m: String): Boolean =
+        isZh(ctx) || !hasCjk(m)
+
+    private fun isZh(ctx: Context): Boolean =
+        ctx.resources.configuration.locales[0].language == "zh"
+
+    private fun hasCjk(s: String): Boolean = s.any { it.code in 0x4E00..0x9FFF }
 
     private fun isPlainShort(m: String): Boolean =
         m.length <= SHORT_TEXT_LIMIT && !m.contains("{") && !m.contains("http")
