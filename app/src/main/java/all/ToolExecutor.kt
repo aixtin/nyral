@@ -599,6 +599,8 @@ object ToolExecutor {
                 // 2026-11-11: add_config 等结构化动作不做裸串抽取(否则 name/host 会被当成命令)
                 val actTag = json.optString("action", "").trim()
                 if (actTag.isNotEmpty() && actTag != "exec") return t
+                // 2026-12-04: 带定位参数(grep/lines)时不能压成裸字符串, 否则定位参数会丢
+                if (json.has("grep") || json.has("lines")) return t
                 val cmd = json.optString("command").takeIf { it.isNotBlank() }
                 if (cmd != null) cmd else {
                     // 兼容传 conn+cmd 拆分写法
