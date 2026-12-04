@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // 输出/定位/分类工具集中在本文件, 属有意聚合
+
 package io.github.aixtin.nyral
 
 import android.content.Context
@@ -38,6 +40,7 @@ internal fun sshRunQuery(context: Context, command: String, grep: String?, grepC
         append(" out=").append(totalLines).append("行/").append(r.outBytes).append('B')
         append(" err=").append(r.errBytes).append('B')
         if (r.timedOut) append(" [超时截断]")
+        if (r.cause.isNotEmpty()) append(" cause=").append(r.cause)
     }
     val body: String = when {
         !grep.isNullOrBlank() -> {
@@ -56,7 +59,8 @@ internal fun sshRunQuery(context: Context, command: String, grep: String?, grepC
         }
         else -> clip(r.text)
     }
-    return head + "\n" + body
+    val diag = diagHint(r.cause)
+    return if (diag.isEmpty()) head + "\n" + body else head + "\n[diag] " + diag + "\n" + body
 }
 
 internal fun pickConfig(configs: List<SshConfigStore.SshConfig>, command: String): SshConfigStore.SshConfig? {
@@ -95,19 +99,20 @@ internal fun runOn(context: Context, cfg: SshConfigStore.SshConfig, command: Str
         val cause = (e as? NotStartedException)?.cause ?: e
         val msg = cause.message ?: ""
         if (cause is JSchException && msg.contains("UnknownHostKey")) {
-            return ExecResult(unknownHostPrompt(context, cfg, cause), -1, 0, 0, 0)
+            return ExecResult(unknownHostPrompt(context, cfg, cause), -1, 0, 0, 0, false, "hostkey")
         }
         if (e !is NotStartedException) {
             Log.e(tag, "runOn FAILED(命令可能已开始执行, 不自动重试)", e)
             return ExecResult("SSH 错误: " + e.message +
-                "\n(连接中断且命令可能已在远端开始执行, 已跳过自动重试以防重复执行; 如需重试请再次调用)", -1, 0, 0, 0)
+                "\n(连接中断且命令可能已在远端开始执行, 已跳过自动重试以防重复执行; 如需重试请再次调用)",
+                -1, 0, 0, 0, false, "interrupted")
         }
         Log.w(tag, "runOn attempt1 FAILED before start, auto-reconnect once: " + msg)
         try {
             execOnce(context, cfg, command)
         } catch (e2: Exception) {
             Log.e(tag, "runOn FAILED after retry", e2)
-            ExecResult("SSH 错误: " + e2.message, -1, 0, 0, 0)
+            ExecResult("SSH 错误: " + e2.message, -1, 0, 0, 0, false, classifySshFailure(e2))
         }
     }
 }
@@ -212,7 +217,8 @@ private fun execOnce(context: Context, cfg: SshConfigStore.SshConfig, command: S
             (if (rawOut.isNotBlank()) "\n[stderr]\n" else "") + rawErr else ""))
         return ExecResult(
             if (text.isBlank()) "(无输出, 退出码 " + channel.exitStatus + ")" else text,
-            channel.exitStatus, System.currentTimeMillis() - startTime, outB, errB, timedOut)
+            channel.exitStatus, System.currentTimeMillis() - startTime, outB, errB, timedOut,
+            sshExecCause(channel.exitStatus, timedOut))
     } catch (e: Exception) {
         Log.e(tag, "execOnce FAILED started=" + started, e)
         // 只有"命令尚未开始执行"的失败包装后允许上层自动重试
@@ -295,7 +301,41 @@ private fun remoteKill(context: Context, cfg: SshConfigStore.SshConfig, mid: Str
 
 internal data class ExecResult(
     val text: String, val exit: Int, val durMs: Long,
-    val outBytes: Int, val errBytes: Int, val timedOut: Boolean = false)
+    val outBytes: Int, val errBytes: Int, val timedOut: Boolean = false,
+    val cause: String = "")
+
+/** 2026-12-04: 失败原因码, 供模型判断"为什么断了"而不靠猜 */
+private val SSH_AUTH_HINTS = listOf("auth fail", "userauth", "auth cancel", "privatekey", "password")
+private val SSH_HOST_HINTS = listOf(
+    "unknownhost", "unknown host", "connection refused", "no route", "timed out", "connect failed"
+)
+
+private fun classifySshFailure(e: Throwable): String {
+    val msg = (e.message ?: "").lowercase()
+    return when {
+        SSH_AUTH_HINTS.any { msg.contains(it) } -> "auth"
+        msg.contains("unknownhostkey") -> "hostkey"
+        SSH_HOST_HINTS.any { msg.contains(it) } -> "host"
+        else -> "connect"
+    }
+}
+
+private fun sshExecCause(exit: Int, timedOut: Boolean): String = when {
+    timedOut -> "timeout"
+    exit > 0 -> "remote_rc"
+    else -> ""
+}
+
+private fun diagHint(cause: String): String = when (cause) {
+    "auth" -> "认证失败: 检查密码/私钥; 该主机若禁用密码登录, 只能改用私钥"
+    "host" -> "连不上目标: 检查主机地址/端口/跳板机与网络可达性"
+    "connect" -> "连接阶段失败(未下发命令): 可安全重试一次"
+    "hostkey" -> "主机指纹未信任: 先在应用内信任该主机再执行"
+    "interrupted" -> "链路中断且命令可能已在远端执行: 已跳过自动重试, 重试前先确认远端状态"
+    "timeout" -> "总超时被截断: 输出可能不完整, 建议后台运行并重定向到文件, 再用 file_read 取片"
+    "remote_rc" -> "远端命令返回非 0: 属命令本身失败, 看上面的 stderr 段与退出码"
+    else -> ""
+}
 
 private const val DUR_MS_PER_SEC = 1000.0
 private const val DEFAULT_GREP_CTX = 3
