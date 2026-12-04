@@ -58,8 +58,10 @@ exec 的辅助程序，单独跑必崩。
 - **不挂 `/dev`**。app 域读不了宿主 `/dev`（SELinux 拒），容器里 `/dev` 是空目录。
   需要 `/dev/null` 的程序可能行为异常。
 - **`/proc` 是宿主的**。容器能读到同 uid 的进程信息，读不到别人的。
-- **App 后台久了会被系统限网**。表现是 UDP 53 通、TCP 443 全挂，`wget` 报
-  `bad address`，很容易误判成 proot 的 socket 问题。`am force-stop` 重启 App 后立刻恢复。
+- **调试时不要用 `run-as` 验网络**。`run-as` 拉起的进程在 `runas_app` 域，网络能力跟正常
+  App 进程（`untrusted_app`）不一致，会出现 UDP 53 通、TCP 443 全挂、`wget` 报 `bad address`
+  的现象。这是调试旁路的差异，不是 App 的问题——同一时段走 `/v1/chat` 让 App 自己跑，
+  装包和出网都正常。验证联网能力一律看 App 自己的调用路径。
 - **`du -sh /` 会卡死**。ptrace 逐条翻译，大范围遍历极慢。要看占用就 `du -sh /usr`。
 - **工作区**在 `filesDir/linux/workspace`，挂成容器里的 `/workspace`，跨调用持久。
 
