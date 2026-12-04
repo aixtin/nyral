@@ -28,6 +28,8 @@ internal fun sshRunQuery(context: Context, command: String, grep: String?, grepC
     else if (command.contains(" ")) command.substringAfter(" ").trim()
     else ""
     val r = runOn(context, cfg, realCmd.ifEmpty { "echo no-command" })
+    // 2026-12-04: 大输出落 App 本地缓存, 换模型"一次执行 + 反复取片", 不用为重看某段重跑命令
+    val cacheRef = if (shouldCacheExec(r, grep, lines)) cacheExecOutput(context, r.text) else null
     val target = "[${cfg.name}: ${cfg.user}@${cfg.host}:${cfg.port}" +
         (if (cfg.hasProxy) " 经跳板 ${cfg.proxyHost}:${cfg.proxyPort}" else "") + "]"
     val totalLines = if (r.text.isEmpty()) 0 else r.text.count { it == '\n' } + 1
@@ -41,6 +43,7 @@ internal fun sshRunQuery(context: Context, command: String, grep: String?, grepC
         append(" err=").append(r.errBytes).append('B')
         if (r.timedOut) append(" [超时截断]")
         if (r.cause.isNotEmpty()) append(" cause=").append(r.cause)
+        if (cacheRef != null) append(" 缓存=").append(EXEC_CACHE_SCHEME).append(cacheRef)
     }
     val body: String = when {
         !grep.isNullOrBlank() -> {
@@ -57,10 +60,17 @@ internal fun sshRunQuery(context: Context, command: String, grep: String?, grepC
             if (txt.isEmpty()) "[lines] 区间 \"$lines\" 无效或无内容（共 $totalLines 行）"
             else "[lines] 共 $totalLines 行，显示 $lines：\n" + clip(txt)
         }
-        else -> clip(r.text)
+        else -> clip(r.text, cacheRef?.let { EXEC_CACHE_SCHEME + it })
     }
-    val diag = diagHint(r.cause)
-    return if (diag.isEmpty()) head + "\n" + body else head + "\n[diag] " + diag + "\n" + body
+    val notes = buildString {
+        val diag = diagHint(r.cause)
+        if (diag.isNotEmpty()) append("[diag] ").append(diag).append('\n')
+        if (cacheRef != null) {
+            append("[cache] 完整输出已存 ").append(EXEC_CACHE_SCHEME).append(cacheRef)
+            append("，用 file read (path=该引用, 可 offset/lines/grep) 取片, 不要重跑命令\n")
+        }
+    }
+    return head + "\n" + notes + body
 }
 
 internal fun pickConfig(configs: List<SshConfigStore.SshConfig>, command: String): SshConfigStore.SshConfig? {
@@ -326,6 +336,30 @@ private fun sshExecCause(exit: Int, timedOut: Boolean): String = when {
     else -> ""
 }
 
+/** 只有未被 grep/lines 定位过、且输出够大的正常结果才落缓存 */
+private fun shouldCacheExec(r: ExecResult, grep: String?, lines: String?): Boolean =
+    r.outBytes > EXEC_CACHE_MIN_BYTES && grep.isNullOrBlank() && lines.isNullOrBlank() && r.exit >= 0
+
+internal fun cacheExecOutput(context: Context, text: String): String? = try {
+    val dir = java.io.File(context.filesDir, EXEC_CACHE_DIR).apply { mkdirs() }
+    val name = "e" + System.currentTimeMillis().toString(36) + "_" + (System.nanoTime() % 997L).toString(36) + ".log"
+    java.io.File(dir, name).writeText(text)
+    pruneExecCache(dir)
+    name
+} catch (e: Exception) {
+    Log.w("SshTools", "cache exec output failed: " + e.message)
+    null
+}
+
+/** 保留最近 20 个且不超过 24 小时, 防缓存堆满用户存储 */
+private fun pruneExecCache(dir: java.io.File) {
+    val files = dir.listFiles()?.sortedByDescending { it.lastModified() } ?: return
+    val now = System.currentTimeMillis()
+    files.forEachIndexed { i, f ->
+        if (i >= EXEC_CACHE_MAX_FILES || now - f.lastModified() > EXEC_CACHE_TTL_MS) f.delete()
+    }
+}
+
 private fun diagHint(cause: String): String = when (cause) {
     "auth" -> "认证失败: 检查密码/私钥; 该主机若禁用密码登录, 只能改用私钥"
     "host" -> "连不上目标: 检查主机地址/端口/跳板机与网络可达性"
@@ -336,6 +370,12 @@ private fun diagHint(cause: String): String = when (cause) {
     "remote_rc" -> "远端命令返回非 0: 属命令本身失败, 看上面的 stderr 段与退出码"
     else -> ""
 }
+
+internal const val EXEC_CACHE_SCHEME = "nyral-exec://"
+internal const val EXEC_CACHE_DIR = "exec_cache"
+private const val EXEC_CACHE_MIN_BYTES = 40000
+private const val EXEC_CACHE_MAX_FILES = 20
+private const val EXEC_CACHE_TTL_MS = 86400000L
 
 private const val DUR_MS_PER_SEC = 1000.0
 private const val DEFAULT_GREP_CTX = 3
@@ -409,7 +449,7 @@ internal fun grepLines(text: String, pattern: String, ctx: Int): Pair<String, In
 }
 
 /** 长输出按行保留头 25 / 尾 15 行, 中间给行数提示与取片建议(替代原字符对半截断) */
-internal fun clip(text: String): String {
+internal fun clip(text: String, cachedRef: String? = null): String {
     val maxChars = CLIP_MAX_CHARS
     if (text.length <= maxChars) return text
     val all = text.split('\n')
@@ -418,6 +458,11 @@ internal fun clip(text: String): String {
     val skipped = (all.size - headN - tailN).coerceAtLeast(0)
     val headPart = all.take(headN).joinToString("\n")
     val tailPart = all.takeLast(tailN).joinToString("\n")
+    val hint = if (cachedRef != null) {
+        "完整输出已缓存(" + cachedRef + "), 用 file read 的 offset/lines/grep 取片, 不要重跑命令"
+    } else {
+        "可用 lines=\"a-b\" 或 grep=\"关键字\" 精确取片(会重跑命令)；输出稳定的话建议先重定向到文件, 再用 file_read 按行读取"
+    }
     return headPart + "\n... [共 " + all.size + " 行/" + text.length + " 字符，中间省略 " + skipped +
-        " 行。可用 lines=\"a-b\" 或 grep=\"关键字\" 精确取片(会重跑命令)；输出稳定的话建议先重定向到文件, 再用 file_read 按行读取] ...\n" + tailPart
+        " 行。" + hint + "] ...\n" + tailPart
 }
