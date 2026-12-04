@@ -6,12 +6,14 @@ import org.json.JSONObject
 
 private const val DEFAULT_GREP_CTX = 3
 private const val MAX_GREP_CTX = 10
+private const val LOCAL_READ_MAX_CHARS = 20000
 
 /**
  * 文件系统工具: 通过已配置的 SSH 连接操作远程文件
  * 参数统一为 JSON: {"conn":"连接名","path":"/绝对路径","content":"内容","append":false,"lines":200}
  * 内容用 base64 传输, 路径用单引号包裹, 防 shell 注入
  */
+@Suppress("TooManyFunctions") // 远端文件六种动作 + 参数解析 + 执行输出缓存读取, 聚合在本对象
 object FileTools {
 
     private const val MAX_READ_LINES = 500
@@ -28,11 +30,14 @@ object FileTools {
         }
     }
 
+@Suppress("ReturnCount") // 参数守卫早退(缺 path / nyral-exec 缓存分支)
     fun read(context: Context, arg: String): String {
         return try {
             val p = parse(arg)
             val path = p.optString("path", "")
             if (path.isEmpty()) return "缺少 path 参数"
+            // 2026-12-04: nyral-exec:// 是 ssh 大输出的本地缓存, 直接读 App 内部副本, 不重跑远端命令
+            if (path.startsWith(EXEC_CACHE_SCHEME)) return readCachedExec(context, path, p)
             val lines = p.optInt("lines", 200).coerceIn(1, MAX_READ_LINES)
             val offset = p.optInt("offset", 0).coerceAtLeast(0)
             val grep = p.optString("grep", "").trim()
@@ -113,6 +118,57 @@ object FileTools {
             path.startsWith("~/") -> "~/'${shellQuote(path.removePrefix("~/"))}'"
             else -> "'${shellQuote(path)}'"
         }
+    }
+
+    /** nyral-exec://<name>: 读 ssh 大输出的本地缓存, 支持 offset/lines/grep */
+    private fun readCachedExec(context: Context, ref: String, p: JSONObject): String {
+        val name = ref.removePrefix(EXEC_CACHE_SCHEME)
+        val f = java.io.File(java.io.File(context.filesDir, EXEC_CACHE_DIR), name)
+        val valid = name.isNotEmpty() && !name.contains('/') && !name.contains("..") && f.isFile
+        return if (!valid) "nyral-exec 缓存不存在或已被清理: $name" else formatCached(f.readText(), p)
+    }
+
+    @Suppress("ReturnCount")
+    private fun formatCached(all: String, p: JSONObject): String {
+        val total = if (all.isEmpty()) 0 else all.count { it == '\n' } + 1
+        val grep = p.optString("grep", "").trim()
+        val ctx = p.optInt("grep_ctx", DEFAULT_GREP_CTX).coerceIn(0, MAX_GREP_CTX)
+        val offset = p.optInt("offset", 0).coerceAtLeast(0)
+        val lines = p.optInt("lines", 200).coerceIn(1, MAX_READ_LINES)
+        if (grep.isNotEmpty()) {
+            val (txt, hits) = localGrep(all, grep, ctx)
+            if (hits <= 0) return "未匹配到 \"$grep\"（本地缓存, 共 $total 行）"
+            return "[file_read] nyral-exec grep \"$grep\" (上下文 $ctx 行) 命中 $hits 处, 共 $total 行 →\n" + txt
+        }
+        val body = sliceLocal(all, offset, lines)
+        if (body.isEmpty()) return "区间无效或超出范围（本地缓存, 共 $total 行）"
+        return "[file_read] nyral-exec 第 ${offset + 1}..${offset + lines} 行 (共 $total 行) →\n" + body
+    }
+
+    private fun localGrep(all: String, kw: String, ctx: Int): Pair<String, Int> {
+        val ls = all.split("\n")
+        val hits = ls.indices.filter { ls[it].contains(kw, ignoreCase = true) }
+        if (hits.isEmpty()) return "" to 0
+        val want = sortedSetOf<Int>()
+        for (h in hits) {
+            for (i in (h - ctx).coerceAtLeast(0)..(h + ctx).coerceAtMost(ls.lastIndex)) want.add(i)
+        }
+        val sb = StringBuilder()
+        for (i in want) {
+            sb.append(i + 1).append(if (i in hits) ":" else "-").append(ls[i]).append('\n')
+            if (sb.length > LOCAL_READ_MAX_CHARS) {
+                sb.append("…(命中过多已截断)\n")
+                break
+            }
+        }
+        return sb.toString().trimEnd() to hits.size
+    }
+
+    private fun sliceLocal(all: String, offset: Int, lines: Int): String {
+        val ls = all.split("\n")
+        val from = offset.coerceAtMost(ls.size)
+        val to = (offset + lines).coerceAtMost(ls.size)
+        return (from until to).joinToString("\n") { "${it + 1}: ${ls[it]}" }
     }
 
     private fun shellQuote(path: String): String {
