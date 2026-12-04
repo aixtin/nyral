@@ -66,7 +66,9 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
                 } else null
             } else null
         }
-        val messages = buildRouteMessages(context, history, attachments, memInject, patHint)
+        // 跨轮中断感知: 上一回合若断链/卡死收口, 取一次记录(读后即清)注入本轮 system
+        val interruptHint = InterruptMemo.take(context)
+        val messages = buildRouteMessages(context, history, attachments, memInject, patHint, interruptHint)
         var toolCount = 0
         var retriedEmpty = false
         // 文本协议降级模式下已注入完整 schema 的工具集
@@ -85,6 +87,7 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
             if (res.interrupted && res.accumulated.isNotBlank()) {
                 attempt++
                 if (attempt >= MAX_NET_RETRY) {
+                    InterruptMemo.record(context, "network", full.length + res.accumulated.length, "retry_exhausted")
                     cb.onError("网络连接中断，已自动重试多次仍失败，请检查网络后重试")
                     return
                 }
@@ -268,6 +271,7 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
         if (attempt >= MAX_NET_RETRY) {
             android.util.Log.e("Nyral", "chat network retry exhausted", e)
             PatternStore.record(context, patSig, toolSeqUsed.toList(), ok = false)
+            InterruptMemo.record(context, "connect", full.length, "retry_exhausted")
             cb.onError(e.message ?: "网络连接中断，请检查网络后重试")
             return
         }
@@ -281,6 +285,7 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
         LogStore.w(LogStore.MAIN, "chat 收到超时 stage=${e.stage} partial=${e.partial.length}")
         val body = scrubXmlLeak(LocalEngine.CancelWithPartial.merge(full.toString(), e.partial))
         android.util.Log.w("Nyral", "上游超时收口 stage=${e.stage} partial=${e.partial.length} body=${body.length}")
+        InterruptMemo.record(context, "stall", body.length, e.stage)
         cancelReason = LocalEngine.CancelReason.STALL_TIMEOUT
         cb.onDone(body)
         return
@@ -300,6 +305,7 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
         }
         android.util.Log.e("Nyral", "chat error", e)
         PatternStore.record(context, patSig, toolSeqUsed.toList(), ok = false)
+        if (InterruptMemo.looksLikeNet(e)) InterruptMemo.record(context, "network", full.length, "exception")
         cb.onError(e.message ?: "未知错误")
         return
     }
