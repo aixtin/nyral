@@ -212,8 +212,12 @@ internal fun LocalEngine.builtinSchema(name: String): JSONObject {
             "proxyPort" to int("add_config 时: 跳板端口(默认22)", 22),
             "proxyUser" to str("add_config 时: 跳板用户名", required = false))
         "linux_exec" -> obj(listOf("command"),
-            "command" to str("要在本机 Linux 沙盒里执行的 shell 命令(支持管道/重定向)。用于一次性小活: 装包(apk add/npm i/pip install)、写脚本、抓数据、转格式。注意: 常驻服务、需公网 IP、需与真实生产环境一致的长任务不要用, 走 ssh_run"),
-            "timeout" to int("超时秒数(默认60, 上限600)", 60))
+            "command" to str(
+                "要在本机 Linux 沙盒里执行的 shell 命令(支持管道/重定向)。用于一次性小活: " +
+                    "装包(apk add/npm i/pip install)、写脚本、抓数据、转格式。" +
+                    "注意: 常驻服务、需公网 IP、需与真实生产环境一致的长任务不要用, 走 ssh_run"
+            ),
+            "timeout" to int("超时秒数(默认60, 上限600)", LinuxExec.DEFAULT_TIMEOUT))
         "linux_env" -> obj(listOf("action"),
             "action" to str("操作: status 查看版本与占用 / reset 重建环境(环境被弄坏时用, 1-2秒)", enums = listOf("status", "reset")))
         "file" -> obj(listOf("action"),

@@ -78,7 +78,10 @@ object ToolExecutor {
     /** H3(2026-10-03): 危险工具确认名单: 工具名 或 工具:action; 命中即需用户确认 */
     internal val DANGER_CONFIRM_TOOLS = setOf(
         "ssh_run", "ssh_run:add_config", "sh_run", "js_run", "web:download",
-        "linux_exec",
+        // 2026-12-04: linux_exec 不进确认名单 —— 容器边界是 app uid, 砸坏的上限是 rootfs 和 workspace,
+        // 重建约 300ms, 比点确认还快; 按读写静态区分命令不可靠 (cat x > y / python3 -c 都判不出来)。
+        // linux_env 的 reset 会清掉整块环境 (装好的包全没), 保留确认。
+        "linux_env",
         "file:write", "file:upload", "workdir:write",
         "browser:click", "browser:type", "browser:upload", "browser:clear_cache", "browser:save_cookies",
         "app:click", "app:text", "app:tap", "app:launch",
@@ -218,7 +221,7 @@ object ToolExecutor {
             "linux_exec" -> {
                 val jo = try { JSONObject(arg.trim()) } catch (e: Exception) { null }
                 val cmd = jo?.optString("command", "").orEmpty().ifBlank { arg.trim() }
-                val to = jo?.optInt("timeout", 60) ?: 60
+                val to = jo?.optInt("timeout", LinuxExec.DEFAULT_TIMEOUT) ?: LinuxExec.DEFAULT_TIMEOUT
                 val r = LinuxExec.exec(context, cmd, to)
                 buildString {
                     append("[linux] exit=").append(r.exit).append(" dur=").append(r.durMs).append("ms")
