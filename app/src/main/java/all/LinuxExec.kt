@@ -33,10 +33,21 @@ internal object LinuxExec {
     private const val DNS_PRIMARY = "223.5.5.5"
     private const val DNS_BACKUP = "119.29.29.29"
 
+    // apk 源: 官方 dl-cdn 在国内实测传到一半就卡死, 症状是 apk add 直接超时, 毫无线索
+    private const val APK_MIRROR = "mirrors.aliyun.com"
+
     private fun nativeDir(ctx: Context) = File(ctx.applicationInfo.nativeLibraryDir)
     private fun rootfs(ctx: Context) = File(ctx.filesDir, ROOTFS_REL)
     private fun work(ctx: Context) = File(ctx.filesDir, WORK_REL)
     private fun tmp(ctx: Context) = File(ctx.filesDir, TMP_REL)
+
+    /** Alpine 主次版本号 (3.20.3 -> 3.20), apk 源路径要用; 读不到返回 null */
+    private fun alpineVersion(root: File): String? {
+        val f = File(root, "etc/alpine-release")
+        if (!f.exists()) return null
+        val v = runCatching { f.readText().trim() }.getOrNull().orEmpty()
+        return if (v.count { it == '.' } >= 1) v.substringBeforeLast('.') else null
+    }
 
     /**
      * 环境是否就绪: 认 /bin/busybox 这个实体文件。
@@ -113,6 +124,12 @@ internal object LinuxExec {
         // Android 没有 /etc/resolv.conf (DNS 走 netd), 容器里得自己写一份
         File(root, "etc").mkdirs()
         File(root, "etc/resolv.conf").writeText("nameserver $DNS_PRIMARY\nnameserver $DNS_BACKUP\n")
+        // 默认源换国内镜像, 否则装包在某些网络下会挂死在传输上
+        alpineVersion(root)?.let { v ->
+            File(root, "etc/apk/repositories").writeText(
+                "https://$APK_MIRROR/alpine/v$v/main\nhttps://$APK_MIRROR/alpine/v$v/community\n"
+            )
+        }
         return null
     }
 
