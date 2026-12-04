@@ -78,6 +78,7 @@ object ToolExecutor {
     /** H3(2026-10-03): 危险工具确认名单: 工具名 或 工具:action; 命中即需用户确认 */
     internal val DANGER_CONFIRM_TOOLS = setOf(
         "ssh_run", "ssh_run:add_config", "sh_run", "js_run", "web:download",
+        "linux_exec",
         "file:write", "file:upload", "workdir:write",
         "browser:click", "browser:type", "browser:upload", "browser:clear_cache", "browser:save_cookies",
         "app:click", "app:text", "app:tap", "app:launch",
@@ -213,6 +214,26 @@ object ToolExecutor {
             "read_file_audit" -> {
                 val jo = try { JSONObject(arg.trim()) } catch (e: Exception) { null }
                 FileAuditStore.readAsText(context, jo?.optInt("limit", 50) ?: 50)
+            }
+            "linux_exec" -> {
+                val jo = try { JSONObject(arg.trim()) } catch (e: Exception) { null }
+                val cmd = jo?.optString("command", "").orEmpty().ifBlank { arg.trim() }
+                val to = jo?.optInt("timeout", 60) ?: 60
+                val r = LinuxExec.exec(context, cmd, to)
+                buildString {
+                    append("[linux] exit=").append(r.exit).append(" dur=").append(r.durMs).append("ms")
+                    append(" out=").append(r.outBytes).append("B err=").append(r.errBytes).append("B")
+                    if (r.timedOut) append(" TIMEOUT")
+                    if (r.cause.isNotEmpty() && r.cause != "ok") append(" cause=").append(r.cause)
+                    append('\n').append(r.text)
+                }
+            }
+            "linux_env" -> {
+                val jo = try { JSONObject(arg.trim()) } catch (e: Exception) { null }
+                when (jo?.optString("action", "status")) {
+                    "reset" -> LinuxExec.reset(context)
+                    else -> LinuxExec.status(context)
+                }
             }
             "ssh_run" -> run {
                 val jo = try { JSONObject(arg.trim()) } catch (e: Exception) { null }
