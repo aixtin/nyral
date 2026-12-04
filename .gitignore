@@ -84,3 +84,6 @@ __pycache__/
 # 本地压测产物
 sm-*/
 .nfs*
+
+# Alpine rootfs (构建必需, 约 3.8MB)
+!app/src/main/assets/alpine.tgz
