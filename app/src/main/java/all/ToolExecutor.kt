@@ -7,6 +7,8 @@ import android.util.Base64
 import java.io.ByteArrayOutputStream
 import org.json.JSONObject
 
+private const val DEFAULT_GREP_CTX = 3
+
 /**
  * ToolExecutor: 工具执行域(2026-10-04 从 LocalEngine 拆出)。
  * 负责 executeTool 分发、browser 系列、ask_user、参数归一与危险工具名单;
@@ -226,9 +228,12 @@ object ToolExecutor {
                             else -> "$conn:$cmd"
                         }
                         val bare = arg.trim().let { if (it.startsWith("{")) "" else it }
+                        val g = jo?.optString("grep", "").orEmpty().trim().takeIf { it.isNotEmpty() }
+                        val gc = jo?.optInt("grep_ctx", DEFAULT_GREP_CTX) ?: DEFAULT_GREP_CTX
+                        val ln = jo?.optString("lines", "").orEmpty().trim().takeIf { it.isNotEmpty() }
                         when {
-                            full.isNotEmpty() -> SshTools.run(context, full)
-                            bare.isNotEmpty() -> SshTools.run(context, bare)
+                            full.isNotEmpty() -> SshTools.runQuery(context, full, g, gc, ln)
+                            bare.isNotEmpty() -> SshTools.runQuery(context, bare, g, gc, ln)
                             else -> "错误: ssh_run(action=exec) 需要 command, 如 {\"action\":\"exec\",\"command\":\"vps:ls /\"}"
                         }
                     }

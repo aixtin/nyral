@@ -4,6 +4,9 @@ import android.content.Context
 import android.util.Base64
 import org.json.JSONObject
 
+private const val DEFAULT_GREP_CTX = 3
+private const val MAX_GREP_CTX = 10
+
 /**
  * 文件系统工具: 通过已配置的 SSH 连接操作远程文件
  * 参数统一为 JSON: {"conn":"连接名","path":"/绝对路径","content":"内容","append":false,"lines":200}
@@ -31,8 +34,18 @@ object FileTools {
             val path = p.optString("path", "")
             if (path.isEmpty()) return "缺少 path 参数"
             val lines = p.optInt("lines", 200).coerceIn(1, MAX_READ_LINES)
-            val cmd = "head -n $lines ${q(path)} 2>&1"
-            runRemote(context, p.optString("conn"), cmd)
+            val offset = p.optInt("offset", 0).coerceAtLeast(0)
+            val grep = p.optString("grep", "").trim()
+            val ctx = p.optInt("grep_ctx", DEFAULT_GREP_CTX).coerceIn(0, MAX_GREP_CTX)
+            // grep 走远端过滤(不把整文件拉回来); 否则按 offset/lines 取行段, 避免只能读开头
+            val cmd = if (grep.isNotEmpty())
+                "grep -n -C $ctx -e '${shellQuote(grep)}' ${q(path)} 2>&1 | head -n $MAX_READ_LINES"
+            else
+                "sed -n '${offset + 1},${offset + lines}p' ${q(path)} 2>&1"
+            val r = runRemote(context, p.optString("conn"), cmd)
+            val hint = if (grep.isNotEmpty()) "[file_read] grep \"$grep\" (上下文 $ctx 行) →\n"
+            else "[file_read] 第 ${offset + 1}..${offset + lines} 行 →\n"
+            hint + r
         } catch (e: Exception) {
             "file_read 失败: ${e.message}"
         }
