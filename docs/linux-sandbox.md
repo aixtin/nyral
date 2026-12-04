@@ -68,6 +68,10 @@ exec 的辅助程序，单独跑必崩。
   重启过好几次都没带走它，一直占着 `/lib/apk/db/lock`，下次调用只能干等到超时。`killStrays`
   只在 `exec()` 之前扫一遍，进程一旦脱离 App 生命周期就没人管了。要根治得在
   `Application.onCreate` 里也扫一次，代价是每次冷启都遍历 `/proc`，还没做。
+  顺带验过扫描本身没有问题: 容器里 `ls /proc` 只列出 6 个 pid、其中 3 个 cmdline 可读 ——
+  同 uid 的能读, 别人的根本不在列表里 (hidepid / SELinux 过滤), 所以 `killStrays` 那套
+  `/proc/*/cmdline` 扫描够用。之前在 `run-as` 下满屏 `Permission denied` 是 `runas_app` 域
+  的问题, 不是 App 进程的。
 - **旧环境不会自动换源。** `repositories` 是 minirootfs 自带的（文件时间戳还是 2024 年的），
   `install()` 只在解压完那一次写镜像。已经装好的环境，`exec()` 看到 `bin/busybox` 就跳过
   install，源还停在 `dl-cdn`。要换就 sed 或者 reset。
