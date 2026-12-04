@@ -1,3 +1,12 @@
+@file:Suppress(
+    "InvalidPackageDeclaration", // all/ 目录沿用 io.github.aixtin.nyral 包名, 与同目录既有文件一致
+    "TooManyFunctions", // 安装/状态/执行/清理集中在本文件, 属有意聚合
+    "LongMethod", "CyclomaticComplexMethod", "ReturnCount", // exec 是进程生命周期编排, 拆碎反而难读
+    "MagicNumber", // 超时/缓冲区/信号都是就地字面量, 抽成常量反而要来回翻
+    "TooGenericExceptionCaught", // 进程操作出任何异常都只能降级成错误文本, 不按类型分支
+    "LoopWithTooManyJumpStatements"
+)
+
 package io.github.aixtin.nyral
 
 import android.content.Context
@@ -18,7 +27,7 @@ internal object LinuxExec {
     private const val WORK_REL = "linux/workspace"
     private const val TMP_REL = "linux/tmp"
     private const val ASSET_ROOTFS = "alpine.tgz"
-    private const val DEFAULT_TIMEOUT = 60
+    internal const val DEFAULT_TIMEOUT = 60
     private const val MAX_TIMEOUT = 600
     private const val MAX_OUT = 40000
     private const val DNS_PRIMARY = "223.5.5.5"

@@ -776,7 +776,11 @@ internal val toolRegistry = listOf(
         "JSON: {\"action\":\"list|read|info|write|upload|download|ls\",\"conn\":\"连接名\",...}"),
     LocalEngine.ToolSpec("site_auth", "管理站点登录凭据(存 site_auth.json, 供 web(action=fetch/download) 自动注入 Cookie)", "JSON: {\"action\":\"list\"} 或 {\"action\":\"set\",\"site\":\"域名\",\"cookie\":\"完整Cookie字符串\"} 或 {\"action\":\"del\",\"site\":\"域名\"}"),
     LocalEngine.ToolSpec("linux_exec",
-        "本机 Linux 沙盒执行命令(proot + Alpine, 毫秒级启动, 不需要任何 SSH): 用于一次性小活 —— 装包(apk add / npm i / pip install, 联网已通)、写脚本、抓数据、转格式、跑临时服务。每次调用起独立进程, shell 变量不保留, 但文件持久(装在 /usr 下的东西下次还在); 工作区 /workspace 与 App 私有目录互通, 放这里的东西能跨次使用、也能被 file 工具读到。常驻服务、需要公网 IP、需要与生产环境一致的长任务不要用它, 走 ssh_run",
+        "本机 Linux 沙盒执行命令(proot + Alpine, 毫秒级启动, 不需要任何 SSH)。" +
+            "用于一次性小活 —— 装包(apk add / npm i / pip install, 联网已通)、写脚本、抓数据、转格式、跑临时服务。" +
+            "每次调用起独立进程, shell 变量不保留, 但文件持久(装在 /usr 下的东西下次还在); " +
+            "工作区 /workspace 与 App 私有目录互通, 放这里的东西能跨次使用、也能被 file 工具读到。" +
+            "常驻服务、需要公网 IP、需要与生产环境一致的长任务不要用它, 走 ssh_run",
         "JSON: {\"command\":\"shell 命令(支持管道/重定向)\",\"timeout\":60}"),
     LocalEngine.ToolSpec("get_time", "获取当前日期时间", "无参数"),
     LocalEngine.ToolSpec("calc", "数学计算", "JSON: {\"expr\":\"表达式\"} 如 {\"expr\":\"17*23\"}"),
