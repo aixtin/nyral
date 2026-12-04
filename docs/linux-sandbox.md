@@ -67,6 +67,25 @@ exec 的辅助程序，单独跑必崩。
 
 ---
 
+## 网络
+
+容器里的 DNS 和 apk 源由 `install()` 写好，不用手动管：`etc/resolv.conf` 指向 223.5.5.5，
+`etc/apk/repositories` 指向 `mirrors.aliyun.com`。如果进去看到的是 `dl-cdn.alpinelinux.org`，
+那是新代码之前装的环境，`sed -i 's|dl-cdn.alpinelinux.org|mirrors.aliyun.com|g'
+/etc/apk/repositories` 一条就行，或者 reset 重装。
+
+**官方源在国内会挂死。** `dl-cdn.alpinelinux.org` 的 DNS 正常、443 能连上，但传几百 KB
+就停住，表现是 `apk add` 一路超时，报错只有 timeout，完全看不出跟源有关。别在这种地方
+熬时间，先换镜像。
+
+**手机开着全量 VPN 时容器网络会退化。** WireGuard 这类（`Uids 0-99999` 全包）靠 `ip rule`
+按 fwmark 分流：App 主进程的 socket 被 `ConnectivityManager` 绑到 VPN 网络，数据走得动；
+`proot` 子进程自己建 socket，拿不到那个绑定，落到另一条规则上，于是 DNS 能查、443 能建连、
+大文件传不动。判据是拿 App 自己的 `web(action=fetch)` 抓同一个 URL——秒回就说明网络没问题、
+是容器这层的事。关掉 VPN 立即恢复。
+
+---
+
 ## 验证基线
 
 换机器、升级之后拿这几个数对照，偏差太大就是哪一步不对了。
@@ -75,11 +94,13 @@ exec 的辅助程序，单独跑必崩。
 |---|---|
 | 首次调用（含解压 + 初始化，Alpine 3.20.3） | 300–400ms |
 | 二次调用（环境已在） | 100–450ms |
-| `apk add --no-cache curl jq`（12 个包，16 MiB） | 约 6 秒 |
+| `apk add --no-cache curl jq`（26 个包，16 MiB，阿里云源） | 6–12 秒 |
 | 退出后 `ps` 里的 proot / apk 残留 | 0 |
 
-真机：一加 PJX110 / Android 16 / targetSdk 36 / `extractNativeLibs=true`。
-从 `lib/arm64` 直接 exec 系统二进制与私有 `.so` 都没被拒。
+真机：一加 PJX110，Android 16（sdk 36）与 Android 12（sdk 31，PJX110/PECM30）都验过，
+`extractNativeLibs=true`。从 `lib/arm64` 直接 exec 系统二进制与私有 `.so` 都没被拒。
+
+Android 12 上的数：`tar -xPzf` 正常、`linux_exec` 387ms、DNS/TCP 正常、装 26 个包 10–12 秒。
 
 ---
 
