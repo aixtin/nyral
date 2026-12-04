@@ -64,6 +64,13 @@ exec 的辅助程序，单独跑必崩。
   装包和出网都正常。验证联网能力一律看 App 自己的调用路径。
 - **`du -sh /` 会卡死**。ptrace 逐条翻译，大范围遍历极慢。要看占用就 `du -sh /usr`。
 - **工作区**在 `filesDir/linux/workspace`，挂成容器里的 `/workspace`，跨调用持久。
+- **`am force-stop` 杀不掉 proot 孤儿。** 真机上见过一个 `apk add` 从下午活到晚上，中间 App
+  重启过好几次都没带走它，一直占着 `/lib/apk/db/lock`，下次调用只能干等到超时。`killStrays`
+  只在 `exec()` 之前扫一遍，进程一旦脱离 App 生命周期就没人管了。要根治得在
+  `Application.onCreate` 里也扫一次，代价是每次冷启都遍历 `/proc`，还没做。
+- **旧环境不会自动换源。** `repositories` 是 minirootfs 自带的（文件时间戳还是 2024 年的），
+  `install()` 只在解压完那一次写镜像。已经装好的环境，`exec()` 看到 `bin/busybox` 就跳过
+  install，源还停在 `dl-cdn`。要换就 sed 或者 reset。
 
 ---
 
