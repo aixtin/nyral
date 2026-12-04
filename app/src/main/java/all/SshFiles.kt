@@ -89,7 +89,7 @@ internal fun sshDownload(context: Context, arg: String): String {
         "下载成功: $remote -> ${WorkDir.displaySubPath(WorkDir.SUB_DIR_DOWNLOADS)}$localName (${bytes.size} 字节)"
     } catch (e: Exception) {
         Log.e(tag, "download FAILED", e)
-        "下载失败: ${e.message}"
+        "下载失败: ${e.message} (stage=sftp)"
     }
 }
 

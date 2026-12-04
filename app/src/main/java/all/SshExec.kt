@@ -7,7 +7,12 @@ import com.jcraft.jsch.JSchException
 
 /** SshTools 执行组: 命令路由、单次执行、断线重试与远端清理。 */
 
-internal fun sshRun(context: Context, command: String): String {
+internal fun sshRun(context: Context, command: String): String =
+    sshRunQuery(context, command, null, DEFAULT_GREP_CTX, null)
+
+/** 带筛选执行: grep 按正则过滤并给行号上下文; lines 按行区间取片("a-b" / "a")。都不传则返回摘要。 */
+@Suppress("CyclomaticComplexMethod", "ReturnCount")
+internal fun sshRunQuery(context: Context, command: String, grep: String?, grepCtx: Int, lines: String?): String {
     val configs = SshConfigStore.load(context)
     if (configs.isEmpty()) return "未配置 SSH 连接，请先在「SSH 配置」中添加"
     val cfg = pickConfig(configs, command)
@@ -20,11 +25,38 @@ internal fun sshRun(context: Context, command: String): String {
     val realCmd = if (command.contains(":")) command.substringAfter(":").trim()
     else if (command.contains(" ")) command.substringAfter(" ").trim()
     else ""
-    val body = runOn(context, cfg, realCmd.ifEmpty { "echo no-command" })
-    // 结果头部带实际连接目标, 让模型能如实回答"连的哪个IP"
+    val r = runOn(context, cfg, realCmd.ifEmpty { "echo no-command" })
     val target = "[${cfg.name}: ${cfg.user}@${cfg.host}:${cfg.port}" +
         (if (cfg.hasProxy) " 经跳板 ${cfg.proxyHost}:${cfg.proxyPort}" else "") + "]"
-    return "$target\n$body"
+    val totalLines = if (r.text.isEmpty()) 0 else r.text.count { it == '\n' } + 1
+    val quiet = r.exit == 0 && r.outBytes <= QUIET_MAX_BYTES && r.errBytes == 0 &&
+        grep.isNullOrBlank() && lines.isNullOrBlank() && !r.timedOut
+    val head = if (quiet) "$target [ok]" else buildString {
+        append(target).append(" ")
+        append("[exec] exit=").append(r.exit)
+        append(" dur=").append(String.format(java.util.Locale.US, "%.1f", r.durMs / DUR_MS_PER_SEC)).append('s')
+        append(" out=").append(totalLines).append("行/").append(r.outBytes).append('B')
+        append(" err=").append(r.errBytes).append('B')
+        if (r.timedOut) append(" [超时截断]")
+    }
+    val body: String = when {
+        !grep.isNullOrBlank() -> {
+            val n = grepCtx.coerceIn(0, MAX_GREP_CTX)
+            val (txt, hits) = grepLines(r.text, grep, n)
+            when {
+                hits < 0 -> "[grep] 正则无效: $grep（请改用字面关键字）"
+                hits == 0 -> "[grep] 在 $totalLines 行中未匹配到 \"$grep\"（不区分大小写）"
+                else -> "[grep] 命中 $hits 处（不区分大小写，上下文 $n 行）：\n" + clip(txt)
+            }
+        }
+        !lines.isNullOrBlank() -> {
+            val txt = sliceLines(r.text, lines)
+            if (txt.isEmpty()) "[lines] 区间 \"$lines\" 无效或无内容（共 $totalLines 行）"
+            else "[lines] 共 $totalLines 行，显示 $lines：\n" + clip(txt)
+        }
+        else -> clip(r.text)
+    }
+    return head + "\n" + body
 }
 
 internal fun pickConfig(configs: List<SshConfigStore.SshConfig>, command: String): SshConfigStore.SshConfig? {
@@ -50,7 +82,8 @@ internal fun pickConfig(configs: List<SshConfigStore.SshConfig>, command: String
  *  (追加写/发请求)在"远端已执行、结果丢失"的断线场景下副作用翻倍。 */
 private class NotStartedException(cause: Exception) : Exception(cause.message, cause)
 
-fun runOn(context: Context, cfg: SshConfigStore.SshConfig, command: String): String {
+@Suppress("ReturnCount")
+internal fun runOn(context: Context, cfg: SshConfigStore.SshConfig, command: String): ExecResult {
     val tag = "SshTools"
     Log.i(tag, "runOn: conn=" + cfg.name + " target=" + cfg.user + "@" + cfg.host + ":" + cfg.port +
             " proxy=" + (if (cfg.hasProxy) cfg.proxyHost + ":" + cfg.proxyPort else "none") + " cmdLen=" + command.length)
@@ -62,24 +95,26 @@ fun runOn(context: Context, cfg: SshConfigStore.SshConfig, command: String): Str
         val cause = (e as? NotStartedException)?.cause ?: e
         val msg = cause.message ?: ""
         if (cause is JSchException && msg.contains("UnknownHostKey")) {
-            return unknownHostPrompt(context, cfg, cause)
+            return ExecResult(unknownHostPrompt(context, cfg, cause), -1, 0, 0, 0)
         }
         if (e !is NotStartedException) {
             Log.e(tag, "runOn FAILED(命令可能已开始执行, 不自动重试)", e)
-            return "SSH 错误: ${e.message}\n(连接中断且命令可能已在远端开始执行, 已跳过自动重试以防重复执行; 如需重试请再次调用)"
+            return ExecResult("SSH 错误: " + e.message +
+                "\n(连接中断且命令可能已在远端开始执行, 已跳过自动重试以防重复执行; 如需重试请再次调用)", -1, 0, 0, 0)
         }
         Log.w(tag, "runOn attempt1 FAILED before start, auto-reconnect once: " + msg)
         try {
             execOnce(context, cfg, command)
         } catch (e2: Exception) {
             Log.e(tag, "runOn FAILED after retry", e2)
-            "SSH 错误: ${e2.message}"
+            ExecResult("SSH 错误: " + e2.message, -1, 0, 0, 0)
         }
     }
 }
 
 /** 单次 SSH 执行, 失败抛异常由 runOn 决定是否重连重试 */
-private fun execOnce(context: Context, cfg: SshConfigStore.SshConfig, command: String): String {
+@Suppress("LongMethod", "CyclomaticComplexMethod", "NestedBlockDepth")
+private fun execOnce(context: Context, cfg: SshConfigStore.SshConfig, command: String): ExecResult {
     val tag = "SshTools"
     Log.i(tag, "execOnce: conn=" + cfg.name + " target=" + cfg.user + "@" + cfg.host + ":" + cfg.port +
             " proxy=" + (if (cfg.hasProxy) cfg.proxyHost + ":" + cfg.proxyPort else "none") + " cmdLen=" + command.length)
@@ -119,7 +154,9 @@ private fun execOnce(context: Context, cfg: SshConfigStore.SshConfig, command: S
                 try { channel.disconnect() } catch (_: Exception) {}
                 try { session.disconnect() } catch (_: Exception) {}
                 remoteKill(context, cfg, mid)
-                return "[已停止] 用户中断执行(远端已按标记清理)"
+                val cancelledMs = System.currentTimeMillis() - startTime
+                return ExecResult("[已停止] 用户中断执行(远端已按标记清理)",
+                    -1, cancelledMs, sb.length, errSb.length)
             }
             if (out.available() > 0) {
                 val n = out.read(buf, 0, buf.size)
@@ -167,12 +204,15 @@ private fun execOnce(context: Context, cfg: SshConfigStore.SshConfig, command: S
                 " outBytes=" + sb.length + " errBytes=" + errSb.length)
         try { channel.disconnect() } catch (_: Exception) {}
         try { session.disconnect() } catch (_: Exception) {}
-        val result = sb.toString().trim()
-        val err = errSb.toString().trim()
-        val body = (if (result.isNotEmpty()) result else "") +
-            (if (err.isNotEmpty()) (if (result.isNotEmpty()) "\n[stderr]\n" else "") + err else "") +
-            (if (result.isEmpty() && err.isEmpty()) "(无输出, 退出码 ${channel.exitStatus})" else "")
-        return truncate(body)
+        val rawOut = sb.toString()
+        val rawErr = errSb.toString()
+        val outB = sb.length
+        val errB = errSb.length
+        val text = cleanTerm(rawOut + (if (rawErr.isNotBlank())
+            (if (rawOut.isNotBlank()) "\n[stderr]\n" else "") + rawErr else ""))
+        return ExecResult(
+            if (text.isBlank()) "(无输出, 退出码 " + channel.exitStatus + ")" else text,
+            channel.exitStatus, System.currentTimeMillis() - startTime, outB, errB, timedOut)
     } catch (e: Exception) {
         Log.e(tag, "execOnce FAILED started=" + started, e)
         // 只有"命令尚未开始执行"的失败包装后允许上层自动重试
@@ -253,10 +293,91 @@ private fun remoteKill(context: Context, cfg: SshConfigStore.SshConfig, mid: Str
     t.start()
 }
 
-private fun truncate(body: String): String {
-    val maxChars = 20000
-    if (body.length <= maxChars) return body
-    val head = body.take(maxChars / 2)
-    val tail = body.takeLast(maxChars / 2)
-    return "$head\n\n... [输出共 ${body.length} 字符, 已截断中间部分; 若需完整结果, 用 ssh_run 把输出重定向到文件再 ssh_download 拉取] ...\n\n$tail"
+internal data class ExecResult(
+    val text: String, val exit: Int, val durMs: Long,
+    val outBytes: Int, val errBytes: Int, val timedOut: Boolean = false)
+
+private const val DUR_MS_PER_SEC = 1000.0
+private const val DEFAULT_GREP_CTX = 3
+private const val MAX_GREP_CTX = 10
+private const val QUIET_MAX_BYTES = 600
+private const val DEFAULT_RANGE_LINES = 40
+private const val GREP_MAX_HITS = 40
+private const val CLIP_MAX_CHARS = 20000
+private const val CLIP_HEAD = 25
+private const val CLIP_TAIL = 15
+
+private val ANSI_OSC = Regex("\u001B\\][^\u0007\u001B]*(\u0007|\u001B\\\\)")
+private val ANSI_CSI = Regex("\u001B\\[[0-9;?]*[ -/]*[@-~]")
+private val ANSI_ESC = Regex("\u001B[@-Z\\\\-_]")
+
+/** 终端输出净化: 去 ANSI/OSC、折叠 \r 覆写只留最终态、去退格与响铃、压缩连续空行 */
+internal fun cleanTerm(raw: String): String {
+    if (raw.isEmpty()) return raw
+    val s = raw.replace(ANSI_OSC, "").replace(ANSI_CSI, "").replace(ANSI_ESC, "")
+        .replace("\u0008", "").replace("\u0007", "").replace("\r\n", "\n")
+    val sb = StringBuilder(s.length)
+    var blankRun = 0
+    for (line in s.split('\n')) {
+        val cut = line.lastIndexOf('\r')
+        val l = (if (cut >= 0) line.substring(cut + 1) else line).trimEnd()
+        if (l.isEmpty()) {
+            blankRun++
+            if (blankRun > 1) continue
+        } else blankRun = 0
+        sb.append(l).append('\n')
+    }
+    return sb.toString().trimEnd()
+}
+
+/** 行区间 "12-40" / "12" / "12,40" → 带行号片段; 无效返回空 */
+@Suppress("ReturnCount")
+internal fun sliceLines(text: String, range: String): String {
+    val m = Regex("^\\s*(\\d+)\\s*(?:[-~,]\\s*(\\d+))?\\s*$").find(range) ?: return ""
+    val a = m.groupValues[1].toIntOrNull() ?: return ""
+    val b = m.groupValues[2].toIntOrNull() ?: (a + DEFAULT_RANGE_LINES - 1)
+    if (a < 1 || b < a) return ""
+    val all = text.split('\n')
+    if (a > all.size) return ""
+    val hi = b.coerceAtMost(all.size)
+    return (a..hi).joinToString("\n") { "$it: " + all[it - 1] }
+}
+
+/** 正则过滤并附上下文; 返回 (文本, 命中数); 正则非法时命中数 = -1 */
+@Suppress("ReturnCount")
+internal fun grepLines(text: String, pattern: String, ctx: Int): Pair<String, Int> {
+    val re = try { Regex(pattern, RegexOption.IGNORE_CASE) } catch (_: Exception) { return Pair("", -1) }
+    val all = text.split('\n')
+    val hits = ArrayList<Int>()
+    for (i in all.indices) if (re.containsMatchIn(all[i])) hits.add(i)
+    if (hits.isEmpty()) return Pair("", 0)
+    val cap = GREP_MAX_HITS
+    val shown = if (hits.size > cap) hits.take(cap) else hits
+    val ranges = ArrayList<IntRange>()
+    for (h in shown) {
+        val st = (h - ctx).coerceAtLeast(0)
+        val en = (h + ctx).coerceAtMost(all.size - 1)
+        if (ranges.isNotEmpty() && st <= ranges.last().last + 1) {
+            val p = ranges.removeAt(ranges.size - 1)
+            ranges.add(p.first..maxOf(p.last, en))
+        } else ranges.add(st..en)
+    }
+    val sb = StringBuilder()
+    for (r in ranges) for (i in r) sb.append(i + 1).append(": ").append(all[i]).append('\n')
+    val tail = if (hits.size > cap) "\n... 命中 " + hits.size + " 处，仅显示前 " + cap + " 处，请加更精确的关键字 ...\n" else ""
+    return Pair(sb.toString().trimEnd() + tail, hits.size)
+}
+
+/** 长输出按行保留头 25 / 尾 15 行, 中间给行数提示与取片建议(替代原字符对半截断) */
+internal fun clip(text: String): String {
+    val maxChars = CLIP_MAX_CHARS
+    if (text.length <= maxChars) return text
+    val all = text.split('\n')
+    val headN = CLIP_HEAD
+    val tailN = CLIP_TAIL
+    val skipped = (all.size - headN - tailN).coerceAtLeast(0)
+    val headPart = all.take(headN).joinToString("\n")
+    val tailPart = all.takeLast(tailN).joinToString("\n")
+    return headPart + "\n... [共 " + all.size + " 行/" + text.length + " 字符，中间省略 " + skipped +
+        " 行。可用 lines=\"a-b\" 或 grep=\"关键字\" 精确取片(会重跑命令)；输出稳定的话建议先重定向到文件, 再用 file_read 按行读取] ...\n" + tailPart
 }

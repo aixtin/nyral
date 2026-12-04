@@ -41,7 +41,9 @@ internal fun webSave(context: Context, arg: String): String {
 }
 
 /** 单次下载尝试; retryable=true 表示连接被重置可重试, false 为确定性失败无需重试 */
-private data class DlResult(val success: Boolean, val msg: String, val retryable: Boolean = false)
+private data class DlResult(
+    val success: Boolean, val msg: String, val retryable: Boolean = false,
+    val code: Int = 0, val got: Long = 0, val total: Long = -1, val stage: String = "")
 
 private fun saveOnce(context: Context, url: String, givenName: String, headers: Map<String, String>): DlResult {
     var current = url
@@ -58,9 +60,9 @@ private fun saveOnce(context: Context, url: String, givenName: String, headers: 
             // 手动跟随重定向: 每跳做 SSRF 复查 + Cookie 跨域防护(客户端已 followRedirects(false))
             client.newCall(b.build()).execute()
         } catch (e: SocketException) {
-            return DlResult(false, "下载被服务器中断(${e.message})", retryable = true)
+            return DlResult(false, "下载被服务器中断(${e.message}) stage=connect", retryable = true, stage = "connect")
         } catch (e: Exception) {
-            return DlResult(false, e.message ?: "未知错误")
+            return DlResult(false, (e.message ?: "未知错误") + " stage=connect", stage = "connect")
         }
         try {
             val code = resp.code
@@ -79,7 +81,7 @@ private fun saveOnce(context: Context, url: String, givenName: String, headers: 
                 continue
             }
             if (code !in 200..299) {
-                return DlResult(false, "HTTP $code")
+                return DlResult(false, "HTTP $code (stage=status)", code = code, stage = "status")
             }
             val disposition = resp.header("Content-Disposition")
             var name = givenName
@@ -91,16 +93,45 @@ private fun saveOnce(context: Context, url: String, givenName: String, headers: 
             }
             name = WorkDir.sanitize(name).ifEmpty { "download" }
             val contentLen = resp.header("Content-Length")?.toLongOrNull() ?: -1
-            if (contentLen > 100L * 1024 * 1024) return DlResult(false, "文件超过 100MB 上限 (${contentLen} 字节)")
+            if (contentLen > 100L * 1024 * 1024)
+                return DlResult(false, "文件超过 100MB 上限 ($contentLen 字节, stage=precheck)",
+                    code = code, total = contentLen, stage = "precheck")
+            var got = 0L
             val bytes = try {
-                resp.body?.byteStream()?.use { it.readBytes() }
+                val ins = resp.body?.byteStream()
+                    ?: return DlResult(
+                        false, "响应无内容(got=0, stage=body)",
+                        code = code, total = contentLen, stage = "body"
+                    )
+                val bos = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(8192)
+                ins.use { st ->
+                    while (true) {
+                        val n = st.read(buf)
+                        if (n <= 0) break
+                        got += n
+                        if (got > 100L * 1024 * 1024) {
+                            return DlResult(false, "文件超过 100MB 上限(got=$got stage=body)",
+                                code = code, got = got, total = contentLen, stage = "body")
+                        }
+                        bos.write(buf, 0, n)
+                    }
+                }
+                bos.toByteArray()
             } catch (e: SocketException) {
-                return DlResult(false, "下载被服务器中断(${e.message})，可能文件过大或防护墙拦截，已自动重试一次", retryable = true)
+                val tot = if (contentLen > 0) contentLen.toString() else "?"
+                return DlResult(false, "下载被服务器中断(${e.message}) got=$got/$tot stage=body，已自动重试一次",
+                    retryable = true, code = code, got = got, total = contentLen, stage = "body")
             }
-            if (bytes == null) return DlResult(false, "响应无内容")
-            if (bytes.size > 100 * 1024 * 1024) return DlResult(false, "文件超过 100MB 上限")
-            if (!WorkDir.write(context, name, bytes, WorkDir.SUB_DIR_DOWNLOADS)) return DlResult(false, "写入工作目录失败: $name")
-            return DlResult(true, "下载成功: ${WorkDir.displaySubPath(WorkDir.SUB_DIR_DOWNLOADS)}$name (${bytes.size} 字节)")
+            if (bytes.isEmpty())
+                return DlResult(false, "响应无内容(got=0, stage=body)", code = code, total = contentLen, stage = "body")
+            if (!WorkDir.write(context, name, bytes, WorkDir.SUB_DIR_DOWNLOADS))
+                return DlResult(false, "写入工作目录失败: $name (got=${bytes.size} stage=write)",
+                    code = code, got = got, total = contentLen, stage = "write")
+            val tot = if (contentLen > 0) ", total=$contentLen" else ""
+            val okMsg = "下载成功: ${WorkDir.displaySubPath(WorkDir.SUB_DIR_DOWNLOADS)}$name" +
+                " (${bytes.size} 字节, http=$code$tot)"
+            return DlResult(true, okMsg, code = code, got = got, total = contentLen, stage = "done")
         } catch (e: SocketException) {
             return DlResult(false, "下载被服务器中断(${e.message})", retryable = true)
         } catch (e: Exception) {
