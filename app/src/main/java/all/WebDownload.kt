@@ -41,6 +41,20 @@ internal fun webSave(context: Context, arg: String): String {
 }
 
 /** 单次下载尝试; retryable=true 表示连接被重置可重试, false 为确定性失败无需重试 */
+/** 2026-12-04: 下载失败原因码, 让模型知道是 DNS/连接/证书/超时/断流还是写盘问题 */
+private fun dlCause(e: Throwable): String {
+    val m = (e.message ?: "").lowercase()
+    return when {
+        e is java.net.UnknownHostException -> "dns"
+        e is javax.net.ssl.SSLException -> "tls"
+        m.contains("timeout") || m.contains("timed out") -> "timeout"
+        m.contains("reset") || m.contains("broken pipe") || m.contains("eof") -> "reset"
+        else -> "io"
+    }
+}
+
+private const val HTTP_SERVER_ERROR_MIN = 500
+
 private data class DlResult(
     val success: Boolean, val msg: String, val retryable: Boolean = false,
     val code: Int = 0, val got: Long = 0, val total: Long = -1, val stage: String = "")
@@ -60,9 +74,10 @@ private fun saveOnce(context: Context, url: String, givenName: String, headers: 
             // 手动跟随重定向: 每跳做 SSRF 复查 + Cookie 跨域防护(客户端已 followRedirects(false))
             client.newCall(b.build()).execute()
         } catch (e: SocketException) {
-            return DlResult(false, "下载被服务器中断(${e.message}) stage=connect", retryable = true, stage = "connect")
+            return DlResult(false, "下载被服务器中断(${e.message}) stage=connect cause=" + dlCause(e),
+                retryable = true, stage = "connect")
         } catch (e: Exception) {
-            return DlResult(false, (e.message ?: "未知错误") + " stage=connect", stage = "connect")
+            return DlResult(false, (e.message ?: "未知错误") + " stage=connect cause=" + dlCause(e), stage = "connect")
         }
         try {
             val code = resp.code
@@ -81,7 +96,8 @@ private fun saveOnce(context: Context, url: String, givenName: String, headers: 
                 continue
             }
             if (code !in 200..299) {
-                return DlResult(false, "HTTP $code (stage=status)", code = code, stage = "status")
+                val httpCause = if (code >= HTTP_SERVER_ERROR_MIN) "http_5xx" else "http_4xx"
+                return DlResult(false, "HTTP $code (stage=status cause=$httpCause)", code = code, stage = "status")
             }
             val disposition = resp.header("Content-Disposition")
             var name = givenName
@@ -94,7 +110,7 @@ private fun saveOnce(context: Context, url: String, givenName: String, headers: 
             name = WorkDir.sanitize(name).ifEmpty { "download" }
             val contentLen = resp.header("Content-Length")?.toLongOrNull() ?: -1
             if (contentLen > 100L * 1024 * 1024)
-                return DlResult(false, "文件超过 100MB 上限 ($contentLen 字节, stage=precheck)",
+                return DlResult(false, "文件超过 100MB 上限 ($contentLen 字节, stage=precheck cause=size)",
                     code = code, total = contentLen, stage = "precheck")
             var got = 0L
             val bytes = try {
@@ -111,7 +127,7 @@ private fun saveOnce(context: Context, url: String, givenName: String, headers: 
                         if (n <= 0) break
                         got += n
                         if (got > 100L * 1024 * 1024) {
-                            return DlResult(false, "文件超过 100MB 上限(got=$got stage=body)",
+                            return DlResult(false, "文件超过 100MB 上限(got=$got stage=body cause=size)",
                                 code = code, got = got, total = contentLen, stage = "body")
                         }
                         bos.write(buf, 0, n)
@@ -120,22 +136,25 @@ private fun saveOnce(context: Context, url: String, givenName: String, headers: 
                 bos.toByteArray()
             } catch (e: SocketException) {
                 val tot = if (contentLen > 0) contentLen.toString() else "?"
-                return DlResult(false, "下载被服务器中断(${e.message}) got=$got/$tot stage=body，已自动重试一次",
+                return DlResult(false, "下载被服务器中断(${e.message}) got=$got/$tot stage=body cause=" + dlCause(e) +
+                    "，已自动重试一次",
                     retryable = true, code = code, got = got, total = contentLen, stage = "body")
             }
             if (bytes.isEmpty())
-                return DlResult(false, "响应无内容(got=0, stage=body)", code = code, total = contentLen, stage = "body")
+                return DlResult(false, "响应无内容(got=0, stage=body cause=empty)",
+                    code = code, total = contentLen, stage = "body")
             if (!WorkDir.write(context, name, bytes, WorkDir.SUB_DIR_DOWNLOADS))
-                return DlResult(false, "写入工作目录失败: $name (got=${bytes.size} stage=write)",
+                return DlResult(false, "写入工作目录失败: $name (got=${bytes.size} stage=write cause=disk)",
                     code = code, got = got, total = contentLen, stage = "write")
             val tot = if (contentLen > 0) ", total=$contentLen" else ""
             val okMsg = "下载成功: ${WorkDir.displaySubPath(WorkDir.SUB_DIR_DOWNLOADS)}$name" +
                 " (${bytes.size} 字节, http=$code$tot)"
             return DlResult(true, okMsg, code = code, got = got, total = contentLen, stage = "done")
         } catch (e: SocketException) {
-            return DlResult(false, "下载被服务器中断(${e.message})", retryable = true)
+            return DlResult(false, "下载被服务器中断(${e.message}) stage=body cause=" + dlCause(e),
+                retryable = true, stage = "body")
         } catch (e: Exception) {
-            return DlResult(false, e.message ?: "未知错误")
+            return DlResult(false, (e.message ?: "未知错误") + " cause=" + dlCause(e))
         } finally {
             resp.close()
         }

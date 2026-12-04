@@ -105,17 +105,73 @@ object SecurityConfig {
         else -> if (n.startsWith("mcp:")) RiskLevel.HIGH else RiskLevel.MEDIUM
     }
 
+    /**
+     * 2026-12-04: ssh_run 只读查询免确认(auto 档)。
+     * 全部满足才放行: action=exec; 命令按 ; && || | 换行 分段后每段首词在白名单;
+     * 整串不含重定向/命令替换(> < ` $( ${); sed 必须带 -n 且不含 -i; find 禁 -delete/-exec/-ok。
+     * 写操作、未知命令、拼接式危险写法仍按原判定弹确认; strict 档不受影响(每次确认)。
+     */
+    private val SSH_RO_COMMANDS = setOf(
+        "grep", "egrep", "fgrep", "rg", "head", "tail", "wc", "cat", "ls", "stat",
+        "du", "df", "ps", "dmesg", "journalctl", "cut", "sort", "uniq", "tr", "nl",
+        "file", "date", "whoami", "id", "pwd", "uname", "hostname", "uptime", "free",
+        "which", "echo", "seq", "sed", "find"
+    )
+
+    internal fun isSshReadOnlyArg(name: String, arg: String): Boolean {
+        if (name != "ssh_run") return false
+        val t = arg.trim()
+        val raw = if (t.startsWith("{")) sshExecCommand(t) else t
+        return !raw.isNullOrBlank() && sshBodyIsReadOnly(stripConnPrefix(raw))
+    }
+
+    /** JSON 形态只接受 action=exec, 并抽出 command; add_config 等结构化动作返回 null */
+    private fun sshExecCommand(json: String): String? {
+        val j = try { org.json.JSONObject(json) } catch (_: Exception) { return null }
+        val act = j.optString("action", "").trim()
+        val cmd = j.optString("command", "").trim().ifEmpty { j.optString("cmd", "").trim() }
+        return if (act.isEmpty() || act == "exec") cmd.ifEmpty { null } else null
+    }
+
+    /** 去掉 "连接名:" 前缀; 含空白/斜杠/引号的冒号前段不算连接名(如 https://...) */
+    private fun stripConnPrefix(cmd: String): String {
+        val i = cmd.indexOf(':')
+        val head = if (i > 0) cmd.substring(0, i) else ""
+        val looksLikeConn = head.isNotEmpty() &&
+            head.none { it.isWhitespace() || it == '/' || it == '\'' || it == '"' }
+        return if (looksLikeConn) cmd.substring(i + 1).trim() else cmd
+    }
+
+    private fun sshBodyIsReadOnly(body: String): Boolean {
+        val plain = body.none { it == '>' || it == '<' || it == '`' } &&
+            !body.contains("\$(") && !body.contains("\${")
+        if (!plain) return false
+        val segs = body.split(";", "&&", "||", "|", "\n").map { it.trim() }.filter { it.isNotEmpty() }
+        return segs.isNotEmpty() && segs.all { sshSegmentIsReadOnly(it) }
+    }
+
+    private fun sshSegmentIsReadOnly(seg: String): Boolean {
+        val first = Regex("[ \t]+").split(seg).firstOrNull()?.substringAfterLast('/')?.trim().orEmpty()
+        return first in SSH_RO_COMMANDS && sedIsSafe(first, seg) && findIsSafe(first, seg)
+    }
+
+    private fun sedIsSafe(first: String, seg: String): Boolean {
+        if (first != "sed") return true
+        return Regex("(^|\\s)-[a-zA-Z]*n").containsMatchIn(seg) &&
+            !Regex("(^|\\s)-[a-zA-Z]*i").containsMatchIn(seg)
+    }
+
+    private fun findIsSafe(first: String, seg: String): Boolean {
+        if (first != "find") return true
+        return !Regex("\\s-(delete|exec|execdir|ok|okdir|fprint|fprintf|fls)\\b").containsMatchIn(seg)
+    }
+
     /** 门禁决策: 是否需要用户确认(off→不; strict→总是; auto→无票则高危确认, 低危自动放行) */
-    fun needsConfirm(ctx: Context, name: String, arg: String): Boolean {
-        return when (dangerMode(ctx)) {
-            "off" -> false
-            "strict" -> true
-            else -> {
-                if (hasTicket(ctx, name, arg)) return false
-                val r = riskOf(name)
-                r == RiskLevel.HIGH || r == RiskLevel.CRITICAL
-            }
-        }
+    fun needsConfirm(ctx: Context, name: String, arg: String): Boolean = when (dangerMode(ctx)) {
+        "off" -> false
+        "strict" -> true
+        // 2026-12-04: ssh_run 只读查询免确认(auto 档), 写操作/未知写法仍走原判定
+        else -> !hasTicket(ctx, name, arg) && !isSshReadOnlyArg(name, arg) && riskOf(name) >= RiskLevel.HIGH
     }
 
     fun modeText(ctx: Context, m: String): String = when (m) {
