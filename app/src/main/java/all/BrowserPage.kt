@@ -67,6 +67,9 @@ internal class BrowserPage(internal val act: MainActivity) {
     internal fun wipeDom() {
         if (webImpl == null) return
         runCatching { web.loadUrl("about:blank") }
+        // 2026-12-07 白屏修复: DOM 已清空, loaded 必须复位——否则重开时 ensureLoad
+        // 认为"已加载过"什么都不装, WebView 停在 about:blank 上全白(重装进程重启才恢复)
+        loaded = false
     }
     internal lateinit var thinkBody: TextView
     internal lateinit var thinkAll: TextView

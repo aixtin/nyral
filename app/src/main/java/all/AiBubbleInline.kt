@@ -212,14 +212,14 @@ internal fun AiBubbleHolder.refreshThinkSnippet(b: AiBubbleHolder.ThinkingBlock,
 
 /** 思考行计数: "N字" */
 internal fun AiBubbleHolder.refreshThinkCount(b: AiBubbleHolder.ThinkingBlock) {
-    val c = "${b.count}字"
+    val c = host.getString(R.string.count_chars, b.count)
     b.countView?.let { cv -> if (cv.text.toString() != c) cv.text = c }
 }
 
 /** 思考段结束: 行内切换为首行摘要(含N字), 计数隐藏, 箭头出现提示可展开 */
 internal fun AiBubbleHolder.sealThinkRow(b: AiBubbleHolder.ThinkingBlock) {
     val label = b.label ?: return
-    val s = thinkingSummaryLine(b.text.toString())
+    val s = thinkingSummaryLine(host, b.text.toString())
     b.lastSnippet = s
     label.setText(s)
     b.countView?.visibility = View.GONE

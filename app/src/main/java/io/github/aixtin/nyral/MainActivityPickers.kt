@@ -127,7 +127,7 @@ import android.text.style.TypefaceSpan
 /** 帧驱动打字机回调接口与全局打字机中心已抽离至 Typewriter.kt */
 
 internal fun MainActivity.pickFile() {
-    startPick(Intent.ACTION_OPEN_DOCUMENT, "*/*", REQ_FILE, "选择文件")
+    startPick(Intent.ACTION_OPEN_DOCUMENT, "*/*", REQ_FILE, getString(R.string.picker_file_title))
 }
 
 /** 相册: 图片选择. 13+ 走系统 Photo Picker(可多选); 低版本走系统图库 ACTION_PICK(同 DeepSeek),

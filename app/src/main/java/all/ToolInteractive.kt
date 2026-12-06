@@ -102,8 +102,8 @@ internal fun ToolExecutor.timerTaskCreate(context: Context, argRaw: String, sile
         template = "task_create",
         title = "创建定时任务",
         body = sb.toString(),
-        allowLabel = "✔ 创建任务",
-        rejectLabel = "✘ 拒绝",
+        allowLabel = context.getString(R.string.req_allow_task),
+        rejectLabel = context.getString(R.string.req_reject),
         decision = { allowed ->
             if (allowed) {
                 try {

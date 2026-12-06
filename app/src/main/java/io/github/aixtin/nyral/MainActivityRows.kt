@@ -54,7 +54,7 @@ internal fun MainActivity.chatMsgHeader(row: ChatRow): View {
         is ChatRow.AiRich -> row.ts
         else -> 0L
     }
-    val name = if (isUser) UserConfig.userName().ifBlank { "我" } else "Nyral"
+    val name = if (isUser) UserConfig.userName().ifBlank { getString(R.string.row_me) } else "Nyral"
     return chatMsgHeader(name, ts, isUser)
 }
 

@@ -120,11 +120,11 @@ internal fun buildRouteEndRow(host: MainActivity): LinearLayout {
  *  思考段=💭头深色块全文 / 工具段=🔧头深色块(名称/参数/结果), 事件间以圆点分段;
  *  onBody(事件序号, 内容块): 流式侧借此建立 block->视图映射实现展开态实时刷新 */
 /** 时间线全文安全截断(2026-10-20 v2): 思考与工具全文统一, 防超长 selectable 文本 DynamicLayout reflow 打爆主线程 */
-internal fun safeTimelineText(raw: String, max: Int = 12000): String {
+internal fun safeTimelineText(host: android.content.Context, raw: String, max: Int = 12000): String {
     val text = raw.ifBlank { "…" }
     val cnt = text.codePointCount(0, text.length)
     return if (cnt <= max) text
-    else text.substring(0, text.offsetByCodePoints(0, max)) + "\n\n[内容过长, 已截断显示]"
+    else text.substring(0, text.offsetByCodePoints(0, max)) + "\n\n" + host.getString(R.string.timeline_truncated)
 }
 
 /** 轻量版思考抽屉(2026-11-29): 摘要行下方原地展开的限高纯文本滚动区,
@@ -143,11 +143,11 @@ internal fun buildThinkingDrawer(
             setTextColor(THINK_TEXT)
             setLineSpacing(host.dp(2).toFloat(), 1f)
             text = when (e.type) {
-                "think" -> safeTimelineText(e.text)
+                "think" -> safeTimelineText(host, e.text)
                 else -> buildString {
                     append("🔧 ").append(e.name)
-                    if (e.arg.isNotBlank()) append(" · ").append(safeTimelineText(e.arg, 2000))
-                    if (e.result.isNotBlank()) append("\n→ ").append(safeTimelineText(e.result))
+                    if (e.arg.isNotBlank()) append(" · ").append(safeTimelineText(host, e.arg, 2000))
+                    if (e.result.isNotBlank()) append("\n→ ").append(safeTimelineText(host, e.result))
                 }
             }
             // 不设 setTextIsSelectable(2026-12-01): 可选中文本会吃掉触摸事件, 抽屉限高后滑不动(青春版同款纯文本)
@@ -198,9 +198,9 @@ internal fun buildStatusTimeline(
             background = rounded(host.dp(10), THINK_BG)
             elevation = host.dp(2).toFloat()   // 状态块阴影(2dp 次级)
             text = if (e.type == "think") {
-                if (e.text.isBlank()) "…" else safeTimelineText(e.text)
+                if (e.text.isBlank()) "…" else safeTimelineText(host, e.text)
             } else {
-                safeTimelineText(buildString {
+                safeTimelineText(host, buildString {
                     append(host.getString(R.string.timeline_tool, e.name))
                     if (e.arg.isNotBlank()) append(host.getString(R.string.timeline_arg, e.arg))
                     if (e.result.isNotBlank()) append(host.getString(R.string.timeline_result, e.result))

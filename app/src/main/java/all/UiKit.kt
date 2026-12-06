@@ -208,11 +208,21 @@ fun openAttachmentExternal(context: Context, fileName: String) {
 }
 
 /** Token 数量格式化: 亿/万/k 分级 */
-fun formatTokens(v: Long): String =
-    if (v >= 100_000_000L) String.format("%.1f", v / 100_000_000.0) + " 亿"
-    else if (v >= 10000) String.format("%.1f", v / 10000.0) + " 万"
-    else if (v >= 1000) String.format("%.1f", v / 1000.0) + "k"
-    else v.toString()
+fun formatTokens(v: Long): String {
+    // 中文用 亿/万 分级, 其他语言按 k/M/B 国际惯例(阈值不同, 不能只翻后缀)
+    val zh = java.util.Locale.getDefault().language == "zh"
+    return if (zh) {
+        if (v >= 100_000_000L) String.format("%.1f", v / 100_000_000.0) + " 亿"
+        else if (v >= 10000) String.format("%.1f", v / 10000.0) + " 万"
+        else if (v >= 1000) String.format("%.1f", v / 1000.0) + "k"
+        else v.toString()
+    } else {
+        if (v >= 1_000_000_000L) String.format("%.1f", v / 1_000_000_000.0) + "B"
+        else if (v >= 1_000_000L) String.format("%.1f", v / 1_000_000.0) + "M"
+        else if (v >= 1000) String.format("%.1f", v / 1000.0) + "k"
+        else v.toString()
+    }
+}
 
 /** 关键词高亮: 命中片段裁剪到关键词附近(前后各 ~60 字符), Spannable 黄色底标出全部命中 */
 fun highlightKeyword(text: String, kw: String): SpannableString {

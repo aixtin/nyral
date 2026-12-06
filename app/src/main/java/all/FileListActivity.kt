@@ -220,7 +220,7 @@ class FileListActivity : Activity() {
 
         // 顶部类型 Tab: 描边胶囊按钮, 选中主题蓝高亮, 计数挪到 Tab 上
         tabRow.removeAllViews()
-        tabRow.addView(typeTab("全部", files.size, selectedType == null) {
+        tabRow.addView(typeTab(getString(R.string.tab_all), files.size, selectedType == null) {
             selectedType = null
             refresh()
         })

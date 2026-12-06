@@ -5,7 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import java.util.concurrent.locks.ReentrantLock
 
-class MemoryDb(context: Context) : SQLiteOpenHelper(context, "memory.db", null, 14) {
+class MemoryDb(context: Context) : SQLiteOpenHelper(context, "memory.db", null, 15) {
     internal val appCtx = context.applicationContext
 
     companion object {

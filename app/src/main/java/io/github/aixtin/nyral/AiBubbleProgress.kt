@@ -18,8 +18,8 @@ import android.widget.TextView
 // 摘要槽 + 动作槽都是常量高; 新动作顶掉旧动作(旧行移入历史), 过程区高度永不变化,
 // 因此不会连带触发 item 重测量 —— 不存在高度突跳, 也不需要任何高度动画.
 
+// 摘要槽可见时高度与历史侧 HIST_SUM_ROW_DP 同口径(26dp): 流式/收尾/历史三态间距一致
 private const val PROGRESS_SUM_DP = 26
-private const val PROGRESS_ACTION_DP = 56
 private const val PROGRESS_SUM_SIZE_SP = 12f
 private const val PROGRESS_HISTORY_SIZE_SP = 13f
 private const val PROGRESS_HISTORY_PAD_DP = 16
@@ -43,7 +43,7 @@ internal fun AiBubbleHolder.ensureProgressArea() {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, host.dp(PROGRESS_ACTION_DP))
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
     }
     box.addView(sum)
     box.addView(action)
@@ -72,6 +72,8 @@ internal fun AiBubbleHolder.intoProgressSlot(row: View) {
     slot.addView(row, lp)
     row.fadeUpIn(host)
     refreshProgressSummary()
+    // 槽高改贴合内容后, 行换装(思考行/工具卡高度不同)会改变过程区高度: 补一次对齐防顶出视口
+    host.chatRec.post { host.alignTurnToViewport() }
 }
 
 /** 摘要文案: 已思考字数 · 工具数 (由数据 reduce, 不做增量累加) */
@@ -82,6 +84,11 @@ internal fun AiBubbleHolder.refreshProgressSummary() {
         statusSummaryText(host, chars, toolBlocks.size)
     }.getOrDefault("")
     val text = if (base.isBlank()) "" else "$base  \u25BE"
+    val vis = if (text.isBlank()) View.GONE else View.VISIBLE
+    if (tv.visibility != vis) {
+        tv.visibility = vis   // 首段思考期摘要恒空: 槽位归零, 不再白占一行高
+        host.chatRec.post { host.alignTurnToViewport() }
+    }
     if (tv.text.toString() != text) {
         tv.text = text
         tv.alpha = ACT_FLASH_ALPHA
@@ -93,21 +100,8 @@ internal fun AiBubbleHolder.refreshProgressSummary() {
 internal fun AiBubbleHolder.showProgressHistory() {
     val items = progressHistory.map { rowPlainText(it) }.filter { it.isNotBlank() }
     if (items.isEmpty()) return
-    val tv = TextView(host).apply {
-        text = items.joinToString("\n\n")
-        textSize = PROGRESS_HISTORY_SIZE_SP
-        setPadding(
-            host.dp(PROGRESS_HISTORY_PAD_DP), host.dp(PROGRESS_HISTORY_PAD_V),
-            host.dp(PROGRESS_HISTORY_PAD_DP), host.dp(PROGRESS_HISTORY_PAD_V),
-        )
-        setTextColor(io.github.aixtin.nyral.Ui.TEXT)
-    }
-    val sv = ScrollView(host).apply { addView(tv) }
-    AlertDialog.Builder(host)
-        .setTitle(host.getString(R.string.progress_expand))
-        .setView(sv)
-        .setPositiveButton(android.R.string.ok, null)
-        .show()
+    // 2026-12-07: 系统弹窗换底部只读面板(与门禁/询问共用底座)
+    host.showViewerSheet(host.getString(R.string.progress_expand), items.joinToString("\n\n"))
 }
 
 /** 递归取一行里的全部文本(思考行/工具行都是纯文本行) */
@@ -135,5 +129,7 @@ internal fun AiBubbleHolder.freezeProgress() {
         tv.isClickable = true
     }
     refreshProgressSummary()
+    // 动作槽 GONE + 摘要槽 26dp 上屏, 过程区高度变化: 补一次对齐, 收尾态与历史重建后同间距
+    host.chatRec.post { host.alignTurnToViewport() }
     android.util.Log.i("NyralFold", "freeze hist=${progressHistory.size} sum=${progressSummary?.text}")
 }

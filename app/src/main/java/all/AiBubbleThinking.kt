@@ -14,7 +14,7 @@ internal fun AiBubbleHolder.showThinking() {
     // 原地换装(2026-12-02): 记下三点行槽位, 思考行原位顶替, 消除删行+插行的切换跳变
     val slot = loadingRow?.let { lr -> (lr.parent as? ViewGroup)?.let { p -> p to p.indexOfChild(lr) } }
     stopLoading()
-    waitStage = "思考"
+    waitStage = host.getString(R.string.stage_think)
     waitStartMs = System.currentTimeMillis()
     statusSealed = false
     var b = activeThinking
@@ -69,7 +69,7 @@ internal fun AiBubbleHolder.updateTrackThinkingViews(b: AiBubbleHolder.ThinkingB
     }
     b.tlView?.let { tlv ->
         if (tlv.visibility != View.VISIBLE) return@let
-        val t = safeTimelineText(b.text.toString())
+        val t = safeTimelineText(host, b.text.toString())
         if (tlv.text.length != t.length) tlv.text = t
     }
 }
