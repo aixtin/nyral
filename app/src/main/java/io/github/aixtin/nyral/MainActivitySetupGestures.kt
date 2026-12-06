@@ -67,41 +67,24 @@ internal fun MainActivity.setupBrowserControllers() {
             else "已交还 AI 继续操作"
         }
     }
-    // AI ask_user 澄清桥接: 主线程弹原生选择框等待用户点选, work 线程阻塞同步返回用户选择回注模型
+    // AI ask_user 澄清桥接(2026-12-06 合并门禁底部面板): question 壳走 SecurityUi 队列,
+    // work 线程阻塞等待用户在底部面板点选/输入, 决策后同步返回文本回注模型
     LocalEngine.onAskUser = { question, options, allowCustom ->
-        val latch = CountDownLatch(1)
-        val answer = arrayOfNulls<String>(1)
-        val picked = java.util.concurrent.atomic.AtomicBoolean(false)
-        runOnUiThread {
-            try {
-                showAskUserDialog(question, options, allowCustom) { sel ->
-                    if (picked.compareAndSet(false, true)) {
-                        answer[0] = sel
-                        latch.countDown()
-                    }
-                }
-            } catch (e: Exception) {
-                if (picked.compareAndSet(false, true)) {
-                    answer[0] = "弹窗失败: ${e.message}"
-                    latch.countDown()
-                }
-            }
+        if (!SecurityUi.hasForeground()) {
+            "[ask_user] 需要向你确认: $question (当前无界面可弹窗, AI 请基于已有信息自行判断继续)"
+        } else {
+            val answer = java.util.concurrent.atomic.AtomicReference<String>(null)
+            // request 在 work 线程阻塞, 返回即已决策/超时(2 分钟由 SecurityUi 兜底)
+            SecurityUi.request(this, tool = "ask_user", arg = question,
+                risk = SecurityConfig.RiskLevel.LOW,
+                template = "question", title = getString(R.string.ask_user_title),
+                body = question, options = options, allowCustom = allowCustom,
+                textResult = { answer.set(it) })
+            val sel = answer.get() ?: "用户未作答(超时/取消)"
+            // 2026-12-07 用户拍板: 留痕不进聊天流——问题已在面板展示, 决策即完事,
+            // 聊天里那份只读复读是二次确认, 无操作价值; 选择经返回值回注模型
+            sel
         }
-        // 阻塞等待用户点选(对话框取消/关闭即返回, 此超时仅为极端兜底)
-        latch.await(120, TimeUnit.SECONDS)
-        val sel = answer[0] ?: "用户未作答(超时/取消)"
-        // 交互留痕: 系统气泡 + 记入 session_msgs(主线程)
-        val finalSel = sel
-        runOnUiThread {
-            appendSys(getString(R.string.ask_user_trace, question, finalSel))
-            messages.add(MemoryDb.SessionMsg(
-                "system",
-                getString(R.string.ask_user_trace, question, finalSel),
-                "", "", "", System.currentTimeMillis(), -1))
-            currentSaved = false
-            maybeSaveCurrent()
-        }
-        sel
     }
     // 自动落盘: 页面加载后检测到当前域 Cookie 变化即写入 site_auth.json(浏览器登录一次, 静默通道自动带登录态)
     browserPage.autoSaveCookie = { host, cookie ->

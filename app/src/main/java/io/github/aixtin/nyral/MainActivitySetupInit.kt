@@ -29,6 +29,7 @@ internal fun MainActivity.initThemeAndWindow() {
     SecurityUi.onQueueChanged = { list ->
         chatRec?.post { syncSecurityRows(list) }
     }
+
     // 自动检查更新：启动首次立即查，之后 6 小时节流；命中新版本走 Toast 轻提示
     UpdateChecker.checkIfDue(this)
     // 键盘模式: 全局 adjustNothing, 窗口永不被键盘压缩;
