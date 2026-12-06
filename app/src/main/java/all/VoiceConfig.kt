@@ -1,6 +1,7 @@
 package io.github.aixtin.nyral
 
 import android.content.Context
+import android.util.Log
 
 /**
  * 语音朗读配置：是否朗读 / 语速。
@@ -51,7 +52,13 @@ object VoiceConfig {
     /** 读 key：优先解密；旧版明文则迁移为密文并抹掉明文 */
     fun deepseekKey(ctx: Context): String {
         val enc = sp(ctx).getString("deepseek_key_enc", "") ?: ""
-        if (enc.isNotEmpty()) return KeyStoreCrypto.decrypt(enc)
+        if (enc.isNotEmpty()) {
+            val dec = KeyStoreCrypto.decrypt(enc)
+            if (dec.isNotEmpty()) return dec
+            // 密文解不开（Keystore 密钥被系统重置 / 换机迁移），抹掉坏密文再走兜底
+            Log.w("NyralVoice", "deepseek key decrypt failed, drop enc")
+            sp(ctx).edit().remove("deepseek_key_enc").apply()
+        }
         val legacy = sp(ctx).getString("deepseek_key", "") ?: ""
         if (legacy.isNotEmpty()) {
             setDeepseekKey(ctx, legacy)
@@ -62,7 +69,10 @@ object VoiceConfig {
         val p = apiConfigProviders().firstOrNull {
             it.id == "deepseek" && it.key.isNotBlank() && it.defaultBase.contains("api.deepseek.com")
         }
-        return p?.key ?: ""
+        val key = p?.key ?: ""
+        // 兜底拿到的 key 立刻重新加密存好，下次不用再走兜底
+        if (key.isNotEmpty()) setDeepseekKey(ctx, key)
+        return key
     }
 
     fun setDeepseekKey(ctx: Context, v: String) {

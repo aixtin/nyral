@@ -247,3 +247,17 @@ internal fun BrowserPage.collapseHamburger() {
             }.start()
     }
 }
+
+/** 12-05 旋转适配: 面板高度是按屏高算的、隐藏位移是按屏宽算的, 转屏后必须重算一次,
+ *  否则横屏下面板还按竖屏高度铺, 一大块糊在右边把聊天区挤掉。开着的一律先收起。 */
+internal fun BrowserPage.relayoutForRotation() {
+    val h = act.resources.displayMetrics.heightPixels * PANEL_HEIGHT_PCT / PERCENT_BASE
+    (hamburgerPanel.layoutParams as? android.widget.FrameLayout.LayoutParams)?.let {
+        it.height = h
+        hamburgerPanel.layoutParams = it
+    }
+    if (hamburgerOpen) collapseHamburger() else hamburgerPanel.translationX = burgerHideX
+}
+private const val PERCENT_BASE = 100
+
+private const val PANEL_HEIGHT_PCT = 78

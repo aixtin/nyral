@@ -32,8 +32,21 @@ internal fun workDirNormalizeName(raw: String): String {
     return n
 }
 
-/** 写文件(同名覆盖, 可指定子目录如 "下载"/"文件"; 空=根目录): 返回 true 成功, false 失败 */
-internal fun workDirWrite(context: Context, name: String, bytes: ByteArray, subDir: String = ""): Boolean {
+/**
+ * 写文件(同名覆盖, 可指定子目录如 "下载"/"文件"; 空=根目录): 返回 true 成功, false 失败
+ * 2026-12-04: 写入方式抽成 workDirWriteWith, 内存字节版与本地文件流式版共用同一套
+ * MediaStore 查找/覆盖/改名逻辑, 下载续传时不必把整个文件读进内存。
+ */
+internal fun workDirWrite(context: Context, name: String, bytes: ByteArray, subDir: String = ""): Boolean =
+    workDirWriteWith(context, name, subDir) { out -> out.write(bytes) }
+
+/** 从本地文件流式写入工作目录(下载 .part 收尾用) */
+internal fun workDirWriteFromFile(context: Context, name: String, src: java.io.File, subDir: String = ""): Boolean =
+    workDirWriteWith(context, name, subDir) { out -> src.inputStream().use { it.copyTo(out) } }
+
+@Suppress("ReturnCount", "NestedBlockDepth", "CyclomaticComplexMethod") // 存量流程原样搬迁: MediaStore 查找/覆盖/改名每步都可能早退
+private fun workDirWriteWith(context: Context, name: String, subDir: String,
+                             writeTo: (java.io.OutputStream) -> Unit): Boolean {
     if (!workDirSupported()) return false
     val safeName = workDirSanitize(workDirNormalizeName(name))
     if (safeName.isEmpty()) return false
@@ -57,7 +70,7 @@ internal fun workDirWrite(context: Context, name: String, bytes: ByteArray, subD
                 }, null, null)
             }
             // 覆盖已有文件: "wt" 截断写
-            resolver.openOutputStream(existing, "wt")?.use { it.write(bytes) } ?: return false
+            resolver.openOutputStream(existing, "wt")?.use { o -> writeTo(o) } ?: return false
             // 2026-11-15: 命中的是同族旧副本(a.md.txt / a.md (2).txt)时, 覆盖后一并改回规范名
             workDirRenameTo(resolver, existing, safeName, subDir)
             return true
@@ -66,7 +79,7 @@ internal fun workDirWrite(context: Context, name: String, bytes: ByteArray, subD
         if (workDirFileReadable()) {
             try {
                 val f = java.io.File(outDir, safeName)
-                if (f.isFile) { f.writeBytes(bytes); return true }
+                if (f.isFile) { f.outputStream().use { o -> writeTo(o) }; return true }
             } catch (_: Exception) {
             }
         }
@@ -78,7 +91,7 @@ internal fun workDirWrite(context: Context, name: String, bytes: ByteArray, subD
         }
         val uri = resolver.insert(workDirCollection(), values) ?: return false
         try {
-            resolver.openOutputStream(uri)?.use { it.write(bytes) } ?: return false
+            resolver.openOutputStream(uri)?.use { o -> writeTo(o) } ?: return false
         } finally {
             resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
         }

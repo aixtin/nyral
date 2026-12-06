@@ -74,9 +74,10 @@ internal fun MainActivity.setupBrowserBar() {
     browserBarSeg.addView(browserBarPanel)
     browserBarSeg.addView(browserBarTakeover)
     // 2026-11-10: 右侧对齐——弹性占位吃掉模型名与胶囊之间的空隙, 胶囊始终贴状态带右端
-    statusWrap.addView(View(this).apply {
-        layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
-    })
+    val sp = View(this)
+    sp.layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+    statusSpacer = sp
+    statusWrap.addView(sp)
     statusWrap.addView(browserBarSeg)
 }
 
@@ -195,12 +196,20 @@ internal fun MainActivity.setupBrowserLayerAndCallbacks() {
     root.addView(browserPage.root, FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END))
     root.addView(main)
+    // 门禁底部确认面板(2026-12-06): 遮罩+面板挂 root 最上层(main 之后, 抽屉之前)
+    ensureSecuritySheetHost()
+    // 门禁改版: 界面重建后补一次队列同步, 待确认申请重新弹出面板(chatRec 此处已就绪)
+    chatRec.post { syncSecurityRows(SecurityUi.snapshot()) }
+    // 浏览器字幕条(2026-12-05): 浏览器打开时在窗口底缘与状态带之间独立显示 AI 输出
+    mountBrowserCaptionLayers()
     // 悬浮聊天模式: 浏览器打开时 main 底部让出接管按钮区并半透明化; 接管时聊天层沉底(GONE)
     fun setChatFloatMode(float: Boolean) {
         // 接管按钮/欢迎文字已上移到输入框上方控制条, main 不再让出底部空间(输入框贴底)
         val lp = main.layoutParams as FrameLayout.LayoutParams
         lp.bottomMargin = 0
         main.layoutParams = lp
+        // 2026-12-05: 浏览器打开即隐藏消息列表(AI 输出改走字幕条), 不再让半透明气泡压在网页上
+        chatRec.visibility = if (float) View.INVISIBLE else View.VISIBLE
         // 面板/接管入口只在浏览器打开时出现在状态带右侧, 浏览器关闭即隐藏
         val v = if (float) View.VISIBLE else View.GONE
         browserBarSeg.visibility = v
@@ -208,6 +217,8 @@ internal fun MainActivity.setupBrowserLayerAndCallbacks() {
         // D21: 状态带只为承载面板/接管入口, 模型名/上下文不随浏览器复现(正常视图已删)
         statusModel.visibility = if (float) View.GONE else View.VISIBLE
         statusCtx.visibility = if (float) View.GONE else View.VISIBLE
+        // 2026-12-05: 浏览器模式左侧让给"现在在干什么"动作短句, 弹性占位让位
+        applyBrowserBarMode(float)
     }
     // 动画开始前先收缩浏览器窗口到中间区域(标题栏下~输入框上), 消除"先全屏再跳变"闪一下
     browserPage.onPreOpen = {
@@ -245,7 +256,8 @@ internal fun MainActivity.setupBrowserLayerAndCallbacks() {
     }
     browserPage.onTakeoverChange = { taken ->
         // 窗口化交互: 接管仅隐藏消息区, 标题栏/输入框/控制条保留, 浏览器窗口尺寸不变
-        chatRec.visibility = if (taken) View.INVISIBLE else View.VISIBLE
+        // 浏览器开着就保持隐藏(接管只是额外隐藏), 关闭时由 setChatFloatMode(false) 恢复
+        chatRec.visibility = if (taken || browserPage.open) View.INVISIBLE else View.VISIBLE
         browserBarTakeover.text = if (taken) getString(R.string.browser_giveback) else getString(R.string.browser_takeover)
         browserPage.setBottomTakeoverVisible(false)
     }
@@ -290,5 +302,23 @@ internal fun MainActivity.setupTokenAndHamburgerPanels() {
                 } catch (_: Exception) {}
             }
         }
+    }
+}
+
+/** 字幕条 + 展开浮层挂载(2026-12-05): 抽成独立函数, 免把 setupBrowserLayerAndCallbacks 顶过复杂度阈值 */
+private fun MainActivity.mountBrowserCaptionLayers() {
+    buildBrowserCaptionUi()
+    browserCaption?.let { cap ->
+        root.addView(cap, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(CAPTION_H_DP)))
+    }
+    buildCaptionPanelUi()
+    captionMask?.let { m ->
+        root.addView(m, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    }
+    captionPanel?.let { p ->
+        root.addView(p, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
 }

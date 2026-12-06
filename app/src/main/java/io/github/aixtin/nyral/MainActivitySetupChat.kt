@@ -65,7 +65,8 @@ internal fun MainActivity.setupRootLayout() {
                     val loc = IntArray(2)
                     inputBar.getLocationInWindow(loc)
                     val inInputBar = ev.rawY.toInt() >= loc[1] - dp(8)
-                    if (!inInputBar) {
+                    // 浮层(安全面板等)自带输入框: 触点在浮层内容上时不代收键盘, 由浮层自管
+                    if (!inInputBar && !FloatingIme.isInsideVisibleContent(ev.rawX.toInt(), ev.rawY.toInt())) {
                         post {
                             i3.hideSoftInputFromWindow(input.windowToken, 0)
                             if (input.isFocused) input.clearFocus()
@@ -142,7 +143,7 @@ internal fun MainActivity.setupRootLayout() {
             setImageResource(if (on) R.drawable.ic_voice_on else R.drawable.ic_voice_off)
             android.widget.Toast.makeText(
                 this@setupRootLayout,
-                if (on) "回复会自动朗读" else "已关闭自动朗读",
+                if (on) this@setupRootLayout.getString(R.string.voice_auto_on) else this@setupRootLayout.getString(R.string.voice_auto_off),
                 android.widget.Toast.LENGTH_SHORT
             ).show()
         }
@@ -219,6 +220,17 @@ internal fun MainActivity.setupRootLayout() {
         Ui.press(this)
     }
     statusWrap.addView(statusCtx)
+    // 浏览器模式动作短句(2026-12-05): 状态带左半显示"现在在干什么", 非浏览器模式隐藏
+    val actionTv = TextView(this).apply {
+        textSize = 11f
+        setTextColor(Ui.SUB)
+        isSingleLine = true
+        ellipsize = TextUtils.TruncateAt.END
+        visibility = View.GONE
+        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+    }
+    browserActionText = actionTv
+    statusWrap.addView(actionTv)
     statusStripReady = true
 }
 internal fun MainActivity.setupChatList() {
@@ -246,6 +258,7 @@ internal fun MainActivity.setupChatList() {
                     touchDownX = ev.x
                     touchDownY = ev.y
                     scrollUserScrolled = true
+                    turnPinned = false   // 用户接管阅读, 交还滚动控制权
                     activeAiHolder?.freezeTypewriter()
                 }
                 MotionEvent.ACTION_MOVE ->
@@ -307,6 +320,12 @@ internal fun MainActivity.setupChatList() {
                 }
             }
             override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
+                // 用户再次滑动(2026-12-07): 清自动隐藏标记, 按钮重现并重新定时;
+                // 无滑动 1.5s 后再消失(程序滚动同样重现, 静止后照常定时隐藏)
+                if (dy != 0 && jumpFabAutoHidden) {
+                    jumpFabAutoHidden = false
+                    updateJumpFab()
+                }
                 // 覆盖式下拉面板不随 item 滚动: 一滚动立即收起(09-25)
                 // 09-25 崩溃修复: onScrolled 可能在 RV 布局帧内同步回调, 直接 removeView
                 // 会破坏 chatArea 正在进行的 layoutChildren 遍历(child.getVisibility NPE on null);
@@ -323,7 +342,8 @@ internal fun MainActivity.setupChatList() {
                 // 每帧轻量比对期望态, 不一致才刷新(程序/用户滚动全覆盖)
                 val fabV = jumpFab
                 if (fabV != null && (fabV.visibility == View.VISIBLE) !=
-                    (!session.aiBusy && !session.contentFollow && rv.canScrollVertically(1))) {
+                    (!session.aiBusy && !session.contentFollow &&
+                        rv.canScrollVertically(1) && !jumpFabAutoHidden)) {
                     updateJumpFab()
                 }
                 if (!scrollUserScrolled) return
@@ -350,4 +370,14 @@ internal fun MainActivity.setupChatList() {
     }
     chatAdapter.recyclerView = chatRec
     applyChatBackground()
+}
+
+
+/** 状态带左侧动作短句(浏览器模式显示"现在在干什么") */
+private const val BROWSER_ACTION_MAX = 24
+
+internal fun MainActivity.setBrowserAction(s: String) {
+    val tv = browserActionText ?: return
+    val one = s.replace('\n', ' ').trim()
+    tv.text = if (one.length > BROWSER_ACTION_MAX) one.take(BROWSER_ACTION_MAX) + "…" else one
 }

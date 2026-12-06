@@ -54,7 +54,7 @@ internal fun MainActivity.chatMsgHeader(row: ChatRow): View {
         is ChatRow.AiRich -> row.ts
         else -> 0L
     }
-    val name = if (isUser) UserConfig.userName().ifBlank { "我" } else "Nyral"
+    val name = if (isUser) UserConfig.userName().ifBlank { getString(R.string.row_me) } else "Nyral"
     return chatMsgHeader(name, ts, isUser)
 }
 
@@ -91,11 +91,14 @@ internal fun MainActivity.bindPooledView(v: View, row: ChatRow) {
         is ChatRow.User -> {
             val b = v.findViewWithTag<View>(POOLED_BUBBLE_TAG)
             if (b is TextView) {
-                b.text = renderUserContent(row.content)
                 val userMaxW = if (ModeConfig.chatMode()) chatMaxW()
                 else (chatMaxW() - dp(24)).coerceAtLeast(dp(120))
+                // 复用后同样按新文本判定: 长文本走附件卡片
+                val longText = isLongUserText(row.content, userMaxW)
+                b.text = if (longText) longTextCard(row.content) else renderUserContent(row.content)
                 (b.layoutParams as? LinearLayout.LayoutParams)?.width =
-                    if (row.content.length > 60) userMaxW else ViewGroup.LayoutParams.WRAP_CONTENT
+                    if (row.content.length > 60 && !longText) userMaxW
+                    else ViewGroup.LayoutParams.WRAP_CONTENT
             }
         }
         is ChatRow.Sys -> if (v is TextView) v.text = row.text

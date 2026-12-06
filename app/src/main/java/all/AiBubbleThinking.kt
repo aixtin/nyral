@@ -14,7 +14,7 @@ internal fun AiBubbleHolder.showThinking() {
     // 原地换装(2026-12-02): 记下三点行槽位, 思考行原位顶替, 消除删行+插行的切换跳变
     val slot = loadingRow?.let { lr -> (lr.parent as? ViewGroup)?.let { p -> p to p.indexOfChild(lr) } }
     stopLoading()
-    waitStage = "思考"
+    waitStage = host.getString(R.string.stage_think)
     waitStartMs = System.currentTimeMillis()
     statusSealed = false
     var b = activeThinking
@@ -34,7 +34,6 @@ internal fun AiBubbleHolder.showThinking() {
         refreshThinkSnippet(b, force = true)   // 思考事件即时上屏, 不等节流
     }
     scheduleRefresh()
-    host.onStatusGrown()   // 状态行出现/移动: 通知主层锚底跟随(09-24)
 }
 
 internal fun AiBubbleHolder.appendThinking(text: String) {
@@ -51,7 +50,6 @@ internal fun AiBubbleHolder.appendThinking(text: String) {
         updateThinkingViews(b)
     }
     scheduleRefresh()
-    host.onStatusGrown()   // 思考内容增长: 通知主层锚底跟随(09-24)
 }
 
 /** 跨 delta 换行对: 旧文以 \n 结尾且新文以 \n 开头, 合成一次段落分隔 */
@@ -71,7 +69,7 @@ internal fun AiBubbleHolder.updateTrackThinkingViews(b: AiBubbleHolder.ThinkingB
     }
     b.tlView?.let { tlv ->
         if (tlv.visibility != View.VISIBLE) return@let
-        val t = safeTimelineText(b.text.toString())
+        val t = safeTimelineText(host, b.text.toString())
         if (tlv.text.length != t.length) tlv.text = t
     }
 }
@@ -164,7 +162,7 @@ internal fun AiBubbleHolder.appendTrackEvent(b: Any) {
     }
     val title = TextView(host).apply {
         text = titleText
-        textSize = 13f
+        textSize = Ui.FS_SM
         setTextColor(THINK_TEXT)
         maxWidth = host.chatMaxW()
         maxLines = 2
@@ -172,11 +170,11 @@ internal fun AiBubbleHolder.appendTrackEvent(b: Any) {
         setPadding(host.dp(Ui.SP1), host.dp(2), host.dp(Ui.SP1), host.dp(2))
     }
     val detail = TextView(host).apply {
-        textSize = 12f
+        textSize = Ui.FS_SM
         setTextColor(THINK_TEXT)
         maxWidth = host.chatMaxW()
         setPadding(host.dp(Ui.SP3), host.dp(Ui.SP2), host.dp(Ui.SP3), host.dp(Ui.SP2))
-        background = rounded(host.dp(10), floatBubbleColor(THINK_BG))
+        background = rounded(host.dp(Ui.R_MD), floatBubbleColor(THINK_BG))
         elevation = host.dp(2).toFloat()   // 状态块阴影(2dp 次级)
         text = detailText
         visibility = View.GONE
@@ -184,7 +182,6 @@ internal fun AiBubbleHolder.appendTrackEvent(b: Any) {
     }
     val toggle: () -> Unit = {
         detail.visibility = if (detail.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-        host.onStatusGrown()   // 展开/收起高度变化: 通知主层锚底跟随
     }
     title.setOnClickListener { toggle() }
     bead.setOnClickListener { toggle() }

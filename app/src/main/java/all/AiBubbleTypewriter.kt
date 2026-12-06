@@ -181,23 +181,31 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
         // 收尾: 模型已停, 无墨可跟可等, 直接按积压分级步进追平(青春版同款 stepFor)
         cap
     } else {
-        // 墨水节奏(方案2): 打字速率跟随模型瞬时吐字速率弹性波动(2026-09-25 替换原
-        // modelRate EMA 钝映射): 模型这一瞬吐得快 -> 打字机提速跟紧, 吐得慢/停顿(思考/
-        // 工具间隙) -> 打字机降速半拍, 消除"模型急停/急喷时打字机匀速无视"的脱节感
-        var r = typeSpeed(total).toDouble()
         val ir = instRate()
+        // 慢模型跟墨(2026-12-07): 模型持续慢吐(<60字/秒)且积压不大时, 打字机按模型速率
+        // 的 0.85 倍封顶(下限 3 字/秒), 缓冲不跑空、逐字连续不卡顿 —— 原逻辑下限 16 字/秒
+        // 远快于慢模型吐字, 缓冲秒空后"喷一口-停住-再喷一口"顿挫。吐字间隔本身是慢模型
+        // 常态, 不再叠加等墨降速; 积压超 96 字(模型爆发/攒批下发)退出慢速模式, 交回收尾
+        // 分级追平。快速模型走原墨水节奏不受影响。
+        val slowModel = ir > 0 && ir < 60.0 && backlog <= 96
+        var r = typeSpeed(total).toDouble()
         if (ir > 0) {
             // 瞬时速率归一映射: 0~12字/秒(停顿/慢吐) 压到基准 0.25 倍, >=80字/秒(涌出) 拉到 1.8 倍,
             // 中间平滑过渡; 上限不封死模型爆发, 下限仍保视觉连续
             val t = ((ir - 12.0) / (80.0 - 12.0)).coerceIn(0.0, 1.0)
             r *= (0.25 + t * 1.55)
         }
-        // 等墨降速(方案2): 距上次收到 delta 超 200ms(模型思考/工具间隙/吐字中断),
-        // 打字机随之慢半拍等墨, 恢复吐字后由瞬时窗自然提速 —— 墨水节奏的灵魂
-        if (lastDeltaNs != 0L && (frameNs - lastDeltaNs) > 200_000_000L) {
-            r *= 0.35
+        if (slowModel) {
+            r = minOf(r, ir * 0.85)
+            maxOf(minOf(r, cap), 3.0)
+        } else {
+            // 等墨降速(方案2): 距上次收到 delta 超 200ms(模型思考/工具间隙/吐字中断),
+            // 打字机随之慢半拍等墨, 恢复吐字后由瞬时窗自然提速 —— 墨水节奏的灵魂
+            if (lastDeltaNs != 0L && (frameNs - lastDeltaNs) > 200_000_000L) {
+                r *= 0.35
+            }
+            maxOf(minOf(r, cap), 16.0)
         }
-        maxOf(minOf(r, cap), 16.0)
     }
     // 墨水微抖(方案2): ±20% 随机抖动消除匀速机器感, 让字迹跟随"脑内节奏"呼吸
     rate *= (0.8 + 0.4 * Math.random())
@@ -243,6 +251,7 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
         budget -= n
     }
     if (idx > b.shownLen) {
+        b.lastStepChars = idx - b.shownLen
         b.shownLen = idx
         b.lastAdvanceNs = frameNs
         if (segLive) {
@@ -257,6 +266,7 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
             // 追底已去除(2026-09-23): 打字期间不再自动滚动, 用户自由阅读; 收尾 force 贴底对齐
         }
     }
+    if (b.lastStepChars > 0) startInkFade(b)
     if (b.shownLen >= total && b.done) {
         if (segLive) {
             segFinal(b)
@@ -334,3 +344,22 @@ internal fun AiBubbleHolder.finishTypeRender(b: AiBubbleHolder.ContentBlock) {
         if (b.dimmed) brightenBlock(b, tv)
     }
 }
+
+/** 触发本段最新一批字的墨迹淡入(只在 span 层做, 不碰布局) */
+internal fun AiBubbleHolder.startInkFade(b: AiBubbleHolder.ContentBlock) {
+    val host = b.segApplier?.container ?: b.view ?: return
+    b.inkAnim?.cancel()
+    val chars = minOf(b.lastStepChars, INK_CHARS)
+    b.inkAnim = android.animation.ValueAnimator.ofFloat(INK_FROM_ALPHA, 1f).apply {
+        duration = INK_MS
+        addUpdateListener { va -> applyInkAlpha(host, chars, va.animatedValue as Float) }
+        addListener(object : android.animation.AnimatorListenerAdapter() {
+            override fun onAnimationEnd(a: android.animation.Animator) {
+                applyInkAlpha(host, chars, 1f)
+            }
+        })
+        start()
+    }
+}
+
+private const val INK_MS = 160L

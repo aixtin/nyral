@@ -81,6 +81,7 @@ internal fun AiBubbleHolder.finishContent() {
         return
     }
     sealStatusSummary()   // 收尾定格: 状态行定格为"💭 已思考X字 · 🔧 N个工具"
+    freezeProgress()      // 12-05: 收尾收敛, 只留摘要行
     // 未封段的正文章节在此一并收尾(整体完成不再追加)
     activeContent?.let {
         it.done = true
@@ -258,7 +259,7 @@ internal fun AiBubbleHolder.removeStatus() {
 internal fun AiBubbleHolder.addLine(text: String, color: Int, italic: Boolean, selectable: Boolean = true): TextView {
     val tv = TextView(host).apply {
         this.text = text
-        textSize = 15f
+        textSize = Ui.FS_BASE
         setTextColor(color)
         if (italic) setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.ITALIC))
         setPadding(0, host.dp(2), 0, host.dp(2))
@@ -271,44 +272,12 @@ internal fun AiBubbleHolder.addLine(text: String, color: Int, italic: Boolean, s
     return tv
 }
 
-/** 回答气泡底部的小喇叭：重播本条回复（走缓存，不重复计费） */
+/** 回答气泡底部的小喇叭：重播本条回复（走缓存，不重复计费）。
+ *  2026-12-07: 与历史侧 replayIcon 合并为单实现——此前两份拷贝行为漂移
+ *  (历史侧缺"播放中再点停止"与挂载时状态对齐) */
 internal fun AiBubbleHolder.attachReplayRow() {
     val box = bubbleBox ?: return
     val body = contentBlocks.joinToString("\n") { it.text }
     if (body.isBlank()) return
-    val d = box.resources.displayMetrics.density
-    fun dp(v: Int) = (v * d).toInt() + 0
-    val tv = android.widget.ImageView(box.context).apply {
-        setImageResource(R.drawable.ic_voice_on)
-        setColorFilter(BUBBLE_AI_TEXT)
-        alpha = 0.55f
-        scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-        contentDescription = box.context.getString(R.string.cd_replay)
-        setPadding(0, dp(2), 0, dp(4))
-        layoutParams = android.widget.LinearLayout.LayoutParams(dp(22), dp(22))
-        val self = this
-        fun refresh(on: Boolean) {
-            if (on) {
-                self.alpha = 1f
-                io.github.aixtin.nyral.VoicePulse.start(self, io.github.aixtin.nyral.Ui.PRIMARY)
-            } else {
-                io.github.aixtin.nyral.VoicePulse.stop(self)
-                self.setImageResource(R.drawable.ic_voice_on)
-                self.setColorFilter(BUBBLE_AI_TEXT)
-                self.alpha = 0.55f
-            }
-        }
-        setOnClickListener {
-            refresh(true)
-            VoiceSpeaker.replay(body, rowSeq)
-        }
-        VoiceState.observe { on ->
-            self.post { refresh(on && rowSeq > 0L && VoiceState.currentRowId == rowSeq) }
-        }
-        // 喇叭是收尾才挂上的，可能错过“开始播放”那一下；挂上时先对一次当前状态
-        self.post {
-            refresh(VoiceState.playing && rowSeq > 0L && VoiceState.currentRowId == rowSeq)
-        }
-    }
-    box.addView(tv)
+    box.addView(host.replayIcon(body, rowSeq))
 }

@@ -37,6 +37,8 @@ internal fun BrowserPage.toggleTakeover() {
 internal fun BrowserPage.paintStatus(s: String) {
     act.runOnUiThread {
         if (drawerStatusInitialized) drawerStatus.text = s
+        // 2026-12-05: 同步到状态带左侧动作短句(浏览器模式可见)
+        act.setBrowserAction(s)
     }
 }
 
@@ -44,7 +46,8 @@ internal fun BrowserPage.paintStatus(s: String) {
 internal fun BrowserPage.ensureLoad() {
     if (!loaded) {
         loaded = true
-        paintStatus(act.getString(R.string.br_welcome_ready))
+        // 与 onPageFinished 的最终态同文案: 本地欢迎页秒加载完成, 写"已就绪"会被立刻覆盖成"欢迎页"(闪变)
+        paintStatus(act.getString(R.string.br_welcome_page))
         loadDoneLatch = CountDownLatch(1)
         // 懒创建: 先回主线程, 再 post 一帧, 让滑入动画起跑后才付 WebView 构造代价
         act.runOnUiThread {

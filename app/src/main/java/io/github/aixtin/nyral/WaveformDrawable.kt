@@ -1,6 +1,7 @@
 package io.github.aixtin.nyral
 
 import android.animation.ValueAnimator
+import android.os.SystemClock
 import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.Paint
@@ -16,6 +17,10 @@ import android.view.animation.LinearInterpolator
  */
 class WaveformDrawable : Drawable() {
 
+    private companion object {
+        const val PERIOD_MS = 1100L
+    }
+
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
@@ -28,17 +33,15 @@ class WaveformDrawable : Drawable() {
     private val amp = floatArrayOf(2.4f, 2.0f, 2.6f, 2.2f)
     private val lag = floatArrayOf(0f, 1.9f, 3.9f, 1.1f)
 
-    private var phase = 0f
-    private val animator = ValueAnimator.ofFloat(0f, (Math.PI * 2).toFloat()).apply {
-        duration = 1100L
+    /** 相位跟系统时钟走，所有波形天然同相；animator 只负责按帧抖动重绘 */
+    private val animator = ValueAnimator.ofFloat(0f, 1f).apply {
+        duration = PERIOD_MS
         repeatCount = ValueAnimator.INFINITE
         repeatMode = ValueAnimator.RESTART
         interpolator = LinearInterpolator()
-        addUpdateListener {
-            phase = it.animatedValue as Float
-            invalidateSelf()
-        }
+        addUpdateListener { invalidateSelf() }
     }
+
 
     private var wanted = false
 
@@ -50,7 +53,6 @@ class WaveformDrawable : Drawable() {
     fun stop() {
         wanted = false
         if (animator.isStarted) animator.cancel()
-        phase = 0f
         invalidateSelf()
     }
 
@@ -85,8 +87,10 @@ class WaveformDrawable : Drawable() {
         val b = bounds
         val u = b.width() / 24f
         val cy = b.exactCenterY()
+        // 相位跟系统时钟走，所有波形天然同相
+        val ph = (SystemClock.uptimeMillis() % PERIOD_MS).toFloat() / PERIOD_MS * (Math.PI * 2).toFloat()
         for (i in xs.indices) {
-            val half = (base[i] + amp[i] * Math.sin((phase + lag[i]).toDouble()).toFloat()) * u
+            val half = (base[i] + amp[i] * Math.sin((ph + lag[i]).toDouble()).toFloat()) * u
             canvas.drawLine(b.left + xs[i] * u, cy - half, b.left + xs[i] * u, cy + half, paint)
         }
     }

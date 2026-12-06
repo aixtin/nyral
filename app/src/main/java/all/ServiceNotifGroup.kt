@@ -43,7 +43,7 @@ object ServiceNotifGroup {
         if (count > 0) {
 
                 val ch = NotificationChannel(
-                    SUMMARY_CHANNEL_ID, "Nyral 服务汇总",
+                    SUMMARY_CHANNEL_ID, context.getString(R.string.notif_channel_summary),
                     NotificationManager.IMPORTANCE_LOW
                 )
                 nm.createNotificationChannel(ch)
@@ -51,8 +51,8 @@ object ServiceNotifGroup {
             val builder = Notification.Builder(context, SUMMARY_CHANNEL_ID)
             builder
                 .setSmallIcon(android.R.drawable.stat_notify_sync)
-                .setContentTitle("Nyral 服务运行中")
-                .setContentText("$count 项服务运行中")
+                .setContentTitle(context.getString(R.string.notif_service_title))
+                .setContentText(context.getString(R.string.notif_service_text, count))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setGroup(GROUP_KEY)

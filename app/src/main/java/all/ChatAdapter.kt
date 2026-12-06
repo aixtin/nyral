@@ -41,8 +41,8 @@ internal sealed class ChatRow(val id: Long) {
         val template: String = "tool_exec",
         val title: String? = null,
         val body: String? = null,
-        val allowLabel: String = "✔ 允许执行",
-        val rejectLabel: String = "✘ 拒绝"
+        val allowLabel: String = "",
+        val rejectLabel: String = ""
     ) : ChatRow(rowId)
 }
 

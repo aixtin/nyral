@@ -81,7 +81,7 @@ internal fun MainActivity.confirmDeleteSession(s: MemoryDb.SessionInfo) {
         if (s.kind == MemoryDb.KIND_TIMER) {
             TimerTaskDb(this).unbindSessionBySessionId(s.id)
             SecurityConfig.audit(this, "timer_task_session_unbind",
-                "会话被删, 任务绑定已解除(session=${s.id})", "ui_user", "timer_task")
+                getString(R.string.timer_unbound_msg, s.id), "ui_user", "timer_task")
         }
         val wasCurrent = currentSessionId == s.id
         db.deleteSession(s.id)

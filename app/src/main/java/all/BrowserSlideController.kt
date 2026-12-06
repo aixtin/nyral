@@ -60,7 +60,9 @@ internal class BrowserSlideController(private val act: MainActivity) {
                 }
                 // 双击屏幕右缘: 关闭态=展开浏览器, 展开态=关闭浏览器; 汉堡展开时不触发
                 if (ev.rawX >= sw - act.dp(EDGE_DP) &&
-                    act.tokenMask.visibility != View.VISIBLE && !act.drawerOpen && !act.browserPage.hamburgerOpen) {
+                    act.tokenMask.visibility != View.VISIBLE && !act.drawerOpen && !act.browserPage.hamburgerOpen &&
+                    // 查看过程/门禁/询问等弹层打开时让位: 不拦双击, 让遮罩收到点击自然收起(2026-12-07 修双击叠层)
+                    act.securitySheetHost?.visibility != View.VISIBLE) {
                     val now = android.os.SystemClock.uptimeMillis()
                     val tapSlop = act.dp(30).toFloat()
                     if (now - lastTapTime in 1..TAP_MS &&

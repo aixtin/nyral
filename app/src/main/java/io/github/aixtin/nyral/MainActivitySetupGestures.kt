@@ -23,53 +23,68 @@ internal fun MainActivity.setupBrowserControllers() {
     browserSlide = BrowserSlideController(this)
     // AI open_browser 工具桥接: 主线程打开全屏浏览器页
     LocalEngine.onOpenBrowser = { url ->
-        runOnUiThread { browserPage.open(url) }
-        // 等待页面加载完成并同步扫描回填, 确保后续 browser_scan/click 拿到新页元素(慢网/重站点防串页)
-        if (browserPage.waitLoaded(10_000)) browserPage.scanSync(4000)
-    }
-    LocalEngine.onBrowserScan = { val c = browserPage.scanSync(4000); browserPage.elementsSnapshot().toString() }
-    LocalEngine.onBrowserText = { browserPage.fetchTextSync(4000) }
-    LocalEngine.onBrowserScroll = { d -> browserPage.scrollBySync(d) }
-    LocalEngine.onBrowserClick = { i -> browserPage.clickIndex(i) }
-    LocalEngine.onBrowserType = { i, t -> browserPage.typeIndex(i, t) }
-    LocalEngine.onBrowserUpload = { i, local -> browserPage.uploadIndex(i, local) }
-    LocalEngine.onBrowserClear = { full -> browserPage.clearCacheForAi(full) }
-    LocalEngine.onBrowserSaveCookies = { site -> browserPage.cookieStringFor(site) }
-    // AI ask_user 澄清桥接: 主线程弹原生选择框等待用户点选, work 线程阻塞同步返回用户选择回注模型
-    LocalEngine.onAskUser = { question, options, allowCustom ->
-        val latch = CountDownLatch(1)
-        val answer = arrayOfNulls<String>(1)
-        val picked = java.util.concurrent.atomic.AtomicBoolean(false)
-        runOnUiThread {
-            try {
-                showAskUserDialog(question, options, allowCustom) { sel ->
-                    if (picked.compareAndSet(false, true)) {
-                        answer[0] = sel
-                        latch.countDown()
-                    }
-                }
-            } catch (e: Exception) {
-                if (picked.compareAndSet(false, true)) {
-                    answer[0] = "弹窗失败: ${e.message}"
-                    latch.countDown()
-                }
+        if (browserPage.taken) {
+            TAKEN_HINT
+        } else {
+            runOnUiThread { browserPage.open(url) }
+            // 等待页面加载完成并同步扫描回填, 确保后续 browser_scan/click 拿到新页元素(慢网/重站点防串页)
+            // 2026-12-05: 回执按真实加载结果给, 不再无条件说"已打开"
+            val ok = browserPage.waitLoaded(10_000)
+            if (ok) {
+                browserPage.scanSync(4000)
+                "已打开: $url (页面已加载完成, 可直接 scan/click)"
+            } else {
+                "页面打开超时: 10 秒内未完成加载(慢网或被拦截), 可先 browser(action=text) 看当前内容"
             }
         }
-        // 阻塞等待用户点选(对话框取消/关闭即返回, 此超时仅为极端兜底)
-        latch.await(120, TimeUnit.SECONDS)
-        val sel = answer[0] ?: "用户未作答(超时/取消)"
-        // 交互留痕: 系统气泡 + 记入 session_msgs(主线程)
-        val finalSel = sel
-        runOnUiThread {
-            appendSys(getString(R.string.ask_user_trace, question, finalSel))
-            messages.add(MemoryDb.SessionMsg(
-                "system",
-                getString(R.string.ask_user_trace, question, finalSel),
-                "", "", "", System.currentTimeMillis(), -1))
-            currentSaved = false
-            maybeSaveCurrent()
+    }
+    // 2026-12-05: 读取类也过闸——关页后不再读幽灵 DOM, 接管期间 AI 也不该继续扫页面
+    LocalEngine.onBrowserScan = { browserOp {
+        browserPage.scanSync(4000)
+        browserPage.elementsSnapshot().toString()
+    } }
+    LocalEngine.onBrowserText = { browserOp { browserPage.fetchTextSync(4000) } }
+    // 2026-12-05: 用户接管期间操作类工具一律拒绝, AI 收到提示后自然停下等交还
+    LocalEngine.onBrowserScroll = { d -> browserOp { browserPage.scrollBySync(d) } }
+    LocalEngine.onBrowserClick = { i -> browserOp { browserPage.clickIndex(i) } }
+    LocalEngine.onBrowserType = { i, t -> browserOp { browserPage.typeIndex(i, t) } }
+    LocalEngine.onBrowserUpload = { i, local -> browserOp { browserPage.uploadIndex(i, local) } }
+    LocalEngine.onBrowserClear = { full -> browserPage.clearCacheForAi(full) }
+    LocalEngine.onBrowserSaveCookies = { site -> browserPage.cookieStringFor(site) }
+    // 2026-12-05: AI 主动关页 / 交还用户接管(遇到验证码时由模型自己交权, 不必等用户点)
+    LocalEngine.onBrowserClose = {
+        if (!browserPage.open) "浏览器当前未打开"
+        else {
+            runOnUiThread { browserPage.close() }
+            "已关闭浏览器页"
         }
-        sel
+    }
+    LocalEngine.onBrowserTakeover = { on ->
+        if (!browserPage.open) "浏览器当前未打开"
+        else {
+            runOnUiThread { if (browserPage.taken != on) browserPage.toggleTakeover() }
+            if (on) "已交还用户接管: 用户现在可直接点网页(验证码/登录)。用户答复后再调 browser(action=takeover,on=false) 交还 AI"
+            else "已交还 AI 继续操作"
+        }
+    }
+    // AI ask_user 澄清桥接(2026-12-06 合并门禁底部面板): question 壳走 SecurityUi 队列,
+    // work 线程阻塞等待用户在底部面板点选/输入, 决策后同步返回文本回注模型
+    LocalEngine.onAskUser = { question, options, allowCustom ->
+        if (!SecurityUi.hasForeground()) {
+            "[ask_user] 需要向你确认: $question (当前无界面可弹窗, AI 请基于已有信息自行判断继续)"
+        } else {
+            val answer = java.util.concurrent.atomic.AtomicReference<String>(null)
+            // request 在 work 线程阻塞, 返回即已决策/超时(2 分钟由 SecurityUi 兜底)
+            SecurityUi.request(this, tool = "ask_user", arg = question,
+                risk = SecurityConfig.RiskLevel.LOW,
+                template = "question", title = getString(R.string.ask_user_title),
+                body = question, options = options, allowCustom = allowCustom,
+                textResult = { answer.set(it) })
+            val sel = answer.get() ?: "用户未作答(超时/取消)"
+            // 2026-12-07 用户拍板: 留痕不进聊天流——问题已在面板展示, 决策即完事,
+            // 聊天里那份只读复读是二次确认, 无操作价值; 选择经返回值回注模型
+            sel
+        }
     }
     // 自动落盘: 页面加载后检测到当前域 Cookie 变化即写入 site_auth.json(浏览器登录一次, 静默通道自动带登录态)
     browserPage.autoSaveCookie = { host, cookie ->
@@ -191,4 +206,11 @@ internal fun MainActivity.setupSystemGestures() {
             }
         }
     })
+}
+
+/** 用户接管期间的操作闸门(2026-12-05): 统一拒绝, 避免四份 if 把入口函数顶过复杂度阈值 */
+private fun MainActivity.browserOp(block: () -> String): String = when {
+    !browserPage.open -> BROWSER_CLOSED_HINT
+    browserPage.taken -> TAKEN_HINT
+    else -> block()
 }

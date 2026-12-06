@@ -84,3 +84,9 @@ __pycache__/
 # 本地压测产物
 sm-*/
 .nfs*
+
+# Alpine rootfs (构建必需, 约 3.8MB)
+
+# 公开版不含任何 GPL 组件（proot/Alpine），完整版见 ../NyralPro
+/app/src/main/jniLibs/
+/app/src/main/assets/alpine.tgz

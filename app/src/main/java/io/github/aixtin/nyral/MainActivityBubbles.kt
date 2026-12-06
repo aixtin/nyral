@@ -38,9 +38,12 @@ internal fun MainActivity.bubble(content: String, isUser: Boolean): View {
     // 纯文件卡片消息(文件/视频/上传音频): 文件名在渲染时已按参考宽度手动中间省略(短名自适应, 长名保留首尾+后缀)
     val isFileCard = isUser && (content.contains("[文件:") || content.contains("[视频:")) &&
         content.replace(Regex("""\[.+?\]\(att://[^)]+\)"""), "").trim().isEmpty()
-    return TextView(this).apply {
+    // 长文本按附件卡片渲染(超 6 行): 判定在绑定前完成, 避免先渲染全文再变矮造成列表跳动
+    val longText = isUser && !pureImage && !pureVideo && !pureAudio && !isFileCard &&
+        isLongUserText(content, userMaxW)
+    val tv = TextView(this).apply {
         if (isUser) {
-            text = renderUserContent(content)
+            text = if (longText) longTextCard(content) else renderUserContent(content)
             movementMethod = LinkMovementMethod.getInstance()
             // 视频缩略图异步就绪后重建本气泡文本以显示画面缩略图(原: 系统栈取帧失败→ 仅文件卡片)
             val vkN = Regex("""\[视频:.+?\]\(att://([^)]+)\)""").find(content)?.groupValues?.get(1)
@@ -90,7 +93,7 @@ internal fun MainActivity.bubble(content: String, isUser: Boolean): View {
             // 否则长文件名(content>60)触发 maxW 固定宽, 图片 span 在 TextView 内默认左对齐,
             // 整个图片气泡会被推到屏幕左侧(右对齐被固定宽度架空)
             width = when {
-                isUser && content.length > 60 && !isFileCard && !edgeImage -> userMaxW
+                isUser && content.length > 60 && !isFileCard && !edgeImage && !longText -> userMaxW
                 else -> ViewGroup.LayoutParams.WRAP_CONTENT
             }
             gravity = if (isUser) Gravity.END else Gravity.START
@@ -98,8 +101,9 @@ internal fun MainActivity.bubble(content: String, isUser: Boolean): View {
         }
         // 附件消息(含图片 span)不能用 setTextIsSelectable: 该模式下 ReplacementSpan 图片不绘制;
         // 纯文本消息保持可选中复制
-        if (!content.contains("att://")) makeCopyable(this)
+        if (!longText && !content.contains("att://")) makeCopyable(this)
     }
+    return tv
 }
 
 /**

@@ -10,6 +10,7 @@ internal data class Element(val x: Int, val y: Int, val w: Int, val h: Int, val 
  * 返回识别到的元素数; 页面无地址立即返回当前数。
  */
 internal fun BrowserPage.scanSync(timeoutMs: Long): Int {
+    paintStatus("扫描页面")
     val latch = CountDownLatch(1)
     act.runOnUiThread {
         scanLatch = latch
@@ -40,6 +41,7 @@ internal fun BrowserPage.fetchTextSync(timeoutMs: Long): String {
  *  回报正则允许负值, 修复负方向滚动只回"已发出"不回实际滚动量的静默问题;
  *  页面无可滚动区域(整页已在视口内/弹窗锁滚/仍在加载)与已到边界分开提示 */
 internal fun BrowserPage.scrollBySync(delta: Int): String {
+    paintStatus(if (delta > 0) "向下滚动" else "向上滚动")
     val latch = CountDownLatch(1)
     actionResult = ""
     actionLatch = latch

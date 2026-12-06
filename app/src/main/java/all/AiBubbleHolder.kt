@@ -79,6 +79,8 @@ internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTicka
         var shownLen = 0
         var lastFrameNs = 0L
         var typeActive = false
+        var inkAnim: android.animation.ValueAnimator? = null
+        var lastStepChars = 0
         var typeFinishedRender = false
         var lastAdvanceNs = 0L         // 上次实际推进字符的时间戳(防长时间冻结)
         var lastRenderNs = 0L          // 上次真正 setText 渲染的时间戳(批量渲染节流, 消除蹦迪)
@@ -141,6 +143,13 @@ internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTicka
     internal var lastSnippet: String? = null     // 当前展示片段(相同不重切, 避免动画空转)
     internal var lastThinkChars = 0              // 思考封段时的字数(完成→收尾间计数过渡展示)
     internal var statusSealed = false            // 收尾定格后不再轮播
+    // 12-05: 正文开始输出后, 前面的思考行/工具行收成一条摘要(点击展开还原)
+    internal var progressSummary: TextView? = null
+    internal val progressRows = ArrayList<View>()
+    internal var progressBox: LinearLayout? = null
+    internal var progressAction: LinearLayout? = null
+    internal val progressHistory = ArrayList<View>()
+    internal var progressOpen = false
     internal var waitStartMs = 0L                // 等待计时起点(思考/工具态), 0=未激活
     internal var waitStage = ""                  // 等待阶段名("思考"/"工具"), 非空=计时激活
 
@@ -210,11 +219,12 @@ internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTicka
         // 帧合并锚底(2026-09-23): 本帧内容真实增长过 -> 通知主层在同一个 preDraw 里
         // scrollBy 补偿增长量, 视口锚底 = 内容原地生长, 不再依赖 delta 事件事后追滚;
         // 收尾帧(09-24): finished 一并上报, 允许 preDraw 在 typing 已结束时仍补偿最后一次排版增长
-        if (advanced || finished) host.onTypeGrownFrame(finished)
         if (!running) {
             TypewriterCenter.unregister(this)   // 无活跃打字段: 退出帧循环
             return false
         }
+        // 本轮对齐(2026-12-06 抄底): 本帧文字真实增长过 -> 布局后按唯一不变量对齐视口
+        if (advanced) host.chatRec.post { host.alignTurnToViewport() }
         return true
     }
 
@@ -253,7 +263,6 @@ internal val liveTick = object : Runnable {
             if (tv.text?.toString() != raw) {
                 tv.text = raw
                 keepBubbleWidth(b, tv)
-                host.onTypeGrownFrame(false)   // 内容增长同帧锚底(用户上翻时自动让位)
             }
         }
         uiHandler.postDelayed(this, LIVE_TICK_MS)

@@ -1,3 +1,5 @@
+@file:Suppress("InvalidPackageDeclaration", "TooManyFunctions") // all/ 目录沿用包名; 下载域本就聚在单文件(续传/落盘/转文本同一条链)
+
 package io.github.aixtin.nyral
 
 import android.content.Context
@@ -41,8 +43,84 @@ internal fun webSave(context: Context, arg: String): String {
 }
 
 /** 单次下载尝试; retryable=true 表示连接被重置可重试, false 为确定性失败无需重试 */
-private data class DlResult(val success: Boolean, val msg: String, val retryable: Boolean = false)
+/** 2026-12-04: 下载失败原因码, 让模型知道是 DNS/连接/证书/超时/断流还是写盘问题 */
+private fun dlCause(e: Throwable): String {
+    val m = (e.message ?: "").lowercase()
+    return when {
+        e is java.net.UnknownHostException -> "dns"
+        e is javax.net.ssl.SSLException -> "tls"
+        m.contains("timeout") || m.contains("timed out") -> "timeout"
+        m.contains("reset") || m.contains("broken pipe") || m.contains("eof") -> "reset"
+        else -> "io"
+    }
+}
 
+private const val HTTP_SERVER_ERROR_MIN = 500
+private const val PART_MIN_BYTES = 65536L
+private const val PART_DIR_NAME = "dl_part"
+private const val MAX_DOWNLOAD_BYTES = 100L * 1024 * 1024
+private const val HTTP_CODE_OK = 200
+private const val HTTP_CODE_PARTIAL = 206
+private const val HTTP_CODE_RANGE_416 = 416
+
+private data class DlResult(
+    val success: Boolean, val msg: String, val retryable: Boolean = false,
+    val code: Int = 0, val got: Long = 0, val total: Long = -1, val stage: String = "")
+
+/**
+ * 下载断点续传(2026-12-04): 半截文件落在 app 私有 dl_part/ 下, 不污染用户可见的下载目录。
+ * 断点有效性靠三样: URL 一致 + part 实际字节数等于记录的 got + 服务端 ETag/Last-Modified 未变。
+ * 只有拿到 206 且 Content-Range 起点对得上才真正追加写; 服务端回 200(忽略 Range)就丢掉断点从头来。
+ */
+private class PartMeta {
+    var url = ""
+    var got = 0L
+    var total = -1L
+    var etag = ""
+    var lastMod = ""
+}
+
+private fun partKey(url: String): String =
+    java.security.MessageDigest.getInstance("MD5").digest(url.toByteArray())
+        .joinToString("") { String.format(java.util.Locale.US, "%02x", it) }
+
+private fun partFileOf(context: Context, url: String) =
+    java.io.File(java.io.File(context.filesDir, PART_DIR_NAME), partKey(url) + ".part")
+
+private fun metaFileOf(context: Context, url: String) =
+    java.io.File(java.io.File(context.filesDir, PART_DIR_NAME), partKey(url) + ".json")
+
+private fun readPartMeta(f: java.io.File): PartMeta? = try {
+    if (!f.isFile) null else {
+        val j = JSONObject(f.readText())
+        PartMeta().apply {
+            url = j.optString("url")
+            got = j.optLong("got", 0L)
+            total = j.optLong("total", -1L)
+            etag = j.optString("etag")
+            lastMod = j.optString("lastMod")
+        }
+    }
+} catch (e: Exception) {
+    null
+}
+
+@Suppress("LongParameterList") // 就是一条断点元信息的六个字段, 包成对象只为过检反而多一层
+private fun writePartMeta(f: java.io.File, url: String, got: Long, total: Long, etag: String, lastMod: String) {
+    runCatching {
+        f.parentFile?.mkdirs()
+        f.writeText(JSONObject().put("url", url).put("got", got).put("total", total)
+            .put("etag", etag).put("lastMod", lastMod).toString())
+    }
+}
+
+private fun dropPart(context: Context, url: String) {
+    runCatching { partFileOf(context, url).delete() }
+    runCatching { metaFileOf(context, url).delete() }
+}
+
+// 重定向/SSRF/Cookie/文件名/续传是一条线性流程，拆散后错误收口更难对齐
+@Suppress("LongMethod", "ReturnCount", "CyclomaticComplexMethod", "NestedBlockDepth", "ComplexCondition", "MagicNumber")
 private fun saveOnce(context: Context, url: String, givenName: String, headers: Map<String, String>): DlResult {
     var current = url
     var hs = headers
@@ -50,17 +128,34 @@ private fun saveOnce(context: Context, url: String, givenName: String, headers: 
     while (redirects <= 5) {
         val client = pinnedClient(current, WebTools.READ_TIMEOUT * 2)
             ?: return DlResult(false, ssrfBlocked(current)?.let { "目标被 SSRF 拦截: $it" } ?: "打开连接失败(URL非法或解析失败)")
+        // 断点按当前 URL 归档: 重定向链每跳都重新判定, 避免把 A 的断点续到 B 上
+        val pFile = partFileOf(context, current)
+        val mFile = metaFileOf(context, current)
+        val meta = readPartMeta(mFile)
+        var resume = 0L
+        if (meta != null && meta.url == current && meta.got >= PART_MIN_BYTES &&
+            (meta.total <= 0 || meta.got < meta.total) && pFile.isFile && pFile.length() == meta.got
+        ) {
+            resume = meta.got
+        }
         val resp = try {
             val b = Request.Builder().url(current)
                 .header("User-Agent", WebTools.UA)
                 .header("Accept", "*/*")
             for ((k, v) in hs) b.header(k, v)
+            if (resume > 0) {
+                b.header("Range", "bytes=$resume-")
+                // If-Range: 服务端资源变了就回 200 全量, 不会把新文件拼到旧断点上
+                val validator = meta?.let { m -> m.etag.ifBlank { m.lastMod } }.orEmpty()
+                if (validator.isNotBlank()) b.header("If-Range", validator)
+            }
             // 手动跟随重定向: 每跳做 SSRF 复查 + Cookie 跨域防护(客户端已 followRedirects(false))
             client.newCall(b.build()).execute()
         } catch (e: SocketException) {
-            return DlResult(false, "下载被服务器中断(${e.message})", retryable = true)
+            return DlResult(false, "下载被服务器中断(${e.message}) stage=connect cause=" + dlCause(e),
+                retryable = true, stage = "connect")
         } catch (e: Exception) {
-            return DlResult(false, e.message ?: "未知错误")
+            return DlResult(false, (e.message ?: "未知错误") + " stage=connect cause=" + dlCause(e), stage = "connect")
         }
         try {
             val code = resp.code
@@ -71,40 +166,119 @@ private fun saveOnce(context: Context, url: String, givenName: String, headers: 
                     runCatching { URL(URL(prev), loc).toString() }.getOrNull()
                         ?: return DlResult(false, "重定向目标解析失败")
                 }
-                // SSRF 加固: 重定向目标同样复查
                 if (ssrfBlocked(current) != null) return DlResult(false, "重定向目标被 SSRF 拦截: $current")
-                // Cookie 跨域防护: 跨域丢弃原 Cookie, 并按 site_auth 为新域重新注入
                 hs = mergeHeaders(context, current, dropCookieIfCrossDomain(prev, current, hs))
                 redirects++
                 continue
             }
+            if (code == HTTP_CODE_RANGE_416) {
+                // 断点已超出服务端资源长度(文件被替换/变小): 清掉断点, 让上层重试一次从头下
+                dropPart(context, current)
+                return DlResult(false, "服务端拒绝续传范围(http=416), 断点已清除, 重试会从头下载",
+                    code = code, stage = "range", retryable = true)
+            }
             if (code !in 200..299) {
-                return DlResult(false, "HTTP $code")
+                val httpCause = if (code >= HTTP_SERVER_ERROR_MIN) "http_5xx" else "http_4xx"
+                return DlResult(false, "HTTP $code (stage=status cause=$httpCause)", code = code, stage = "status")
             }
             val disposition = resp.header("Content-Disposition")
             var name = givenName
             if (name.isEmpty()) {
-                // 依次尝试: Content-Disposition filename -> URL 路径末段
                 name = Regex("filename\\*?=(?:UTF-8'')?\"?([^\";]+)\"?").find(disposition.orEmpty())
                     ?.groupValues?.get(1)?.trim()
                     ?: current.substringAfterLast('/').substringBefore('?').ifEmpty { "download" }
             }
             name = WorkDir.sanitize(name).ifEmpty { "download" }
-            val contentLen = resp.header("Content-Length")?.toLongOrNull() ?: -1
-            if (contentLen > 100L * 1024 * 1024) return DlResult(false, "文件超过 100MB 上限 (${contentLen} 字节)")
-            val bytes = try {
-                resp.body?.byteStream()?.use { it.readBytes() }
-            } catch (e: SocketException) {
-                return DlResult(false, "下载被服务器中断(${e.message})，可能文件过大或防护墙拦截，已自动重试一次", retryable = true)
+            val contentLenRaw = resp.header("Content-Length")?.toLongOrNull() ?: -1L
+            // 206: Content-Length 只是剩余段, 总长要加上已下载部分
+            val total = if (code == HTTP_CODE_PARTIAL && contentLenRaw > 0) resume + contentLenRaw else contentLenRaw
+            if (total > MAX_DOWNLOAD_BYTES) {
+                dropPart(context, current)
+                return DlResult(false, "文件超过 100MB 上限 ($total 字节, stage=precheck cause=size)",
+                    code = code, total = total, stage = "precheck")
             }
-            if (bytes == null) return DlResult(false, "响应无内容")
-            if (bytes.size > 100 * 1024 * 1024) return DlResult(false, "文件超过 100MB 上限")
-            if (!WorkDir.write(context, name, bytes, WorkDir.SUB_DIR_DOWNLOADS)) return DlResult(false, "写入工作目录失败: $name")
-            return DlResult(true, "下载成功: ${WorkDir.displaySubPath(WorkDir.SUB_DIR_DOWNLOADS)}$name (${bytes.size} 字节)")
+            var got = if (code == HTTP_CODE_PARTIAL) resume else 0L
+            if (code == HTTP_CODE_PARTIAL) {
+                // 起点必须等于我们的断点, 否则说明服务端给了别的区间(可能多段/文件已变): 丢掉重来
+                val start = Regex("bytes\\s+(\\d+)-(\\d+)/(\\d+|\\*)")
+                    .find(resp.header("Content-Range").orEmpty())?.groupValues?.get(1)?.toLongOrNull() ?: -1L
+                if (start != resume) {
+                    dropPart(context, current)
+                    return DlResult(false, "服务端返回的续传区间与断点不符(start=$start resume=$resume), 断点已清除",
+                        code = code, stage = "range", retryable = true)
+                }
+            } else if (resume > 0) {
+                // 服务端忽略 Range 回了 200: 只能从头写, 旧断点作废
+                android.util.Log.i("Nyral", "server ignored Range (http=$HTTP_CODE_OK), restart download from 0")
+                runCatching { mFile.delete() }
+                resume = 0L
+                got = 0L
+            }
+            val etag = resp.header("ETag").orEmpty()
+            val lastMod = resp.header("Last-Modified").orEmpty()
+            val ins = resp.body?.byteStream()
+                ?: return DlResult(false, "响应无内容(got=0, stage=body)", code = code, total = total, stage = "body")
+            pFile.parentFile?.mkdirs()
+            try {
+                java.io.FileOutputStream(pFile, got > 0).use { fos ->
+                    ins.use { st ->
+                        val buf = ByteArray(8192)
+                        while (true) {
+                            val n = st.read(buf)
+                            if (n <= 0) break
+                            got += n
+                            if (got > MAX_DOWNLOAD_BYTES) {
+                                dropPart(context, current)
+                                return DlResult(false, "文件超过 100MB 上限(got=$got stage=body cause=size)",
+                                    code = code, got = got, total = total, stage = "body")
+                            }
+                            fos.write(buf, 0, n)
+                        }
+                    }
+                }
+            } catch (e: SocketException) {
+                // 服务端断流: 已写字节就是断点, 记下来下次带 Range 续
+                val keep = runCatching { pFile.length() }.getOrDefault(0L)
+                writePartMeta(mFile, current, keep, total, etag, lastMod)
+                val totStr = if (total > 0) total.toString() else "?"
+                return DlResult(false, "下载被服务器中断(${e.message}) got=$keep/$totStr stage=body cause=" + dlCause(e) +
+                    "，断点已保留, 再试会从 $keep 字节续传",
+                    retryable = true, code = code, got = keep, total = total, stage = "body")
+            } catch (e: java.io.IOException) {
+                val keep = runCatching { pFile.length() }.getOrDefault(0L)
+                writePartMeta(mFile, current, keep, total, etag, lastMod)
+                val totStr = if (total > 0) total.toString() else "?"
+                return DlResult(false, "下载读流失败(${e.message}) got=$keep/$totStr stage=body cause=" + dlCause(e) +
+                    "，断点已保留, 再试会从 $keep 字节续传",
+                    retryable = true, code = code, got = keep, total = total, stage = "body")
+            }
+            val partLen = runCatching { pFile.length() }.getOrDefault(0L)
+            if (partLen <= 0L) {
+                dropPart(context, current)
+                return DlResult(false, "响应无内容(got=0, stage=body cause=empty)",
+                    code = code, total = total, stage = "body")
+            }
+            // 长度已知但对不上: 半截文件不写进工作目录, 留断点等下一轮
+            if (total > 0 && partLen < total) {
+                writePartMeta(mFile, current, partLen, total, etag, lastMod)
+                return DlResult(false, "下载未完成(got=$partLen/$total stage=body cause=eof)，断点已保留, 再试会续传",
+                    retryable = true, code = code, got = partLen, total = total, stage = "body")
+            }
+            if (!workDirWriteFromFile(context, name, pFile, WorkDir.SUB_DIR_DOWNLOADS)) {
+                writePartMeta(mFile, current, partLen, total, etag, lastMod)
+                return DlResult(false, "写入工作目录失败: $name (got=$partLen stage=write cause=disk)",
+                    code = code, got = partLen, total = total, stage = "write")
+            }
+            dropPart(context, current)
+            val tot = if (total > 0) ", total=$total" else ""
+            val resumeNote = if (resume > 0) ", 续传自 $resume 字节" else ""
+            return DlResult(true, "下载成功: ${WorkDir.displaySubPath(WorkDir.SUB_DIR_DOWNLOADS)}$name" +
+                " ($partLen 字节, http=$code$tot$resumeNote)", code = code, got = partLen, total = total, stage = "done")
         } catch (e: SocketException) {
-            return DlResult(false, "下载被服务器中断(${e.message})", retryable = true)
+            return DlResult(false, "下载被服务器中断(${e.message}) stage=body cause=" + dlCause(e),
+                retryable = true, stage = "body")
         } catch (e: Exception) {
-            return DlResult(false, e.message ?: "未知错误")
+            return DlResult(false, (e.message ?: "未知错误") + " cause=" + dlCause(e))
         } finally {
             resp.close()
         }

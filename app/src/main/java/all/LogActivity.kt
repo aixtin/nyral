@@ -241,8 +241,8 @@ class LogActivity : Activity() {
 
     private fun exportLogs() {
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-        val n1 = exportOne(LogStore.MAIN, "Nyral_主日志_" + stamp + ".txt", WorkDir.SUB_DIR_LOG_MAIN)
-        val n2 = exportOne(LogStore.MEM, "Nyral_辅助AI日志_" + stamp + ".txt", WorkDir.SUB_DIR_LOG_MEM)
+        val n1 = exportOne(LogStore.MAIN, getString(R.string.log_export_main) + stamp + ".txt", WorkDir.SUB_DIR_LOG_MAIN)
+        val n2 = exportOne(LogStore.MEM, getString(R.string.log_export_mem) + stamp + ".txt", WorkDir.SUB_DIR_LOG_MEM)
         val msg = if (n1 != null && n2 != null)
             getString(R.string.log_13) + WorkDir.displaySubPath(WorkDir.SUB_DIR_LOG_MAIN) + n1 + "、" + n2
                   else getString(R.string.log_14)

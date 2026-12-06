@@ -11,6 +11,7 @@ import android.widget.Toast
 /** 会话域(MainActivity 扩展): 新建会话/切换会话/会话保存/会话列表刷新 —— 自 MainActivity.kt 拆出 */
 
     internal fun MainActivity.startNewSession() {
+        turnPinned = false   // 换会话: 解除上一轮的翻页钉住
         // AI 正在输出时切会话: 取消引擎 + 失效代际, 防止其把未完成的回复写进新会话历史
         cancelActiveRequest(LocalEngine.CancelReason.SESSION_SWITCH)
         maybeSaveCurrent()
@@ -29,6 +30,7 @@ import android.widget.Toast
     }
 
     internal fun MainActivity.openSession(id: Long, locateSeq: Int? = null) {
+        turnPinned = false   // 换会话: 解除上一轮的翻页钉住
         // AI 正在输出时切会话: 取消引擎 + 失效代际, 防止其把未完成的回复写进新会话历史
         cancelActiveRequest(LocalEngine.CancelReason.SESSION_SWITCH)
         maybeSaveCurrent()
@@ -65,6 +67,7 @@ import android.widget.Toast
         CapabilityScope.setSessionKind(db.sessionKindOf(id))
         // 吸底修复: 切会话重置用户滚动标记(旧会话的"正在阅读"不应带入新会话), 新会话默认追底
         scrollUserScrolled = false
+        jumpFabAutoHidden = false   // 切会话: 旧会话的按钮自动隐藏状态不带入(2026-12-07)
         activeAiHolder?.resumeTypewriter()   // 切会话: 恢复慢打(09-25)
         session.resetStreamUi()
         updateJumpFab()
@@ -98,7 +101,7 @@ import android.widget.Toast
                 // 吸底修复: AsyncListDiffer 的 onCommitted 可能迟到(用户切会话后已开始上翻),
                 // 用户已触摸列表就让位, 不再拉底打断阅读(不触摸则正常定位底部)
                 Log.d("SCROLLDBG", "openSession commit id=" + id + " scrolled=" + scrolled + " uScroll=" + scrollUserScrolled + " itemCount=" + chatAdapter.itemCount + " attached=" + chatRec.isAttachedToWindow + " h=" + chatRec.height)
-                if (!scrollUserScrolled) scrollToBottom()
+                if (!scrollUserScrolled) jumpToBottom()
             }
         }
         buildRowsFromMessages {

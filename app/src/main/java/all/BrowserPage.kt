@@ -62,6 +62,15 @@ internal class BrowserPage(internal val act: MainActivity) {
 
     /** WebView 是否已创建(未创建时读取 web 会触发懒创建) */
     internal fun webReady(): Boolean = webImpl != null
+
+    /** 关页时清空心里的 DOM(2026-12-05): 懒创建语义下只在已创建时执行, 避免 close 后仍能读文本/扫元素 */
+    internal fun wipeDom() {
+        if (webImpl == null) return
+        runCatching { web.loadUrl("about:blank") }
+        // 2026-12-07 白屏修复: DOM 已清空, loaded 必须复位——否则重开时 ensureLoad
+        // 认为"已加载过"什么都不装, WebView 停在 about:blank 上全白(重装进程重启才恢复)
+        loaded = false
+    }
     internal lateinit var thinkBody: TextView
     internal lateinit var thinkAll: TextView
     internal var thinkLog = ""
@@ -69,7 +78,7 @@ internal class BrowserPage(internal val act: MainActivity) {
     internal lateinit var thinkScrollBox: android.widget.ScrollView
     internal lateinit var highlight: BrowserHighlightView
     internal lateinit var takeover: TextView
-    internal var taken = false      // 用户是否接管中
+    @Volatile internal var taken = false      // 用户是否接管中(AI 工具线程会读, 见 TAKEN_HINT)
     internal var loaded = false     // 网页是否已加载(首个页面)
     internal var lastUrl = ""       // 最近一次 open 指定的地址(WebView.getUrl 加载完成前为空, 用于调试状态回显)
 
@@ -167,3 +176,9 @@ internal class BrowserPage(internal val act: MainActivity) {
 
 
 }
+
+/** 用户接管期间操作类工具的拒绝文案(2026-12-05): 明确告诉模型别重试, 让它自然让位 */
+internal const val TAKEN_HINT = "用户已接管, 操作暂停。不要重试, 等用户交还后再继续"
+
+/** 浏览器未打开时所有浏览器工具的拒绝文案(2026-12-05): 关页后不允许再读幽灵 DOM */
+internal const val BROWSER_CLOSED_HINT = "浏览器已关闭, 请先用 browser(action=open) 打开目标页面"

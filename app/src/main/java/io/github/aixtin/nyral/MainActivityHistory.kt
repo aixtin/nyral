@@ -75,10 +75,10 @@ internal fun MainActivity.formatTimeTag(ts: Long): String {
     val now = java.util.Calendar.getInstance()
     val sameDay = c.get(java.util.Calendar.YEAR) == now.get(java.util.Calendar.YEAR) && c.get(java.util.Calendar.DAY_OF_YEAR) == now.get(java.util.Calendar.DAY_OF_YEAR)
     val hm = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(ts)
-    if (sameDay) return "今天 " + hm
+    if (sameDay) return getString(R.string.hist_today) + hm
     val yesterday = java.util.Calendar.getInstance().apply { add(java.util.Calendar.DAY_OF_YEAR, -1) }
     val isYesterday = c.get(java.util.Calendar.YEAR) == yesterday.get(java.util.Calendar.YEAR) &&
         c.get(java.util.Calendar.DAY_OF_YEAR) == yesterday.get(java.util.Calendar.DAY_OF_YEAR)
-    if (isYesterday) return "昨天 " + hm
+    if (isYesterday) return getString(R.string.hist_yesterday) + hm
     return java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(ts)
 }

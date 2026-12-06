@@ -1,5 +1,6 @@
 package io.github.aixtin.nyral
 
+import android.app.AlertDialog
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
@@ -7,6 +8,7 @@ import android.view.ViewGroup
 import android.view.animation.AlphaAnimation
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextSwitcher
 import android.widget.TextView
 
@@ -31,7 +33,7 @@ internal fun buildThinkRowViews(host: MainActivity): List<View> {
         setFactory {
             TextView(host).apply {
                 // 13sp 次级字阶(正文 15sp), 与青春版思考栏一致
-                textSize = 13f
+                textSize = Ui.FS_SM
                 setTextColor(THINK_TEXT)
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
@@ -42,7 +44,7 @@ internal fun buildThinkRowViews(host: MainActivity): List<View> {
         outAnimation = AlphaAnimation(1f, 0f).apply { duration = (180L * TypewriterCenter.slowMul()).toLong() }
     }
     val count = TextView(host).apply {
-        textSize = 11f
+        textSize = Ui.FS_CAP
         setTextColor(THINK_TEXT)
         maxLines = 1
         gravity = Gravity.END
@@ -75,7 +77,7 @@ internal fun buildToolRowViews(host: MainActivity): List<View> {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(host.dp(12), host.dp(9), host.dp(12), host.dp(9))
-        background = rounded(host.dp(10), floatBubbleColor(BUBBLE_AI))
+        background = rounded(host.dp(Ui.R_MD), floatBubbleColor(BUBBLE_AI))
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = host.dp(3)
@@ -83,13 +85,13 @@ internal fun buildToolRowViews(host: MainActivity): List<View> {
         }
     }
     val title = TextView(host).apply {
-        textSize = 13f
+        textSize = Ui.FS_SM
         setTextColor(BUBBLE_AI_TEXT)
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
     }
     val status = TextView(host).apply {
-        textSize = 11f
+        textSize = Ui.FS_CAP
         maxLines = 1
     }
     row.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -166,16 +168,12 @@ internal fun toggleInlineDrawer(
 // ==== 流式侧: 内联思考行 ====
 
 /** 确保思考行存在并移到列末尾(跟随最新活动) */
+@Suppress("UnusedParameter")
 internal fun AiBubbleHolder.ensureThinkRow(b: AiBubbleHolder.ThinkingBlock, slot: Pair<ViewGroup, Int>? = null) {
     val shell = b.rowShell
     if (shell != null) {
-        // 已存在: 整行移到列末尾, 续写跟随最新输出位置(已在末尾则不动, 避免无谓重排)
-        (shell.parent as? ViewGroup)?.let { p ->
-            if (p.indexOfChild(shell) != p.childCount - 1) {
-                p.removeView(shell)
-                addChatBubble(shell)
-            }
-        }
+        // 已存在: 被顶进历史的话重新上槽(高度不变, 只换内容)
+        if (shell.parent == null) intoProgressSlot(shell)
         b.countView?.visibility = View.VISIBLE
         b.arrow?.visibility = View.GONE
         return
@@ -187,16 +185,9 @@ internal fun AiBubbleHolder.ensureThinkRow(b: AiBubbleHolder.ThinkingBlock, slot
     b.arrow = views[3] as ImageView
     b.lastSnippet = null
     b.lastSnippetNs = 0L
-    b.rowShell?.setOnClickListener { toggleThinkDrawer(b) }
+    b.rowShell?.setOnClickListener { it.tapFeel(); toggleThinkDrawer(b) }
     val row = b.rowShell ?: return
-    if (slot != null) {
-        // 原地换装(2026-12-02): 占三点行原槽位, 顶部呼吸对齐三点行(D31 12dp), 行不跳
-        val (p, idx) = slot
-        row.setPadding(0, host.dp(12), 0, host.dp(2))
-        p.addView(row, idx.coerceIn(0, p.childCount))
-    } else {
-        addChatBubble(row)
-    }
+    intoProgressSlot(row)   // 12-05: 统一进固定动作槽(高度恒定), 三点行换装退役
     // 挂载前先填充首帧内容(setCurrentText 无动画): 避免空壳先上屏、内容随后淡入
     val s = snippet(tailThinking(b).replace("\n", " ").trim())
     b.label?.setCurrentText(s)
@@ -221,18 +212,19 @@ internal fun AiBubbleHolder.refreshThinkSnippet(b: AiBubbleHolder.ThinkingBlock,
 
 /** 思考行计数: "N字" */
 internal fun AiBubbleHolder.refreshThinkCount(b: AiBubbleHolder.ThinkingBlock) {
-    val c = "${b.count}字"
+    val c = host.getString(R.string.count_chars, b.count)
     b.countView?.let { cv -> if (cv.text.toString() != c) cv.text = c }
 }
 
 /** 思考段结束: 行内切换为首行摘要(含N字), 计数隐藏, 箭头出现提示可展开 */
 internal fun AiBubbleHolder.sealThinkRow(b: AiBubbleHolder.ThinkingBlock) {
     val label = b.label ?: return
-    val s = thinkingSummaryLine(b.text.toString())
+    val s = thinkingSummaryLine(host, b.text.toString())
     b.lastSnippet = s
     label.setText(s)
     b.countView?.visibility = View.GONE
     b.arrow?.visibility = View.VISIBLE
+    refreshProgressSummary()   // 12-05: 计数入摘要, 行留在槽里等下一件顶掉
 }
 
 /** 思考行点击: 原地展开/收起该思考段全文抽屉(单事件), 箭头指下/指右旋转 */
@@ -247,30 +239,20 @@ internal fun AiBubbleHolder.toggleThinkDrawer(b: AiBubbleHolder.ThinkingBlock) {
 // ==== 流式侧: 内联工具行 ====
 
 /** 确保工具行存在并移到列末尾(跟随最新活动) */
+@Suppress("UnusedParameter")
 internal fun AiBubbleHolder.ensureToolRow(b: AiBubbleHolder.ToolBlock, slot: Pair<ViewGroup, Int>? = null) {
     val shell = b.rowShell
     if (shell != null) {
-        (shell.parent as? ViewGroup)?.let { p ->
-            if (p.indexOfChild(shell) != p.childCount - 1) {
-                p.removeView(shell)
-                addChatBubble(shell)
-            }
-        }
+        if (shell.parent == null) intoProgressSlot(shell)
         return
     }
     val views = buildToolRowViews(host)
     b.rowShell = views[0] as LinearLayout
     b.label = views[1] as TextView
     b.statusView = views[2] as TextView
-    b.rowShell?.setOnClickListener { toggleToolDrawer(b) }
+    b.rowShell?.setOnClickListener { it.tapFeel(); toggleToolDrawer(b) }
     val row = b.rowShell ?: return
-    if (slot != null) {
-        // 原地换装(2026-12-02): 占三点行原槽位; 工具卡内容起点(3dp 边距+9dp 内边距=12dp)本就与三点行对齐
-        val (p, idx) = slot
-        p.addView(row, idx.coerceIn(0, p.childCount))
-    } else {
-        addChatBubble(row)
-    }
+    intoProgressSlot(row)   // 12-05: 统一进固定动作槽(高度恒定), 三点行换装退役
     b.label?.text = host.getString(R.string.tool_title, b.name)
     b.statusView?.text = host.getString(R.string.tool_running)
     b.statusView?.setTextColor(toolStatusMuted())
@@ -284,6 +266,7 @@ internal fun AiBubbleHolder.sealToolRow(b: AiBubbleHolder.ToolBlock) {
     val s = (if (toolIsError(b.result)) host.getString(R.string.tool_status_failed) else host.getString(R.string.tool_status_success)) + toolDurationText(ms.coerceAtLeast(0))
     if (status.text.toString() != s) status.text = s
     status.setTextColor(if (toolIsError(b.result)) TOOL_STATUS_FAIL else TOOL_STATUS_OK)
+    refreshProgressSummary()   // 12-05: 这一件的结果入摘要, 行留在槽里等下一件顶掉
 }
 
 /** 工具卡点击: 原地展开/收起该工具参数/结果抽屉(单事件) */

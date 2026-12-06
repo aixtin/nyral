@@ -535,7 +535,6 @@
     <string name="br_taken_hint">You are in control, tap the page now (e.g. CAPTCHA)</string>
     <string name="br_ai_resume">AI continues</string>
     <string name="br_returned_ai">Returned to AI</string>
-    <string name="br_welcome_ready">Welcome page ready</string>
     <string name="br_scanned">Page analyzed, %1$d actionable elements found</string>
     <string name="br_opened">Opened: %1$s</string>
     <string name="br_no_elements">No usable elements on this page</string>
@@ -615,6 +614,8 @@
     <string name="theme_default">Default</string>
     <string name="theme_flat">Flat</string>
     <string name="theme_kawaii">Kawaii</string>
+    <string name="progress_expand">View process</string>
+    <string name="progress_collapse">Collapse process</string>
     <!-- 浏览器预设搜索引擎 -->
     <string name="br_engine_baidu">Baidu</string>
     <string name="br_engine_bing">Bing</string>
@@ -1143,4 +1144,47 @@
     <string name="kb_icon_entry">E</string>
     <string name="kb_icon_book_l">B</string>
     <string name="kb_icon_chapter_l">C</string>
+    <string name='ma_long_text_card'>Long text · %1$d chars</string>
+    <string name="ai_stage_output">Outputting…</string>
+    <string name="ai_stage_connecting">Connecting…</string>
+    <string name="ai_stage_thinking">Thinking…</string>
+    <string name="ai_stage_tool">Calling tool…</string>
+    <string name="ai_stage_tidy">Tidying…</string>
+    <string name="think_summary_fallback">Thinking process</string>
+    <string name="think_summary_chars">(%1$d chars)</string>
+    <string name="count_chars">%1$d chars</string>
+    <string name="count_tools">Tools %1$d</string>
+    <string name="stage_think">Thinking</string>
+    <string name="stage_tool">Tool</string>
+    <string name="tool_status_ok">Success</string>
+    <string name="tool_status_err">Failed</string>
+    <string name="hist_today">"Today "</string>
+    <string name="hist_yesterday">"Yesterday "</string>
+    <string name="row_me">Me</string>
+    <string name="voice_auto_on">Read-aloud on</string>
+    <string name="voice_auto_off">Read-aloud off</string>
+    <string name="picker_file_title">Select file</string>
+    <string name="sheet_no_args">(no args)</string>
+    <string name="risk_low">Low risk</string>
+    <string name="risk_medium">Medium risk</string>
+    <string name="risk_high">High risk</string>
+    <string name="risk_critical">Critical</string>
+    <string name="st_pending">Pending</string>
+    <string name="st_allowed">Allowed</string>
+    <string name="st_rejected">Rejected</string>
+    <string name="st_timeout">Timed out</string>
+    <string name="notif_channel_security">Security confirm</string>
+    <string name="notif_channel_summary">Nyral service summary</string>
+    <string name="notif_service_title">Nyral services running</string>
+    <string name="notif_service_text">%1$d services running</string>
+    <string name="tab_all">All</string>
+    <string name="timeline_truncated">[Content too long, truncated]</string>
+    <string name="model_default">Default</string>
+    <string name="timer_unbound_msg">Session deleted, task binding released (session=%1$d)</string>
+    <string name="preview_text_read_fail">Cannot read text: %1$s</string>
+    <string name="log_export_main">Nyral_main_log_</string>
+    <string name="log_export_mem">Nyral_aux_ai_log_</string>
+    <string name="req_allow">✔ Allow</string>
+    <string name="req_reject">✘ Reject</string>
+    <string name="req_allow_task">✔ Create task</string>
 </resources>

@@ -38,6 +38,7 @@ import kotlin.math.roundToInt
 
 internal fun BrowserPage.typeIndex(i: Int, text: String): String {
     val e = elements.getOrNull(i) ?: return "索引越界(共 ${elements.size} 个)"
+    paintStatus("输入到「${e.label}」")
     val x = e.x; val y = e.y
     val safe = text.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r")
     val latch = CountDownLatch(1)
@@ -193,7 +194,11 @@ internal fun BrowserPage.toLoadableUrl(u: String): String {
         ?: return "https://www.baidu.com/s?wd=" + java.net.URLEncoder.encode(t, "UTF-8")
     return e.search.replace("{q}", java.net.URLEncoder.encode(t, "UTF-8"))
 }
-internal fun BrowserPage.close() { slideOut() }
+internal fun BrowserPage.close() {
+    // 2026-12-05: 关页同时清 DOM/历史, 否则 WebView 仍活着, text/scan 还能读到"幽灵页面"
+    wipeDom()
+    slideOut()
+}
 /** 网页后退一步; 无历史可退时返回 false(由调用方决定是否收起浏览器页) */
 /** browser_upload 工具: 把工作目录(Download/Nyral_work)文件注入页面第 N 个 file input;
  *  优先用 browser_scan 的元素索引定位(若该元素是 file input), 否则按页面第 N 个 input[type=file] 定位(默认0) */

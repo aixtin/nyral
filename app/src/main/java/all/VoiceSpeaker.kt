@@ -1,6 +1,7 @@
 package io.github.aixtin.nyral
 
 import android.content.Context
+import android.os.Build
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
@@ -34,6 +35,22 @@ object VoiceSpeaker {
     /** 已入队还没播完的句子数：系统引擎靠它决定什么时候熄灯 */
     private val inflight = java.util.concurrent.atomic.AtomicInteger(0)
     private val ui = android.os.Handler(android.os.Looper.getMainLooper())
+
+    private var focusRequest: android.media.AudioFocusRequest? = null
+
+    /**
+     * 音频焦点(2026-12-05): 之前完全不申请焦点, 念着的时候切到抖音, 两路声音直接叠在一起。
+     * 现在出声前拿 AUDIOFOCUS_GAIN_TRANSIENT, 别人要播时会回调 LOSS, 立刻停。
+     */
+    private val focusListener = android.media.AudioManager.OnAudioFocusChangeListener { change ->
+        if (change == android.media.AudioManager.AUDIOFOCUS_LOSS ||
+            change == android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ||
+            change == android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK
+        ) {
+            Log.i(TAG, "audio focus loss=$change, stop")
+            stop()
+        }
+    }
 
     private var engineNames: List<String?> = emptyList()
     private var engineTry = 0
@@ -98,6 +115,7 @@ object VoiceSpeaker {
         inCode = false
         inflight.set(0)
         VoiceState.set(false)
+        abandonFocus()
     }
 
     /** 关闭开关时调用：停声音并释放引擎 */
@@ -195,6 +213,8 @@ object VoiceSpeaker {
             if (stop > limit / 2) cut = cut.substring(0, stop)
             t = cut.trimEnd('，', '、', ' ')
         }
+        // 出声前拿一次音频焦点, 别的 App 抢焦点时自动停
+        requestFocus()
         // DeepSeek 官方 TTS：配了 key 且引擎选 deepseek 时优先
         val dsCtx = appCtx
         if (dsCtx != null && VoiceConfig.ttsEngine(dsCtx) == "deepseek" && DeepSeekTts.available(dsCtx)) {
@@ -237,7 +257,10 @@ object VoiceSpeaker {
         if (inflight.decrementAndGet() > 0) return
         inflight.set(0)
         ui.postDelayed({
-            if (inflight.get() == 0) VoiceState.set(false)
+            if (inflight.get() == 0) {
+                VoiceState.set(false)
+                abandonFocus()
+            }
         }, 260)
     }
 
@@ -265,6 +288,56 @@ object VoiceSpeaker {
     fun replay(raw: String, rowId: Long = 0L) {
         if (raw.isBlank()) return
         speakText(raw, rowId)
+    }
+
+    private fun requestFocus(): Boolean {
+        val ctx = appCtx
+        val am = ctx?.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
+        var ok = false
+        if (ctx != null && am != null) {
+            try {
+                ok = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    val attrs = android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                    val req = android.media.AudioFocusRequest.Builder(
+                        android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
+                    )
+                        .setAudioAttributes(attrs)
+                        .setOnAudioFocusChangeListener(focusListener)
+                        .build()
+                    focusRequest = req
+                    am.requestAudioFocus(req) == android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+                } else {
+                    @Suppress("DEPRECATION")
+                    am.requestAudioFocus(
+                        focusListener,
+                        android.media.AudioManager.STREAM_MUSIC,
+                        android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
+                    ) == android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "requestFocus: ${e.message}")
+            }
+        }
+        return ok
+    }
+
+    private fun abandonFocus() {
+        val ctx = appCtx ?: return
+        val am = ctx.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager ?: return
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                focusRequest?.let { am.abandonAudioFocusRequest(it) }
+            } else {
+                @Suppress("DEPRECATION")
+                am.abandonAudioFocus(focusListener)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "abandonFocus: ${e.message}")
+        }
+        focusRequest = null
     }
 
     private fun ensureEngine(): TextToSpeech? {
@@ -321,7 +394,8 @@ object VoiceSpeaker {
                         rateApplied = r
                         for ((q, rid) in queued) {
                             VoiceState.claim(rid)
-                            speakPieces(e, q)
+                            // 走统一入口，避免绕过 DeepSeek 分支直接拿系统引擎补播
+                            speakText(q, rid)
                         }
                     }
                 }

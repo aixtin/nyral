@@ -48,10 +48,15 @@ object SecurityUi {
         val template: String = "tool_exec",   // tool_exec / task_create / question / confirm / raw
         val title: String? = null,            // 弹窗标题, null 用默认"安全确认"
         val body: String? = null,             // 结构化正文(按 template 渲染), null 用默认工具摘要
-        val allowLabel: String = "✔ 允许执行",
-        val rejectLabel: String = "✘ 拒绝",
+        val allowLabel: String = "",
+        val rejectLabel: String = "",
         // 决策回调: 非空时替代默认 grantTicket(如 task_create 壳做打包授权入库); 允许/拒绝/超时均收到结果
-        val decision: ((Boolean) -> Unit)? = null
+        val decision: ((Boolean) -> Unit)? = null,
+        // ===== question 壳(2026-12-06 合并 ask_user): 选项点选 + 可选自定义输入 =====
+        val options: List<String> = emptyList(),
+        val allowCustom: Boolean = false,
+        // 文本决策回调: question 壳专用, decideText 触发, 不进审计
+        val textResult: ((String) -> Unit)? = null
     ) {
         @Volatile var status: String = "PENDING"  // PENDING / ALLOWED / REJECTED / TIMEOUT
     }
@@ -76,6 +81,10 @@ object SecurityUi {
     @JvmStatic
     fun unregister() { activity = null }
 
+    /** question 壳前置判断: 前台有界面才走底部面板, 否则调用方降级为文本回注 */
+    @JvmStatic
+    fun hasForeground(): Boolean = activity != null
+
     fun snapshot(): List<PendingRequest> = queue.toList()
 
     /**
@@ -93,9 +102,12 @@ object SecurityUi {
         template: String = "tool_exec",
         title: String? = null,
         body: String? = null,
-        allowLabel: String = "✔ 允许执行",
-        rejectLabel: String = "✘ 拒绝",
-        decision: ((Boolean) -> Unit)? = null
+        allowLabel: String = "",
+        rejectLabel: String = "",
+        decision: ((Boolean) -> Unit)? = null,
+        options: List<String> = emptyList(),
+        allowCustom: Boolean = false,
+        textResult: ((String) -> Unit)? = null
     ): Boolean? {
         if (Looper.myLooper() == Looper.getMainLooper()) return null
         val req = PendingRequest(
@@ -107,7 +119,8 @@ object SecurityUi {
             result = AtomicReference(null),
             deadlineMs = System.currentTimeMillis() + REQUEST_TIMEOUT_MS,
             template = template, title = title, body = body,
-            allowLabel = allowLabel, rejectLabel = rejectLabel, decision = decision
+            allowLabel = allowLabel, rejectLabel = rejectLabel, decision = decision,
+            options = options, allowCustom = allowCustom, textResult = textResult
         )
         pending[req.requestId] = req
         queue.add(req)
@@ -160,6 +173,22 @@ object SecurityUi {
         notifyQueueChanged()
     }
 
+    /**
+     * question 壳文本决策入口(2026-12-06 合并 ask_user):
+     * 等价 decide(allowed=true) 但不签票据不进审计, 结果经 textResult 回传给阻塞中的调用方。
+     */
+    @JvmStatic
+    fun decideText(ctx: Context, requestId: String, text: String) {
+        val req = pending[requestId] ?: return
+        req.status = "ALLOWED"
+        req.textResult?.invoke(text)
+        req.result.set(true)
+        req.latch.countDown()
+        pending.remove(requestId)
+        queue.remove(req)
+        notifyQueueChanged()
+    }
+
     private fun notifyQueueChanged() {
         onQueueChanged?.invoke(snapshot())
     }
@@ -168,7 +197,7 @@ object SecurityUi {
     private fun postNotification(ctx: Context, req: PendingRequest) {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-        nm.createNotificationChannel(NotificationChannel(CHANNEL_ID, "安全确认", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_ID, ctx.getString(R.string.notif_channel_security), NotificationManager.IMPORTANCE_HIGH))
 
         val allow = Intent(ctx, SecurityConfirmReceiver::class.java)
             .setAction(SecurityConfirmReceiver.ACTION_ALLOW)
@@ -191,8 +220,8 @@ object SecurityUi {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ERROR)
             .setOngoing(true)
-            .addAction(0, req.allowLabel, piAllow)
-            .addAction(0, req.rejectLabel, piReject)
+            .addAction(0, req.allowLabel.ifBlank { ctx.getString(R.string.req_allow) }, piAllow)
+            .addAction(0, req.rejectLabel.ifBlank { ctx.getString(R.string.req_reject) }, piReject)
             .build()
         nm.notify(req.code, n)
     }

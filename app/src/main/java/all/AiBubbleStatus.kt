@@ -43,7 +43,7 @@ internal fun AiBubbleHolder.ensureStatusRow() {
             setFactory {
                 TextView(host).apply {
                     // 2026-10-30 第三批: 折叠条降到 13sp(正文 15sp), 字阶与正文再拉开一级
-                    textSize = 13f
+                    textSize = Ui.FS_SM
                     setTextColor(THINK_TEXT)
                     maxLines = 1
                     // 宽度封顶(行整体不超 chatMaxW 且给右侧计数预留空间):
@@ -60,7 +60,7 @@ internal fun AiBubbleHolder.ensureStatusRow() {
             minimumWidth = host.dp(64)   // 只兜住短片段("💭 …"量级), 避免 140dp 撑出大片右侧留白
         }
         val counter = TextView(host).apply {
-            textSize = 11f
+            textSize = Ui.FS_CAP
             setTextColor(THINK_TEXT)
             maxLines = 1   // 兜底: 即使被压缩也不竖排(正常态有 sw maxWidth 预留, 不会触发截断)
             ellipsize = TextUtils.TruncateAt.END
@@ -73,7 +73,7 @@ internal fun AiBubbleHolder.ensureStatusRow() {
         })
         val arrow = TextView(host).apply {
             text = "›"
-            textSize = 13f
+            textSize = Ui.FS_SM
             setTextColor(THINK_TEXT)
             visibility = View.GONE
         }
@@ -110,20 +110,20 @@ internal fun AiBubbleHolder.currentSnippet(): String? {
         else "${tb.name} → ${snippet(r)}"
     }
     thinkingBlocks.lastOrNull()?.let {
-        return thinkingSummaryLine(it.text.toString())   // 轻量版形态: 结束后显示首行摘要
+        return thinkingSummaryLine(host, it.text.toString())   // 轻量版形态: 结束后显示首行摘要
     }
     return null
 }
 
 /** 轻量版思考摘要: 首行有效文字(去 MD 前缀)截断 22 字 + 全文字数, 形如 "用户坚持…（128字）" */
-internal fun thinkingSummaryLine(text: String): String {
+internal fun thinkingSummaryLine(host: android.content.Context, text: String): String {
     val firstLine = text.lineSequence()
         .map { it.trim().trimStart('#', '>', '-', '*', ' ') }
         .firstOrNull { it.isNotEmpty() }
         .orEmpty()
-    val t = firstLine.ifEmpty { "思考过程" }
+    val t = firstLine.ifEmpty { host.getString(R.string.think_summary_fallback) }
     val clipped = if (t.length > 22) t.take(22).trimEnd() + "…" else t
-    return "$clipped（${text.length}字）"
+    return "$clipped" + host.getString(R.string.think_summary_chars, text.length)
 }
 
 internal fun AiBubbleHolder.snippet(s: String): String =
@@ -165,8 +165,8 @@ internal fun AiBubbleHolder.updateStatusCounter() {
     if (statusSealed) return
     val tv = statusCounter ?: return
     val b = activeThinking
-    val t = if (b != null && !b.collapsed) "${b.count}字"
-    else if (toolBlocks.isNotEmpty()) "工具 ${toolBlocks.size}"
+    val t = if (b != null && !b.collapsed) host.getString(R.string.count_chars, b.count)
+    else if (toolBlocks.isNotEmpty()) host.getString(R.string.count_tools, toolBlocks.size)
     else null   // 轻量版形态: 思考结束后计数隐藏, 字数由摘要行"（N字）"承载
     if (t != null) {
         val wait = if (waitStage.isNotEmpty() && waitStartMs > 0) {
@@ -294,11 +294,11 @@ internal fun AiBubbleHolder.refreshExpandedTimeline() {
     for (e in timelineEvents) {
         when (e) {
             is AiBubbleHolder.ThinkingBlock -> e.tlView?.let {
-                val t = safeTimelineText(e.text.toString())
+                val t = safeTimelineText(host, e.text.toString())
                 if (it.text.toString() != t) it.text = t
             }
             is AiBubbleHolder.ToolBlock -> e.tlView?.let {
-                val t = safeTimelineText(e.expandedText(host))
+                val t = safeTimelineText(host, e.expandedText(host))
                 if (it.text.toString() != t) it.text = t
             }
             else -> {}
@@ -315,7 +315,7 @@ internal fun AiBubbleHolder.showTool(name: String, arg: String) {
     val slot = loadingRow?.let { lr -> (lr.parent as? ViewGroup)?.let { p -> p to p.indexOfChild(lr) } }
     stopLoading()
     statusSealed = false
-    waitStage = "工具"
+    waitStage = host.getString(R.string.stage_tool)
     waitStartMs = System.currentTimeMillis()
     val b = AiBubbleHolder.ToolBlock(name, arg)
     b.startMs = System.currentTimeMillis()   // 工具卡耗时计算起点
@@ -326,14 +326,14 @@ internal fun AiBubbleHolder.showTool(name: String, arg: String) {
     } else {
         ensureToolRow(b, slot)   // 内联工具行; slot 非空时原位顶替三点行
     }
-    host.onStatusGrown()   // 工具状态行出现/移动: 通知主层锚底跟随(09-24)
+    host.chatRec.post { host.alignTurnToViewport() }
 }
 
 /** 工具结果回填: 展开态刷新时间线块, 内联工具卡状态切到「成功 · 耗时」绿色 */
 internal fun AiBubbleHolder.setToolResult(name: String, result: String) {
     val b = toolBlocks.lastOrNull() ?: return
     b.result = result
-    b.tlView?.let { it.text = safeTimelineText(b.expandedText(host)) }
+    b.tlView?.let { it.text = safeTimelineText(host, b.expandedText(host)) }
     if (ModeConfig.actionTrack()) {
         // 行动轨道: 标题加完成标记(右侧 badge-check 图标), 详情含结果(展开可见)
         b.titleView?.let { tv ->
@@ -347,5 +347,4 @@ internal fun AiBubbleHolder.setToolResult(name: String, result: String) {
     } else {
         sealToolRow(b)
     }
-    host.onStatusGrown()   // 工具结果回填: 通知主层锚底跟随(09-24)
 }

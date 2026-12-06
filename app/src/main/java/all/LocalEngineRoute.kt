@@ -4,7 +4,9 @@ package io.github.aixtin.nyral
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
-internal fun LocalEngine.buildRouteMessages(context: Context, history: String, attachments: List<LocalEngine.Attachment> = emptyList(), memInject: String? = null, patHint: String? = null): JSONArray {
+// 存量: system 组装本就单函数线性拼接，拆开会让提示词顺序难以对照，按单函数保留
+@Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod", "NestedBlockDepth")
+internal fun LocalEngine.buildRouteMessages(context: Context, history: String, attachments: List<LocalEngine.Attachment> = emptyList(), memInject: String? = null, patHint: String? = null, interruptHint: String? = null): JSONArray {
     val messages = JSONArray()
     val sshList = SshConfigStore.load(context).joinToString("\n") {
         "- ${it.name}: ${it.user}@${it.host}:${it.port}" +
@@ -75,7 +77,9 @@ internal fun LocalEngine.buildRouteMessages(context: Context, history: String, a
         shellBanPrompt() +
         "记忆使用: 若所需信息可能来自与此用户过去的对话且当前上下文未提及, 应调用 memory_search 查证后再回答; 工具调用过程中拿不准时也先查记忆再作答。\n" +
         (if (memInject.isNullOrBlank()) "" else memInject + "\n") +
-        (if (patHint.isNullOrBlank()) "" else patHint + "\n") + fmtRules + mdBan + visionBlock))
+        (if (patHint.isNullOrBlank()) "" else patHint + "\n") +
+        (if (interruptHint.isNullOrBlank()) "" else "\n" + interruptHint + "\n") +
+        fmtRules + mdBan + visionBlock))
     if (attachments.isEmpty()) {
         messages.put(JSONObject().put("role", "user").put("content", history))
     } else {

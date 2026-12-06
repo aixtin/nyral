@@ -7,6 +7,8 @@ import android.util.Base64
 import java.io.ByteArrayOutputStream
 import org.json.JSONObject
 
+private const val DEFAULT_GREP_CTX = 3
+
 /**
  * ToolExecutor: 工具执行域(2026-10-04 从 LocalEngine 拆出)。
  * 负责 executeTool 分发、browser 系列、ask_user、参数归一与危险工具名单;
@@ -42,6 +44,8 @@ object ToolExecutor {
         "browser_upload" to ("browser" to "upload"),
         "browser_clear_cache" to ("browser" to "clear_cache"),
         "browser_save_cookies" to ("browser" to "save_cookies"),
+        "browser_close" to ("browser" to "close"),
+        "browser_takeover" to ("browser" to "takeover"),
         "app_scan" to ("app" to "scan"),
         "app_click" to ("app" to "click"),
         "app_text" to ("app" to "text"),
@@ -226,9 +230,12 @@ object ToolExecutor {
                             else -> "$conn:$cmd"
                         }
                         val bare = arg.trim().let { if (it.startsWith("{")) "" else it }
+                        val g = jo?.optString("grep", "").orEmpty().trim().takeIf { it.isNotEmpty() }
+                        val gc = jo?.optInt("grep_ctx", DEFAULT_GREP_CTX) ?: DEFAULT_GREP_CTX
+                        val ln = jo?.optString("lines", "").orEmpty().trim().takeIf { it.isNotEmpty() }
                         when {
-                            full.isNotEmpty() -> SshTools.run(context, full)
-                            bare.isNotEmpty() -> SshTools.run(context, bare)
+                            full.isNotEmpty() -> SshTools.runQuery(context, full, g, gc, ln)
+                            bare.isNotEmpty() -> SshTools.runQuery(context, bare, g, gc, ln)
                             else -> "错误: ssh_run(action=exec) 需要 command, 如 {\"action\":\"exec\",\"command\":\"vps:ls /\"}"
                         }
                     }
@@ -411,7 +418,10 @@ object ToolExecutor {
                     "upload" -> browserUpload(context, arg)
                     "clear_cache" -> browserClearCache(arg)
                     "save_cookies" -> browserSaveCookies(context, arg)
-                    else -> "browser 需指定 action: open/scan/text/scroll/click/type/upload/clear_cache/save_cookies"
+                    "close" -> browserControl("close", arg)
+                    "takeover" -> browserControl("takeover", arg)
+                    else -> "browser 需指定 action: open/scan/text/scroll/click/type/upload/" +
+                        "clear_cache/save_cookies/close/takeover"
                 }
             }
             "artifact" -> run {
@@ -594,6 +604,8 @@ object ToolExecutor {
                 // 2026-11-11: add_config 等结构化动作不做裸串抽取(否则 name/host 会被当成命令)
                 val actTag = json.optString("action", "").trim()
                 if (actTag.isNotEmpty() && actTag != "exec") return t
+                // 2026-12-04: 带定位参数(grep/lines)时不能压成裸字符串, 否则定位参数会丢
+                if (json.has("grep") || json.has("lines")) return t
                 val cmd = json.optString("command").takeIf { it.isNotBlank() }
                 if (cmd != null) cmd else {
                     // 兼容传 conn+cmd 拆分写法

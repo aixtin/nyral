@@ -32,12 +32,6 @@ internal fun MainActivity.aiBubbleWithThinking(thinking: String, content: String
         }
     }
     fillAiRich(container, thinking, content, toolsJson, timelineJson, rowSeq) // RECALLSRC_FIX
-    if (content.isNotBlank()) {
-        try {
-            container.addView(replayIcon(content, rowSeq))
-        } catch (_: Exception) {
-        }
-    }
     return container
 }
 
@@ -104,10 +98,20 @@ internal fun MainActivity.replayIcon(body: String, rowId: Long = -1L): android.v
             }
         }
         setOnClickListener {
-            refresh(true)
-            VoiceSpeaker.replay(body, rowId)
+            // 正在念这一条时再点一下就停(与流式收尾喇叭同款, 此前历史侧只会重头再播)
+            if (VoiceState.playing && VoiceState.currentRowId == rowId) {
+                VoiceSpeaker.stop()
+                refresh(false)
+            } else {
+                refresh(true)
+                VoiceSpeaker.replay(body, rowId)
+            }
         }
         VoiceState.observe { on -> self.post { refresh(on && rowId > 0L && VoiceState.currentRowId == rowId) } }
+        // 挂上时先对一次当前状态(可能错过"开始播放"那一下)
+        self.post {
+            refresh(VoiceState.playing && rowId > 0L && VoiceState.currentRowId == rowId)
+        }
     }
 
 internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, content: String, toolsJson: String, timelineJson: String, rowSeq: Long = -1L) { // RECALLSRC_V1
@@ -191,7 +195,10 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 gravity = Gravity.START
-                topMargin = dp(Ui.SP2)
+                // 12-07 两态对齐: 流式侧状态行/正文直接进 contentCol(无行边距), 历史侧此行
+                // 原 topMargin SP2 使摘要行整体低 8dp(24px)。消息间间距由外层气泡容器
+                // topMargin(SP2) 统一提供, 行内不再叠, 与流式态同口径。
+                topMargin = 0
                 bottomMargin = 0
             }
         }
@@ -224,16 +231,24 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
             if (ModeConfig.chatMode()) chatMaxW() else ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT)
     }
-    // 首行对齐(2026-12-02): 列首行顶部内容起点统一 12dp——与流式三点行/思考行/正文换装同口径,
-    // 收尾原地转正(不重建)与稍后重绑(重建)都不跳
-    fun addSegFirst(v: View) {
-        if (col.childCount == 0) {
-            (v.layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(12) - v.paddingTop
+    // 首行对齐: 与流式同口径——12-06 实测流式侧正文段不叠 topMargin(列首 昵称底→正文文字顶 25px,
+    // 跟在摘要行后 22px), 历史侧 12dp 起步两处都多 8dp(23px)=切后台重绑后块间距变大的根因;
+    // 默认起步按流式同口径: Agent 2+2=4dp; 聊天 topMargin 8dp+paddingTop 10dp=18dp(12-07 实测 54px);
+    // 摘要行显式传 0 不受影响
+    // force: 正文首段无论前面是否已有摘要/思考行, 都按此口径对齐
+    fun addSegFirst(v: View, topGapDp: Int = if (ModeConfig.chatMode()) 18 else 4, force: Boolean = false) {
+        if (col.childCount == 0 || force) {
+            (v.layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(topGapDp) - v.paddingTop
         }
         col.addView(v)
     }
     // 事件行: 按时间线顺序 think→思考行(首行摘要+N字) / tool→工具卡(青春版同款浅色圆角卡)
-    for (e in events) {
+    // 12-05 双槽同款: 历史消息默认也收成一条摘要(高度恒定), 点摘要弹窗看全部过程
+    if (events.isNotEmpty() && !ModeConfig.actionTrack()) {
+        // 摘要行顶部间距由气泡容器给, 历史侧不再叠一次 12dp —— 否则比流式态多出 12dp(用户对比图二偏大)
+        addSegFirst(buildProgressSummaryRow(this@fillAiRich, events), 0)
+    }
+    for (e in if (ModeConfig.actionTrack()) events else emptyList()) {
         val isThink = e.type == "think"
         if (!isThink && e.type != "tool") continue
         if (isThink) {
@@ -251,7 +266,7 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                text = thinkingSummaryLine(e.text)
+                text = thinkingSummaryLine(this@fillAiRich, e.text)
             }
             val arrow = ImageView(this@fillAiRich).apply {
                 setImageResource(R.drawable.ic_chevron_up)
@@ -274,7 +289,7 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(12), dp(9), dp(12), dp(9))
-                background = rounded(dp(10), floatBubbleColor(BUBBLE_AI))
+                background = rounded(dp(Ui.R_MD), floatBubbleColor(BUBBLE_AI))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                     topMargin = dp(3)
@@ -294,10 +309,10 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
                 // 耗时(2026-12-01): 时间线存了 ms 则与流式同款「成功 · 耗时」; 旧数据无 ms 退回纯状态
                 text = when {
                     e.result.isBlank() -> getString(R.string.tool_running)
-                    e.ms > 0L && toolIsError(e.result) -> "失败 · " + toolDurationText(e.ms)
-                    e.ms > 0L -> "成功 · " + toolDurationText(e.ms)
-                    toolIsError(e.result) -> "失败"
-                    else -> "成功"
+                    e.ms > 0L && toolIsError(e.result) -> getString(R.string.tool_status_failed) + toolDurationText(e.ms)
+                    e.ms > 0L -> getString(R.string.tool_status_success) + toolDurationText(e.ms)
+                    toolIsError(e.result) -> getString(R.string.tool_status_err)
+                    else -> getString(R.string.tool_status_ok)
                 }
                 setTextColor(when {
                     e.result.isBlank() -> toolStatusMuted()
@@ -320,19 +335,65 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
     if (timeline.isNotEmpty()) {
         timeline.forEach { (type, thinkText, name, arg, result) ->
             if (type == "content" && thinkText.isNotBlank()) {
-                obtainSeg(thinkText)?.let { addSegFirst(it); contentPlaced = true }
+                obtainSeg(thinkText)?.let { addSegFirst(it, force = !contentPlaced); contentPlaced = true }
             }
         }
         if (!contentPlaced && content.isNotBlank()) {
-            contentSegs.forEach { obtainSeg(it)?.let { r -> addSegFirst(r); contentPlaced = true } }
+            contentSegs.forEachIndexed { i, seg ->
+                obtainSeg(seg)?.let { r -> addSegFirst(r, force = i == 0 && !contentPlaced); contentPlaced = true }
+            }
         }
     } else if (content.isNotBlank()) {
-        contentSegs.forEach { obtainSeg(it)?.let { r -> addSegFirst(r); contentPlaced = true } }
+        contentSegs.forEachIndexed { i, seg ->
+            obtainSeg(seg)?.let { r -> addSegFirst(r, force = i == 0); contentPlaced = true }
+        }
     }
     if (col.childCount > 0) container.addView(obtainChatWrap(col))
+    // 语音重播按钮挂这里(而非 aiBubbleWithThinking): 新建与池化重绑两条路径同源,
+    // 此前只在新建路径挂, bindAiRichPooled 重绑后按钮丢失
+    if (content.isNotBlank()) {
+        try {
+            container.addView(replayIcon(content, rowSeq))
+        } catch (_: Exception) {
+        }
+    }
 }
 
 // ===== Discord 改版第一批: 青春版渲染核心单例(注入母体 Markwon 与渲染锁) =====
 private var renderCoreInst: MarkdownContentRenderer? = null
 internal fun MainActivity.renderCore(): MarkdownContentRenderer =
     renderCoreInst ?: MarkdownContentRenderer(markwon, markwonRenderLock) { chatMaxW() }.also { renderCoreInst = it }
+
+private const val HIST_SUM_SP = 12f
+private const val HIST_BODY_SP = 13f
+private const val HIST_SUM_ROW_DP = 26
+private const val HIST_PAD_DP = 16
+
+/** 12-05: 历史消息的过程摘要行 —— 与流式同一套语义: 默认只占一行, 点开才看全部 */
+private fun buildProgressSummaryRow(act: MainActivity, events: List<StatusEvent>): View {
+    val chars = events.filter { it.type == "think" }.sumOf { it.text.length }
+    val tools = events.count { it.type == "tool" }
+    return TextView(act).apply {
+        textSize = HIST_SUM_SP
+        setTextColor(Ui.SUB)
+        maxLines = 1
+        gravity = Gravity.CENTER_VERTICAL
+        text = statusSummaryText(act, chars, tools) + "  \u25BE"
+        setOnClickListener { showProgressHistoryDialog(act, events) }
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, act.dp(HIST_SUM_ROW_DP))
+    }
+}
+
+/** 12-05: 历史过程全文弹窗(纯文本, 不改变列表高度) */
+private fun showProgressHistoryDialog(act: MainActivity, events: List<StatusEvent>) {
+    val body = events.joinToString("\n\n") { e ->
+        if (e.type == "think") {
+            thinkingSummaryLine(act, e.text) + "\n" + e.text.trim()
+        } else {
+            act.getString(R.string.tool_title, e.name) + " · " + e.result.ifBlank { e.arg }.trim()
+        }
+    }
+    // 2026-12-07: 系统弹窗换底部只读面板(与门禁/询问共用底座)
+    act.showViewerSheet(act.getString(R.string.progress_expand), body)
+}

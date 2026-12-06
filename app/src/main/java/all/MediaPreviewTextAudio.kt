@@ -68,7 +68,7 @@ internal fun Activity.showTextPreviewDialog(fileName: String) {
     val content = try {
         f.readText()
     } catch (e: Exception) {
-        "无法读取文本: ${e.message}"
+        act.getString(R.string.preview_text_read_fail, e.message ?: "")
     }
     val topBarBg = GradientDrawable().apply {
         setColor(Color.WHITE)

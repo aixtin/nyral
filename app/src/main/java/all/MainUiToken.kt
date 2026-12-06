@@ -113,7 +113,7 @@ internal fun MainActivity.refreshStatusStrip() {
         modelBtn.text = getString(R.string.main_model_btn)
         return
     }
-    val model = shortModelLabel(ApiConfig.currentModelOf(pid).ifBlank { "默认" }, pid)
+    val model = shortModelLabel(ApiConfig.currentModelOf(pid).ifBlank { getString(R.string.model_default) }, pid)
     statusModel.text = (p?.label ?: pid) + " · " + model
     // D5-5: 模型名展示位移到附件行切换按钮
     modelBtn.text = model

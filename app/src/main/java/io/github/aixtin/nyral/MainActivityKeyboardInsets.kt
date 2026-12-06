@@ -82,6 +82,8 @@ internal fun MainActivity.setupKeyboardInsets() {
             // 表情抽屉同样贴底避开导航栏(顶起式, 同键盘)
             val imeH = insets.getInsets(android.view.WindowInsets.Type.ime()).bottom
             lastImeH = imeH
+            // 浮层键盘避让统一驱动(2026-12-06 抄底): 安全面板等浮层只注册, 位移在此一处算
+            FloatingIme.applyAll(imeH, sb.bottom)
             // fix(11-21): insets 派发的是动画目标值 -> 直接用作用"键盘目标态",
             // 供面板开关判断(键盘正在弹出也算开), 避免动画未落地时的误判
             imeTargetShown = imeH > dp(80)
@@ -229,6 +231,8 @@ internal fun MainActivity.setupKeyboardInsets() {
                 // 当前帧真实 ime 高度(动画中间值), 与键盘视觉逐帧同步
                 val imeH = insets.getInsets(android.view.WindowInsets.Type.ime()).bottom
                 val sb = insets.getInsets(android.view.WindowInsets.Type.systemBars())
+                // 浮层键盘避让统一驱动: 动画逐帧跟随, 与键盘同帧
+                FloatingIme.applyAll(imeH, sb.bottom)
                 val prevImeH = lastProgressImeH  // 上一帧 ime 高度(方向判断用, 不覆盖原 last 日志语义)
                 lastProgressImeH = imeH
                 android.util.Log.i("NyralIme", "onProgress imeH=$imeH last=$lastProgressImeH shown=$imeShown")

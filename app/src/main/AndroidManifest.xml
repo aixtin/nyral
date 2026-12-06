@@ -78,6 +78,7 @@
             android:name=".MainActivity"
             android:exported="false"
             android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|navigation"
             android:theme="@style/Theme.Nyral.NoActionBar">
         </activity>
 

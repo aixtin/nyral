@@ -51,9 +51,11 @@ internal class StreamUiBridge(
                 session.setAiStage(ChatSessionState.AI_STAGE_CONTENT)
                 session.setContentFollow(false)
                 activity.updateJumpFab()
-                activity.setAiTitleStage("输出中…")   // 首个正文增量: 阶段标题切输出中
+                activity.setAiTitleStage(activity.getString(R.string.ai_stage_output))   // 首个正文增量: 阶段标题切输出中
             }
             holder.appendContent(body)
+            // 本轮对齐(2026-12-06 抄底): 每批增量后按唯一不变量对齐视口(不足一屏贴底跟随/满屏钉顶)
+            activity.chatRec.post { activity.alignTurnToViewport() }
             // 正文阶段停滚: FAB 显隐随内容增长刷新(无滚动帧, onScrolled 兜底覆盖不到)
             if (session.aiStage == ChatSessionState.AI_STAGE_CONTENT && !session.contentFollow) {
                 activity.updateJumpFab()
@@ -83,14 +85,14 @@ internal class StreamUiBridge(
     }
     /** 创建流式占位行: 新增 Streaming 占位行(回收传送带末位), AiBubbleHolder 气泡盒挂到该行 item 容器 */
     fun prepareStreamingRow(holder: AiBubbleHolder) {
-        activity.setAiTitleStage("正在连接中…")   // 微信式阶段标题: 请求发出=连接中
+        activity.setAiTitleStage(activity.getString(R.string.ai_stage_connecting))   // 微信式阶段标题: 请求发出=连接中
         // 流式行: 新增 Streaming 占位行(回收传送带末位), AiBubbleHolder 气泡盒挂到该行 item 容器
         // 换布(2026-12-01): 流式行预占真实行号(与收尾静态 AiRich 同 id)——
         // 回复将落在本轮草稿位(messages.size), 收尾原地转正走同 id 变更, 不再拆行重建
         val row = ChatRow.Streaming(activity.sessionBaseSeq + activity.messages.size.toLong(), holder)
         holder.rowSeq = row.id
         session.attachStreaming(row)
-        activity.chatAdapter.add(row) { activity.scrollToBottom(true) }
+        activity.chatAdapter.add(row) { activity.chatRec.post { activity.alignTurnToViewport() } }
         val box = holder.createStreamingBox()
         row.bubbleBox = box
         activity.chatAdapter.attachStreaming(activity.chatRows.size - 1)
@@ -106,7 +108,7 @@ internal class StreamUiBridge(
                     if (!session.isCurrent(epoch)) return@launch
                     session.setAiStage(1)
                     activity.updateJumpFab()
-                    activity.setAiTitleStage("思考中…")   // 阶段标题: 思考中
+                    activity.setAiTitleStage(activity.getString(R.string.ai_stage_thinking))   // 阶段标题: 思考中
                     TaskService.updateStage(activity, activity.getString(R.string.ts_stage_thinking))
                     holder.showThinking()
                 }
@@ -148,7 +150,7 @@ internal class StreamUiBridge(
                     drain(holder, epoch)   // 工具收拢前先上屏排队中的思考/正文增量
                     session.setAiStage(2)
                     activity.updateJumpFab()
-                    activity.setAiTitleStage("调用工具中…")   // 阶段标题: 调用工具中
+                    activity.setAiTitleStage(activity.getString(R.string.ai_stage_tool))   // 阶段标题: 调用工具中
                     TaskService.updateStage(activity, activity.getString(R.string.ts_stage_tool))
                     holder.showTool(name, arg)
                     // 进入工具调用即表示本段思考已结束: 折叠思考区, 避免一直停在"思考中"
@@ -166,6 +168,8 @@ internal class StreamUiBridge(
                 android.util.Log.i("Nyral", "onDelta len=${text.length} (M6 脱敏)")
                 activity.debugSseSink?.invoke("delta", text)
                 synchronized(bufLock) { pendingContent.append(text) }
+                // 2026-12-05: 同步喂给浏览器字幕条(非激活态内部直接丢弃)
+                activity.pushBrowserCaption(text)
                 scheduleFlush(epoch, holder)
             }
             override fun onDone(reply: String) {
@@ -192,7 +196,7 @@ internal class StreamUiBridge(
                     // 整理中(2026-11-30): 正常收尾且打字机仍在追平时先切"整理中"——内容已到齐、
                     // 正在收尾上屏, 与"模型还在吐字"的输出中区分; 取消/出错照旧直接复位
                     val tidyTitle = !LocalEngine.cancelRequested && holder.hasActiveTypewriter()
-                    activity.setAiTitleStage(if (tidyTitle) "整理中…" else null)
+                    activity.setAiTitleStage(if (tidyTitle) activity.getString(R.string.ai_stage_tidy) else null)
                     // 2026-11-06: onStop/onDestroy 可能已落过草稿条, 先摘掉再由下面的正常路径写完整回复
                     // 本轮检索来源摘要(甲方案: 仅内存) RECALLSRC_V1
                     val roundSrc: String? = MemoryTools.takeRound().let { rs ->

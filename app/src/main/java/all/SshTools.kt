@@ -37,6 +37,8 @@ object SshTools {
     fun trustHost(context: Context, nameOrHost: String): String = sshTrustHost(context, nameOrHost)
     fun addConfig(context: Context, arg: String): String = sshAddConfig(context, arg)
     fun run(context: Context, command: String): String = sshRun(context, command)
+    fun runQuery(context: Context, command: String, grep: String?, grepCtx: Int, lines: String?): String =
+        sshRunQuery(context, command, grep, grepCtx, lines)
     fun upload(context: Context, arg: String): String = sshUpload(context, arg)
     fun download(context: Context, arg: String): String = sshDownload(context, arg)
     fun ls(context: Context, arg: String): String = sshLs(context, arg)
