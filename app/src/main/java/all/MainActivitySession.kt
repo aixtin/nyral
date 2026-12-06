@@ -11,6 +11,7 @@ import android.widget.Toast
 /** 会话域(MainActivity 扩展): 新建会话/切换会话/会话保存/会话列表刷新 —— 自 MainActivity.kt 拆出 */
 
     internal fun MainActivity.startNewSession() {
+        turnPinned = false   // 换会话: 解除上一轮的翻页钉住
         // AI 正在输出时切会话: 取消引擎 + 失效代际, 防止其把未完成的回复写进新会话历史
         cancelActiveRequest(LocalEngine.CancelReason.SESSION_SWITCH)
         maybeSaveCurrent()
@@ -29,6 +30,7 @@ import android.widget.Toast
     }
 
     internal fun MainActivity.openSession(id: Long, locateSeq: Int? = null) {
+        turnPinned = false   // 换会话: 解除上一轮的翻页钉住
         // AI 正在输出时切会话: 取消引擎 + 失效代际, 防止其把未完成的回复写进新会话历史
         cancelActiveRequest(LocalEngine.CancelReason.SESSION_SWITCH)
         maybeSaveCurrent()
@@ -98,7 +100,7 @@ import android.widget.Toast
                 // 吸底修复: AsyncListDiffer 的 onCommitted 可能迟到(用户切会话后已开始上翻),
                 // 用户已触摸列表就让位, 不再拉底打断阅读(不触摸则正常定位底部)
                 Log.d("SCROLLDBG", "openSession commit id=" + id + " scrolled=" + scrolled + " uScroll=" + scrollUserScrolled + " itemCount=" + chatAdapter.itemCount + " attached=" + chatRec.isAttachedToWindow + " h=" + chatRec.height)
-                if (!scrollUserScrolled) scrollToBottom()
+                if (!scrollUserScrolled) jumpToBottom()
             }
         }
         buildRowsFromMessages {

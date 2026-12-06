@@ -37,6 +37,8 @@ internal fun BrowserPage.toggleTakeover() {
 internal fun BrowserPage.paintStatus(s: String) {
     act.runOnUiThread {
         if (drawerStatusInitialized) drawerStatus.text = s
+        // 2026-12-05: 同步到状态带左侧动作短句(浏览器模式可见)
+        act.setBrowserAction(s)
     }
 }
 

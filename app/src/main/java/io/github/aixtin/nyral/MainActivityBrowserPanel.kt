@@ -38,6 +38,9 @@ internal fun MainActivity.adjustBrowserWindow() {
     // 原实现只减 inputBar 高度, 附件行被漏掉, 窗口底缘压到输入行
     val ibLoc = IntArray(2)
     inputBar.getLocationInWindow(ibLoc)
-    val h = (ibLoc[1] - top - gap).coerceAtLeast(dp(120))
+    // 2026-12-05: 浏览器打开时底缘再上收一条字幕条高度, 给 AI 输出让出独立一行
+    val captionH = if (captionActive) dp(CAPTION_H_DP) + dp(Ui.SP2) else 0
+    val h = (ibLoc[1] - top - gap - captionH).coerceAtLeast(dp(120))
     browserPage.setWindowRect(top, h)
+    if (captionActive) placeBrowserCaption(top, h, gap)
 }

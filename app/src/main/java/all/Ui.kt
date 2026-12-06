@@ -57,6 +57,20 @@ object Ui {
     const val SP5 = 20   // 区块分隔
     const val SP6 = 24   // 大区块/屏级留白
 
+    // ===== 字号令牌（2026-12-06 四档制，聊天页与正文统一口径） =====
+    // 只允许这四档。11=辅助/计数, 13=次级(思考行/工具行/摘要), 15=正文, 17=标题
+    const val FS_CAP = 11f
+    const val FS_SM = 13f
+    const val FS_BASE = 15f
+    const val FS_LG = 17f
+
+    // ===== 圆角令牌（两档：卡片/气泡） =====
+    const val R_SM = 8
+    const val R_MD = 12
+    const val R_LG = 16
+/** 用户长消息折叠行数: 超过即收起, 点开全文(2026-12-06) */
+internal const val USER_FOLD_LINES = 6
+
 
     /** 应用主题：刷新全局语义色（MainActivity 启动/切换主题时调用一次） */
     fun applyTheme(t: AppTheme) {

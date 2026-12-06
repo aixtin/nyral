@@ -81,6 +81,7 @@ internal fun AiBubbleHolder.finishContent() {
         return
     }
     sealStatusSummary()   // 收尾定格: 状态行定格为"💭 已思考X字 · 🔧 N个工具"
+    freezeProgress()      // 12-05: 收尾收敛, 只留摘要行
     // 未封段的正文章节在此一并收尾(整体完成不再追加)
     activeContent?.let {
         it.done = true
@@ -258,7 +259,7 @@ internal fun AiBubbleHolder.removeStatus() {
 internal fun AiBubbleHolder.addLine(text: String, color: Int, italic: Boolean, selectable: Boolean = true): TextView {
     val tv = TextView(host).apply {
         this.text = text
-        textSize = 15f
+        textSize = Ui.FS_BASE
         setTextColor(color)
         if (italic) setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.ITALIC))
         setPadding(0, host.dp(2), 0, host.dp(2))
@@ -299,8 +300,14 @@ internal fun AiBubbleHolder.attachReplayRow() {
             }
         }
         setOnClickListener {
-            refresh(true)
-            VoiceSpeaker.replay(body, rowSeq)
+            // 正在念这一条时再点一下就停(以前无论点几次都只是重播, 变灰也只是状态闪了一下)
+            if (VoiceState.playing && VoiceState.currentRowId == rowSeq) {
+                VoiceSpeaker.stop()
+                refresh(false)
+            } else {
+                refresh(true)
+                VoiceSpeaker.replay(body, rowSeq)
+            }
         }
         VoiceState.observe { on ->
             self.post { refresh(on && rowSeq > 0L && VoiceState.currentRowId == rowSeq) }

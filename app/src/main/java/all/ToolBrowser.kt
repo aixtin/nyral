@@ -21,8 +21,7 @@ internal fun ToolExecutor.openBrowser(argRaw: String): String {
     if (url == null) return "请指定要打开的 URL 或搜索词"
     val cb = LocalEngine.onOpenBrowser
     if (cb == null) return "浏览器桥接未初始化"
-    cb(url)
-    return "已在全屏浏览器页打开: $url"
+    return cb(url)
 }
 
 /** browser_text 工具: 读取整页可见文字 */
@@ -75,6 +74,18 @@ internal fun ToolExecutor.browserUpload(context: Context, argRaw: String): Strin
     val cb = LocalEngine.onBrowserUpload ?: return "浏览器桥接未初始化"
     return cb(idx, local)
 }
+
+/** browser(action=close|takeover): AI 主动关页, 或把控制权交还用户点验证码 */
+internal fun ToolExecutor.browserControl(action: String, argRaw: String): String =
+    if (action == "close") {
+        LocalEngine.onBrowserClose?.invoke() ?: "浏览器桥接未初始化"
+    } else {
+        val on = try {
+            val j = JSONObject(argRaw.trim())
+            if (j.has("on")) j.optBoolean("on") else true
+        } catch (e: Exception) { true }
+        LocalEngine.onBrowserTakeover?.invoke(on) ?: "浏览器桥接未初始化"
+    }
 
 /** browser_clear_cache 工具: 清浏览器页缓存(+登录Cookie), 交由 MainActivity 主线程执行并返回结果 */
 internal fun ToolExecutor.browserClearCache(argRaw: String): String {

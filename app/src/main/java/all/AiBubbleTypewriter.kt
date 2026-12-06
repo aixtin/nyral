@@ -243,6 +243,7 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
         budget -= n
     }
     if (idx > b.shownLen) {
+        b.lastStepChars = idx - b.shownLen
         b.shownLen = idx
         b.lastAdvanceNs = frameNs
         if (segLive) {
@@ -257,6 +258,7 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
             // 追底已去除(2026-09-23): 打字期间不再自动滚动, 用户自由阅读; 收尾 force 贴底对齐
         }
     }
+    if (b.lastStepChars > 0) startInkFade(b)
     if (b.shownLen >= total && b.done) {
         if (segLive) {
             segFinal(b)
@@ -334,3 +336,22 @@ internal fun AiBubbleHolder.finishTypeRender(b: AiBubbleHolder.ContentBlock) {
         if (b.dimmed) brightenBlock(b, tv)
     }
 }
+
+/** 触发本段最新一批字的墨迹淡入(只在 span 层做, 不碰布局) */
+internal fun AiBubbleHolder.startInkFade(b: AiBubbleHolder.ContentBlock) {
+    val host = b.segApplier?.container ?: b.view ?: return
+    b.inkAnim?.cancel()
+    val chars = minOf(b.lastStepChars, INK_CHARS)
+    b.inkAnim = android.animation.ValueAnimator.ofFloat(INK_FROM_ALPHA, 1f).apply {
+        duration = INK_MS
+        addUpdateListener { va -> applyInkAlpha(host, chars, va.animatedValue as Float) }
+        addListener(object : android.animation.AnimatorListenerAdapter() {
+            override fun onAnimationEnd(a: android.animation.Animator) {
+                applyInkAlpha(host, chars, 1f)
+            }
+        })
+        start()
+    }
+}
+
+private const val INK_MS = 160L

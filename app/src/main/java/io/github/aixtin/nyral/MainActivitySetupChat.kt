@@ -219,6 +219,17 @@ internal fun MainActivity.setupRootLayout() {
         Ui.press(this)
     }
     statusWrap.addView(statusCtx)
+    // 浏览器模式动作短句(2026-12-05): 状态带左半显示"现在在干什么", 非浏览器模式隐藏
+    val actionTv = TextView(this).apply {
+        textSize = 11f
+        setTextColor(Ui.SUB)
+        isSingleLine = true
+        ellipsize = TextUtils.TruncateAt.END
+        visibility = View.GONE
+        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+    }
+    browserActionText = actionTv
+    statusWrap.addView(actionTv)
     statusStripReady = true
 }
 internal fun MainActivity.setupChatList() {
@@ -246,6 +257,7 @@ internal fun MainActivity.setupChatList() {
                     touchDownX = ev.x
                     touchDownY = ev.y
                     scrollUserScrolled = true
+                    turnPinned = false   // 用户接管阅读, 交还滚动控制权
                     activeAiHolder?.freezeTypewriter()
                 }
                 MotionEvent.ACTION_MOVE ->
@@ -350,4 +362,14 @@ internal fun MainActivity.setupChatList() {
     }
     chatAdapter.recyclerView = chatRec
     applyChatBackground()
+}
+
+
+/** 状态带左侧动作短句(浏览器模式显示"现在在干什么") */
+private const val BROWSER_ACTION_MAX = 24
+
+internal fun MainActivity.setBrowserAction(s: String) {
+    val tv = browserActionText ?: return
+    val one = s.replace('\n', ' ').trim()
+    tv.text = if (one.length > BROWSER_ACTION_MAX) one.take(BROWSER_ACTION_MAX) + "…" else one
 }

@@ -23,18 +23,50 @@ internal fun MainActivity.setupBrowserControllers() {
     browserSlide = BrowserSlideController(this)
     // AI open_browser 工具桥接: 主线程打开全屏浏览器页
     LocalEngine.onOpenBrowser = { url ->
-        runOnUiThread { browserPage.open(url) }
-        // 等待页面加载完成并同步扫描回填, 确保后续 browser_scan/click 拿到新页元素(慢网/重站点防串页)
-        if (browserPage.waitLoaded(10_000)) browserPage.scanSync(4000)
+        if (browserPage.taken) {
+            TAKEN_HINT
+        } else {
+            runOnUiThread { browserPage.open(url) }
+            // 等待页面加载完成并同步扫描回填, 确保后续 browser_scan/click 拿到新页元素(慢网/重站点防串页)
+            // 2026-12-05: 回执按真实加载结果给, 不再无条件说"已打开"
+            val ok = browserPage.waitLoaded(10_000)
+            if (ok) {
+                browserPage.scanSync(4000)
+                "已打开: $url (页面已加载完成, 可直接 scan/click)"
+            } else {
+                "页面打开超时: 10 秒内未完成加载(慢网或被拦截), 可先 browser(action=text) 看当前内容"
+            }
+        }
     }
-    LocalEngine.onBrowserScan = { val c = browserPage.scanSync(4000); browserPage.elementsSnapshot().toString() }
-    LocalEngine.onBrowserText = { browserPage.fetchTextSync(4000) }
-    LocalEngine.onBrowserScroll = { d -> browserPage.scrollBySync(d) }
-    LocalEngine.onBrowserClick = { i -> browserPage.clickIndex(i) }
-    LocalEngine.onBrowserType = { i, t -> browserPage.typeIndex(i, t) }
-    LocalEngine.onBrowserUpload = { i, local -> browserPage.uploadIndex(i, local) }
+    // 2026-12-05: 读取类也过闸——关页后不再读幽灵 DOM, 接管期间 AI 也不该继续扫页面
+    LocalEngine.onBrowserScan = { browserOp {
+        browserPage.scanSync(4000)
+        browserPage.elementsSnapshot().toString()
+    } }
+    LocalEngine.onBrowserText = { browserOp { browserPage.fetchTextSync(4000) } }
+    // 2026-12-05: 用户接管期间操作类工具一律拒绝, AI 收到提示后自然停下等交还
+    LocalEngine.onBrowserScroll = { d -> browserOp { browserPage.scrollBySync(d) } }
+    LocalEngine.onBrowserClick = { i -> browserOp { browserPage.clickIndex(i) } }
+    LocalEngine.onBrowserType = { i, t -> browserOp { browserPage.typeIndex(i, t) } }
+    LocalEngine.onBrowserUpload = { i, local -> browserOp { browserPage.uploadIndex(i, local) } }
     LocalEngine.onBrowserClear = { full -> browserPage.clearCacheForAi(full) }
     LocalEngine.onBrowserSaveCookies = { site -> browserPage.cookieStringFor(site) }
+    // 2026-12-05: AI 主动关页 / 交还用户接管(遇到验证码时由模型自己交权, 不必等用户点)
+    LocalEngine.onBrowserClose = {
+        if (!browserPage.open) "浏览器当前未打开"
+        else {
+            runOnUiThread { browserPage.close() }
+            "已关闭浏览器页"
+        }
+    }
+    LocalEngine.onBrowserTakeover = { on ->
+        if (!browserPage.open) "浏览器当前未打开"
+        else {
+            runOnUiThread { if (browserPage.taken != on) browserPage.toggleTakeover() }
+            if (on) "已交还用户接管: 用户现在可直接点网页(验证码/登录)。用户答复后再调 browser(action=takeover,on=false) 交还 AI"
+            else "已交还 AI 继续操作"
+        }
+    }
     // AI ask_user 澄清桥接: 主线程弹原生选择框等待用户点选, work 线程阻塞同步返回用户选择回注模型
     LocalEngine.onAskUser = { question, options, allowCustom ->
         val latch = CountDownLatch(1)
@@ -191,4 +223,11 @@ internal fun MainActivity.setupSystemGestures() {
             }
         }
     })
+}
+
+/** 用户接管期间的操作闸门(2026-12-05): 统一拒绝, 避免四份 if 把入口函数顶过复杂度阈值 */
+private fun MainActivity.browserOp(block: () -> String): String = when {
+    !browserPage.open -> BROWSER_CLOSED_HINT
+    browserPage.taken -> TAKEN_HINT
+    else -> block()
 }

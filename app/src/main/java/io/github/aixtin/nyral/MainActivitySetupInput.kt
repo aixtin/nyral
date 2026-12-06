@@ -67,9 +67,8 @@ internal fun MainActivity.setupBodyAndInputArea() {
         setOnClickListener {
             // 一键到底(09-24 定稿): 仅静态出现(输出中隐藏), 点击=一次性回最新消息,
             // 无跟随语义(跟随=看打字动画非阅读); 输出中想看进度直接手动滚到底即可
-            scrollUserScrolled = false   // 解除上翻守卫, 允许回底
             activeAiHolder?.resumeTypewriter()   // 一键到底: 恢复慢打(09-25)
-            scrollToBottom(true, force = true)
+            jumpToBottom()
             updateJumpFab()
         }
     }

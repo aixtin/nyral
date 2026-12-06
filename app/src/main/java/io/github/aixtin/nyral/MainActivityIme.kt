@@ -91,7 +91,7 @@ internal fun MainActivity.compensateViewportChange(delta: Int) {
     // 关键: 内容比视口短时 RV 没有滚动余量, 按 dlta 推算的 scrollBy 会等于空操作
     // (末条被键盘裁掉 = "消息不跟着推上去")。统一改用 scrollToBottom 的 preDraw 精确对齐:
     // 布局完成后以末条子 View 底边与视口底(paddingBottom 之上)的真实像素差一次拉齐。
-    if (delta != 0) scrollToBottom(auto = false, force = true)
-    chatRec.post { if (!scrollUserScrolled) scrollToBottom(auto = false, force = true) }
-    chatRec.postDelayed({ if (!scrollUserScrolled) scrollToBottom(auto = false, force = true) }, 60)
+    if (delta != 0) alignTurnToViewport()
+    chatRec.post { if (!scrollUserScrolled) alignTurnToViewport() }
+    chatRec.postDelayed({ if (!scrollUserScrolled) alignTurnToViewport() }, 60)
 }

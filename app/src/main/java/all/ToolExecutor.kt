@@ -44,6 +44,8 @@ object ToolExecutor {
         "browser_upload" to ("browser" to "upload"),
         "browser_clear_cache" to ("browser" to "clear_cache"),
         "browser_save_cookies" to ("browser" to "save_cookies"),
+        "browser_close" to ("browser" to "close"),
+        "browser_takeover" to ("browser" to "takeover"),
         "app_scan" to ("app" to "scan"),
         "app_click" to ("app" to "click"),
         "app_text" to ("app" to "text"),
@@ -440,7 +442,10 @@ object ToolExecutor {
                     "upload" -> browserUpload(context, arg)
                     "clear_cache" -> browserClearCache(arg)
                     "save_cookies" -> browserSaveCookies(context, arg)
-                    else -> "browser 需指定 action: open/scan/text/scroll/click/type/upload/clear_cache/save_cookies"
+                    "close" -> browserControl("close", arg)
+                    "takeover" -> browserControl("takeover", arg)
+                    else -> "browser 需指定 action: open/scan/text/scroll/click/type/upload/" +
+                        "clear_cache/save_cookies/close/takeover"
                 }
             }
             "artifact" -> run {

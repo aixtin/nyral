@@ -362,5 +362,5 @@ internal fun MainActivity.syncSecurityRows(list: List<SecurityUi.PendingRequest>
     }
     if (chatRows.isNotEmpty()) chatAdapter.submit(chatRows.toList())
     securityDimOrNull()?.visibility = if (list.any { it.status == "PENDING" }) View.VISIBLE else View.GONE
-    if (list.isNotEmpty()) scrollToBottom()
+    if (list.isNotEmpty()) jumpToBottom()
 }

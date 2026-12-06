@@ -616,6 +616,8 @@
     <string name="br_element">元素</string>
     <string name="br_takeover">✋ 接管</string>
     <string name="br_think">思考</string>
+    <string name="progress_expand">查看过程</string>
+    <string name="progress_collapse">收起过程</string>
     <string name="br_no_think">还没有思考摘要</string>
     <string name="br_return_ai">🤖 交还 AI</string>
     <string name="br_returned_hint">已交还给你操作，点完验证码后再交还 AI</string>
@@ -1142,4 +1144,5 @@
     <string name="kb_icon_entry">条</string>
     <string name="kb_icon_book_l">书</string>
     <string name="kb_icon_chapter_l">章</string>
+    <string name='ma_long_text_card'>长文本 · %1$d 字</string>
 </resources>

@@ -37,7 +37,6 @@ internal fun AiBubbleHolder.appendContent(rawText: String) {
             ensureSegContainer(b)?.let {
                 alignBodyFirstRow(it)         // 原地换装: 三点行是列首行时顶部起点对齐(12dp), 行不坠
                 removeBodyDots()              // 首个字符上屏, 三点占位退役
-                host.onTypeGrownFrame(false)  // 挂视图即增长, 注册同帧锚底
             }
         }
         b.typeActive = true
@@ -57,7 +56,6 @@ internal fun AiBubbleHolder.appendContent(rawText: String) {
             alignBodyFirstRow(tv)         // 原地换装: 同段式容器
         }
         removeBodyDots()              // 真实内容上屏, 三点占位退役
-        host.onTypeGrownFrame(false)  // 挂视图即增长, 注册同帧锚底
         startLiveTick()
     }
     // 跟踪模型吐字速率: 用本次 delta 的字符数/间隔 更新 EMA(字符/秒), 供 tickFrame 自适应打字速度

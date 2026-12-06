@@ -156,14 +156,17 @@ internal fun LocalEngine.builtinSchema(name: String): JSONObject {
             "options" to arr("候选选项(2~5 个), 用户从中点选其一", "候选选项文本"),
             "allow_custom" to bool("是否允许用户输入自定义答案(默认 true)"))
         "browser" -> obj(listOf("action"),
-            "action" to str("操作", enums = listOf("open", "scan", "text", "scroll", "click", "type", "upload", "clear_cache", "save_cookies")),
+            "action" to str("操作", enums = listOf(
+                "open", "scan", "text", "scroll", "click", "type",
+                "upload", "clear_cache", "save_cookies", "close", "takeover")),
             "url" to str("open 时: 要打开的URL(以http开头)或搜索关键词", required = false),
             "delta" to int("scroll 时: 滚动像素(正数向下, 负数向上)"),
             "index" to int("click/type/upload 时: 元素索引(0 起, 来自 scan)"),
             "text" to str("type 时: 要输入的文本", required = false),
             "local" to str("upload 时: 工作目录文件名(Download/Nyral_work 下)", required = false),
             "full" to bool("clear_cache 时: true=连登录Cookie一起清除(退出所有网站登录); false=仅清页面缓存(默认)"),
-            "site" to str("save_cookies 时: 目标域名, 不传则自动取浏览器当前页域名", required = false))
+            "site" to str("save_cookies 时: 目标域名, 不传则自动取浏览器当前页域名", required = false),
+            "on" to bool("takeover 时: true=交还用户直接操作(默认, 如点验证码), false=交还 AI 继续"))
         "app" -> obj(listOf("action"),
             "action" to str("操作", enums = listOf("scan", "click", "text", "back", "home", "launch", "installed", "tap", "screenshot")),
             "index" to int("click/text 时: 元素索引(0 起, 来自 scan)"),

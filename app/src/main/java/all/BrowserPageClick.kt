@@ -42,6 +42,7 @@ import kotlin.math.roundToInt
  *  目标在视口外/标记丢失则走事件驱动(滚动进入视口→MutationObserver+rAF 确认稳定→实时重定位→elementFromPoint+身份校验→再 fire) */
 internal fun BrowserPage.clickIndex(i: Int): String {
     val e = elements.getOrNull(i) ?: return "索引越界(共 ${elements.size} 个)"
+    paintStatus("点击「${e.label}」")
     // 快速路径: data-scan 实时重定位 + 身份校验 + 覆盖层检测
     val t = locateByScan(i, e)
     if (t != null) {

@@ -1,16 +1,17 @@
 package io.github.aixtin.nyral
 
 import android.media.MediaPlayer
-import android.util.Log
 import android.view.View
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.recyclerview.widget.LinearLayoutManager
+
 /** 键盘弹起贴底跟随(09-24): 静态(非 AI 输出)时键盘顶起压缩视口, 列表同帧上滚让
  *  最新消息底部始终贴住输入框顶; 强制拉回底(翻阅历史中途点输入框也追底——复制粘贴
  *  发送场景必须能看到最新消息)。AI 输出中(aiBusy)完全不响应, 输出结束键盘还开着也
  *  不补抬(保正文阅读位)。post 到下一帧按压缩后真实视口算 gap(同表情抽屉 alignChatToViewport) */
 internal fun MainActivity.imeLiftToBottom(force: Boolean = false) {
+    if (turnPinned) return
     if (session.aiBusy) return
     if (chatAdapter.itemCount == 0) return
     // 键盘收起视口变高后, 短回复尾部可能仍停在让位线下(收尾时键盘未收): 先补显再走贴底判断
@@ -31,7 +32,6 @@ internal fun MainActivity.imeLiftToBottom(force: Boolean = false) {
             if (gap > 0 || (force && gap != 0)) chatRec.scrollBy(0, gap)
         } else {
             lmA.scrollToPosition(n - 1)   // 翻阅历史中: 强制拉回最新
-            LogStore.i(LogStore.MAIN, "imeLift jump-to-bottom n=$n")
         }
     }
 }
@@ -59,29 +59,6 @@ internal fun MainActivity.revealClippedShortReply() {
 }
 
 
-/** 打字机每帧内容增长回调(AiBubbleHolder.tickFrame -> 本方法): 启用同帧锚底;
- *  finished=true 表示本帧刚收尾排版(短正文推完即收尾), typing 已结束也放行注册一次,
- *  由 preDraw 先补偿后停兜住最后一次增长 */
-internal fun MainActivity.onTypeGrownFrame(finished: Boolean = false) {
-    // 输出完成已置空(09-25): 收尾帧不再注册锚底, 中间态补偿交给 onDone 重建后统一贴底
-    if (activeAiHolder == null) return
-    if (typeAnchorActive || scrollUserScrolled || chatAdapter.itemCount == 0) return
-    // 09-24 追底回填: 删"正文默认停滚"拦截(思考自动滚动已退役, 无闪烁源), 正文打字恢复锚底;
-    // 用户上滑守卫(scrollUserScrolled)仍在前一行生效, 上翻阅读即停不互相打扰
-    if (activeAiHolder?.hasActiveTypewriter() != true && !finished) return
-    typeAnchorActive = true
-    chatRec.viewTreeObserver.addOnPreDrawListener(typeAnchorPreDraw)
-}
-
-/** 思考/工具状态行增长回调(AiBubbleHolder 状态行更新 -> 本方法): 启用同帧锚底,
- *  与打字锚底同机制; 思考/工具阶段无打字机驱动, 单独注册入口(09-24) */
-internal fun MainActivity.onStatusGrown() {
-    if (typeAnchorActive || scrollUserScrolled || chatAdapter.itemCount == 0) return
-    if (activeAiHolder?.hasStatusRow() != true) return
-    typeAnchorActive = true
-    chatRec.viewTreeObserver.addOnPreDrawListener(typeAnchorPreDraw)
-}
-
 /** 用户接管滚动(09-24): 点击状态行展开/收起思考/工具时间线时, 点击落在可点击子 view 上,
  *  RV 的 onTouch(ACTION_DOWN 置 scrollUserScrolled)不触发, 自动滚动源畅通会把视口拉底;
  *  展开/收起点击视同用户接管, 置标记掐断一切自动拉底(贴底或下轮发送时自动复位) */
@@ -100,77 +77,70 @@ internal fun MainActivity.compensateStatusToggle(col: View, colH0: Int, colBaseY
     }
 }
 
-/** 状态行展开/收起锚点位移补偿(09-24): RV 布局锚点行为(贴底时保持 item 底部)会把
- *  状态行顶出视口(向上展开); 用 getLocationInWindow 测展开前后状态行顶部屏幕位移差,
- *  反向 scrollBy 补偿, 状态行原位不动、时间线原地向下展开。中间阅读态位移≈0 自动不滚 */
-internal fun MainActivity.scrollToBottom(auto: Boolean = false, force: Boolean = false) {
-    Log.d("SCROLLDBG", "scrollToBottom auto=" + auto + " force=" + force + " itemCount=" + chatAdapter.itemCount + " attached=" + chatRec.isAttachedToWindow + " h=" + chatRec.height + " uScroll=" + scrollUserScrolled + " lastVis=" + ((chatRec.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager)?.findLastVisibleItemPosition()))
-    if (auto && scrollUserScrolled) {
+/**
+ * 本轮对齐(2026-12-06 抄底重做): 聊天滚动的唯一不变量, 所有滚动入口只调这一个函数。
+ * 「本轮」= 最后一条用户消息起到列表末尾。规则:
+ *  - 用户接管(scrollUserScrolled)或本轮已钉住(turnPinned): 视口不动, 完全交还用户;
+ *  - 本轮高度 > 视口: 把用户消息顶部平移到标题栏下沿(paddingTop)然后钉住不再动,
+ *    用户从头往下自己翻;
+ *  - 本轮高度 <= 视口: 贴底对齐, 新内容每帧增量上翻, 翻到整轮全部看得见为止,
+ *    没有新内容就不滚, 底部不留空白。
+ * 转折点连续: 高度恰好满屏时用户行顶正好在 paddingTop, 钉顶位移为 0, 无跳变。
+ */
+internal fun MainActivity.alignTurnToViewport() {
+    if (turnPinned || scrollUserScrolled) return
+    if (chatAdapter.itemCount == 0) return
+    val lm = chatRec.layoutManager as? LinearLayoutManager ?: return
+    val target = chatRows.indexOfLast { it is ChatRow.User }
+    val last = lm.findViewByPosition(chatAdapter.itemCount - 1)
+    if (target < 0 || last == null) {
+        // 无用户行(欢迎页/纯系统行)或末行尚未布局: 贴底兜底
+        if (last == null) lm.scrollToPosition(chatAdapter.itemCount - 1)
+        else {
+            val gap = last.bottom - (chatRec.height - chatRec.paddingBottom)
+            if (gap > 0) chatRec.scrollBy(0, gap)
+        }
         return
     }
-    if (chatAdapter.itemCount == 0) return
-    // 流式追底去抖: 高频 delta 合并, 避免滚动请求堆积与反复重定位
-    // force=true 用于收尾/静默渲染等低频关键帧: 文本变高后必须重新对齐, 不能被去抖吞掉
-    if (auto && !force) {
-        val now = System.currentTimeMillis()
-        if (now - lastAutoScrollTs < 25) return
-        lastAutoScrollTs = now
+    val row = lm.findViewByPosition(target)
+    if (row == null) {
+        // 用户行已被挤出布局(本轮远超视口): 直接按 offset 落位钉住
+        lm.scrollToPositionWithOffset(target, chatRec.paddingTop)
+        turnPinned = true
+        return
     }
-    // 同步设 pending 位置(抢在会话打开首个数据布局帧之前生效, 消除"先顶后底"闪跳);
-    // 先杀惯性: 滑动途中切会话时 fling 会持续覆盖新锚点导致"停在中间"
-    val lmX = chatRec.layoutManager as? LinearLayoutManager
-    val lastVisX = lmX?.findLastVisibleItemPosition() ?: -1
-    chatRec.stopScroll()
-    // 用 != 精确匹配: 切会话时 lastVis 是旧列表布局残留(如旧 72 行的 65), 若用 < 比较会误判
-    // "已在新末条"而跳过重定位, RV 锚点错乱先渲染中间位置再被 align 拉底 = 打开长消息会话闪一次
-    if (lastVisX != chatAdapter.itemCount - 1) {
-        chatRec.scrollToPosition(chatAdapter.itemCount - 1)
+    val avail = chatRec.height - chatRec.paddingTop - chatRec.paddingBottom
+    if (avail <= 0) return
+    if (last.bottom - row.top > avail) {
+        // 本轮超过一屏: 用户消息顶到标题栏下沿, 钉住, 之后视口不动
+        val dy = row.top - chatRec.paddingTop
+        if (dy != 0) chatRec.smoothScrollBy(0, dy)
+        turnPinned = true
+        return
     }
-    // 修复(2026-09-18): 原先整段包在 chatRec.post{} 里, scrollToPosition 的
-    // 顶锚布局帧会先渲染一帧, preDraw 注册晚一帧才补拉底 = 长气泡两帧位置天差地别(顶锚→底部
-    // 大跳); 短气泡 gap≈0 无感, 这正是"特定长度才触发"的原因。现在同步注册 preDraw:
-    // 本帧 layout(顶锚)完成后、绘制前同帧执行 align 拉底, 单帧直达底部无中间态上屏
-    if (chatAdapter.itemCount == 0) return
-    val n = chatAdapter.itemCount
-    // 绝对底部对齐: 末条长文高度>视口时 scrollToPosition 只能让其可见无法贴底,
-    // 布局完成后按差值一次拉齐; 用末条子 View 真实像素差而非 range 估算
-    // (变高消息下 computeVerticalScrollRange 基于平均行高, 估算严重失真会拉错位置)
-    val align = Runnable {
-        if (auto && scrollUserScrolled) return@Runnable
-        if (chatAdapter.itemCount != n) return@Runnable
-        pendingAlign--
-        val lmA = chatRec.layoutManager as? LinearLayoutManager
-        val lastChild = lmA?.findViewByPosition(n - 1)
-            ?: lmA?.getChildAt((lmA?.childCount ?: 1) - 1)
-        val gap = if (lastChild != null) {
-            lastChild.bottom - (chatRec.height - chatRec.paddingBottom)
-        } else {
-            val target = chatRec.computeVerticalScrollRange() - chatRec.computeVerticalScrollExtent()
-            target - chatRec.computeVerticalScrollOffset()
-        }
-        if (gap != 0) {
-            Log.d("SCROLLDBG", "align gap=" + gap + " n=" + n + " lastChild=" + (lastChild != null) + " h=" + chatRec.height + " lastVis=" + (lmA?.findLastVisibleItemPosition()))
-            chatRec.scrollBy(0, gap)
-        } else {
-            Log.d("SCROLLDBG", "align gap=0 n=" + n + " lastChild=" + (lastChild != null) + " h=" + chatRec.height + " lastVis=" + (lmA?.findLastVisibleItemPosition()))
-        }
-    }
-    pendingAlign++
-    val vto = chatRec.viewTreeObserver
-    val preDraw = object : android.view.ViewTreeObserver.OnPreDrawListener {
-        override fun onPreDraw(): Boolean {
-            chatRec.viewTreeObserver.removeOnPreDrawListener(this)
-            if (pendingAlign > 0) align.run()
-            return true
-        }
-    }
-    vto.addOnPreDrawListener(preDraw)
-    // 兜底: preDraw 未触发时 200ms 后对齐一次(并清掉监听)
-    chatRec.postDelayed({
-        chatRec.viewTreeObserver.removeOnPreDrawListener(preDraw)
-        if (pendingAlign > 0) align.run()
-    }, 200)
+    // 本轮不足一屏: 贴底对齐, 增量跟随
+    val gap = last.bottom - (chatRec.height - chatRec.paddingBottom)
+    if (gap > 0) chatRec.scrollBy(0, gap)
 }
 
 /** AI 是否正在打字输出: 供块容器长按复制守卫(与 makeCopyable 打字中不弹窗一致, 2026-10-02) */
 internal fun MainActivity.aiTypewriting(): Boolean = activeAiHolder?.hasActiveTypewriter() == true
+
+/**
+ * 一键到底(2026-12-06 抄底): 用户显式要求看最新(跳转按钮/切会话定位)。
+ * 复位两标记后直接落底, 不做本轮判断——钉住的长轮也允许拉到底。
+ */
+internal fun MainActivity.jumpToBottom() {
+    turnPinned = false
+    scrollUserScrolled = false
+    if (chatAdapter.itemCount == 0) return
+    chatRec.stopScroll()
+    chatRec.scrollToPosition(chatAdapter.itemCount - 1)
+    chatRec.post {
+        if (scrollUserScrolled) return@post
+        val lmA = chatRec.layoutManager as? LinearLayoutManager ?: return@post
+        val lastChild = lmA.findViewByPosition(chatAdapter.itemCount - 1) ?: return@post
+        val gap = lastChild.bottom - (chatRec.height - chatRec.paddingBottom)
+        if (gap != 0) chatRec.scrollBy(0, gap)
+    }
+}

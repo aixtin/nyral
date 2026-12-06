@@ -38,6 +38,10 @@ internal const val HTTP_500 = 500
 internal const val PROBE_TIMEOUT_MS = 700L
 internal const val NANOS_PER_MS = 1_000_000L
 
+/** 空闲看门狗多久检查一次 */
+internal const val WATCHDOG_PERIOD_MS = 60_000L
+internal const val MS_PER_MINUTE = 60_000L
+
 /**
  * 开发者调试服务: 本机内置轻量 HTTP 服务器(ServerSocket 手写, 无第三方依赖)。
  *
@@ -77,6 +81,12 @@ object DebugServer {
 
     @Volatile internal var app: Context? = null
     @Volatile internal var wakeLock: PowerManager.WakeLock? = null
+
+    /** 最后一次 HTTP 请求的时刻 (elapsedRealtime)。看门狗据此判断该不该放掉黑屏保活锁 */
+    internal val lastActivityAt = java.util.concurrent.atomic.AtomicLong(0L)
+
+    /** 无请求超过这个时长就释放黑屏保活锁。服务与进程都不动, 只让 CPU 能睡 */
+    internal const val IDLE_WAKELOCK_MS = 10 * 60 * 1000L
     @Volatile internal var main: MainActivity? = null
 
     // ================= 配置 =================
@@ -137,8 +147,7 @@ object DebugServer {
         running.set(false)
         try { serverSocket?.close() } catch (e: Exception) {}
         serverSocket = null
-        try { wakeLock?.let { if (it.isHeld) it.release() } } catch (e: Exception) {}
-        wakeLock = null
+        releaseWakeLock("stop")
     }
 
     fun detach(activity: MainActivity) {
@@ -146,6 +155,32 @@ object DebugServer {
     }
 
     fun running(): Boolean = running.get()
+
+    /** 拿黑屏保活锁。空闲 10 分钟后由看门狗释放, 之后第一个请求会把它重新拿回来 */
+    internal fun acquireWakeLock(c: Context) {
+        if (wakeLock?.isHeld == true) return
+        try {
+            val pm = c.getSystemService(Context.POWER_SERVICE) as PowerManager
+            val wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "nyral:debugserver")
+            wl.setReferenceCounted(false)
+            wl.acquire()
+            wakeLock = wl
+            Log.i("Nyral", "DebugServer: 已持有 PARTIAL_WAKE_LOCK(黑屏保活)")
+        } catch (e: Exception) {
+            Log.w("Nyral", "DebugServer: WakeLock 获取失败: ${e.message}")
+        }
+    }
+
+    internal fun releaseWakeLock(reason: String) {
+        val held = wakeLock?.isHeld == true
+        try {
+            wakeLock?.let { if (it.isHeld) it.release() }
+        } catch (e: Exception) {
+            Log.w("Nyral", "DebugServer: WakeLock 释放异常: ${e.message}")
+        }
+        wakeLock = null
+        if (held) Log.i("Nyral", "DebugServer: 释放 PARTIAL_WAKE_LOCK ($reason)")
+    }
 
     /** 设置变更后重启服务(仅当已启用且当前进程为 debug 构建时) */
     fun restart(c: Context) {
@@ -165,16 +200,8 @@ object DebugServer {
             serverSocket = ss
             running.set(true)
             // 黑屏保活(2026-10-07): PARTIAL_WAKE_LOCK 让屏幕熄灭时 CPU 保持活跃, DebugServer 黑屏可远程控制
-            try {
-                val pm = c.getSystemService(Context.POWER_SERVICE) as PowerManager
-                val wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "nyral:debugserver")
-                wl.setReferenceCounted(false)
-                wl.acquire()
-                wakeLock = wl
-                Log.i("Nyral", "DebugServer: 已持有 PARTIAL_WAKE_LOCK(黑屏保活)")
-            } catch (e: Exception) {
-                Log.w("Nyral", "DebugServer: WakeLock 获取失败: ${e.message}")
-            }
+            lastActivityAt.set(SystemClock.elapsedRealtime())
+            acquireWakeLock(c)
             Log.i("Nyral", "DebugServer 启动: ${if (lan) "0.0.0.0" else "127.0.0.1"}:$p")
             if (lan) {
                 // 安全审查加固(2026-10-03): 局域网模式醒目告警
@@ -193,12 +220,38 @@ object DebugServer {
             t.name = "debug-accept"
             t.isDaemon = true
             t.start()
+            startIdleWatchdog()
         } catch (e: Exception) {
             Log.e("Nyral", "DebugServer 启动失败: ${e.message}")
             running.set(false)
             try { serverSocket?.close() } catch (e2: Exception) {}
             serverSocket = null
         }
+    }
+
+    /**
+     * 空闲看门狗(2026-12-05): 实测 App 常驻 250MB 且黑屏保活锁一直不放, 手机整夜温热。
+     * 现在只做一件事 —— 无请求 10 分钟后放锁, 让 CPU 睡下去; 服务和进程都不停,
+     * 有新请求时 handle() 会立刻把锁拿回来, 黑屏远程控制能力不丢。
+     */
+    private fun startIdleWatchdog() {
+        val wd = Thread {
+            while (running.get()) {
+                try {
+                    Thread.sleep(WATCHDOG_PERIOD_MS)
+                } catch (e: InterruptedException) {
+                    return@Thread
+                }
+                if (!running.get()) return@Thread
+                val idle = SystemClock.elapsedRealtime() - lastActivityAt.get()
+                if (idle > IDLE_WAKELOCK_MS && wakeLock != null) {
+                    releaseWakeLock("空闲 " + idle / MS_PER_MINUTE + " 分钟")
+                }
+            }
+        }
+        wd.name = "debug-watchdog"
+        wd.isDaemon = true
+        wd.start()
     }
 
     fun mainActivity(): MainActivity? = main

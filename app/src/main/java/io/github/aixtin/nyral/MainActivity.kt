@@ -237,6 +237,10 @@ class MainActivity : Activity() {
     lateinit var chatRec: RecyclerView
     // 流式状态机(代际/阶段/跟随/流式行/表情掩码/AI忙)已抽离至 ChatSessionState
     internal var scrollUserScrolled = false   // 用户手动上翻/交互接管后不再自动拉底(不打扰阅读)
+    // 文档式阅读(2026-12-06): 本轮已翻页钉住 = 一切自动贴底让位(收尾/键盘/insets/追加系统行都不许
+    // 把视口拽回底部)。发送时置位, 用户触摸列表/一键到底/切会话时解除 —— 钉住状态只有一个真相位,
+    // 不再靠在每个贴底入口各写一次 if, 这就是"发送翻页又被下一帧拉回底部"的根因。
+    internal var turnPinned = false
     // 触摸即冻结(09-25): 记录 DOWN 坐标, UP 按位移区分轻按(恢复慢打)/滑动(保持接管)
     internal var touchDownX = 0f
     internal var touchDownY = 0f
@@ -248,8 +252,6 @@ class MainActivity : Activity() {
     internal var streamDraftIndex = -1
     /** 内存草稿同步上次时间戳(2026-11-06): 纯内存更新, 500ms 节流, 不写库 */
     internal var lastDraftSyncMs = 0L
-    internal var pendingAlign = 0             // scrollToBottom 的 preDraw 对齐待执行计数(防重复注册泄漏)
-    internal var lastAutoScrollTs = 0L        // 流式追底去抖时间戳
 
     /** 历史 markdown 气泡预编译缓存(2026-09-18 长气泡吸底跳跃修复):
      *  根因: 上翻历史首次 bind 长气泡时 onBindViewHolder 里同步 markwon.setMarkdown(全文),
@@ -545,6 +547,22 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     /** Token 面板展开时覆盖全屏的透明点击遮罩: 点空白处收起面板 */
     internal lateinit var tokenMask: View
     lateinit var titleBar: LinearLayout
+    /** 浏览器字幕条(2026-12-05): 浏览器打开时在窗口底缘与状态带之间独立显示 AI 最新输出 */
+    internal var browserCaption: LinearLayout? = null
+    internal var captionText: TextView? = null
+    internal var captionDot: View? = null
+    internal var captionArrow: TextView? = null
+    internal var captionMask: View? = null
+    internal var captionPanel: LinearLayout? = null
+    internal var captionPanelText: TextView? = null
+    /** 字幕正文缓冲: 只保留尾部, 字幕条与展开浮层共用 */
+    internal val captionBuf = StringBuilder()
+    /** 字幕激活态(浏览器打开); 非激活时流式增量不入缓冲 */
+    internal var captionActive = false
+    /** 状态带左侧"现在在干什么"短句(浏览器模式) */
+    internal var browserActionText: TextView? = null
+    /** 状态带弹性占位: 浏览器模式下让位给动作短句 */
+    internal var statusSpacer: View? = null
     // 状态带(10-30 主页改造): 标题栏下常显"模型 · 上下文", 免开 ∑ 面板才知当前用量
     internal lateinit var statusModel: TextView
     internal lateinit var statusCtx: TextView
@@ -815,73 +833,6 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal val aiRichWrapPool = ArrayList<LinearLayout>() // AiRich chatWrap(横向容器)池
     internal val aiAvatarPool = ArrayList<View>()           // AiRich chatWrap 的 AI 头像池
 
-    // ===== 打字机帧合并锚底(2026-09-23, 对齐竞品/Kuikly 同帧 diff) =====
-    // 打字期间内容每帧增长(stepBlock setText), 本帧 preDraw(布局完成后、绘制前)里
-    // scrollBy 补偿该帧增长量 -> 视口锚底, 视觉上内容在底部原地生长、无追滚滞后;
-    // 用户上翻阅读(scrollUserScrolled)或打字结束自动停。
-    internal var typeAnchorActive = false
-    internal val typeAnchorPreDraw = object : android.view.ViewTreeObserver.OnPreDrawListener {
-        override fun onPreDraw(): Boolean {
-            if (!typeAnchorActive) {
-                chatRec.viewTreeObserver.removeOnPreDrawListener(this)
-                return true
-            }
-            val holder = activeAiHolder
-            val typing = holder?.hasActiveTypewriter() == true
-            val status = holder?.hasStatusRow() == true
-            // 用户接管提前判停(09-24): 上翻阅读(scrollUserScrolled)直接让位, 不再先补偿后停(向上展开)
-            if (scrollUserScrolled) {
-                typeAnchorActive = false
-                chatRec.viewTreeObserver.removeOnPreDrawListener(this)
-                return true
-            }
-            // 输出完成已置空(09-25): 直接停, 不做中间态补偿, 由 onDone 重建后 imeLiftToBottom 统一贴底
-            if (activeAiHolder == null) {
-                typeAnchorActive = false
-                chatRec.viewTreeObserver.removeOnPreDrawListener(this)
-                return true
-            }
-            // 短正文追底修复(09-24): 先补偿本帧增长/收尾排版高度变化, 再判停——
-            // 收尾帧 stepBlock 在 preDraw 前已 finishTypeRender(typing=false), 旧顺序
-            // 直接停导致短正文最后一次增长(常为全部增长)被丢弃, 视口差一截不追底
-            val lmA = chatRec.layoutManager as? LinearLayoutManager
-            if (lmA != null) {
-                val n = chatAdapter.itemCount
-                val lastChild = lmA.findViewByPosition(n - 1)
-                val viewBottom = chatRec.height - chatRec.paddingBottom
-                val offset0 = chatRec.computeVerticalScrollOffset()
-                if (lastChild != null) {
-                    val gap = lastChild.bottom - viewBottom
-                    if (gap > 0) {
-                        // 封顶跟随(2026-11-30, 青春版方案): 内容把本轮回答往上顶, 顶到流式行
-                        // 顶部贴住列表顶(标题栏下)即停, 之后新内容在视口下方继续生长, 视口
-                        // 稳如文档; 用户手动回底后 allowed>0 自动恢复跟随, 无需状态位
-                        val allowed = lastChild.top - chatRec.paddingTop
-                        when {
-                            allowed <= 0 -> { /* 已封顶: 让位停滚, 不再追底 */ }
-                            allowed < gap -> chatRec.scrollBy(0, allowed)
-                            else -> chatRec.scrollBy(0, gap)   // 未到顶: 照旧贴底跟随
-                        }
-                    }
-                } else {
-                    val range = chatRec.computeVerticalScrollRange()
-                    val extent = chatRec.computeVerticalScrollExtent()
-                    val gap2 = (range - extent) - offset0
-                    if (gap2 > 0) {
-                        chatRec.scrollBy(0, gap2)
-                    }
-                }
-            }
-            // 无任何增长源(打字结束且状态行已移除/定格)才停; 思考/工具阶段状态行在屏则继续锚底(09-24)
-            if (holder == null || (!typing && !status) || chatAdapter.itemCount == 0) {
-                typeAnchorActive = false
-                chatRec.viewTreeObserver.removeOnPreDrawListener(this)
-                return true
-            }
-            return true
-        }
-    }
-
     // ==== 历史状态行窗帘式下拉面板(09-25): 覆盖式挂 chatArea, 不参与 RV 布局流, 杜绝锚点漂移 ====
     internal var statusDropPanel: ScrollView? = null    // 当前展开的历史状态行下拉面板(带滚动)
     internal var statusDropAnchor: View? = null          // 触发锚点(summary), 同一锚点再点=收起
@@ -921,6 +872,19 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
             firstRunGuideState = 0
             startNextSpecialPermission()
         }
+    }
+
+    // 12-05: 旋转不再重建 Activity —— 之前会重建, 而流式请求活在 LocalEngine 单例里,
+    // 回调还指向已销毁的实例: 一边是回复断在半路, 一边是全局 chatLock 被旧请求占着,
+    // 下一条消息就永远停在"正在连接中…"。宽高变化自己处理, 请求不断。
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // 聊天区/输入栏是 match_parent 自己会跟; 需要手动重算的是按像素定位的浮层
+        if (::browserPage.isInitialized) {
+            browserPage.relayoutForRotation()
+            if (browserPage.open) adjustBrowserWindow()
+        }
+        updateJumpFab()
     }
 
     override fun onDestroy() {

@@ -12,6 +12,8 @@ import org.json.JSONObject
  */
 internal fun LocalEngine.chat(context: Context, history: String, cb: LocalEngine.Callback, attachments: List<LocalEngine.Attachment> = emptyList(), silentMode: Boolean = false, allowTools: Set<String> = emptySet(), taskId: Long = 0L) {
     synchronized(chatLock) {
+        // 新回合开始先掐掉上一段朗读。newTurn() 之前没有任何调用点, 所以发新消息后旧回复还在念
+        if (!silentMode) VoiceSpeaker.newTurn()
         cancelRequested = false
         cancelReason = LocalEngine.CancelReason.NONE
         // 再往下钻 Nyral tag 的细粒度日志(此前只能靠 trace 文件反推)

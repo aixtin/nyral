@@ -43,7 +43,7 @@ internal fun AiBubbleHolder.ensureStatusRow() {
             setFactory {
                 TextView(host).apply {
                     // 2026-10-30 第三批: 折叠条降到 13sp(正文 15sp), 字阶与正文再拉开一级
-                    textSize = 13f
+                    textSize = Ui.FS_SM
                     setTextColor(THINK_TEXT)
                     maxLines = 1
                     // 宽度封顶(行整体不超 chatMaxW 且给右侧计数预留空间):
@@ -60,7 +60,7 @@ internal fun AiBubbleHolder.ensureStatusRow() {
             minimumWidth = host.dp(64)   // 只兜住短片段("💭 …"量级), 避免 140dp 撑出大片右侧留白
         }
         val counter = TextView(host).apply {
-            textSize = 11f
+            textSize = Ui.FS_CAP
             setTextColor(THINK_TEXT)
             maxLines = 1   // 兜底: 即使被压缩也不竖排(正常态有 sw maxWidth 预留, 不会触发截断)
             ellipsize = TextUtils.TruncateAt.END
@@ -73,7 +73,7 @@ internal fun AiBubbleHolder.ensureStatusRow() {
         })
         val arrow = TextView(host).apply {
             text = "›"
-            textSize = 13f
+            textSize = Ui.FS_SM
             setTextColor(THINK_TEXT)
             visibility = View.GONE
         }
@@ -326,7 +326,7 @@ internal fun AiBubbleHolder.showTool(name: String, arg: String) {
     } else {
         ensureToolRow(b, slot)   // 内联工具行; slot 非空时原位顶替三点行
     }
-    host.onStatusGrown()   // 工具状态行出现/移动: 通知主层锚底跟随(09-24)
+    host.chatRec.post { host.alignTurnToViewport() }
 }
 
 /** 工具结果回填: 展开态刷新时间线块, 内联工具卡状态切到「成功 · 耗时」绿色 */
@@ -347,5 +347,4 @@ internal fun AiBubbleHolder.setToolResult(name: String, result: String) {
     } else {
         sealToolRow(b)
     }
-    host.onStatusGrown()   // 工具结果回填: 通知主层锚底跟随(09-24)
 }

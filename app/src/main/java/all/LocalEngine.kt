@@ -93,7 +93,7 @@ object LocalEngine {
 
     /** 浏览器页桥接: AI 调用 open_browser 时由 MainActivity 注册回调打开全屏浏览器页(需主线程执行) */
     @Volatile
-    var onOpenBrowser: ((url: String?) -> Unit)? = null
+    var onOpenBrowser: ((url: String?) -> String)? = null
 
     /** 浏览器页操作桥接(scan/click/type): MainActivity 注册回调, 内部 post 主线程执行并同步返回文本结果 */
     @Volatile
@@ -104,6 +104,12 @@ object LocalEngine {
     var onBrowserType: ((Int, String) -> String)? = null
     @Volatile
     var onBrowserUpload: ((Int, String) -> String)? = null
+
+    /** 浏览器关闭/接管桥接(2026-12-05): AI 主动关页, 或把控制权交还用户点验证码 */
+    @Volatile
+    var onBrowserClose: (() -> String)? = null
+    @Volatile
+    var onBrowserTakeover: ((Boolean) -> String)? = null
 
     /** 浏览器页清缓存桥接: AI 调用 browser_clear_cache 时由 MainActivity 注册回调, 内部主线程执行并返回结果 */
     @Volatile

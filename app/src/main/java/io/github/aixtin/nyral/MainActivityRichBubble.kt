@@ -224,16 +224,23 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
             if (ModeConfig.chatMode()) chatMaxW() else ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT)
     }
-    // 首行对齐(2026-12-02): 列首行顶部内容起点统一 12dp——与流式三点行/思考行/正文换装同口径,
-    // 收尾原地转正(不重建)与稍后重绑(重建)都不跳
-    fun addSegFirst(v: View) {
-        if (col.childCount == 0) {
-            (v.layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(12) - v.paddingTop
+    // 首行对齐: 与流式同口径——12-06 实测流式侧正文段不叠 topMargin(列首 昵称底→正文文字顶 25px,
+    // 跟在摘要行后 22px), 历史侧 12dp 起步两处都多 8dp(23px)=切后台重绑后块间距变大的根因;
+    // 默认起步改 4dp(列首与跟在过程行后同口径); 摘要行显式传 0 不受影响
+    // force: 正文首段无论前面是否已有摘要/思考行, 都按此口径对齐
+    fun addSegFirst(v: View, topGapDp: Int = 4, force: Boolean = false) {
+        if (col.childCount == 0 || force) {
+            (v.layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(topGapDp) - v.paddingTop
         }
         col.addView(v)
     }
     // 事件行: 按时间线顺序 think→思考行(首行摘要+N字) / tool→工具卡(青春版同款浅色圆角卡)
-    for (e in events) {
+    // 12-05 双槽同款: 历史消息默认也收成一条摘要(高度恒定), 点摘要弹窗看全部过程
+    if (events.isNotEmpty() && !ModeConfig.actionTrack()) {
+        // 摘要行顶部间距由气泡容器给, 历史侧不再叠一次 12dp —— 否则比流式态多出 12dp(用户对比图二偏大)
+        addSegFirst(buildProgressSummaryRow(this@fillAiRich, events), 0)
+    }
+    for (e in if (ModeConfig.actionTrack()) events else emptyList()) {
         val isThink = e.type == "think"
         if (!isThink && e.type != "tool") continue
         if (isThink) {
@@ -274,7 +281,7 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(12), dp(9), dp(12), dp(9))
-                background = rounded(dp(10), floatBubbleColor(BUBBLE_AI))
+                background = rounded(dp(Ui.R_MD), floatBubbleColor(BUBBLE_AI))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                     topMargin = dp(3)
@@ -320,14 +327,18 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
     if (timeline.isNotEmpty()) {
         timeline.forEach { (type, thinkText, name, arg, result) ->
             if (type == "content" && thinkText.isNotBlank()) {
-                obtainSeg(thinkText)?.let { addSegFirst(it); contentPlaced = true }
+                obtainSeg(thinkText)?.let { addSegFirst(it, force = !contentPlaced); contentPlaced = true }
             }
         }
         if (!contentPlaced && content.isNotBlank()) {
-            contentSegs.forEach { obtainSeg(it)?.let { r -> addSegFirst(r); contentPlaced = true } }
+            contentSegs.forEachIndexed { i, seg ->
+                obtainSeg(seg)?.let { r -> addSegFirst(r, force = i == 0 && !contentPlaced); contentPlaced = true }
+            }
         }
     } else if (content.isNotBlank()) {
-        contentSegs.forEach { obtainSeg(it)?.let { r -> addSegFirst(r); contentPlaced = true } }
+        contentSegs.forEachIndexed { i, seg ->
+            obtainSeg(seg)?.let { r -> addSegFirst(r, force = i == 0); contentPlaced = true }
+        }
     }
     if (col.childCount > 0) container.addView(obtainChatWrap(col))
 }
@@ -336,3 +347,46 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
 private var renderCoreInst: MarkdownContentRenderer? = null
 internal fun MainActivity.renderCore(): MarkdownContentRenderer =
     renderCoreInst ?: MarkdownContentRenderer(markwon, markwonRenderLock) { chatMaxW() }.also { renderCoreInst = it }
+
+private const val HIST_SUM_SP = 12f
+private const val HIST_BODY_SP = 13f
+private const val HIST_SUM_ROW_DP = 26
+private const val HIST_PAD_DP = 16
+
+/** 12-05: 历史消息的过程摘要行 —— 与流式同一套语义: 默认只占一行, 点开才看全部 */
+private fun buildProgressSummaryRow(act: MainActivity, events: List<StatusEvent>): View {
+    val chars = events.filter { it.type == "think" }.sumOf { it.text.length }
+    val tools = events.count { it.type == "tool" }
+    return TextView(act).apply {
+        textSize = HIST_SUM_SP
+        setTextColor(Ui.SUB)
+        maxLines = 1
+        gravity = Gravity.CENTER_VERTICAL
+        text = statusSummaryText(act, chars, tools) + "  \u25BE"
+        setOnClickListener { showProgressHistoryDialog(act, events) }
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, act.dp(HIST_SUM_ROW_DP))
+    }
+}
+
+/** 12-05: 历史过程全文弹窗(纯文本, 不改变列表高度) */
+private fun showProgressHistoryDialog(act: MainActivity, events: List<StatusEvent>) {
+    val body = events.joinToString("\n\n") { e ->
+        if (e.type == "think") {
+            thinkingSummaryLine(e.text) + "\n" + e.text.trim()
+        } else {
+            act.getString(R.string.tool_title, e.name) + " · " + e.result.ifBlank { e.arg }.trim()
+        }
+    }
+    val tv = TextView(act).apply {
+        text = body
+        textSize = HIST_BODY_SP
+        setPadding(act.dp(HIST_PAD_DP), act.dp(12), act.dp(HIST_PAD_DP), act.dp(12))
+    }
+    val sv = android.widget.ScrollView(act).apply { addView(tv) }
+    android.app.AlertDialog.Builder(act)
+        .setTitle(R.string.progress_expand)
+        .setView(sv)
+        .setPositiveButton(android.R.string.ok, null)
+        .show()
+}

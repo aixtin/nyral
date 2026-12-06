@@ -30,7 +30,10 @@ internal fun MainActivity.appendUser(content: String) {
     // 稳定 id: 本条在 messages 中的索引(messages.add 在 appendUser 之后), 与重建公式一致;
     // fix4: 追底挂到 diff 提交后(onCommitted), itemCount 已是新值, 否则 skip 判断用旧值误跳过拉底
     chatAdapter.add(ChatRow.User(sessionBaseSeq + messages.size.toLong(), content, System.currentTimeMillis())) {
-        scrollToBottom()   // 用户气泡照常拉底
+        // 新一轮从贴底开始(2026-12-06 抄底): 复位两标记, 用户气泡落底, 之后交给 alignTurnToViewport 维护
+        turnPinned = false
+        scrollUserScrolled = false
+        chatRec.scrollToPosition(chatAdapter.itemCount - 1)
     }
 }
 
@@ -44,19 +47,19 @@ internal fun MainActivity.updateJumpFab() {
 }
 
 internal fun MainActivity.appendSys(content: String) {
-    chatAdapter.add(ChatRow.Sys(nextTempRowId(), content)) { scrollToBottom(true) }
+    chatAdapter.add(ChatRow.Sys(nextTempRowId(), content)) { chatRec.post { alignTurnToViewport() } }
 }
 
 /** 温和错误卡(带重试): 流式出错入行, 取代原红字 Sys 行(2026-10-29) */
 internal fun MainActivity.appendError(msg: String, detail: String = "") {
-    chatAdapter.add(ChatRow.Error(nextTempRowId(), msg, detail)) { scrollToBottom(true) }
+    chatAdapter.add(ChatRow.Error(nextTempRowId(), msg, detail)) { chatRec.post { alignTurnToViewport() } }
 }
 
 /** 新会话开场介绍卡片：首启/新建会话时展示（文案集中在 strings.xml 便于迭代，预留可进化接口） */
 internal fun MainActivity.appendWelcomeIntro() {
     // D23: 幂等——浏览器关闭恢复等路径可能重复调用, 已有欢迎卡不再叠加
     if (chatRows.any { it is ChatRow.Welcome }) return
-    chatAdapter.add(ChatRow.Welcome(nextTempRowId())) { scrollToBottom() }
+    chatAdapter.add(ChatRow.Welcome(nextTempRowId())) { chatRec.post { alignTurnToViewport() } }
 }
 
 /** D23: 移除首屏欢迎卡(发送消息/打开浏览器时), 无欢迎卡时空跑 */

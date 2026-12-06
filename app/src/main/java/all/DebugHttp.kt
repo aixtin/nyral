@@ -34,6 +34,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 internal fun DebugServer.handle(s: Socket, c: Context) {
     try {
+        lastActivityAt.set(SystemClock.elapsedRealtime())
+        acquireWakeLock(c)
         s.soTimeout = 180_000
         // 安全审查加固(2026-10-03): 非本机来源连接打醒目告警(局域网模式暴露提示, 请求仍需 X-Auth-Token 鉴权)
         val peer = s.remoteSocketAddress?.toString() ?: "?"

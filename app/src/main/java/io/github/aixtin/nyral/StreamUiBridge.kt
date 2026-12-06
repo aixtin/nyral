@@ -54,6 +54,8 @@ internal class StreamUiBridge(
                 activity.setAiTitleStage("输出中…")   // 首个正文增量: 阶段标题切输出中
             }
             holder.appendContent(body)
+            // 本轮对齐(2026-12-06 抄底): 每批增量后按唯一不变量对齐视口(不足一屏贴底跟随/满屏钉顶)
+            activity.chatRec.post { activity.alignTurnToViewport() }
             // 正文阶段停滚: FAB 显隐随内容增长刷新(无滚动帧, onScrolled 兜底覆盖不到)
             if (session.aiStage == ChatSessionState.AI_STAGE_CONTENT && !session.contentFollow) {
                 activity.updateJumpFab()
@@ -90,7 +92,7 @@ internal class StreamUiBridge(
         val row = ChatRow.Streaming(activity.sessionBaseSeq + activity.messages.size.toLong(), holder)
         holder.rowSeq = row.id
         session.attachStreaming(row)
-        activity.chatAdapter.add(row) { activity.scrollToBottom(true) }
+        activity.chatAdapter.add(row) { activity.chatRec.post { activity.alignTurnToViewport() } }
         val box = holder.createStreamingBox()
         row.bubbleBox = box
         activity.chatAdapter.attachStreaming(activity.chatRows.size - 1)
@@ -166,6 +168,8 @@ internal class StreamUiBridge(
                 android.util.Log.i("Nyral", "onDelta len=${text.length} (M6 脱敏)")
                 activity.debugSseSink?.invoke("delta", text)
                 synchronized(bufLock) { pendingContent.append(text) }
+                // 2026-12-05: 同步喂给浏览器字幕条(非激活态内部直接丢弃)
+                activity.pushBrowserCaption(text)
                 scheduleFlush(epoch, holder)
             }
             override fun onDone(reply: String) {
