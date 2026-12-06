@@ -67,6 +67,7 @@ import android.widget.Toast
         CapabilityScope.setSessionKind(db.sessionKindOf(id))
         // 吸底修复: 切会话重置用户滚动标记(旧会话的"正在阅读"不应带入新会话), 新会话默认追底
         scrollUserScrolled = false
+        jumpFabAutoHidden = false   // 切会话: 旧会话的按钮自动隐藏状态不带入(2026-12-07)
         activeAiHolder?.resumeTypewriter()   // 切会话: 恢复慢打(09-25)
         session.resetStreamUi()
         updateJumpFab()

@@ -37,13 +37,33 @@ internal fun MainActivity.appendUser(content: String) {
     }
 }
 
+/** 一键到底按钮自动消失延时(2026-12-07): 显示 1.5s 无滑动即藏, 用户再滑动重现 */
+private const val JUMP_FAB_AUTO_HIDE_MS = 1500L
+
 /** 一键到底按钮显隐: 正文阶段(未跟随)且可向下滚动时显示 */
 internal fun MainActivity.updateJumpFab() {
     val fab = jumpFab ?: return
     // 09-24 定稿: AI 输出中隐藏(跟随=看打字动画不是读消息, 输出中滚到底只是瞄进度,
     // 无按钮语义); 仅静态显示"跳到最新", 点击一次性回底, 无跟随
-    val show = !session.aiBusy && !session.contentFollow && chatRec.canScrollVertically(1)
+    // 12-07 自动消失: 到时隐藏的按钮不因程序化刷新调用重现, 只有用户滑动清标记才重现
+    val show = !session.aiBusy && !session.contentFollow &&
+        chatRec.canScrollVertically(1) && !jumpFabAutoHidden
     fab.visibility = if (show) View.VISIBLE else View.GONE
+    // 显示即定时: 任何显隐刷新先撤旧定时再重排, 幂等; 到点只藏按钮, 不动滚动状态
+    jumpFabHidePending?.let { fab.removeCallbacks(it) }
+    jumpFabHidePending = null
+    if (show) {
+        val r = Runnable {
+            jumpFabHidePending = null
+            // 定时到点: 静态条件仍成立才藏(期间变忙/贴底由 updateJumpFab 撤定时负责)
+            if (!session.aiBusy && !session.contentFollow && chatRec.canScrollVertically(1)) {
+                jumpFabAutoHidden = true
+                fab.visibility = View.GONE
+            }
+        }
+        jumpFabHidePending = r
+        fab.postDelayed(r, JUMP_FAB_AUTO_HIDE_MS)
+    }
 }
 
 internal fun MainActivity.appendSys(content: String) {
