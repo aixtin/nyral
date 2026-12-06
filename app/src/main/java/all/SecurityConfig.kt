@@ -57,7 +57,6 @@ object SecurityConfig {
     private val CRITICAL_TOOLS = setOf("security_set")
     private val HIGH_TOOLS = setOf(
         "ssh_run", "ssh_run:add_config", "sh_run", "js_run", "browser_eval", "web:download",
-        "linux_exec", "linux_env",
         "file:write", "file:upload", "workdir:write",
         "browser:click", "browser:type", "browser:upload", "browser:clear_cache", "browser:save_cookies",
         "app:click", "app:text", "app:tap", "app:launch",
@@ -68,7 +67,6 @@ object SecurityConfig {
     /** 危险工具 key -> 展示名; 与 ToolExecutor 危险工具名单一致, 任务静默执行命中即放行 */
     val ALLOW_CATALOG: Map<String, String> = linkedMapOf(
         "ssh_run" to "SSH 远程执行命令",
-        "linux_exec" to "本机 Linux 沙盒执行",
         "ssh_run:add_config" to "写入 SSH 配置",
         "sh_run" to "本地 Shell 执行",
         "js_run" to "JS 代码执行",
