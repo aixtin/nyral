@@ -1180,7 +1180,7 @@
     <string name="tab_all">All</string>
     <string name="timeline_truncated">[Content too long, truncated]</string>
     <string name="model_default">Default</string>
-    <string name="timer_unbound_msg">Session deleted, task binding released (session=%1$s)</string>
+    <string name="timer_unbound_msg">Session deleted, task binding released (session=%1$d)</string>
     <string name="preview_text_read_fail">Cannot read text: %1$s</string>
     <string name="log_export_main">Nyral_main_log_</string>
     <string name="log_export_mem">Nyral_aux_ai_log_</string>

@@ -1,5 +1,6 @@
 package io.github.aixtin.nyral
 
+import android.graphics.text.LineBreaker
 import android.graphics.Paint
 import android.text.Layout
 import android.text.Spannable
@@ -30,7 +31,7 @@ internal fun MainActivity.longTextLines(content: String, textWidth: Int): Int {
     }
     return StaticLayout.Builder.obtain(content, 0, content.length, tp, textWidth)
         .setLineSpacing(dp(LONG_TEXT_LINE_GAP_DP).toFloat(), LONG_TEXT_LINE_MULT)
-        .setBreakStrategy(Layout.BREAK_STRATEGY_HIGH_QUALITY)
+        .setBreakStrategy(LineBreaker.BREAK_STRATEGY_HIGH_QUALITY)
         .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NORMAL)
         .build()
         .lineCount

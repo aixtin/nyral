@@ -1179,7 +1179,7 @@
     <string name="tab_all">全部</string>
     <string name="timeline_truncated">[内容过长, 已截断显示]</string>
     <string name="model_default">默认</string>
-    <string name="timer_unbound_msg">会话被删, 任务绑定已解除(session=%1$s)</string>
+    <string name="timer_unbound_msg">会话被删, 任务绑定已解除(session=%1$d)</string>
     <string name="preview_text_read_fail">无法读取文本: %1$s</string>
     <string name="log_export_main">Nyral_主日志_</string>
     <string name="log_export_mem">Nyral_辅助AI日志_</string>

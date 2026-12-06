@@ -11,7 +11,7 @@ Android 端个人 AI Agent。数据存在本机，推理走用户自填的 OpenA
 </p>
 
 - 包名：`io.github.aixtin.nyral`
-- 版本：2.16.0（versionCode 165）
+- 版本：2.17.0（versionCode 166）
 - 平台：Android 12+（minSdk 31，targetSdk 36），仅 `arm64-v8a`
 - 许可：MIT
 
