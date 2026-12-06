@@ -196,6 +196,10 @@ internal fun MainActivity.setupBrowserLayerAndCallbacks() {
     root.addView(browserPage.root, FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END))
     root.addView(main)
+    // 门禁底部确认面板(2026-12-06): 遮罩+面板挂 root 最上层(main 之后, 抽屉之前)
+    ensureSecuritySheetHost()
+    // 门禁改版: 界面重建后补一次队列同步, 待确认申请重新弹出面板(chatRec 此处已就绪)
+    chatRec.post { syncSecurityRows(SecurityUi.snapshot()) }
     // 浏览器字幕条(2026-12-05): 浏览器打开时在窗口底缘与状态带之间独立显示 AI 输出
     mountBrowserCaptionLayers()
     // 悬浮聊天模式: 浏览器打开时 main 底部让出接管按钮区并半透明化; 接管时聊天层沉底(GONE)

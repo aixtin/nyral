@@ -166,7 +166,7 @@ internal fun MainActivity.buildSecurityRow(row: ChatRow.SecurityConfirm): View {
     // 参数摘要/结构化正文: 泛化壳优先展示 body(如 task_create 的任务概要+权限清单)
     val argText = when {
         row.template != "tool_exec" && !row.body.isNullOrBlank() -> row.body!!
-        else -> (row.display ?: row.arg).trim().ifBlank { "(无参数)" }
+        else -> (row.display ?: row.arg).trim().ifBlank { getString(R.string.sheet_no_args) }
     }
     box.addView(TextView(this).apply {
         text = if (argText.length > 600) argText.take(600) + "…" else argText
@@ -183,7 +183,7 @@ internal fun MainActivity.buildSecurityRow(row: ChatRow.SecurityConfirm): View {
             setPadding(0, dp(Ui.SP3), 0, 0)
         }
         btnRow.addView(TextView(this).apply {
-            text = row.rejectLabel
+            text = row.rejectLabel.ifBlank { getString(R.string.req_reject) }
             textSize = 14f
             setTextColor(0xFFD32F2F.toInt())
             gravity = Gravity.CENTER
@@ -195,7 +195,7 @@ internal fun MainActivity.buildSecurityRow(row: ChatRow.SecurityConfirm): View {
             rightMargin = dp(Ui.SP2)
         })
         btnRow.addView(TextView(this).apply {
-            text = row.allowLabel
+            text = row.allowLabel.ifBlank { getString(R.string.req_allow) }
             textSize = 14f
             setTextColor(android.graphics.Color.WHITE)
             gravity = Gravity.CENTER
@@ -328,10 +328,10 @@ internal fun MainActivity.aiSideRowWrap(v: View): View {
 
 internal fun MainActivity.securityStatusBadge(status: String): TextView = TextView(this).apply {
     val (txt, color, bg) = when (status) {
-        "PENDING" -> Triple("待确认", 0xFFB26A00.toInt(), 0xFFFFF3D6.toInt())
-        "ALLOWED" -> Triple("已允许", 0xFF2E8B57.toInt(), 0xFFE3F2E5.toInt())
-        "REJECTED" -> Triple("已拒绝", 0xFFD32F2F.toInt(), 0xFFFFE3E3.toInt())
-        "TIMEOUT" -> Triple("超时拒绝", 0xFFD32F2F.toInt(), 0xFFFFE3E3.toInt())
+        "PENDING" -> Triple(getString(R.string.st_pending), 0xFFB26A00.toInt(), 0xFFFFF3D6.toInt())
+        "ALLOWED" -> Triple(getString(R.string.st_allowed), 0xFF2E8B57.toInt(), 0xFFE3F2E5.toInt())
+        "REJECTED" -> Triple(getString(R.string.st_rejected), 0xFFD32F2F.toInt(), 0xFFFFE3E3.toInt())
+        "TIMEOUT" -> Triple(getString(R.string.st_timeout), 0xFFD32F2F.toInt(), 0xFFFFE3E3.toInt())
         else -> Triple(status, 0xFF666666.toInt(), 0xFFEEEEEE.toInt())
     }
     text = txt
@@ -360,7 +360,7 @@ internal fun MainActivity.syncSecurityRows(list: List<SecurityUi.PendingRequest>
             rejectLabel = req.rejectLabel
         ))
     }
-    if (chatRows.isNotEmpty()) chatAdapter.submit(chatRows.toList())
-    securityDimOrNull()?.visibility = if (list.any { it.status == "PENDING" }) View.VISIBLE else View.GONE
-    if (list.isNotEmpty()) jumpToBottom()
+    // 2026-12-06 门禁改版: 确认动作移到底部滑出面板, 聊天流不再插确认卡(决策留痕统一走审计页)
+    chatAdapter.submit(chatRows.toList())
+    syncSecuritySheet(list)
 }

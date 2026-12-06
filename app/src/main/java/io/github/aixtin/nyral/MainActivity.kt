@@ -247,6 +247,10 @@ class MainActivity : Activity() {
     internal val touchSlopPx by lazy { android.view.ViewConfiguration.get(this).scaledTouchSlop }
     // AI 输出阶段/正文跟随模式已抽离至 ChatSessionState
     internal var jumpFab: android.widget.TextView? = null
+    // 一键到底按钮自动消失(2026-12-07): 显示即定时 1.5s, 到点只藏按钮不动滚动状态;
+    // 用户再次滑动(onScrolled dy≠0)清标记重现, 无滑动再自动消失
+    internal var jumpFabAutoHidden = false
+    internal var jumpFabHidePending: Runnable? = null
     internal var activeAiHolder: AiBubbleHolder? = null   // 当前流式会话的 AiBubbleHolder: scrollToBottom 打字期滚动分支判据
     /** 流式草稿在 messages 中的下标(2026-11-06): 切后台/销毁前兜底落库的占位 AI 条; -1=本轮无草稿 */
     internal var streamDraftIndex = -1
@@ -376,6 +380,9 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal lateinit var securityDim: View
     // 扩展函数文件中直接读 lateinit 成员会触发 K2 字段可见性限制, 统一走此访问器
     internal fun securityDimOrNull(): View? = if (::securityDim.isInitialized) securityDim else null
+    /** 门禁底部确认面板(2026-12-06): 遮罩+面板一体容器, PENDING 滑入, 决策后收起(留痕走审计页) */
+    internal var securitySheetHost: FrameLayout? = null
+    internal var securitySheetReqId: String? = null
     internal fun drawerPanelOrNull(): LinearLayout? = if (::drawerPanel.isInitialized) drawerPanel else null
     internal fun browserPageOrNull(): BrowserPage? = if (::browserPage.isInitialized) browserPage else null
     internal fun inputBarOrNull(): LinearLayout? = if (::inputBar.isInitialized) inputBar else null
