@@ -40,7 +40,6 @@ private const val MASK_COLOR = 0x33000000
 private const val CAPTION_ELEVATION_DP = 6
 private const val CAPTION_MIN_W_DP = 200
 private const val CAPTION_MIN_H_DP = 120
-private const val CAPTION_FALLBACK_TOP_DP = 200
 private const val CAPTION_ANIM_MS = 160L
 
 /** 构建字幕条本体: 依赖 root 已存在, 在 setupBrowserLayerAndCallbacks 内调用 */
@@ -129,6 +128,14 @@ internal fun MainActivity.placeBrowserCaption(top: Int, browserH: Int, gap: Int)
     lp.leftMargin = dp(Ui.SP4)
     lp.rightMargin = dp(Ui.SP4)
     cap.layoutParams = lp
+    // 展开面板跟随字幕条: 键盘弹出/收起时字幕条位移, 面板同步贴到新位置(否则停在顶起位置不掉下来)
+    if (captionPanel?.visibility == View.VISIBLE) {
+        val newBottom = (root.height - (top + browserH + gap) + dp(Ui.SP2)).coerceAtLeast(dp(Ui.SP2))
+        val plp = captionPanel?.layoutParams as? FrameLayout.LayoutParams
+        if (plp == null || plp.bottomMargin != newBottom) {
+            layoutCaptionPanel(top + browserH + gap)
+        }
+    }
 }
 
 /** 浏览器开关时切换字幕条: 关闭即收起浮层并清空缓冲 */
@@ -139,6 +146,8 @@ internal fun MainActivity.setCaptionActive(active: Boolean) {
         hideCaptionPanel()
         captionBuf.setLength(0)
         captionText?.text = ""
+        // 圆点同步回灰: 缓冲已清空, 不重置会让重开后的空字幕条残留上一次的点亮态
+        (captionDot?.background as? GradientDrawable)?.setColor(Ui.SUB)
     }
 }
 
@@ -182,13 +191,14 @@ internal fun MainActivity.toggleCaptionPanel() {
     }
 }
 
-private fun MainActivity.showCaptionPanel() {
+/** 依字幕条当前位置定位展开面板: 内容自适应高度, 上限半屏, 键盘顶起时不越过字幕条上方空间。
+ *  capTopOverride: 字幕条新顶缘(布局未落地时传计算值, 键盘弹出/收起的跟随重定位用) */
+private fun MainActivity.layoutCaptionPanel(capTopOverride: Int? = null) {
     val panel = captionPanel ?: return
-    val tv = captionPanelText ?: return
-    tv.text = captionBuf.toString().trim()
-    captionMask?.visibility = View.VISIBLE
+    val capTop = capTopOverride ?: browserCaption?.top ?: return
     val w = (root.width - dp(Ui.SP4) * 2).coerceAtLeast(dp(CAPTION_MIN_W_DP))
     val maxH = (root.height * CAPTION_PANEL_MAX_RATIO).toInt()
+        .coerceAtMost((capTop - dp(Ui.SP3)).coerceAtLeast(dp(CAPTION_MIN_H_DP)))
     panel.measure(
         View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
         View.MeasureSpec.makeMeasureSpec(maxH, View.MeasureSpec.AT_MOST))
@@ -200,9 +210,16 @@ private fun MainActivity.showCaptionPanel() {
     lp.gravity = Gravity.BOTTOM
     lp.leftMargin = dp(Ui.SP4)
     lp.rightMargin = dp(Ui.SP4)
-    val capTop = browserCaption?.top ?: (root.height - dp(CAPTION_FALLBACK_TOP_DP))
     lp.bottomMargin = (root.height - capTop + dp(Ui.SP2)).coerceAtLeast(dp(Ui.SP2))
     panel.layoutParams = lp
+}
+
+private fun MainActivity.showCaptionPanel() {
+    val panel = captionPanel ?: return
+    val tv = captionPanelText ?: return
+    tv.text = captionBuf.toString().trim()
+    captionMask?.visibility = View.VISIBLE
+    layoutCaptionPanel()
     panel.visibility = View.VISIBLE
     panel.alpha = 0f
     panel.translationY = dp(Ui.SP2).toFloat()
