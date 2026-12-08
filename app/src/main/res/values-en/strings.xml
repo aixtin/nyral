@@ -85,6 +85,15 @@
     <string name="settings_title">Settings</string>
     <string name="settings_group_conn">Connections</string>
     <string name="settings_ssh_config">SSH Config</string>
+    <string name="settings_search">Web Search</string>
+    <string name="settings_search_sub_on">Tavily configured</string>
+    <string name="settings_search_sub_off">Not configured · built-in engines</string>
+    <string name="search_cfg_title">Web Search</string>
+    <string name="search_cfg_desc">Paste your Tavily API key (free at tavily.com) and AI search will use Tavily first, falling back to the built-in multi-engine crawler when it returns nothing. Leave empty to use built-in engines only.</string>
+    <string name="search_cfg_key_label">Tavily API Key</string>
+    <string name="search_cfg_hint">Paste key starting with tvly-</string>
+    <string name="search_cfg_save">Save</string>
+    <string name="search_cfg_saved">Saved</string>
     <string name="settings_mcp">MCP Services</string>
     <string name="settings_memory">Long-term Memory</string>
     <string name="settings_memory_count">%1$d memories stored</string>

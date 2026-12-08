@@ -88,6 +88,9 @@ class SettingsActivity : Activity() {
         cardConn.addView(settingsItem(getString(R.string.settings_mcp), mcpStatus(), R.drawable.ic_settings_mcp, 0, {
             startActivity(Intent(this@SettingsActivity, McpConfigActivity::class.java))
         }) { mcpSubtitleView = it })
+        cardConn.addView(settingsItem(getString(R.string.settings_search), searchStatus(), R.drawable.ic_settings_doc, 16, {
+            startActivity(Intent(this@SettingsActivity, SearchConfigActivity::class.java))
+        }) { searchSubtitle = it })
         cardConn.addView(settingsItem(getString(R.string.settings_memory), getString(R.string.settings_memory_count, MemoryDb(this).count()), R.drawable.ic_settings_memory, 1, {
             startActivity(Intent(this@SettingsActivity, MemoryListActivity::class.java))
         }) { memorySubtitle = it })
@@ -232,6 +235,9 @@ class SettingsActivity : Activity() {
         if (::mcpSubtitleView.isInitialized) {
             mcpSubtitleView.text = mcpStatus()
         }
+        if (::searchSubtitle.isInitialized) {
+            searchSubtitle.text = searchStatus()
+        }
         if (::tokenSubtitle.isInitialized) {
             val s = TokenStore.stats(this)
             val a = TokenStore.auxStats(this)
@@ -248,6 +254,9 @@ class SettingsActivity : Activity() {
 
 
 
+
+    internal lateinit var searchSubtitle: TextView
+    internal fun searchSubtitleReady() = ::searchSubtitle.isInitialized
 
     internal fun debugSubtitleReady() = ::debugSubtitle.isInitialized
     internal fun debugBoxReady() = ::debugBox.isInitialized

@@ -234,6 +234,11 @@
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
+            android:name=".SearchConfigActivity"
+            android:exported="false"
+            android:label="@string/search_cfg_title"
+            android:theme="@style/Theme.Nyral.NoActionBar" />
+        <activity
             android:name=".GenConfigActivity"
             android:exported="false"
             android:label="@string/gen_settings_title"

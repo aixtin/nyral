@@ -88,6 +88,15 @@
     <string name="settings_title">设置</string>
     <string name="settings_group_conn">连接</string>
     <string name="settings_ssh_config">SSH 配置</string>
+    <string name="settings_search">搜索设置</string>
+    <string name="settings_search_sub_on">Tavily 已配置</string>
+    <string name="settings_search_sub_off">未配置 · 使用内置多引擎</string>
+    <string name="search_cfg_title">搜索设置</string>
+    <string name="search_cfg_desc">填入 Tavily API Key（tavily.com 可免费申请）后，AI 搜索优先走 Tavily 接口，未命中自动回落到内置多引擎网页检索；留空则只用内置引擎。</string>
+    <string name="search_cfg_key_label">Tavily API Key</string>
+    <string name="search_cfg_hint">粘贴 tvly- 开头的密钥</string>
+    <string name="search_cfg_save">保存</string>
+    <string name="search_cfg_saved">已保存</string>
     <string name="settings_mcp">MCP 服务</string>
     <string name="settings_memory">长期记忆</string>
     <string name="settings_memory_count">已存储 %1$d 条记忆</string>

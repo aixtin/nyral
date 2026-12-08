@@ -28,6 +28,11 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.TimeUnit
 
+/** 搜索设置副标题: Tavily 是否已配置 */
+internal fun SettingsActivity.searchStatus(): String =
+    if (SearchConfig.configured()) getString(R.string.settings_search_sub_on)
+    else getString(R.string.settings_search_sub_off)
+
 internal fun SettingsActivity.mcpStatus(): String {
     val servers = McpConfigStore.load(this)
     return if (servers.isEmpty()) getString(R.string.settings_mcp_none)
