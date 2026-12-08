@@ -13,6 +13,14 @@ import android.os.SystemClock
 import android.os.IBinder
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
+import java.util.concurrent.atomic.AtomicBoolean
+
+/** 每轮定时任务只有一个终态获胜者；watchdog、onDone、onError 竞争后不得再互相覆盖。 */
+internal class TimerRunTerminalGate {
+    private val finished = AtomicBoolean(false)
+
+    fun tryFinish(): Boolean = finished.compareAndSet(false, true)
+}
 
 /**
  * 定时岗位静默执行(2026-10-11):
@@ -72,7 +80,15 @@ internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, ma
         "请作为 Nyral 后台静默执行该定时任务, 完成后输出简洁结果摘要, 不需要请示确认。"
     android.util.Log.i("TimerTask", "定时岗位执行开始: ${task.name}" + (if (manual) " (手动)" else if (catchUp) " (补跑)" else ""))
     // fix(2026-11-13): 起看门狗, 超时主动收摊, 避免前台服务被定岗线程拖住直到配额到期杀进程
+    val terminalGate = TimerRunTerminalGate()
     val watchdog = Runnable {
+        if (!terminalGate.tryFinish()) return@Runnable
+        // 先取得唯一终态权再取消引擎；requestCancel 若同步诱发回调，回调会被终态门挡住。
+        try {
+            LocalEngine.requestCancel(LocalEngine.CancelReason.STALL_TIMEOUT)
+        } catch (e: Throwable) {
+            android.util.Log.w("TimerTask", "超时取消引擎失败: ${e.message}")
+        }
         android.util.Log.w("TimerTask", "定时岗位执行超时(30min), 强制停止前台服务: ${task.name}")
         // fix(2026-11-15): 超时是新的一条"跑过但没跑完"路径, 也必须留终态, 否则台账停在 ok=-1 无从判断
         try {
@@ -97,6 +113,7 @@ internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, ma
         override fun onTool(name: String, arg: String) {}
         override fun onDelta(text: String) {}
         override fun onDone(reply: String) {
+            if (!terminalGate.tryFinish()) return
             TaskService.mainHandler.removeCallbacks(watchdog)
             TimerTrace.write(this@runTimerTask, "onDone task=" + taskId + " len=" + reply.length)
             // fix(2026-11-30): 空回复按失败收口。上游卡死(StallTimeout/读超时)经 chatImpl 走 onDone 而非 onError,
@@ -131,6 +148,7 @@ internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, ma
             TaskService.stop(this@runTimerTask)
         }
         override fun onError(msg: String) {
+            if (!terminalGate.tryFinish()) return
             TaskService.mainHandler.removeCallbacks(watchdog)
             TimerTrace.write(this@runTimerTask, "onError task=" + taskId + ": " + msg)
             db.setLastRun(taskId, System.currentTimeMillis(), "失败: $msg")

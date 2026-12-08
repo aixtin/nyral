@@ -393,7 +393,7 @@ object LocalEngine {
         var mode = MODE_NONE
         // 批次 C(2026-11-19): 正文唯一上屏出口。所有模型正文(原生 tools 与文本协议兜底两条路径)
         // 都必须经 sink -> sanitizer.feed, 只有 Delta.Content 才允许 cb.onDelta。
-        val sanitizer = StreamSanitizer(useTools) { d ->
+        val sanitizer = StreamSanitizer { d ->
             when (d) {
                 is Delta.Content -> {
                     emitDelta(cb, d.text)
@@ -442,7 +442,13 @@ object LocalEngine {
 
         try {
         while (true) {
-            if (cancelRequested) throw CancelWithPartial(accumulated.toString())
+            if (cancelRequested) {
+                // 未换行尾句先走净化器：正文进入 accumulated，DSML/XML 残片只丢不吐。
+                try { sanitizer.flushAbortTail(lineBuf) } catch (t: Throwable) {
+                    android.util.Log.e("Nyral", "sanitizer cancel flush failed: $t")
+                }
+                throw CancelWithPartial(accumulated.toString())
+            }
             val rd = reader ?: break
             val line = rd.readLine()
             if (line == null) { eofAborted = true; break }
@@ -496,21 +502,10 @@ object LocalEngine {
                 if (fr.isNotBlank()) sawFinishReason = true
                 if (fr == "tool_calls") finishedByToolCalls = true
                 val delta = choice.optJSONObject("delta")
-                // 原生 function calling: delta.tool_calls 增量(分片 arguments)
-                if (delta != null && !delta.isNull("tool_calls")) {
+                // 原生 function calling: 同一 delta 先收 tool_calls，再继续处理 reasoning_content/content。
+                val nativeDelta = if (delta != null) nativeAcc.onStreamDelta(delta) else null
+                if (nativeDelta?.hasToolCalls == true) {
                     markProgress()
-                    val calls = delta.getJSONArray("tool_calls")
-                    for (i in 0 until calls.length()) {
-                        val c = calls.getJSONObject(i)
-                        val idx = c.optInt("index", i)
-                        val fn = c.optJSONObject("function")
-                        nativeAcc.onDelta(
-                            idx,
-                            if (c.isNull("id")) null else c.optString("id"),
-                            if (fn == null || fn.isNull("name")) null else fn.optString("name"),
-                            if (fn == null || fn.isNull("arguments")) null else fn.optString("arguments"),
-                        )
-                    }
                     // 命中 tool_calls 增量即说明思考终结
                     if (mode == MODE_THINKING) { mode = MODE_NONE; cb.onThinkingEnd() }
                     // P2-1(2026-11-07): 模型可能把长文整段塞进写操作参数(如 artifact_save 的 content),
@@ -519,7 +514,6 @@ object LocalEngine {
                     if (pendingGate.shouldReport(totalPending, System.currentTimeMillis())) {
                         cb.onToolPending(nativeAcc.firstNonBlankName(), totalPending)
                     }
-                    continue
                 }
                 // 推理模型(如小米MiMo): 思考内容在 reasoning_content, 正文在 content
                 val rText = if (delta != null && !delta.isNull("reasoning_content")) delta.optString("reasoning_content") else ""
@@ -534,7 +528,7 @@ object LocalEngine {
                     // 2026-11-09 修复: 同帧 reasoning_content 与 content 并存时, 原实现 continue 直接跳过正文分支
                     // (NVIDIA nemotron 等模型首帧常同时给思考尾巴+正文开头), 导致每次回答首字被吞
                 }
-                val text = if (delta != null && !delta.isNull("content")) delta.optString("content") else ""
+                val text = nativeDelta?.content.orEmpty()
                 if (text.isEmpty()) continue
                 markProgress()
                 android.util.Log.d("Nyral", "SSE-CONTENT len=" + text.length + " head=" + text.take(60).replace("\n", " "))

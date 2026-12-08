@@ -40,12 +40,13 @@ object ArtifactStore {
             if (existing != null) {
                 val f = AttachmentStore.fileOf(context, existing)
                     ?: return "错误: 产物实体丢失, 请换一个文件名重新登记"
-                src.inputStream().use { ins -> f.outputStream().use { out -> ins.copyTo(out) } }
                 val mf = metaFile(context, existing)
                 val meta = try { JSONObject(mf.readText()) } catch (_: Exception) { JSONObject() }
                 val v = meta.optInt("artifact_version", 1) + 1
                 meta.put("artifact_version", v).put("artifact_ts", System.currentTimeMillis())
-                mf.writeText(meta.toString())
+                writeAttachmentAtomically(f, mf, meta.toString()) { out ->
+                    src.inputStream().use { ins -> ins.copyTo(out) }
+                }
                 existing
             } else {
                 val mime = mimeOf(artName).let { if (it == "text/plain") guessBinMime(artName) else it }
@@ -127,12 +128,11 @@ object ArtifactStore {
             if (existing != null) {
                 val f = AttachmentStore.fileOf(context, existing)
                     ?: return "错误: 产物实体丢失, 请换一个文件名重新登记"
-                f.writeBytes(bytes)
                 val mf = metaFile(context, existing)
                 val meta = try { JSONObject(mf.readText()) } catch (_: Exception) { JSONObject() }
                 val v = meta.optInt("artifact_version", 1) + 1
                 meta.put("artifact_version", v).put("artifact_ts", System.currentTimeMillis())
-                mf.writeText(meta.toString())
+                writeAttachmentAtomically(f, mf, meta.toString()) { out -> out.write(bytes) }
                 existing
             } else {
                 val mime = mimeOf(artName)
@@ -162,12 +162,11 @@ object ArtifactStore {
             if (existing != null) {
                 val f = AttachmentStore.fileOf(context, existing)
                     ?: return "错误: 产物实体丢失, 请换一个文件名重新登记"
-                f.writeBytes(bytes)
                 val mf = metaFile(context, existing)
                 val meta = try { JSONObject(mf.readText()) } catch (_: Exception) { JSONObject() }
                 val v = meta.optInt("artifact_version", 1) + 1
                 meta.put("artifact_version", v).put("artifact_ts", System.currentTimeMillis())
-                mf.writeText(meta.toString())
+                writeAttachmentAtomically(f, mf, meta.toString()) { out -> out.write(bytes) }
                 existing
             } else {
                 val mime = mimeOf(artName).let { if (it == "text/plain") guessBinMime(artName) else it }

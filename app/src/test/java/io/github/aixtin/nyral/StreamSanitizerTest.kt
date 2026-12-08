@@ -42,7 +42,7 @@ class StreamSanitizerTest {
 
     private fun run(vararg chunks: String, abort: Boolean = false): Rec {
         val r = Rec()
-        val s = StreamSanitizer(useTools = true, emit = r::on)
+        val s = StreamSanitizer(emit = r::on)
         for (c in chunks) s.feed(c)
         if (abort) s.flushAbort() else s.flushEof()
         return r
@@ -51,7 +51,7 @@ class StreamSanitizerTest {
     /** 逐字符喂, 模拟最恶劣的分片 */
     private fun runByChar(text: String, abort: Boolean = false): Rec {
         val r = Rec()
-        val s = StreamSanitizer(useTools = true, emit = r::on)
+        val s = StreamSanitizer(emit = r::on)
         for (c in text) s.feed(c.toString())
         if (abort) s.flushAbort() else s.flushEof()
         return r
@@ -232,5 +232,33 @@ class StreamSanitizerTest {
     fun bodyHtmlTags_surviveScrub() {
         val ok = "正文 <b>加粗</b> 与 <code>x = 1</code> 正常"
         assertEquals(ok, StreamSanitizer.scrubText(ok))
+    }
+
+    @Test
+    fun cancelTail_plainTextFlushedExactlyOnce() {
+        val r = Rec()
+        val s = StreamSanitizer(emit = r::on)
+        s.feed("首行\n")
+        val lineBuf = StringBuilder("未换行尾句")
+
+        s.flushAbortTail(lineBuf)
+        s.flushAbortTail(lineBuf)
+
+        assertEquals("首行\n未换行尾句", r.text)
+        assertEquals("尾部冲刷后必须清空", 0, lineBuf.length)
+    }
+
+    @Test
+    fun cancelTail_toolResidueNeverLeaks() {
+        val r = Rec()
+        val s = StreamSanitizer(emit = r::on)
+        s.feed("已输出\n")
+        val lineBuf = StringBuilder("尾句</tool_call><｜｜DSML｜｜tool_calls>")
+
+        s.flushAbortTail(lineBuf)
+
+        assertEquals("已输出\n尾句", r.text)
+        assertClean(r.text)
+        assertFalse("DSML 残片不得进入取消正文", r.text.contains("DSML"))
     }
 }

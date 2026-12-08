@@ -88,7 +88,7 @@
 
         <!-- 安全确认通知通道接收器(2026-10-04): 处理后台通知的允许/拒绝 Action -->
         <receiver
-            android:name="all.SecurityConfirmReceiver"
+            android:name=".SecurityConfirmReceiver"
             android:exported="false" />
 
         <!-- 安全审计历史页(2026-10-04): 顶栏入口, 展示 filesDir/nyral_security_audit.log -->

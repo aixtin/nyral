@@ -92,6 +92,46 @@ class StreamPipelineFuzzTest {
         }
     }
 
+    @Test
+    fun nativeDelta_toolCallsAndContentFromSameFrame() {
+        val fn = org.json.JSONObject().put("name", "web").put("arguments", "{\"action\":\"search\"}")
+        val call = org.json.JSONObject().put("index", 0).put("id", "call_0").put("function", fn)
+        val delta = org.json.JSONObject()
+            .put("content", "同帧正文")
+            .put("tool_calls", org.json.JSONArray().put(call))
+        val acc = ToolCallAccumulator()
+
+        val routed = acc.onStreamDelta(delta)
+
+        assertTrue("工具字段必须被累积", routed.hasToolCalls)
+        assertEquals("同帧正文不得因 tool_calls 被跳过", "同帧正文", routed.content)
+        assertEquals("{\"action\":\"search\"}", acc.argsOf(0))
+        assertEquals("web", acc.drain().single().name)
+    }
+
+    @Test
+    fun toolRoundReply_multipleRoundsAndBudgetSummaryStayOrdered() {
+        val full = StringBuilder()
+        full.appendSanitizedStreamRound("先检索。</tool_call>")
+        full.appendSanitizedStreamRound("再计算。")
+        // 预算耗尽后的强制总结追加在全部工具前导语之后。
+        full.appendSanitizedStreamRound("预算后的最终总结。")
+
+        assertEquals("先检索。再计算。预算后的最终总结。", full.toString())
+    }
+
+    @Test
+    fun toolRoundReply_cancelDoesNotMergeCurrentRoundTwice() {
+        val full = StringBuilder()
+        full.appendSanitizedStreamRound("上一轮。")
+        full.appendSanitizedStreamRound("工具前正文。</tool_call>")
+
+        // 当前工具轮已经并入 full，因此工具执行期间取消不再携带同一 res.accumulated。
+        val body = LocalEngine.CancelWithPartial.merge(full.toString(), "")
+
+        assertEquals("上一轮。工具前正文。", body)
+    }
+
     // ------------------------------------------------------------------ 2. 进度节流
 
     @Test

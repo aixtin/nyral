@@ -106,7 +106,7 @@ class StreamSanitizerFuzzTest {
         repeat(iters) { round ->
             val leak = leaks[rnd.nextInt(leaks.size)]
             val rec = Rec()
-            val s = StreamSanitizer(true, rec::on)
+            val s = StreamSanitizer(rec::on)
             feedSplit(s, leak, rnd)
             if (rnd.nextBoolean()) s.flushEof() else s.flushAbort()
             assertInvariants("single#$round", rec)
@@ -126,7 +126,7 @@ class StreamSanitizerFuzzTest {
             }
             val full = parts.joinToString("")
             val rec = Rec()
-            val s = StreamSanitizer(true, rec::on)
+            val s = StreamSanitizer(rec::on)
             feedSplit(s, full, rnd)
             s.flushEof()
             assertInvariants("mixed#$round", rec)
@@ -138,7 +138,7 @@ class StreamSanitizerFuzzTest {
         repeat(500) { round ->
             val rnd = Random(20261121L + round)
             val rec = Rec()
-            val s = StreamSanitizer(true, rec::on)
+            val s = StreamSanitizer(rec::on)
             val p = plains[rnd.nextInt(plains.size)]
             feedSplit(s, p, rnd)
             s.flushEof()
@@ -153,7 +153,7 @@ class StreamSanitizerFuzzTest {
             val leak = leaks[rnd.nextInt(leaks.size)]
             val src = "看这段：\n```\n$leak\n```\n以上"
             val rec = Rec()
-            val s = StreamSanitizer(true, rec::on)
+            val s = StreamSanitizer(rec::on)
             feedSplit(s, src, rnd)
             s.flushEof()
             assertEquals("[$round] 围栏内容被改动", src, rec.content.toString())
@@ -165,7 +165,7 @@ class StreamSanitizerFuzzTest {
     fun repeatedFeedsAfterCloseStillSafe() {
         val rnd = Random(20261123L)
         val rec = Rec()
-        val s = StreamSanitizer(true, rec::on)
+        val s = StreamSanitizer(rec::on)
         s.feed("先说话")
         s.flushEof()
         feedSplit(s, leaks[rnd.nextInt(leaks.size)], rnd)

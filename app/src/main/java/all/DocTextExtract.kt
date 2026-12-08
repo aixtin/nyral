@@ -2,6 +2,7 @@ package io.github.aixtin.nyral
 
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.util.zip.GZIPInputStream
 import java.util.zip.ZipInputStream
 import com.github.junrar.Archive
@@ -12,6 +13,32 @@ import java.io.File
 import java.io.FileInputStream
 
 /** DocTextExtractor 文本抽取组: docx/xlsx/pptx/zip/7z/rar/tar/gz 解包与正文提取。 */
+
+/** 与附件 32 MiB 整读上限一致；gzip 总输出及单次 ZIP 文本抽取的合计展开量均受此限。 */
+internal const val MAX_EXPANDED_BYTES = 32L * 1024 * 1024
+
+internal class DocParseException(message: String) : Exception(message)
+
+/** 最多保留 maxBytes 字节，再读 1 字节确认是否超限；绝不先无界读完再检查。 */
+internal fun readBounded(input: InputStream, maxBytes: Long, label: String): ByteArray {
+    require(maxBytes >= 0) { "maxBytes must be non-negative" }
+    val out = ByteArrayOutputStream()
+    val buf = ByteArray(8192)
+    var total = 0L
+    while (true) {
+        val n = input.read(buf, 0, minOf(buf.size.toLong(), maxBytes - total + 1).toInt())
+        if (n < 0) break
+        total += n
+        if (total > maxBytes) throw DocParseException("$label 展开后超过 $maxBytes 字节上限")
+        out.write(buf, 0, n)
+    }
+    return out.toByteArray()
+}
+
+private fun readZipEntryBounded(zip: ZipInputStream, entry: java.util.zip.ZipEntry, maxBytes: Long): ByteArray {
+    if (entry.size > maxBytes) throw DocParseException("ZIP 条目 ${entry.name} 声明大小超过 $maxBytes 字节上限")
+    return readBounded(zip, maxBytes, "ZIP 条目 ${entry.name}")
+}
 
 /** 纯文本解码: 去 BOM, 优先 UTF-8, 出现大量替换符则试 GBK, 截断到 limit */
 internal fun decodeText(bytes: ByteArray, limit: Int = DocTextExtractor.MAX_TEXT): String? {
@@ -49,15 +76,18 @@ internal fun extractXlsx(data: ByteArray): String? {
 }
 
 /** pptx: 遍历 ppt/slides/slideN.xml 提取 <a:t> 文本 */
-internal fun extractPptx(data: ByteArray): String? {
+internal fun extractPptx(data: ByteArray, maxTotalExpandedBytes: Long = MAX_EXPANDED_BYTES): String? {
     val zip = ZipInputStream(ByteArrayInputStream(data))
     val sb = StringBuilder()
     val textRe = Regex("<a:t[^>]*>(.*?)</a:t>", RegexOption.DOT_MATCHES_ALL)
+    var expandedTotal = 0L
     try {
         var e = zip.nextEntry
         while (e != null) {
             if (e.name.startsWith("ppt/slides/slide") && e.name.endsWith(".xml")) {
-                val xml = String(zip.readBytes(), Charsets.UTF_8)
+                val xmlBytes = readZipEntryBounded(zip, e, maxTotalExpandedBytes - expandedTotal)
+                expandedTotal += xmlBytes.size
+                val xml = String(xmlBytes, Charsets.UTF_8)
                 val t = textRe.findAll(xml).joinToString(" ") { it.groupValues[1].trim() }
                 if (t.isNotBlank()) sb.append(t).append('\n')
             }
@@ -163,6 +193,7 @@ internal fun extractZip(data: ByteArray): String? {
     val sb = StringBuilder()
     var textCount = 0
     var otherCount = 0
+    var expandedTotal = 0L
     try {
         var e = zip.nextEntry
         while (e != null) {
@@ -170,7 +201,9 @@ internal fun extractZip(data: ByteArray): String? {
                 val inner = e.name
                 val iext = inner.substringAfterLast('.', "").lowercase()
                 if (iext in DocTextExtractor.TEXT_EXTS && e.size in 1..200_000) {
-                    val txt = decodeText(zip.readBytes(), 1500)
+                    val content = readZipEntryBounded(zip, e, minOf(200_000L, MAX_EXPANDED_BYTES - expandedTotal))
+                    expandedTotal += content.size
+                    val txt = decodeText(content, 1500)
                     if (txt != null && txt.isNotBlank()) {
                         sb.append("── $inner\n$txt\n")
                         textCount++
@@ -228,34 +261,26 @@ internal fun parseTarText(bytes: ByteArray): String? {
     return (head + sb.toString()).take(DocTextExtractor.MAX_TEXT).ifBlank { null }
 }
 
-internal fun gunzip(data: ByteArray): ByteArray? {
+internal fun gunzip(data: ByteArray, maxExpandedBytes: Long = MAX_EXPANDED_BYTES): ByteArray? {
     return try {
-        val gz = GZIPInputStream(ByteArrayInputStream(data))
-        val out = ByteArrayOutputStream()
-        val buf = ByteArray(8192)
-        try {
-            while (true) {
-                val n = gz.read(buf)
-                if (n < 0) break
-                out.write(buf, 0, n)
-            }
-        } finally {
-            gz.close()
+        GZIPInputStream(ByteArrayInputStream(data)).use { gz ->
+            readBounded(gz, maxExpandedBytes, "gzip")
         }
-        out.toByteArray()
+    } catch (e: DocParseException) {
+        throw e
     } catch (e: Exception) {
         null
     }
 }
 
 /** 解 zip 中指定条目为字节数组; 不存在返回 null */
-internal fun readZipEntry(data: ByteArray, target: String): ByteArray? {
+internal fun readZipEntry(data: ByteArray, target: String, maxExpandedBytes: Long = MAX_EXPANDED_BYTES): ByteArray? {
     val zip = ZipInputStream(ByteArrayInputStream(data))
     try {
         var e = zip.nextEntry
         while (e != null) {
             if (e.name == target) {
-                return zip.readBytes()
+                return readZipEntryBounded(zip, e, maxExpandedBytes)
             }
             e = zip.nextEntry
         }

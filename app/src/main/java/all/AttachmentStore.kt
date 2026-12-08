@@ -8,8 +8,66 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.webkit.MimeTypeMap
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.util.UUID
+
+/** 同目录暂存实体和 meta 后成对提交; 任一步失败都尽力恢复旧版本并清理临时文件 */
+internal fun writeAttachmentAtomically(
+    target: File,
+    metaTarget: File,
+    metaText: String,
+    writeTo: (OutputStream) -> Unit
+) {
+    val dir = target.parentFile ?: throw IOException("附件缺少父目录")
+    if (!dir.isDirectory && !dir.mkdirs() && !dir.isDirectory) {
+        throw IOException("无法创建附件目录: ${dir.path}")
+    }
+    val dataTmp = File.createTempFile(".attachment_", ".tmp", dir)
+    var metaTmp: File? = null
+    var dataBackup: File? = null
+    var metaBackup: File? = null
+    var dataInstalled = false
+    var metaInstalled = false
+    var committed = false
+    try {
+        dataTmp.outputStream().use { out -> writeTo(out) }
+        val newMeta = File.createTempFile(".attachment_meta_", ".tmp", dir)
+        metaTmp = newMeta
+        newMeta.outputStream().use { out -> out.write(metaText.toByteArray(Charsets.UTF_8)) }
+
+        // 新旧内容都已完整落盘后才动旧版本; 备份保留到两个新文件均提交成功
+        if (target.exists()) {
+            val backup = File(dir, ".attachment_${UUID.randomUUID()}.bak")
+            if (!target.renameTo(backup)) throw IOException("无法备份附件: ${target.name}")
+            dataBackup = backup
+        }
+        if (metaTarget.exists()) {
+            val backup = File(dir, ".attachment_meta_${UUID.randomUUID()}.bak")
+            if (!metaTarget.renameTo(backup)) throw IOException("无法备份附件 meta: ${metaTarget.name}")
+            metaBackup = backup
+        }
+        if (!dataTmp.renameTo(target)) throw IOException("无法提交附件: ${target.name}")
+        dataInstalled = true
+        if (!newMeta.renameTo(metaTarget)) throw IOException("无法提交附件 meta: ${metaTarget.name}")
+        metaInstalled = true
+        committed = true
+    } finally {
+        if (!committed) {
+            if (metaInstalled) metaTarget.delete()
+            if (dataInstalled) target.delete()
+            dataBackup?.renameTo(target)
+            metaBackup?.renameTo(metaTarget)
+        }
+        dataTmp.delete()
+        metaTmp?.delete()
+        if (committed) {
+            dataBackup?.delete()
+            metaBackup?.delete()
+        }
+    }
+}
 
 /**
  * 附件持久化存储: 保存到 app 私有目录 files/attachments/。
@@ -25,8 +83,9 @@ object AttachmentStore {
         val safeName = name.replace(Regex("[\\\\/:*?\"<>|()\\[\\] ]"), "_")
             .ifBlank { "attachment" }
         val fileName = "${System.currentTimeMillis()}_${UUID.randomUUID().toString().substring(0, 8)}_$safeName"
-        File(dir, fileName).writeBytes(bytes)
-        writeMimeMeta(dir, fileName, mime, metaJson)
+        writeAttachmentAtomically(
+            File(dir, fileName), File(dir, "$fileName.meta.json"), mimeMetaJson(mime, metaJson)
+        ) { out -> out.write(bytes) }
         return fileName
     }
 
@@ -36,19 +95,15 @@ object AttachmentStore {
         val safeName = name.replace(Regex("[\\\\/:*?\"<>|()\\[\\] ]"), "_")
             .ifBlank { "attachment" }
         val fileName = "${System.currentTimeMillis()}_${UUID.randomUUID().toString().substring(0, 8)}_$safeName"
-        File(dir, fileName).outputStream().use { out -> input.copyTo(out) }
-        writeMimeMeta(dir, fileName, mime, metaJson)
+        writeAttachmentAtomically(
+            File(dir, fileName), File(dir, "$fileName.meta.json"), mimeMetaJson(mime, metaJson)
+        ) { out -> input.copyTo(out) }
         return fileName
     }
 
-    /** 统一写 meta: 优先保留调用方完整 metaJson, 否则写入最小 mime 记录(修复读取端按扩展名误判视频) */
-    private fun writeMimeMeta(dir: File, fileName: String, mime: String, metaJson: String?) {
-        if (!metaJson.isNullOrBlank()) {
-            File(dir, "$fileName.meta.json").writeText(metaJson)
-        } else {
-            File(dir, "$fileName.meta.json").writeText("""{"mime":"$mime"}""")
-        }
-    }
+    /** 统一 meta: 优先保留调用方完整 metaJson, 否则使用最小 mime 记录 */
+    private fun mimeMetaJson(mime: String, metaJson: String?): String =
+        if (!metaJson.isNullOrBlank()) metaJson else """{"mime":"$mime"}"""
 
     /** 按引用 key 取文件; 防路径穿越只取纯文件名 */
     fun fileOf(context: Context, fileName: String): File? {
@@ -126,7 +181,9 @@ object AttachmentStore {
     /** 附件清单(不含 .meta.json, 按名与附件配对): 按修改时间倒序 */
     fun list(context: Context): List<File> {
         val dir = File(context.filesDir, DIR)
-        return dir.listFiles()?.filter { it.isFile && !it.name.endsWith(".meta.json") }
+        return dir.listFiles()?.filter {
+            it.isFile && !it.name.endsWith(".meta.json") && !it.name.startsWith(".attachment_")
+        }
             ?.sortedByDescending { it.lastModified() } ?: emptyList()
     }
 

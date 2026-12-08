@@ -311,6 +311,11 @@ class TaskService : Service() {
                 notifyTimerSkipped(this, "触发参数缺失(task_id=" + taskId + "), 本次未执行")
             }
             if (taskId > 0) {
+                val cronDesc = try {
+                    TimerTaskDb(this).get(taskId)?.cronDesc.orEmpty()
+                } catch (e: Exception) {
+                    ""
+                }
                 // 第二批(2026-11-14): 投递闸门 —— 早投递栅栏 + slot 原子占位, 挡住"一天两次触发"
                 val admitted = try {
                     TimerDispatch.admit(this, taskId, catchUp, manual)
@@ -322,17 +327,12 @@ class TaskService : Service() {
                     android.util.Log.i("TimerTask", "投递被闸门拦截 task=" + taskId + " catchUp=" + catchUp)
                     TimerTrace.write(this, "投递被闸门拦截 task=" + taskId + " manual=" + manual + " catchUp=" + catchUp)
                     if (manual) notifyTimerSkipped(this, "该任务当前不可执行(已停用或状态异常), 本次未执行")
-                    val desc = try {
-                        TimerTaskDb(this).get(taskId)?.cronDesc.orEmpty()
-                    } catch (e: Exception) {
-                        ""
-                    }
-                    TimerScheduler.rescheduleNext(this, taskId, desc)
+                    TimerScheduler.rescheduleNext(this, taskId, cronDesc)
                     TaskService.stop(this)
                     return START_NOT_STICKY
                 }
                 // fix(2026-11-14): 触发即续期 —— 本轮中断也不会永久失调度
-                TimerScheduler.rescheduleNext(this, taskId)
+                TimerScheduler.rescheduleNext(this, taskId, cronDesc)
                 runTimerTask(taskId, catchUp, manual)
             } else TaskService.stop(this)
             return START_NOT_STICKY

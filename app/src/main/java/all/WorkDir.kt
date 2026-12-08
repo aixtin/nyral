@@ -3,7 +3,6 @@ package io.github.aixtin.nyral
 import android.content.Context
 import android.media.MediaScannerConnection
 import android.net.Uri
-import android.os.Build
 import android.os.Environment
 import java.io.File
 import java.util.concurrent.CountDownLatch
@@ -15,8 +14,7 @@ import java.util.concurrent.TimeUnit
  * 用途: AI 从服务器拉文件 -> 本地改(绕开 SSH 命令行嵌套转义/少字符坑) -> 改完传回。
  * 网页下载/ssh_download 落盘均在此目录, 对用户公共可见可改(系统文件管理器可直接访问)。
  *
- * 实现: Android 10+ 用 MediaStore 写公共 Download 子目录(无需存储权限);
- *       Android 9- 不支持(返回明确错误), 实际部署设备为 Android 16 满足要求。
+ * 实现: minSdk 31，统一用 MediaStore 写公共 Download 子目录(无需存储权限)。
  */
 object WorkDir {
 
@@ -47,7 +45,7 @@ object WorkDir {
      * 授权途径: 设置->应用->特殊访问->所有文件访问; 或 adb shell appops set 包名 MANAGE_EXTERNAL_STORAGE allow。
      */
     fun hasBroadFileAccess(): Boolean =
-        Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager()
+        Environment.isExternalStorageManager()
 
     /**
      * 触发系统媒体扫描。注意: 这只能把文件补进 MediaStore 索引(索引缺失场景),
@@ -55,7 +53,6 @@ object WorkDir {
      * 后者必须靠 MANAGE_EXTERNAL_STORAGE 授权 + File 直读兜底。保留此方法兼容旧逻辑。
      */
     fun rescan(context: Context, timeoutMs: Long = 4000): Boolean {
-        if (!workDirSupported()) return false
         val latch = CountDownLatch(1)
         val indexed = java.util.concurrent.atomic.AtomicBoolean(false)
         try {
@@ -124,7 +121,6 @@ object WorkDir {
     /** 冗余方法: 清理本地缓存目录(未用, 保留接口) */
     @Suppress("unused")
     fun legacyFile(context: Context): File? {
-        if (Build.VERSION.SDK_INT >= 29) return null
-        return context.getExternalFilesDir(null)?.resolve("workdir")
+        return null
     }
 }

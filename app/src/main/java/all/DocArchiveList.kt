@@ -58,9 +58,9 @@ private fun readHead(input: java.io.InputStream, limit: Long): ByteArray {
 }
 
 private fun fmtSize(b: Long): String = when {
-    b >= 1024L * 1024 * 1024 -> String.format("%.2f GB", b / 1024.0 / 1024 / 1024)
-    b >= 1024L * 1024 -> String.format("%.1f MB", b / 1024.0 / 1024)
-    b >= 1024L -> String.format("%.1f KB", b / 1024.0)
+    b >= 1024L * 1024 * 1024 -> String.format(java.util.Locale.US, "%.2f GB", b / 1024.0 / 1024 / 1024)
+    b >= 1024L * 1024 -> String.format(java.util.Locale.US, "%.1f MB", b / 1024.0 / 1024)
+    b >= 1024L -> String.format(java.util.Locale.US, "%.1f KB", b / 1024.0)
     else -> "$b B"
 }
 

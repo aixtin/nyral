@@ -113,7 +113,7 @@ internal fun TimerTaskDb.finishRun(
         try {
             val now = System.currentTimeMillis()
             writableDatabase.execSQL(
-                "UPDATE timer_runs SET end_ts = ?, ok = ?, result = ? WHERE id = ?",
+                "UPDATE timer_runs SET end_ts = ?, ok = ?, result = ? WHERE id = ? AND ok = -1",
                 arrayOf(now.toString(), if (ok) "1" else "0", result?.take(300), runId.toString())
             )
             writableDatabase.execSQL(
