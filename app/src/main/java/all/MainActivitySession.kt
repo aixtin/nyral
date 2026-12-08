@@ -176,7 +176,6 @@ import android.widget.Toast
 
     internal fun MainActivity.maybeSaveCurrent(mode: Int = ModeConfig.modeValue()) {
         if (!currentSaved && messages.isNotEmpty()) {
-            val sid0 = currentSessionId
             val title = messages.firstOrNull { it.role == "user" }?.content
                 ?.replace("\n", " ")?.take(20) ?: getString(R.string.ma_unnamed_session)
             val sid = currentSessionId

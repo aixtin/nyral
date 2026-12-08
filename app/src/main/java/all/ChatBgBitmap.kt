@@ -25,7 +25,7 @@ internal fun ChatBackgroundActivity.stackBlur(src: Bitmap, radius: Int): Bitmap 
     var cur = Bitmap.createScaledBitmap(src, sw, sh, true)
     // 2) BoxBlur 3 次 (半径按中尺寸折算)
     val r = Math.max(2, radius / 3)
-    for (i in 0 until 3) cur = boxBlurPass(cur, r)
+    repeat(3) { cur = boxBlurPass(cur, r) }
     // 3) 放大回原尺寸
     val out = Bitmap.createScaledBitmap(cur, w, h, true)
     if (cur !== src && cur !== out) cur.recycle()

@@ -10,7 +10,6 @@ import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaPlayer
 import android.media.MediaRecorder
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
@@ -95,8 +94,7 @@ import kotlinx.coroutines.launch
     internal fun MainActivity.handleSpeakTouch(ev: MotionEvent): Boolean {
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                if (Build.VERSION.SDK_INT >= 23 &&
-                    checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                     Toast.makeText(this, R.string.toast_req_mic_perm, Toast.LENGTH_SHORT).show()
                     requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_RECORD)
                     return true

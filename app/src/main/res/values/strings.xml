@@ -56,7 +56,6 @@
     <string name="ask_user_custom_hint">输入其他内容…</string>
     <string name="ask_user_submit">提交</string>
     <string name="ask_user_empty">请输入内容</string>
-    <string name="ask_user_trace">AI 确认: %1$s → %2$s</string>
     <string name="toast_models_selected">已选择 %1$d 个模型</string>
     <string name="btn_delete_model">删除该模型</string>
     <string name="toast_deleted">已删除</string>
@@ -499,7 +498,6 @@
     <string name="mmcfg_28">已启用独立辅助模型。%1$s</string>
     <string name="mmcfg_30">已选择 %1$d 个模型</string>
 <string name='mui_hint_search'>搜索会话</string>
-<string name='mui_records'>会话记录</string>
 <string name='mui_search_hits'>「%1$s」 · 共 %2$d 条命中</string>
 <string name='mui_field_time'>时间</string>
 <string name='mui_field_relevance'>相关性</string>
@@ -510,7 +508,6 @@
 <string name='mui_row_ctx_usage'>上下文消耗</string>
 <string name='status_model_unconfigured'>未配置模型</string>
 <string name='mui_row_cur_usage'>本会话消耗</string>
-<string name='mui_token_stat_hint'>完整统计见 设置 → Token 统计</string>
 <string name='mui_dlg_session_ops'>会话操作</string>
 <string name='mui_unpin'>取消置顶</string>
 <string name='mui_pin'>置顶</string>
@@ -528,14 +525,9 @@
 <string name='mui_dlg_confirm_delete'>确定删除「%1$s」？该操作不可恢复。</string>
 <string name='mui_delete'>删除</string>
 <string name='mui_toast_deleted'>会话已删除</string>
-<string name='mui_cap_unsupported_suffix'>（当前模型不支持）</string>
 <string name='mui_toast_cap_unsupported'>当前模型不支持该类型</string>
-<string name='mui_attach_camera'>拍照</string>
-<string name='mui_attach_album'>相册</string>
 <string name='mui_attach_video'>视频</string>
 <string name='mui_attach_audio'>音频</string>
-<string name='mui_attach_other'>其他文件</string>
-<string name='mui_attach_location'>位置</string>
 <string name='mui_think_intensity'>思考强度</string>
 <string name="mui_col_session">会话</string>
 <string name="mui_col_ai_think">AI思考</string>
@@ -545,18 +537,13 @@
 <string name='ma_stopping'>停止中...</string>
 <string name='ma_sys_loaded_summary'>已加载历史对话摘要，可继续之前的上下文。</string>
 <string name='ma_sys_engine_started'>Nyral 本地引擎已启动。SSH 目标请先到「SSH 配置」添加。</string>
-<string name='welcome_intro_title'>欢迎使用 Nyral</string>
-<string name='welcome_intro_body'>本地引擎已启动，直接输入问题即可开始对话。\n\n可以试试这些能力：\n- **联网搜索**：查资料、搜实时信息\n- **SSH 终端**：远程执行命令（先到「SSH 配置」添加目标）\n- **浏览器**：打开网页，让 AI 帮你浏览操作\n- **附件 / 语音**：发图片、视频、音频、PDF；长按麦克风说话\n\n想了解我还能做什么，随时问「你能做什么」。</string>
 <string name='ma_sys_window_hint'>该会话历史较长，仅展示最近 %1$d 条消息；更早内容保留在会话中，可用搜索定位。</string>
 <string name='ma_unnamed_session'>未命名会话</string>
-<string name='ma_no_sessions'>暂无历史会话</string>
-<string name='ma_no_sessions_hint'>新对话会自动保存到这里</string>
 <string name='ma_pinned_prefix'>已置顶 · </string>
 <string name='ma_stop'>停止</string>
 <string name='ma_thinking'>正在思考...</string>
 <string name='ma_thinking_prefix'>思考中: </string>
 <string name='ma_sys_no_reply'>模型未返回内容，请再发一次</string>
-<string name='ma_error_fmt'>出错了: %1$s</string>
 <string name='ma_error_card_title'>这轮回复断开了</string>
 <string name='ma_error_retry'>重试</string>
 <string name='ma_error_detail_show'>查看详情</string>
@@ -617,7 +604,6 @@
     <string name="br_takeover">✋ 接管</string>
     <string name="br_think">思考</string>
     <string name="progress_expand">查看过程</string>
-    <string name="progress_collapse">收起过程</string>
     <string name="br_no_think">还没有思考摘要</string>
     <string name="br_return_ai">🤖 交还 AI</string>
     <string name="br_returned_hint">已交还给你操作，点完验证码后再交还 AI</string>
@@ -658,7 +644,6 @@
     <string name="br_cleared_all">已清除全部登录会话与缓存</string>
     <string name="br_nothing_copy">暂无可复制的地址</string>
     <string name="br_copied">已复制: %1$s</string>
-    <string name="br_home">主页</string>
     <string name="br_visiting">AI 正在访问 %1$s</string>
     <!-- 媒体预览 -->
     <string name="mp_file_missing">附件文件已不存在</string>
@@ -1168,10 +1153,6 @@
     <string name="risk_medium">中风险</string>
     <string name="risk_high">高风险</string>
     <string name="risk_critical">严重</string>
-    <string name="st_pending">待确认</string>
-    <string name="st_allowed">已允许</string>
-    <string name="st_rejected">已拒绝</string>
-    <string name="st_timeout">超时拒绝</string>
     <string name="notif_channel_security">安全确认</string>
     <string name="notif_channel_summary">Nyral 服务汇总</string>
     <string name="notif_service_title">Nyral 服务运行中</string>

@@ -5,9 +5,7 @@ import io.github.aixtin.nyral.R
 import android.app.Activity
 import android.content.ContentValues
 import android.graphics.Color
-import android.os.Build
 import android.os.Bundle
-import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -18,7 +16,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -255,23 +252,15 @@ class LogActivity : Activity() {
         LogStore.history(tag).forEach { sb.append(it.line()).append('\n') }
         val content = sb.toString()
         return try {
-            if (Build.VERSION.SDK_INT >= 29) {
-                val name = uniqueName29(base, subDir)
-                val values = ContentValues().apply {
-                    put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-                    put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, WorkDir.relPath(subDir))
-                }
-                val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
-                contentResolver.openOutputStream(uri)?.use { it.write(content.toByteArray(Charsets.UTF_8)) } ?: return null
-                name
-            } else {
-                val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Nyral_work/" + subDir)
-                if (!dir.exists()) dir.mkdirs()
-                val name = uniqueNameOld(dir, base)
-                File(dir, name).writeText(content, Charsets.UTF_8)
-                name
+            val name = uniqueName29(base, subDir)
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, WorkDir.relPath(subDir))
             }
+            val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
+            contentResolver.openOutputStream(uri)?.use { it.write(content.toByteArray(Charsets.UTF_8)) } ?: return null
+            name
         } catch (e: Exception) {
             null
         }
@@ -298,17 +287,5 @@ class LogActivity : Activity() {
         val cnt = c?.count ?: 0
         c?.close()
         return cnt > 0
-    }
-
-    /** API<29 文件系统查重名 */
-    private fun uniqueNameOld(dir: File, base: String): String {
-        var name = base
-        var n = 2
-        while (File(dir, name).exists()) {
-            val dot = base.lastIndexOf('.')
-            name = if (dot > 0) base.substring(0, dot) + "_" + n + base.substring(dot) else base + "_" + n
-            n++
-        }
-        return name
     }
 }

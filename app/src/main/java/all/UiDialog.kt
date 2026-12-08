@@ -10,7 +10,6 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
-import android.os.Build
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -32,7 +31,6 @@ private val blurDepth = java.util.WeakHashMap<Activity, Int>()
  * 解除时机挂在弹窗窗口的 attach 状态上，不占用调用方的 setOnDismissListener。
  */
 internal fun Ui.blurBehind(a: Activity, d: Dialog) {
-    if (Build.VERSION.SDK_INT < 31) return
     val content = a.window?.decorView?.findViewById<View>(android.R.id.content) ?: return
     val r = dp(a, 16).toFloat()
     // 失焦感已由模糊承担，遮罩不必再压太黑

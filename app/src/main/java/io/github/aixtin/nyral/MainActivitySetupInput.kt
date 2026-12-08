@@ -6,7 +6,6 @@ import android.graphics.Color
 import android.media.MediaPlayer
 import android.util.Log
 import android.graphics.drawable.GradientDrawable
-import android.os.Build
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
@@ -34,13 +33,6 @@ internal fun MainActivity.setupBodyAndInputArea() {
     // 消息区独立 FrameLayout: browserBar 悬浮 overlay 不占位, 聊天区高度恒定防气泡抖动
     chatArea = FrameLayout(this)
     chatArea.addView(chatRec, FrameLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-    // 安全确认微暗遮罩: 盖在消息区上(低于输入框), 有待确认申请时可见
-    securityDim = View(this).apply {
-        setBackgroundColor(Color.argb(70, 15, 15, 20))
-        visibility = View.GONE
-    }
-    chatArea.addView(securityDim, FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     // 浮层结构(10-30 第二批): 消息区与输入栏同层叠放, 输入栏悬浮在消息区之上,
     // 气泡可从输入栏底下滚过(配合底部渐隐), 不再被切成上下两块互不相干的矩形
@@ -340,9 +332,7 @@ internal fun MainActivity.setupBodyAndInputArea() {
             val hasContent = input.text.toString().trim().isNotEmpty() || pendingAttachments.isNotEmpty()
             if (hasContent) {
                 performHapticFeedback(
-                    if (android.os.Build.VERSION.SDK_INT >= 27)
-                        android.view.HapticFeedbackConstants.CLOCK_TICK
-                    else android.view.HapticFeedbackConstants.CONTEXT_CLICK
+                    android.view.HapticFeedbackConstants.CLOCK_TICK
                 )
             }
             onSend()

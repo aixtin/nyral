@@ -2,7 +2,6 @@ package io.github.aixtin.nyral
 
 import android.app.Activity
 import android.graphics.Color
-import android.os.Build
 import android.view.MotionEvent
 import android.view.View
 import android.view.animation.OvershootInterpolator
@@ -56,7 +55,7 @@ internal fun Ui.statusBar(a: Activity) {
 
         val dark = (Color.red(Ui.SURFACE) + Color.green(Ui.SURFACE) + Color.blue(Ui.SURFACE)) / 3 < 128
         var vis = if (dark) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-        if (Build.VERSION.SDK_INT >= 26 && !dark) vis = vis or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        if (!dark) vis = vis or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         a.window.decorView.systemUiVisibility = vis
 
 }

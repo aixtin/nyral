@@ -23,6 +23,7 @@ internal fun MainActivity.buildTokenPanel(): LinearLayout {
                 setStroke(dp(1), Ui.STROKE)
             }
         elevation = dp(4).toFloat()
+        minimumWidth = dp(160)
         visibility = View.GONE
     }
     fun row(title: String): TextView = TextView(this).apply {

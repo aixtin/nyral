@@ -4579,9 +4579,7 @@
     <ID>UnusedPrivateProperty:ChatBgBitmap.kt$i</ID>
     <ID>UnusedPrivateProperty:MainActivityKeyboardInsets.kt$&lt;no name provided&gt;$val imeAnim = runningAnimations.firstOrNull { (it.typeMask and android.view.WindowInsets.Type.ime()) != 0 } ?: return insets</ID>
     <ID>UnusedPrivateProperty:MainActivityKeyboardInsets.kt$&lt;no name provided&gt;$val prevImeH = lastProgressImeH // 上一帧 ime 高度(方向判断用, 不覆盖原 last 日志语义)</ID>
-    <ID>UnusedPrivateProperty:MainActivitySecurityRows.kt$val maxW = chatMaxW()</ID>
     <ID>UnusedPrivateProperty:MainActivitySession.kt$val sid0 = currentSessionId</ID>
-    <ID>UnusedPrivateProperty:MainActivitySetupGestures.kt$val c = browserPage.scanSync(4000)</ID>
     <ID>UnusedPrivateProperty:MainActivityUserContent.kt$val e2 = start + label.length</ID>
     <ID>UnusedPrivateProperty:MainUiSearch.kt$val anim = ValueAnimator.ofInt(searchCollapsedW, targetW).apply { duration = 300 interpolator = OvershootInterpolator(2.2f) addUpdateListener { val w = it.animatedValue as Int searchWrap.layoutParams = searchWrap.layoutParams.apply { width = w } searchWrap.requestLayout() } addListener(object : android.animation.AnimatorListenerAdapter() { override fun onAnimationEnd(a: android.animation.Animator) { searchEdit.requestFocus() val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager imm?.showSoftInput(searchEdit, InputMethodManager.SHOW_IMPLICIT) } }) start() }</ID>
     <ID>UnusedPrivateProperty:MdSpans.kt$MdToSpans$/** 表格单列字符上限: 超长折行(表格块实际由 render/TableSegmentView 渲染, 这里只服务裸文本路径) */ private const val MAX_TABLE_CELL_CHARS = 16</ID>
