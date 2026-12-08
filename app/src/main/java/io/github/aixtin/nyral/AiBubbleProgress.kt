@@ -76,8 +76,11 @@ internal fun AiBubbleHolder.intoProgressSlot(row: View) {
 /** 摘要文案: 已思考字数 · 工具数 (由数据 reduce, 不做增量累加) */
 internal fun AiBubbleHolder.refreshProgressSummary() {
     val tv = progressSummary ?: return
+    // 12-08: 同一个思考只待一行 —— 动作槽还有行在展示时摘要让位,
+    // 槽收敛(收尾归档)后摘要才作为历史入口上屏, 不再与在展行重复报数
+    val slotLive = progressAction?.let { it.visibility == View.VISIBLE && it.childCount > 0 } == true
     val chars = thinkingBlocks.sumOf { it.count }
-    val base = runCatching {
+    val base = if (slotLive) "" else runCatching {
         statusSummaryText(host, chars, toolBlocks.size)
     }.getOrDefault("")
     val text = if (base.isBlank()) "" else "$base  \u25BE"

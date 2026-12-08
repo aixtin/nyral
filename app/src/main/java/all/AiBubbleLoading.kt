@@ -175,7 +175,9 @@ internal fun AiBubbleHolder.makeDotsRow(): LinearLayout {
     val row = LinearLayout(host).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(host.dp(2), host.dp(12), host.dp(2), host.dp(2))   // D31: 三点行文字字心≈头像中心
+        // 状态行三态恒高(2026-12-09): 行高 26dp 与思考行/摘要槽同高, 连接->思考零跳变;
+        // 用 minimumHeight 补齐(骷髅仅 20dp), 不靠 padding 凑——上一版注释改了 padding 没落上, 实际 20dp 造成连接->思考顶起 6dp
+        minimumHeight = host.dp(26)
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
     }
@@ -274,8 +276,9 @@ internal fun AiBubbleHolder.stopLoading() {
  *  非聊天模式正文仍全宽直排无气泡 */
 internal fun AiBubbleHolder.agentWideBody(): Boolean = !ModeConfig.chatMode()
 
-/** 原地换装(2026-12-02): 三点占位是列首行时, 继任正文视图顶部内容起点对齐三点行(12dp),
- *  消除三点→正文的下坠跳变; 静态恢复首行同口径(fillAiRich.addSegFirst) */
+/** 原地换装(2026-12-02): 三点占位是列首行时, 继任正文视图顶部内容起点锚定 12dp
+ *  (D31c 正文首行字心=头像中心的流式口径, 2026-12-09 起与三点行 padding 解耦:
+ *  三点行降 26dp 后不再以三点 padding 为锚, 静态恢复首行同口径 fillAiRich.addSegFirst) */
 internal fun AiBubbleHolder.alignBodyFirstRow(v: View) {
     val d = bodyDots ?: return
     val p = d.parent as? ViewGroup ?: return

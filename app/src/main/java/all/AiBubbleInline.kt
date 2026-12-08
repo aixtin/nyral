@@ -26,6 +26,9 @@ internal fun buildThinkRowViews(host: MainActivity): List<View> {
         gravity = Gravity.CENTER_VERTICAL
         // 青春版同款: 无底色无胶囊, 仅上下 2dp 呼吸空间, 通栏铺满列宽
         setPadding(0, host.dp(2), 0, host.dp(2))
+        // 状态行三态恒高(2026-12-09): 思考行与摘要槽(26dp)/连接三点行同高,
+        // 收尾槽位换装(动作槽 GONE+摘要 VISIBLE)不再顶起整列
+        minimumHeight = host.dp(26)
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
     }
