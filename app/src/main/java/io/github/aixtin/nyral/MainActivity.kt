@@ -291,12 +291,14 @@ class MainActivity : Activity() {
     /** fix(11-21 抖动): 键盘态 bodyWrap 满高基准(px)。提升为成员, 供面板高度按
      * "视口被键盘占用多少" 同帧派生 —— 面板与视口必须共用同一基准, 否则收尾补帧会让输入栏单帧下跳。 */
     internal var bodyWrapFullH = 0
-    /** API29-: ADJUST_RESIZE 下系统不派发 IME inset, 用 bodyWrap 高度差反推的键盘高(px) */
-    internal var legacyImeH = 0
     /** 上次推给 chatRec 的底部让位值(px): 用于同帧去重, 避免每帧重复 setPadding 触发多余布局 */
     internal var lastBottomPadH = -1
-    /** alignChatToViewport 合并标记: 掉帧时后续帧不再排队 post, 防滚动补偿堆积成"先掉后顶" */
+    /** imeLiftToBottom 合并标记: 掉帧时后续帧不再排队 post, 防滚动补偿堆积成"先掉后顶" */
     internal var chatAlignPending = false
+    // 键盘动画开始前采样的"贴底"判定(2026-12-07): 动画中视口被逐帧压缩, 原贴底列表的 gap
+    // 会瞬间变成已压缩量(远超容差), 用动画后视口算 gap 无法区分"原本贴底"与"上翻阅读"。
+    // onPrepare/静态压缩前采样, 动画期间据此逐帧跟随, 对齐贴底后清除。
+    internal var imeFollowBottom = false
     /** 底部让位收缩延迟(fix 11-21): 收缩方向等 dockContent 布局落地后再写 padding。
      * 即时写会出现"padding 已缩小、聊天区还是旧高"的错配帧, 表现为消息先掉到底再被顶回
      * (API29 键盘顶起 / 面板收起的掉底主因)。-1 表示无挂起。 */
@@ -376,10 +378,6 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal lateinit var chatArea: FrameLayout
     /** 浮层容器(10-30 第二批): 消息区 + 悬浮输入栏同层叠放 */
     internal lateinit var overlayHost: FrameLayout
-    /** 安全确认微暗遮罩(2026-10-04): 有待确认申请时聊天区背景暗化提示 */
-    internal lateinit var securityDim: View
-    // 扩展函数文件中直接读 lateinit 成员会触发 K2 字段可见性限制, 统一走此访问器
-    internal fun securityDimOrNull(): View? = if (::securityDim.isInitialized) securityDim else null
     /** 门禁底部确认面板(2026-12-06): 遮罩+面板一体容器, PENDING 滑入, 决策后收起(留痕走审计页) */
     internal var securitySheetHost: FrameLayout? = null
     internal var securitySheetReqId: String? = null

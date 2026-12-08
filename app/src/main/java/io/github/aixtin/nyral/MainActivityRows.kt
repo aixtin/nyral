@@ -19,7 +19,6 @@ internal fun MainActivity.chatRowPoolType(row: ChatRow): Int = when (row) {
     is ChatRow.TimeTag -> ChatAdapter.PT_NONE   // 胶囊容器形态, 不入池(池化 bind 只认 TextView)
     is ChatRow.Welcome -> ChatAdapter.PT_WELCOME
     is ChatRow.AiRich -> ChatAdapter.PT_AI_RICH
-    is ChatRow.SecurityConfirm -> ChatAdapter.PT_NONE
     is ChatRow.Error -> ChatAdapter.PT_NONE   // 含重试点击监听, 不入池
     else -> ChatAdapter.PT_NONE
 }
@@ -108,8 +107,6 @@ internal fun MainActivity.bindPooledView(v: View, row: ChatRow) {
     }
 }
 
-// ===== 安全确认气泡行(2026-10-04): 红色警示头 + 工具/参数摘要 + ✔/✘ 决策按钮 =====
-
 internal fun MainActivity.buildRowView(row: ChatRow): View = when (row) {
     is ChatRow.User -> chatWrap(bubble(row.content, isUser = true).also { it.tag = POOLED_BUBBLE_TAG }, true)
     is ChatRow.AiRich -> aiBubbleWithThinking(row.thinking, row.content, row.tools, row.timeline, row.id) // RECALLSRC_FIX
@@ -120,7 +117,6 @@ internal fun MainActivity.buildRowView(row: ChatRow): View = when (row) {
         gravity = Gravity.CENTER
         setPadding(0, dp(Ui.SP2), 0, dp(Ui.SP2))
     }
-    is ChatRow.SecurityConfirm -> aiSideRowWrap(buildSecurityRow(row))
     is ChatRow.Error -> aiSideRowWrap(buildErrorRow(row))
     is ChatRow.Welcome -> welcomeCardView()
     is ChatRow.TimeTag -> LinearLayout(this).apply {

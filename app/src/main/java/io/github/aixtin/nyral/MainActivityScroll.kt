@@ -6,36 +6,45 @@ import android.view.View
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.recyclerview.widget.LinearLayoutManager
 
-/** 键盘弹起贴底跟随(09-24): 静态(非 AI 输出)时键盘顶起压缩视口, 列表同帧上滚让
- *  最新消息底部始终贴住输入框顶; 强制拉回底(翻阅历史中途点输入框也追底——复制粘贴
- *  发送场景必须能看到最新消息)。AI 输出中(aiBusy)完全不响应, 输出结束键盘还开着也
- *  不补抬(保正文阅读位)。post 到下一帧按压缩后真实视口算 gap(同表情抽屉 alignChatToViewport) */
-internal fun MainActivity.imeLiftToBottom(force: Boolean = false) {
-    if (turnPinned) return
+/** 视口变化贴底跟随(09-24 建立, 2026-12-07 抄底统一): 键盘/抽屉压缩或恢复视口后,
+ *  以真实滚动位置决定是否跟随——内容底距视口底在容差内(贴底/惯性落点差之毫厘)则
+ *  对齐贴底, 最新消息始终可见; 上翻阅读态保持阅读位不动。不查 turnPinned/scrollUserScrolled:
+ *  钉顶/接管态必然不在贴底容差内, 位置检查天然涵盖; 旧版"先查标记再查精确贴底"的
+ *  双重守卫依赖交互历史, 是"键盘抬起随机失效、一键到底清标记后才恢复"的根因。
+ *  AI 输出中不响应(保正文阅读位, 输出结束键盘还开着也不补抬)。
+ *  post 到下一帧按变化后真实视口算 gap, 合并节流防掉帧补偿堆积(原 alignChatToViewport 机制,
+ *  2026-12-07 起本函数为其唯一实现, alignChatToViewport 已删)。 */
+internal fun MainActivity.imeLiftToBottom() {
     if (session.aiBusy) return
     if (chatAdapter.itemCount == 0) return
     // 键盘收起视口变高后, 短回复尾部可能仍停在让位线下(收尾时键盘未收): 先补显再走贴底判断
     revealClippedShortReply()
-    // D28(2026-11-30) 青春版同款机制: 列表不在底部(用户上翻阅读中)时键盘顶起不拉底,
-    // 保持阅读位置; 贴底态才跟随视口压缩上移。以真实滚动位置为准, 不依赖触摸标记
-    // (气泡可点击时 DOWN 被子 view 消费, scrollUserScrolled 收不到置位)
-    if (chatRec.canScrollVertically(1)) return
+    if (chatAlignPending) return
+    chatAlignPending = true
     chatRec.post {
-        val lmA = chatRec.layoutManager as? LinearLayoutManager ?: return@post
+        chatAlignPending = false
+        if (chatRec.scrollState != androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_IDLE) return@post
+        val lmA2 = chatRec.layoutManager as? LinearLayoutManager ?: return@post
         val n = chatAdapter.itemCount
         if (n == 0) return@post
-        val lastChild = lmA.findViewByPosition(n - 1)
-        if (lastChild != null) {
-            val gap = lastChild.bottom - (chatRec.height - chatRec.paddingBottom)
-            // 默认仅内容溢出视口底时下滚贴底; force(输出完成重建后)则无论正负都滚到贴底,
-            // 消除"重建后视口留白未滚到底"造成的空隙(09-25)
-            if (gap > 0 || (force && gap != 0)) chatRec.scrollBy(0, gap)
-        } else {
-            lmA.scrollToPosition(n - 1)   // 翻阅历史中: 强制拉回最新
+        val lastChild = lmA2.findViewByPosition(n - 1) ?: return@post
+        val gap = lastChild.bottom - (chatRec.height - chatRec.paddingBottom)
+        if (gap > dp(16) && !imeFollowBottom) return@post
+        if (gap != 0) {
+            chatRec.scrollBy(0, gap)
         }
     }
 }
 
+/** 键盘动画开始前的贴底采样(2026-12-07): 动画中视口逐帧压缩, 原贴底列表的 gap 会瞬间
+ *  变成已压缩量(数百 px, 远超容差), 用动画后视口算 gap 无法区分"原本贴底"与"上翻阅读"。
+ *  必须在视口变化前(onPrepare/静态 insets 压缩前)采样, 供 imeLiftToBottom 决定是否跟随 */
+internal fun MainActivity.imeWasAtBottom(): Boolean {
+    if (chatAdapter.itemCount == 0) return true
+    val lm = chatRec.layoutManager as? LinearLayoutManager ?: return true
+    val last = lm.findViewByPosition(chatAdapter.itemCount - 1) ?: return true
+    return last.bottom - (chatRec.height - chatRec.paddingBottom) <= dp(16)
+}
 
 /** 收尾短回复补显(2026-12-01): 内联呈现后收尾零动作, 信任封顶跟随——但键盘压缩视口、
  *  触摸/抽屉接管都会让锚底中途停, 整行能放进视口的短回复尾部被裁在让位线下
@@ -57,7 +66,6 @@ internal fun MainActivity.revealClippedShortReply() {
         chatRec.scrollBy(0, gap)
     }
 }
-
 
 /** 用户接管滚动(09-24): 点击状态行展开/收起思考/工具时间线时, 点击落在可点击子 view 上,
  *  RV 的 onTouch(ACTION_DOWN 置 scrollUserScrolled)不触发, 自动滚动源畅通会把视口拉底;
@@ -95,7 +103,9 @@ internal fun MainActivity.alignTurnToViewport() {
     val last = lm.findViewByPosition(chatAdapter.itemCount - 1)
     if (target < 0 || last == null) {
         // 无用户行(欢迎页/纯系统行)或末行尚未布局: 贴底兜底
-        if (last == null) lm.scrollToPosition(chatAdapter.itemCount - 1)
+        if (last == null) {
+            lm.scrollToPosition(chatAdapter.itemCount - 1)
+        }
         else {
             val gap = last.bottom - (chatRec.height - chatRec.paddingBottom)
             if (gap > 0) chatRec.scrollBy(0, gap)

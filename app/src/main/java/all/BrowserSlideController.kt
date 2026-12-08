@@ -33,8 +33,6 @@ internal class BrowserSlideController(private val act: MainActivity) {
     private var lastTapX = 0f
     private var lastTapY = 0f
 
-    private fun panel() = act.browserPage.root
-
     fun isDragging() = dragging
 
     fun onIntercept(ev: MotionEvent): Boolean {

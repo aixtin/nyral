@@ -1,5 +1,6 @@
 package io.github.aixtin.nyral.render
 
+import android.view.View
 import android.widget.LinearLayout
 
 /**
@@ -13,6 +14,11 @@ internal class SegmentStreamApplier(private val renderer: MarkdownContentRendere
     internal var container: LinearLayout? = null
     private val segs = ArrayList<RenderSegment>()
 
+    /** 最近一次 apply 真正变化的视图(墨迹淡入只染这些, 不染已完成段落/表格旧字) */
+    private val touched = ArrayList<View>()
+
+    fun touchedViews(): List<View> = touched
+
     fun bind(c: LinearLayout) {
         container = c
     }
@@ -20,11 +26,13 @@ internal class SegmentStreamApplier(private val renderer: MarkdownContentRendere
     fun release() {
         container = null
         segs.clear()
+        touched.clear()
     }
 
-    /** 主线程调用: 用全文(或可见前缀)重切段并增量 diff 渲染。 */
-    fun apply(fullText: String, streaming: Boolean) {
-        val c = container ?: return
+    /** 主线程调用: 用全文(或可见前缀)重切段并增量 diff 渲染；返回是否有内容变化。 */
+    fun apply(fullText: String, streaming: Boolean): Boolean {
+        val c = container ?: return false
+        touched.clear()
         val newSegs = renderer.segments(fullText)
 
         var common = 0
@@ -33,7 +41,7 @@ internal class SegmentStreamApplier(private val renderer: MarkdownContentRendere
             common++
         }
 
-        if (common == segs.size && newSegs.size == segs.size) return
+        if (common == segs.size && newSegs.size == segs.size) return false
 
         // 原地更新: 段落复用 TextView, 表格复用 TableLayout 且只改变化的 cell,
         // 避免每帧销毁/重建末尾整段(大表格时这是主要卡顿源)。
@@ -42,15 +50,21 @@ internal class SegmentStreamApplier(private val renderer: MarkdownContentRendere
             val seg = newSegs[i]
             val existing = if (i < c.childCount) c.getChildAt(i) else null
             if (existing != null) {
-                if (renderer.updateSegmentView(ctx, existing, seg, fullText, streaming)) continue
+                if (renderer.updateSegmentView(ctx, existing, seg, fullText, streaming)) {
+                    touched.addAll(renderer.lastTouched)
+                    continue
+                }
                 c.removeViewAt(i)
             }
-            c.addView(renderer.renderSegment(ctx, seg, fullText, streaming), i)
+            val nv = renderer.renderSegment(ctx, seg, fullText, streaming)
+            c.addView(nv, i)
+            touched.add(nv)
         }
         while (c.childCount > newSegs.size) {
             c.removeViewAt(c.childCount - 1)
         }
         segs.clear()
         segs.addAll(newSegs)
+        return true
     }
 }

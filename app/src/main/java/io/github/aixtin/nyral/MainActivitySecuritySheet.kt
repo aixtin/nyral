@@ -158,7 +158,7 @@ private fun MainActivity.buildSecuritySheet(req: SecurityUi.PendingRequest): Vie
                 setPadding(dp(Ui.SP3), dp(Ui.SP3), dp(Ui.SP3), dp(Ui.SP3))
                 Ui.press(this)
                 setOnClickListener {
-                    SecurityUi.decideText(this@buildSecuritySheet, req.requestId,
+                    SecurityUi.decideText(req.requestId,
                         getString(R.string.ask_user_pick, opt))
                 }
             }, LinearLayout.LayoutParams(
@@ -188,7 +188,7 @@ private fun MainActivity.buildSecuritySheet(req: SecurityUi.PendingRequest): Vie
                             getString(R.string.ask_user_empty), Toast.LENGTH_SHORT).show()
                         return@setOnClickListener
                     }
-                    SecurityUi.decideText(this@buildSecuritySheet, req.requestId,
+                    SecurityUi.decideText(req.requestId,
                         getString(R.string.ask_user_typed, t))
                 }
             }, LinearLayout.LayoutParams(
@@ -205,7 +205,7 @@ private fun MainActivity.buildSecuritySheet(req: SecurityUi.PendingRequest): Vie
             setPadding(0, dp(Ui.SP3), 0, 0)
             Ui.press(this)
             setOnClickListener {
-                SecurityUi.decideText(this@buildSecuritySheet, req.requestId,
+                SecurityUi.decideText(req.requestId,
                     getString(R.string.ask_user_cancel))
             }
         }, LinearLayout.LayoutParams(

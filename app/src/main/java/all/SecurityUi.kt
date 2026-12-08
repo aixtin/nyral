@@ -178,7 +178,7 @@ object SecurityUi {
      * 等价 decide(allowed=true) 但不签票据不进审计, 结果经 textResult 回传给阻塞中的调用方。
      */
     @JvmStatic
-    fun decideText(ctx: Context, requestId: String, text: String) {
+    fun decideText(requestId: String, text: String) {
         val req = pending[requestId] ?: return
         req.status = "ALLOWED"
         req.textResult?.invoke(text)

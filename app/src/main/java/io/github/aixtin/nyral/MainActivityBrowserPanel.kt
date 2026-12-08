@@ -31,9 +31,7 @@ internal fun MainActivity.adjustBrowserWindow() {
     val top = tLoc[1] + titleBar.height + gap
     // 固定按"键盘未弹出"的完整高度计算: 键盘/输入框/抽屉浮在浏览器之上自然盖住窗口底部,
     // 不跟随 inputBar 当前位置, 否则键盘弹起瞬间窗口被顶起变矮、收回时又残留半屏
-    // fix(2026-11-08): 原实现 try/catch(Exception) 拦不住 API<30 的 NoSuchMethodError(Error),
-    // vivo V2002A / Android 10 在首帧布局(本函数由 onGlobalLayout 触发)即闪退。
-    // 统一走 InsetsX(内部按 SDK 分支, API<30 用 systemWindowInsets)。
+    // 统一走 InsetsX 读取系统栏尺寸。
     // D21: 窗口底缘以输入栏(含状态带)顶缘为界——输入栏下方还有常驻附件行,
     // 原实现只减 inputBar 高度, 附件行被漏掉, 窗口底缘压到输入行
     val ibLoc = IntArray(2)
