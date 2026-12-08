@@ -98,10 +98,14 @@ import android.widget.Toast
             } else {
                 // 吸底修复: AsyncListDiffer 的 onCommitted 可能迟到(用户切会话后已开始上翻),
                 // 用户已触摸列表就让位, 不再拉底打断阅读(不触摸则正常定位底部)
-                Log.d("SCROLLDBG", "openSession commit id=" + id + " scrolled=" + scrolled + " uScroll=" + scrollUserScrolled + " itemCount=" + chatAdapter.itemCount + " attached=" + chatRec.isAttachedToWindow + " h=" + chatRec.height)
+                val lmDbg = chatRec.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager
                 if (!scrollUserScrolled) jumpToBottom()
             }
         }
+        // 12-09 冷启动闪动根治: diff 首次布局沿用旧锚点(视口顶部)先上屏 1-2 帧, commit 后
+        // jumpToBottom 才落底, 造成"欢迎页→会话顶部→底部"闪跳。submit 前给 LayoutManager
+        // 挂锚底标记, 首次布局本身锚定末行, 闪帧不再产生(locateSeq 定位路径除外)。
+        if (locateSeq == null) (chatRec.layoutManager as? NyralLayoutManager)?.pendingAnchorBottom = true
         buildRowsFromMessages {
             if (sessionBaseSeq > 0) {
                 // 窗口化提示行插入到历史消息头部(与旧 ScrollView 行为一致: 提示在顶部), 其 diff 提交后再滚动

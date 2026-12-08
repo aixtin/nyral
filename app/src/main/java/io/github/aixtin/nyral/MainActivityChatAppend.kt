@@ -78,7 +78,15 @@ internal fun MainActivity.appendError(msg: String, detail: String = "") {
 internal fun MainActivity.appendWelcomeIntro() {
     // D23: 幂等——浏览器关闭恢复等路径可能重复调用, 已有欢迎卡不再叠加
     if (chatRows.any { it is ChatRow.Welcome }) return
-    chatAdapter.add(ChatRow.Welcome(nextTempRowId())) { chatRec.post { alignTurnToViewport() } }
+    chatAdapter.add(ChatRow.Welcome(nextTempRowId())) {
+        chatRec.post {
+            // 12-09 冷启动跳动根因: 首启先上欢迎卡、随即打开最近会话, 本回调迟到时
+            // 会话行已接管(chatRows 无欢迎卡), alignTurnToViewport 走"末行未布局"兜底
+            // 把视口指到会话末行顶部(真机取证 LAST_NULL_TRACE), 落底前闪出"最新消息顶部"。
+            // 欢迎卡已被移除时不再对齐, 落底交给 openSession 的 scrollAfterCommit。
+            if (chatRows.any { it is ChatRow.Welcome }) alignTurnToViewport()
+        }
+    }
 }
 
 /** D23: 移除首屏欢迎卡(发送消息/打开浏览器时), 无欢迎卡时空跑 */

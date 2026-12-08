@@ -52,6 +52,10 @@ internal fun MainActivity.imeWasAtBottom(): Boolean {
  *  (非上翻阅读位)时, 一次贴底补显; 长回复保持封顶阅读位与跳转按钮不动 */
 internal fun MainActivity.revealClippedShortReply() {
     chatRec.post {
+        // 12-08 键盘抖动根因修复: 上翻停在半屏时点输入框, 几何判定把"用户拖出的
+        // 阅读位"误当"键盘裁尾", 连跳 281px+19px 拽到底(真机取证 SCROLLDBG
+        // REVEAL_SCROLL)。补显只服务跟随位被键盘裁尾的场景, 接管语义与全局滚动一致
+        if (scrollUserScrolled) return@post
         val lm = chatRec.layoutManager as? LinearLayoutManager ?: return@post
         val n = chatAdapter.itemCount
         if (n == 0) return@post
@@ -59,8 +63,15 @@ internal fun MainActivity.revealClippedShortReply() {
         val viewBottom = chatRec.height - chatRec.paddingBottom
         val gap = row.bottom - viewBottom
         if (gap <= 0) return@post
-        // 整行放得进视口才补: 长回复是封顶阅读位(开头钉顶), 补底会把用户拽到结尾
-        if (row.height > chatRec.height - chatRec.paddingTop - chatRec.paddingBottom) return@post
+        // 整轮放得进视口才补(12-09 判据修正): 长回复是封顶阅读位(开头钉顶, D26),
+        // 旧判据只量末行高度——多段长回复末行可以很矮但本轮远超一屏, 放行后把视口
+        // 从钉顶位拽到回复尾部(真机取证 REVEAL_SCROLL dy=420, "尾部闪出来")
+        val availR = chatRec.height - chatRec.paddingTop - chatRec.paddingBottom
+        val targetR = chatRows.indexOfLast { it is ChatRow.User }
+        if (targetR >= 0) {
+            val userRowR = lm.findViewByPosition(targetR)
+            if (userRowR != null && row.bottom - userRowR.top > availR) return@post
+        }
         // 行顶已顶出视口上缘(用户上翻阅读中)或行顶还在视口下缘外(已滚走): 都不动
         if (row.top < chatRec.paddingTop || row.top > viewBottom) return@post
         chatRec.scrollBy(0, gap)
@@ -148,11 +159,20 @@ internal fun MainActivity.jumpToBottom() {
     if (chatAdapter.itemCount == 0) return
     chatRec.stopScroll()
     chatRec.scrollToPosition(chatAdapter.itemCount - 1)
-    chatRec.post {
-        if (scrollUserScrolled) return@post
-        val lmA = chatRec.layoutManager as? LinearLayoutManager ?: return@post
-        val lastChild = lmA.findViewByPosition(chatAdapter.itemCount - 1) ?: return@post
-        val gap = lastChild.bottom - (chatRec.height - chatRec.paddingBottom)
-        if (gap != 0) chatRec.scrollBy(0, gap)
-    }
+    // 12-09: 补偿滚动从 post 改为 preDraw —— 会话打开走布局冻结, 解冻后的布局在帧内
+    // 完成, post 跑在布局之前空转(取证 JUMP_POST_NULL); 末行高过视口时首帧会停在
+    // 末行顶部无人纠正。preDraw 在布局后、绘制前执行, 补齐一次, 中间帧不上屏。
+    chatRec.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+        override fun onPreDraw(): Boolean {
+            chatRec.viewTreeObserver.removeOnPreDrawListener(this)
+            if (scrollUserScrolled) return true
+            val lmA = chatRec.layoutManager as? LinearLayoutManager ?: return true
+            val lastChild = lmA.findViewByPosition(chatAdapter.itemCount - 1) ?: return true
+            val gap = lastChild.bottom - (chatRec.height - chatRec.paddingBottom)
+            if (gap != 0) {
+                chatRec.scrollBy(0, gap)
+            }
+            return true
+        }
+    })
 }
