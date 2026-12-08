@@ -68,7 +68,7 @@ internal fun MainActivity.revealClippedShortReply() {
 }
 
 /** 用户接管滚动(09-24): 点击状态行展开/收起思考/工具时间线时, 点击落在可点击子 view 上,
- *  RV 的 onTouch(ACTION_DOWN 置 scrollUserScrolled)不触发, 自动滚动源畅通会把视口拉底;
+ *  RV 的 onTouch 不触发, 自动滚动源畅通会把视口拉底;
  *  展开/收起点击视同用户接管, 置标记掐断一切自动拉底(贴底或下轮发送时自动复位) */
 internal fun MainActivity.markUserTakeover() {
     scrollUserScrolled = true

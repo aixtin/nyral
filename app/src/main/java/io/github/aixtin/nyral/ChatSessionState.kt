@@ -25,10 +25,6 @@ internal class ChatSessionState {
     var aiStage = 0
         private set
 
-    /** 正文跟随模式: FAB 一键到底后 true; 正文默认停滚, 右下角出现一键到底 */
-    var contentFollow = false
-        private set
-
     /** 当前流式会话的 Streaming 行(收尾时移除重建为静态 AI 行, 防僵尸行重复渲染) */
     var streamingRow: ChatRow.Streaming? = null
         private set
@@ -59,7 +55,6 @@ internal class ChatSessionState {
     fun resetStreamUi() {
         streamingRow = null
         aiStage = 0
-        contentFollow = false
     }
 
     /** 取消进行中请求: 推进代际使全部迟到回调失效 */
@@ -81,10 +76,5 @@ internal class ChatSessionState {
     /** AI 阶段推进 */
     fun setAiStage(s: Int) {
         aiStage = s
-    }
-
-    /** 正文跟随模式 */
-    fun setContentFollow(f: Boolean) {
-        contentFollow = f
     }
 }

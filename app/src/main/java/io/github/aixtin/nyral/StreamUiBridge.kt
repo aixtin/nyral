@@ -49,7 +49,6 @@ internal class StreamUiBridge(
             // 正文块开始(首个 token): 阶段推进, 正文默认停滚(视口停留, 一键到底按钮接管)
             if (session.aiStage != ChatSessionState.AI_STAGE_CONTENT) {
                 session.setAiStage(ChatSessionState.AI_STAGE_CONTENT)
-                session.setContentFollow(false)
                 activity.updateJumpFab()
                 activity.setAiTitleStage(activity.getString(R.string.ai_stage_output))   // 首个正文增量: 阶段标题切输出中
             }
@@ -57,7 +56,7 @@ internal class StreamUiBridge(
             // 本轮对齐(2026-12-06 抄底): 每批增量后按唯一不变量对齐视口(不足一屏贴底跟随/满屏钉顶)
             activity.chatRec.post { activity.alignTurnToViewport() }
             // 正文阶段停滚: FAB 显隐随内容增长刷新(无滚动帧, onScrolled 兜底覆盖不到)
-            if (session.aiStage == ChatSessionState.AI_STAGE_CONTENT && !session.contentFollow) {
+            if (session.aiStage == ChatSessionState.AI_STAGE_CONTENT) {
                 activity.updateJumpFab()
             }
         }
@@ -214,7 +213,6 @@ internal class StreamUiBridge(
                     LogStore.i(LogStore.MEM, "[recallsrc] put key=" + activity.messages.size + " src=" + (roundSrc ?: "null")) // RECALLSRC_DBG
                     activity.discardStreamingDraft()
                     session.setAiStage(0)
-                    session.setContentFollow(false)
                     activity.updateJumpFab()
                     // 阶段4 增量落库索引: 正文首条在 messages 中的位置(写回 rendered 用);
                     // 声明在最外层供 finishContent 后写回使用; 取消/无正文保持 -1 不写

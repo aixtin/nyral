@@ -272,9 +272,8 @@ internal fun MainActivity.setupChatList() {
                     val dx = ev.x - touchDownX
                     val dy = ev.y - touchDownY
                     if (dx * dx + dy * dy <= touchSlopPx * touchSlopPx) {
-                        // 轻按非阅读接管(2026-12-01): DOWN 置位的接管标记在贴底态松手即还原,
-                        // 恢复锚底跟随——否则一次擦碰就让本轮回复剩余增长全部停在让位线下;
-                        // 上翻阅读态(不在底)保持接管, 不拽阅读位
+                        // 轻按非阅读接管(2026-12-08 无状态化): MOVE 误置的接管标记在贴底态
+                        // 松手即还原, 恢复锚底跟随; 上翻阅读态(不在底)保持接管, 不拽阅读位
                         if (!chatRec.canScrollVertically(1)) scrollUserScrolled = false
                         activeAiHolder?.resumeTypewriter()
                     }
@@ -334,16 +333,11 @@ internal fun MainActivity.setupChatList() {
                 if (statusDropPanel != null) {
                     chatArea.post { if (statusDropPanel != null) dismissStatusDrop(false) }
                 }
-                // 正文跟随中用户手动上翻 -> 让位停滚, 一键到底按钮重新出现
-                if (scrollUserScrolled && session.contentFollow) {
-                    session.setContentFollow(false)
-                    updateJumpFab()
-                }
                 // FAB 显隐兜底(09-24): 显隐刷新点不全(视口冻结恢复等程序滚动后无人调),
                 // 每帧轻量比对期望态, 不一致才刷新(程序/用户滚动全覆盖)
                 val fabV = jumpFab
                 if (fabV != null && (fabV.visibility == View.VISIBLE) !=
-                    (!session.aiBusy && !session.contentFollow &&
+                    (!session.aiBusy &&
                         rv.canScrollVertically(1) && !jumpFabAutoHidden)) {
                     updateJumpFab()
                 }
