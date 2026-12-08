@@ -37,7 +37,7 @@ internal object TextSegmentView {
     }
 
     /** 收尾只收到 ```lang 这一行时隐藏，避免渲染出一块空的代码底色；
-     *  流式中容器先行(DeepSeek 同款): 代码块底色占位先出现, 内容边到边填。 */
+     *  流式中容器先行(竞品同款): 代码块底色占位先出现, 内容边到边填。 */
     private fun visibilityOf(text: String, streaming: Boolean): Int =
         if (FENCE_ONLY.matches(text.trim()) && !streaming) View.GONE else View.VISIBLE
 

@@ -88,7 +88,7 @@ internal fun MainActivity.compensateStatusToggle(col: View, colH0: Int, colBaseY
 /**
  * 本轮对齐(2026-12-06 抄底重做; 2026-12-08 无状态化重写): 聊天滚动的唯一不变量,
  * 所有滚动入口只调这一个函数。「本轮」= 最后一条用户消息起到列表末尾。
- * 无状态化(对标 DeepSeek 流式滚动取证结论): 不再依赖 turnPinned 粘性标记——
+ * 无状态化(对标竞品流式滚动取证结论): 不再依赖 turnPinned 粘性标记——
  * 钉顶/贴底每帧由当前布局位置派生重判, 状态行高度瞬时膨胀造成的误钉随下一帧自愈;
  * 用户滚动中让位当帧, 接管语义只由 scrollUserScrolled(真实拖动)承载, 轻按不再冻结跟随。
  * 规则:

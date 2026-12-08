@@ -406,4 +406,4 @@ internal fun AiBubbleHolder.startInkFade(b: AiBubbleHolder.ContentBlock, stepCha
     anim.start()
 }
 
-private const val INK_MS = 140L   // 220→140: 对齐 DeepSeek 取证的 120-150ms 区间
+private const val INK_MS = 140L   // 220→140: 对齐竞品取证的 120-150ms 区间
