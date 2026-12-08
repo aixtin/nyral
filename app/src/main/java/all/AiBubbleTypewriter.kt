@@ -180,15 +180,24 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
     // 真机取证(2026-11-30): 净化器攒到 EOF 才放行时整段单 delta 到达, 首帧即 done,
     // 旧「done 冲刺 600 不设限 + 限速只挂 !done」正是"一眨眼糊出"的主因
     val backlog = total - b.shownLen
-    val cap = when {
-        inTableTail(b.text) -> 30.0
-        backlog <= 48 -> 60.0
-        backlog <= 160 -> if (total > 6000) 480.0 else 240.0
-        else -> if (total > 6000) 960.0 else 600.0
-    }
+    // 12-09: 台阶换连续曲线 —— 视口跟吐字速度, 台阶即滚动速度瞬跳(用户取证 12-08);
+    // 随积压 smoothstep 平滑提速, 48/160/6000 三处跳变全部消除, 收尾减速同样连续
+    // 12-09 表格尾限速撤销(速度连续化第三刀): inTableTail 钉 30 与 catchUpCap 曲线之间
+    // 是布尔断崖 —— 表格行输出期间末行恒为 |...|, cap=30 而模型吐字 50~70 字/秒, 积压
+    // 滚到 200+ 后判定翻转, cap 瞬间 30->329, 速率跳 10 倍即用户取证(12-09)的
+    // "前面很慢后面突然加速"。列宽冻结已修(12-09), 表格重排稳定, 统一走 catchUpCap
+    // 连续曲线; 节奏放墨 backlog/gap 自适应防喷, inTableTail 封段本职不受影响
+    val cap = catchUpCap(backlog, total > 6000)
     var rate = if (b.done) {
-        // 收尾: 模型已停, 无墨可跟可等, 直接按积压分级步进追平(青春版同款 stepFor)
-        cap
+        // 12-09 done 起步连续化: 收尾追平从流式末帧墨速起步, ~0.8s smoothstep 滑向 cap 曲线,
+        // 消除 done 瞬间"墨速→追平"的速度台阶(真机取证 12-08: 30→270 字/秒跳变即"蹦出来"根因);
+        // 首帧即 done(净化器 EOF 整段下发)无流式速率可锚, 直接走 cap 曲线
+        if (b.doneAtNs == 0L) {
+            b.doneAtNs = frameNs
+            b.doneRate0 = if (b.lastRate > 0.0) b.lastRate.coerceIn(16.0, cap) else cap
+        }
+        val doneT = ((frameNs - b.doneAtNs) / 800_000_000.0).coerceIn(0.0, 1.0)
+        lerpD(b.doneRate0, cap, doneT * doneT * (3.0 - 2.0 * doneT))
     } else {
         val ir = instRate()
         // 慢模型跟墨(2026-12-07): 模型持续慢吐(<60字/秒)且积压不大时, 打字机按模型速率
@@ -220,6 +229,7 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
             maxOf(minOf(r, cap), 16.0)
         }
     }
+    if (!b.done) b.lastRate = rate   // 记录流式末帧速率, 供 done 起步连续化锚定
     // 墨水微抖(方案2): ±20% 随机抖动消除匀速机器感, 让字迹跟随"脑内节奏"呼吸
     rate *= (0.8 + 0.4 * Math.random())
     // 超屏冲刺(2026-09-23): 气泡完全滚出视口(不可见)时不留余地, 本帧直接追平已收文本;
@@ -321,6 +331,20 @@ internal fun AiBubbleHolder.segFinal(b: AiBubbleHolder.ContentBlock) {
     b.typeFinishedRender = true
     b.revealed = true
 }
+
+// 12-09: 追平限速连续化 —— 积压锚点 (48,60) (160,240|480) (320,600|960), 段内 smoothstep 插值
+private fun catchUpCap(backlog: Int, longText: Boolean): Double = when {
+    backlog <= 48 -> 60.0
+    backlog <= 160 -> lerpD(60.0, if (longText) 480.0 else 240.0, smoothStep(backlog, 48, 160))
+    else -> lerpD(if (longText) 480.0 else 240.0, if (longText) 960.0 else 600.0, smoothStep(backlog, 160, 320))
+}
+
+private fun smoothStep(x: Int, a: Int, b: Int): Double {
+    val t = ((x - a).toDouble() / (b - a)).coerceIn(0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+}
+
+private fun lerpD(a: Double, b: Double, t: Double): Double = a + (b - a) * t
 
 /** 分级变速(参考竞品 SpeedTier): 短文本慢打有打字感, 长文本极速掠过 */
 internal fun AiBubbleHolder.typeSpeed(total: Int): Int = when {

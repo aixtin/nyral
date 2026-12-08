@@ -74,7 +74,6 @@ internal fun MainActivity.finishCreate() {
     // 恢复最近一次会话，避免杀后台后聊天记录与列表丢失
     val recent = db.listSessions(1, ModeConfig.modeValue())
     val canOpen = recent.isNotEmpty() && db.loadSessionMessages(recent[0].id).isNotEmpty()
-    Log.d("SCROLLDBG", "finishCreate recent=" + recent.size + " canOpen=" + canOpen + " attached=" + chatRec.isAttachedToWindow + " h=" + chatRec.height + " itemCount=" + chatAdapter.itemCount)
     if (canOpen) {
         openSession(recent[0].id)
     }

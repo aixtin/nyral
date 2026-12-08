@@ -22,12 +22,18 @@ internal object TableSegmentView {
     /** 标记"这个 View 是表格容器"，供原地更新判定。 */
     val MARK = Any()
 
-    fun create(context: Context, markwon: Markwon, renderLock: Any, block: TableBlock, fullText: String): View {
+    fun create(context: Context, markwon: Markwon, renderLock: Any, block: TableBlock, fullText: String, streaming: Boolean = false): View {
         val hsv = HorizontalScrollView(context).apply {
             layoutParams = ViewGroup.MarginLayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
-            )
+            ).apply {
+                // 12-09 表格段顶距对齐(间距第四刀): 段容器顶 10dp 是按文本段字心调的
+                // (字心距行顶 30.5px, D31c), 表格无边框上空隙, 顶边比文本字顶高约 30px,
+                // 流式期表格原文以文本段渲染、识别后切表格容器, 上下间距跳变(用户取证
+                // 12-09 两图对比)。topMargin 12dp 对齐 alignBodyFirstRow 列首行口径
+                topMargin = Dimens.dp(context, 12)
+            }
             isHorizontalScrollBarEnabled = true
             isFillViewport = false
             overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
@@ -42,7 +48,7 @@ internal object TableSegmentView {
         }
         hsv.addView(table)
         // 整行始终保持同一透明度；新字过渡统一交给墨迹 Span，避免两套明暗状态叠加。
-        TableFiller.fill(context, markwon, renderLock, hsv, block, fullText)
+        TableFiller.fill(context, markwon, renderLock, hsv, block, fullText, streaming = streaming)
         return hsv
     }
 

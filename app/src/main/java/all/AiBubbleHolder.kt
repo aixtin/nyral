@@ -93,6 +93,9 @@ internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTicka
         var dimFactor = 0f             // 本段实际暗度因子(随模型速率动态)
         var brightenMs = 0L            // 本段实际渐亮时长(随模型速率动态)
         var everVisible = false         // D26: 段是否曾上屏可见(超屏冲刺只对曾可见后滚出的段生效)
+        var lastRate = 0.0             // 流式期最近一帧实际速率(字符/秒): done 起步连续化的锚点
+        var doneAtNs = 0L              // done 生效时刻: 收尾追平从此刻起由墨速滑向 cap 曲线
+        var doneRate0 = 0.0            // done 起步速率(=流式末帧速率, 钳到 [16, cap])
     // D30 段式流式(青春版搬入): 容器 + 增量 diff 渲染器, 末段原地更新
     var segApplier: SegmentStreamApplier? = null
     var lastSegApplyNs = 0L         // 上次段式重渲时刻(节流)

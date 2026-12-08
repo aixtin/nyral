@@ -262,16 +262,18 @@ internal fun MainActivity.setupChatList() {
                     // 接管只由 MOVE(真实拖动)置位
                     activeAiHolder?.freezeTypewriter()
                 }
-                MotionEvent.ACTION_MOVE ->
+                MotionEvent.ACTION_MOVE -> {
                     // D28(2026-11-30): 气泡可点击时 DOWN 被子 view 消费, RV 只在拦截滚动后
                     // 收到 MOVE——收到 MOVE 即用户正在滑动, 补置上翻标记(与 DOWN 置位等价)
                     scrollUserScrolled = true
+                }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     // 轻按(位移 <= touchSlop)视为"暂停一下想看", 松手恢复慢打;
                     // 滑动(>= touchSlop)视为上翻阅读, 保持冻结布局稳定
                     val dx = ev.x - touchDownX
                     val dy = ev.y - touchDownY
-                    if (dx * dx + dy * dy <= touchSlopPx * touchSlopPx) {
+                    val dbgLight = dx * dx + dy * dy <= touchSlopPx * touchSlopPx
+                    if (dbgLight) {
                         // 轻按非阅读接管(2026-12-08 无状态化): MOVE 误置的接管标记在贴底态
                         // 松手即还原, 恢复锚底跟随; 上翻阅读态(不在底)保持接管, 不拽阅读位
                         if (!chatRec.canScrollVertically(1)) scrollUserScrolled = false

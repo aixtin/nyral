@@ -102,6 +102,11 @@ internal fun AiBubbleHolder.finishContent() {
                 n++
                 if (b.revealed) continue   // 段式段已在屏
                 b.done = true
+                // 12-09: 打字机活跃段交给逐帧追平(收尾按限速曲线揭示), 不整段糊出 ——
+                // 旧逻辑在此 segFinal 整段瞬间上屏, 正是"首行慢打、其余闪现"的根因(日志取证 23:19)
+                if (b.typeActive && !b.typeFinishedRender) {
+                    continue
+                }
                 if (!ModeConfig.chatPlainText() && b.text.isNotBlank()) {
                     ensureSegContainer(b)?.let { segFinal(b) }
                 } else {
