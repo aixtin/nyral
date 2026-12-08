@@ -29,25 +29,34 @@ internal fun webSearch(arg: String): String {
     WebTools.lastSearchAt = nowMs
 
     val attempts = listOf(
+        "Tavily" to { tavilySearch(query, maxResults) },
         "搜狗移动端" to { sogouSearch(query) },
         "必应RSS" to { bingRssSearch(query) },
         "必应网页" to { bingHtmlSearch(query) },
         "百度" to { baiduSearch(query) },
     )
+    WebTools.tavilyNote = ""
     val failures = mutableListOf<String>()
     for ((name, fn) in attempts) {
         val hits = try { fn() } catch (e: Exception) { emptyList<SearchHit>() }
         val effective = hits.take(maxResults)
         if (effective.isNotEmpty()) {
-            return formatSearchResults("搜索结果来源:【$name】", effective) + streakHint()
+            return formatSearchResults("搜索结果来源:【$name】", effective) + tavilyNoteSuffix() + streakHint()
         }
         failures += name
     }
     return "未找到搜索结果(已依次尝试: ${failures.joinToString("→")}, 均为空或被拦截)。" +
-            "\n建议换更精确的关键词重试, 或直接 web(action=fetch) 访问百度百科/豆瓣/猫眼等已知站点。" + streakHint()
+            "\n建议换更精确的关键词重试, 或直接 web(action=fetch) 访问百度百科/豆瓣/猫眼等已知站点。" + tavilyNoteSuffix() + streakHint()
 }
 
 private data class SearchHit(val title: String, val link: String, val snippet: String)
+
+/** Tavily 降级提示透出给 AI(额度用完/key 无效), 读后即清 */
+private fun tavilyNoteSuffix(): String {
+    val n = WebTools.tavilyNote
+    WebTools.tavilyNote = ""
+    return if (n.isEmpty()) "" else "\n$n"
+}
 
 private fun formatSearchResults(tag: String, hits: List<SearchHit>): String {
     val sb = StringBuilder(tag)
@@ -84,6 +93,53 @@ private fun toAbs(base: String, href: String): String? {
         return root + h
     }
     return null
+}
+
+/** 引擎0: Tavily API(2026-12-08): 正经搜索接口, 质量稳; 未配 key 返回空走后续引擎。
+ *  端点固定可信(api.tavily.com), 不走 SSRF 锁定连接; 失败静默回落爬虫引擎。 */
+private fun tavilySearch(query: String, maxResults: Int): List<SearchHit> {
+    val key = SearchConfig.tavilyKey()
+    if (key.isBlank()) return emptyList()
+    val payload = JSONObject()
+        .put("api_key", key)
+        .put("query", query)
+        .put("max_results", maxResults.coerceIn(1, 10))
+        .toString()
+    val conn = java.net.URL("https://api.tavily.com/search").openConnection() as java.net.HttpURLConnection
+    return try {
+        conn.connectTimeout = 8000
+        conn.readTimeout = 20000
+        conn.requestMethod = "POST"
+        conn.setRequestProperty("Content-Type", "application/json")
+        conn.setRequestProperty("User-Agent", WebTools.UA)
+        conn.doOutput = true
+        conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+        val code = conn.responseCode
+        val text = (if (code in 200..299) conn.inputStream else conn.errorStream)
+            ?.bufferedReader()?.use { it.readText() } ?: ""
+        if (code !in 200..299) {
+            WebTools.tavilyNote = when (code) {
+                401, 403 -> "提示: Tavily key 无效或未授权(HTTP $code), 本次已自动改用内置引擎, 请检查设置里的 key。"
+                429, 432 -> "提示: Tavily 本月免费额度已用完(HTTP $code), 本次已自动改用内置引擎, 下月自动恢复。"
+                else -> ""
+            }
+            return emptyList()
+        }
+        WebTools.tavilyNote = ""
+        val arr = JSONObject(text).optJSONArray("results") ?: return emptyList()
+        val out = mutableListOf<SearchHit>()
+        for (i in 0 until arr.length()) {
+            val item = arr.optJSONObject(i) ?: continue
+            val link = item.optString("url").trim().takeIf { it.isNotEmpty() } ?: continue
+            out += SearchHit(item.optString("title"), link, item.optString("content"))
+            if (out.size >= maxResults) break
+        }
+        out
+    } catch (e: Exception) {
+        emptyList()
+    } finally {
+        conn.disconnect()
+    }
 }
 
 /** 引擎1: 必应 RSS 接口(format=rss), 标准 XML 结构, 最稳定 */

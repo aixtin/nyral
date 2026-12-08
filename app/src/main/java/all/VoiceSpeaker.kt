@@ -1,7 +1,6 @@
 package io.github.aixtin.nyral
 
 import android.content.Context
-import android.os.Build
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
@@ -296,27 +295,18 @@ object VoiceSpeaker {
         var ok = false
         if (ctx != null && am != null) {
             try {
-                ok = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    val attrs = android.media.AudioAttributes.Builder()
-                        .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)
-                        .build()
-                    val req = android.media.AudioFocusRequest.Builder(
-                        android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
-                    )
-                        .setAudioAttributes(attrs)
-                        .setOnAudioFocusChangeListener(focusListener)
-                        .build()
-                    focusRequest = req
-                    am.requestAudioFocus(req) == android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-                } else {
-                    @Suppress("DEPRECATION")
-                    am.requestAudioFocus(
-                        focusListener,
-                        android.media.AudioManager.STREAM_MUSIC,
-                        android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
-                    ) == android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-                }
+                val attrs = android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+                val req = android.media.AudioFocusRequest.Builder(
+                    android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
+                )
+                    .setAudioAttributes(attrs)
+                    .setOnAudioFocusChangeListener(focusListener)
+                    .build()
+                focusRequest = req
+                ok = am.requestAudioFocus(req) == android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED
             } catch (e: Exception) {
                 Log.w(TAG, "requestFocus: ${e.message}")
             }
@@ -328,12 +318,7 @@ object VoiceSpeaker {
         val ctx = appCtx ?: return
         val am = ctx.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager ?: return
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                focusRequest?.let { am.abandonAudioFocusRequest(it) }
-            } else {
-                @Suppress("DEPRECATION")
-                am.abandonAudioFocus(focusListener)
-            }
+            focusRequest?.let { am.abandonAudioFocusRequest(it) }
         } catch (e: Exception) {
             Log.w(TAG, "abandonFocus: ${e.message}")
         }

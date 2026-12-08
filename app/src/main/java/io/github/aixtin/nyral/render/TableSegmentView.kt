@@ -22,7 +22,7 @@ internal object TableSegmentView {
     /** 标记"这个 View 是表格容器"，供原地更新判定。 */
     val MARK = Any()
 
-    fun create(context: Context, markwon: Markwon, renderLock: Any, block: TableBlock, fullText: String, streaming: Boolean): View {
+    fun create(context: Context, markwon: Markwon, renderLock: Any, block: TableBlock, fullText: String): View {
         val hsv = HorizontalScrollView(context).apply {
             layoutParams = ViewGroup.MarginLayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -41,10 +41,8 @@ internal object TableSegmentView {
             isStretchAllColumns = false
         }
         hsv.addView(table)
-        // 新建时不做末行压暗；压暗只在流式更新路径生效（与原实现保持一致）。
-        // 行淡入只属于流式增长: 收尾重建/历史恢复(streaming=false)新行直接落位,
-        // 否则替换已可见的流式表格时会整表消失再淡入(收尾闪动)。
-        TableFiller.fill(context, markwon, renderLock, hsv, block, fullText, dimLastRow = false, animateRows = streaming)
+        // 整行始终保持同一透明度；新字过渡统一交给墨迹 Span，避免两套明暗状态叠加。
+        TableFiller.fill(context, markwon, renderLock, hsv, block, fullText)
         return hsv
     }
 

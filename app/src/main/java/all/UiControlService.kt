@@ -210,9 +210,6 @@ class UiControlService : AccessibilityService() {
     }
 
     private fun captureScreen(): String {
-        if (android.os.Build.VERSION.SDK_INT < 30) {
-            return "截图需要 Android 11+ (当前 SDK ${android.os.Build.VERSION.SDK_INT})"
-        }
         val latch = CountDownLatch(1)
         var shot: AccessibilityService.ScreenshotResult? = null
         var fail: String? = null

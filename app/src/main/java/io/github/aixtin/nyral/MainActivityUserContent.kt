@@ -232,7 +232,6 @@ internal fun MainActivity.renderUserContent(content: String): CharSequence {
                 val label = "$icon  $wave  ${fmtDuration(durMs)}  "
                 sb.replace(start, end, label)
                 val s2 = start
-                val e2 = start + label.length
                 sb.setSpan(PlayPauseIconSpan(dp(22), playing), s2, s2 + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 sb.setSpan(WaveSpan(waveState, playing, resources.displayMetrics.density), s2 + 3, s2 + 4, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 // 整段点击切换播放/暂停 (由 bubble 的 setOnClickListener 处理, 不用 ClickableSpan)

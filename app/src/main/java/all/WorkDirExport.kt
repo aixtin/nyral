@@ -4,7 +4,6 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
-import android.os.Build
 import android.provider.MediaStore
 
 // WorkDir 拆出: 导出/读取域
@@ -17,7 +16,6 @@ private const val WORKDIR_MAX_BYTES = 64L * 1024 * 1024
  * 同名覆盖; 经 MediaStore 插入天然入索引, 不存在工作目录的扫描漏检问题。返回展示路径, 失败返回 null。
  */
 internal fun workDirExport(context: Context, name: String, bytes: ByteArray): String? {
-    if (!workDirSupported()) return null
     val safeName = workDirSanitize(name)
     if (safeName.isEmpty()) return null
     val mime = AttachmentStore.mimeOf(safeName)
@@ -55,7 +53,6 @@ internal fun workDirExport(context: Context, name: String, bytes: ByteArray): St
 
 /** 读文件内容; 不存在返回 null(索引/owner过滤时先重扫, 再 File 直读兜底) */
 internal fun workDirRead(context: Context, name: String): ByteArray? {
-    if (!workDirSupported()) return null
     val n = workDirSanitize(name)
     var uri = workDirFindUri(context, n)
     if (uri == null) {
@@ -105,7 +102,6 @@ internal fun workDirExists(context: Context, name: String): Boolean {
 
 /** 返回工作目录文件的 MediaStore content uri(不存在返回 null); 供文件 Provider 打开上传文件 */
 internal fun workDirPublicUri(context: Context, name: String): Uri? {
-    if (!workDirSupported()) return null
     val n = workDirSanitize(name)
     var uri = workDirFindUri(context, n)
     if (uri == null) { WorkDir.rescan(context); uri = workDirFindUri(context, n) }

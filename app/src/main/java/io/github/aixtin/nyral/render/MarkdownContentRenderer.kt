@@ -22,6 +22,9 @@ class MarkdownContentRenderer(
     private val maxWidthPx: () -> Int,
 ) : ContentRenderer {
 
+    /** 最近一次 updateSegmentView 真正变化的视图(墨迹淡入目标, 2026-12-08) */
+    val lastTouched = ArrayList<View>()
+
     private val parser: Parser by lazy {
         Parser.builder()
             .includeSourceSpans(IncludeSourceSpans.BLOCKS_AND_INLINES)
@@ -41,7 +44,7 @@ class MarkdownContentRenderer(
         streaming: Boolean,
     ): View = when (val seg = segment.payload) {
         is MarkdownSegment.Text -> TextSegmentView.create(context, markwon, renderLock, seg.text.trim('\n'), maxWidthPx())
-        is MarkdownSegment.Table -> TableSegmentView.create(context, markwon, renderLock, seg.block, fullText, streaming)
+        is MarkdownSegment.Table -> TableSegmentView.create(context, markwon, renderLock, seg.block, fullText)
         else -> throw IllegalArgumentException("未知分段类型: ${seg.javaClass.name}")
     }
 
@@ -52,15 +55,17 @@ class MarkdownContentRenderer(
         fullText: String,
         streaming: Boolean,
     ): Boolean {
+        lastTouched.clear()
         return when (val seg = segment.payload) {
             is MarkdownSegment.Text -> {
                 if (view !is TextView) return false
                 TextSegmentView.update(view, markwon, renderLock, seg.text.trim('\n'))
+                lastTouched.add(view)
                 true
             }
             is MarkdownSegment.Table -> {
                 if (view.tag !== TableSegmentView.MARK) return false
-                TableFiller.fill(context, markwon, renderLock, view as HorizontalScrollView, seg.block, fullText, dimLastRow = streaming, animateRows = streaming)
+                TableFiller.fill(context, markwon, renderLock, view as HorizontalScrollView, seg.block, fullText, changed = lastTouched)
                 true
             }
             else -> false

@@ -53,8 +53,6 @@ class FuzzInvariantsTest {
         }
     }
 
-    private fun nonWs(s: String) = s.filterNot { it.isWhitespace() }
-
     // ---------- 1. 工具调用截断配对 ----------
 
     @Test

@@ -149,9 +149,6 @@ object ScriptEngine {
     private fun normalizeDanger(s: String): String =
         s.filterNot { it.isWhitespace() || it == '\\' || it == '\'' || it == '"' || it == '-' }.lowercase()
 
-    /** 输出截断上限(保留头尾, 中段折叠) */
-    private const val OUT_CAP = 20000
-
     /**
      * 执行 SH 脚本(系统级就地, 阶段2)
      * @param argRaw JSON: {"script":"...","timeout_ms":15000}; 兼容裸字符串(整段当脚本)

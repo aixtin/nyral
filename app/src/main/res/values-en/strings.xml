@@ -53,7 +53,6 @@
     <string name="ask_user_custom_hint">Type something else…</string>
     <string name="ask_user_submit">Submit</string>
     <string name="ask_user_empty">Please enter something</string>
-    <string name="ask_user_trace">AI confirm: %1$s → %2$s</string>
     <string name="toast_models_selected">%1$d models selected</string>
     <string name="btn_delete_model">Delete this model</string>
     <string name="toast_deleted">Deleted</string>
@@ -86,6 +85,15 @@
     <string name="settings_title">Settings</string>
     <string name="settings_group_conn">Connections</string>
     <string name="settings_ssh_config">SSH Config</string>
+    <string name="settings_search">Web Search</string>
+    <string name="settings_search_sub_on">Tavily configured</string>
+    <string name="settings_search_sub_off">Not configured · built-in engines</string>
+    <string name="search_cfg_title">Web Search</string>
+    <string name="search_cfg_desc">Paste your Tavily API key (free at tavily.com) and AI search will use Tavily first, falling back to the built-in multi-engine crawler when it returns nothing. Leave empty to use built-in engines only.</string>
+    <string name="search_cfg_key_label">Tavily API Key</string>
+    <string name="search_cfg_hint">Paste key starting with tvly-</string>
+    <string name="search_cfg_save">Save</string>
+    <string name="search_cfg_saved">Saved</string>
     <string name="settings_mcp">MCP Services</string>
     <string name="settings_memory">Long-term Memory</string>
     <string name="settings_memory_count">%1$d memories stored</string>
@@ -420,7 +428,6 @@
     <string name="mmcfg_28">Independent assist model enabled. %1$s</string>
     <string name="mmcfg_30">%1$d models selected</string>
     <string name="mui_hint_search">Search sessions</string>
-    <string name="mui_records">Session History</string>
     <string name="mui_search_hits">"%1$s" · %2$d hits</string>
     <string name="mui_field_time">Time</string>
     <string name="mui_field_relevance">Relevance</string>
@@ -431,7 +438,6 @@
     <string name="mui_row_ctx_usage">Context used</string>
     <string name="status_model_unconfigured">No model configured</string>
     <string name="mui_row_cur_usage">This session</string>
-    <string name="mui_token_stat_hint">Full stats: Settings → Token Stats</string>
     <string name="mui_dlg_session_ops">Session Actions</string>
     <string name="mui_unpin">Unpin</string>
     <string name="mui_pin">Pin</string>
@@ -449,13 +455,9 @@
     <string name="mui_dlg_confirm_delete">Delete "%1$s"? This cannot be undone.</string>
     <string name="mui_delete">Delete</string>
     <string name="mui_toast_deleted">Session deleted</string>
-    <string name="mui_cap_unsupported_suffix"> (not supported by current model)</string>
     <string name="mui_toast_cap_unsupported">Current model does not support this type</string>
-    <string name="mui_attach_camera">Camera</string>
-    <string name="mui_attach_album">Album</string>
     <string name="mui_attach_video">Video</string>
     <string name="mui_attach_audio">Audio</string>
-    <string name="mui_attach_other">Other Files</string>
     <string name="mui_think_intensity">Reasoning Effort</string>
     <string name="mui_col_session">Session</string>
     <string name="mui_col_ai_think">AI Think</string>
@@ -465,18 +467,13 @@
     <string name="ma_stopping">Stopping...</string>
     <string name="ma_sys_loaded_summary">Loaded conversation summary; you can continue the previous context.</string>
     <string name="ma_sys_engine_started">Nyral local engine started. Add SSH targets in SSH Config first.</string>
-    <string name="welcome_intro_title">Welcome to Nyral</string>
-    <string name="welcome_intro_body">Local engine is running, just type a question to start.\n\nTry these capabilities:\n- **Web search**: find info, real-time data\n- **SSH terminal**: run remote commands (add targets in SSH Config first)\n- **Browser**: open pages and let AI browse for you\n- **Attachments / Voice**: send images, video, audio, PDF; hold the mic to talk\n\nAsk "what can you do" anytime to learn more.</string>
     <string name="ma_sys_window_hint">This session is long; showing the latest %1$d messages. Older content stays in the session; use search to locate it.</string>
     <string name="ma_unnamed_session">Unnamed session</string>
-    <string name="ma_no_sessions">No history yet</string>
-    <string name="ma_no_sessions_hint">New conversations are saved here</string>
     <string name="ma_pinned_prefix">Pinned · </string>
     <string name="ma_stop">Stop</string>
     <string name="ma_thinking">Thinking...</string>
     <string name="ma_thinking_prefix">Thinking: </string>
     <string name="ma_sys_no_reply">The model returned nothing, please send again</string>
-    <string name="ma_error_fmt">Error: %1$s</string>
     <string name="ma_error_card_title">This reply was interrupted</string>
     <string name="ma_error_retry">Retry</string>
     <string name="ma_error_detail_show">Show details</string>
@@ -569,7 +566,6 @@
     <string name="br_cleared_all">Cleared all sessions and cache</string>
     <string name="br_nothing_copy">Nothing to copy</string>
     <string name="br_copied">Copied: %1$s</string>
-    <string name="br_home">Home</string>
     <string name="br_visiting">AI is visiting %1$s</string>
     <!-- 媒体预览 -->
     <string name="mp_file_missing">Attachment file no longer exists</string>
@@ -615,7 +611,6 @@
     <string name="theme_flat">Flat</string>
     <string name="theme_kawaii">Kawaii</string>
     <string name="progress_expand">View process</string>
-    <string name="progress_collapse">Collapse process</string>
     <!-- 浏览器预设搜索引擎 -->
     <string name="br_engine_baidu">Baidu</string>
     <string name="br_engine_bing">Bing</string>
@@ -1169,10 +1164,6 @@
     <string name="risk_medium">Medium risk</string>
     <string name="risk_high">High risk</string>
     <string name="risk_critical">Critical</string>
-    <string name="st_pending">Pending</string>
-    <string name="st_allowed">Allowed</string>
-    <string name="st_rejected">Rejected</string>
-    <string name="st_timeout">Timed out</string>
     <string name="notif_channel_security">Security confirm</string>
     <string name="notif_channel_summary">Nyral service summary</string>
     <string name="notif_service_title">Nyral services running</string>

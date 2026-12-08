@@ -52,6 +52,17 @@ internal fun AiBubbleHolder.instRate(): Double {
     return if (d > 0) c / d else modelRate
 }
 
+/** 平均吐字间隔(秒): 与 instRate 同一环形窗, 供慢速模型按节奏放墨(2026-12-08) */
+internal fun AiBubbleHolder.avgDeltaGap(): Double {
+    if (instFill == 0) return 0.0
+    var d = 0.0
+    for (i in 0 until instFill) {
+        val idx = (instHead - 1 - i + instDts.size) % instDts.size
+        d += instDts[idx]
+    }
+    return d / instFill
+}
+
 /** 气泡宽度单向性: 文本更新后布局完成时测量真实宽度, 记忆本段历史最大宽(不超过 chatMaxW 封顶),
  *  后续文本变短(排版变化/静默重渲染/append 变窄)时保持 minimumWidth 不缩, 避免 AI 输出长短变化
  *  导致气泡整体放大放小左右跳动; 只在变宽时更新, 窄了不动 */
@@ -187,7 +198,7 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
         // 远快于慢模型吐字, 缓冲秒空后"喷一口-停住-再喷一口"顿挫。吐字间隔本身是慢模型
         // 常态, 不再叠加等墨降速; 积压超 96 字(模型爆发/攒批下发)退出慢速模式, 交回收尾
         // 分级追平。快速模型走原墨水节奏不受影响。
-        val slowModel = ir > 0 && ir < 60.0 && backlog <= 96
+        val slowModel = ir > 0 && ir < 60.0 && backlog <= 300
         var r = typeSpeed(total).toDouble()
         if (ir > 0) {
             // 瞬时速率归一映射: 0~12字/秒(停顿/慢吐) 压到基准 0.25 倍, >=80字/秒(涌出) 拉到 1.8 倍,
@@ -196,7 +207,11 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
             r *= (0.25 + t * 1.55)
         }
         if (slowModel) {
-            r = minOf(r, ir * 0.85)
+            // 节奏放墨(2026-12-08): 按平均吐字间隔匀速放完积压, 恰好在下一批字到达前放空——
+            // 原 0.85 倍瞬时速率在攒批下发(大 delta 长间隔)下仍会喷完即停; 积压/间隔天然
+            // 自适应: 间隔越长放得越慢, 缓冲不跑空、逐字连续不卡顿
+            val gap = avgDeltaGap()
+            r = if (gap > 0.2) backlog / gap else ir * 0.85
             maxOf(minOf(r, cap), 3.0)
         } else {
             // 等墨降速(方案2): 距上次收到 delta 超 200ms(模型思考/工具间隙/吐字中断),
@@ -240,7 +255,8 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
     dbgCnt++
     // 视觉连续兜底: 距上次推进超50ms(≈20Hz)仍无预算时强制推进1个, 消除慢模型/高帧率下
     // 攒预算等待造成的步进感(原800ms在90/120Hz高刷下会明显一顿一顿)
-    if (budget < 1 && b.shownLen < total && frameNs - b.lastAdvanceNs > 50_000_000L) {
+    val advIntervalNs = (1e9 / rate).toLong().coerceAtLeast(8_000_000L)
+    if (budget < 1 && b.shownLen < total && frameNs - b.lastAdvanceNs > advIntervalNs) {
         budget = 1
         charBudget = 0.0
     }
@@ -250,23 +266,28 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
         idx += n
         budget -= n
     }
-    if (idx > b.shownLen) {
-        b.lastStepChars = idx - b.shownLen
+    val stepChars = idx - b.shownLen
+    var contentRendered = false
+    if (stepChars > 0) {
         b.shownLen = idx
         b.lastAdvanceNs = frameNs
         if (segLive) {
-            segApply(b, frameNs, force = false)   // 节流重渲: 末段原地更新, 前段布局不动
-        } else b.view?.let { tv ->
-            // 09-28 后渲染: 打字期间只推纯文本(卡片/表情占位), 不跑 markdown 渲染器;
-            // 富文本由 finishTypeRender 收尾一次性渲染 —— 气泡延伸与输出节奏彻底解耦,
-            // 消除逐帧 markdown 重排导致的延伸卡顿/高度抖动
-            tv.text = suppressCards(b.text.substring(0, b.shownLen))
-            keepBubbleWidth(b, tv)
-            // 纯文本阶段无 markdown span, 表格 invalidator 收尾渲染时再挂
-            // 追底已去除(2026-09-23): 打字期间不再自动滚动, 用户自由阅读; 收尾 force 贴底对齐
+            contentRendered = segApply(b, frameNs, force = false)   // 节流重渲: 末段原地更新, 前段布局不动
+        } else {
+            b.view?.let { tv ->
+                // 09-28 后渲染: 打字期间只推纯文本(卡片/表情占位), 不跑 markdown 渲染器;
+                // 富文本由 finishTypeRender 收尾一次性渲染 —— 气泡延伸与输出节奏彻底解耦,
+                // 消除逐帧 markdown 重排导致的延伸卡顿/高度抖动
+                tv.text = suppressCards(b.text.substring(0, b.shownLen))
+                keepBubbleWidth(b, tv)
+                // 纯文本阶段无 markdown span, 表格 invalidator 收尾渲染时再挂
+                // 追底已去除(2026-09-23): 打字期间不再自动滚动, 用户自由阅读; 收尾 force 贴底对齐
+            }
+            contentRendered = true
         }
     }
-    if (b.lastStepChars > 0) startInkFade(b)
+    // 只有本帧确实推进且通过节流完成渲染才放墨；不能拿上一帧目标反复重启动画。
+    if (stepChars > 0 && contentRendered) startInkFade(b, stepChars)
     if (b.shownLen >= total && b.done) {
         if (segLive) {
             segFinal(b)
@@ -278,20 +299,22 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
     return true
 }
 
-/** 段式流式节流重渲: 可见前缀 -> 全量切段 -> 增量 diff, 末段原地更新 */
-internal fun AiBubbleHolder.segApply(b: AiBubbleHolder.ContentBlock, frameNs: Long, force: Boolean) {
-    if (b.segApplier == null) return
-    if (!force && frameNs - b.lastSegApplyNs < SEG_APPLY_MS * 1_000_000L) return
+/** 段式流式节流重渲: 可见前缀 -> 全量切段 -> 增量 diff, 返回是否真正渲染了内容变化 */
+internal fun AiBubbleHolder.segApply(b: AiBubbleHolder.ContentBlock, frameNs: Long, force: Boolean): Boolean {
+    val applier = b.segApplier ?: return false
+    if (!force && frameNs - b.lastSegApplyNs < SEG_APPLY_MS * 1_000_000L) return false
     b.lastSegApplyNs = frameNs
     val end = minOf(b.shownLen, b.text.length)
-    if (end <= 0) return
+    if (end <= 0) return false
     val stripped = ModeConfig.stripChatProtocolPrefix(b.text.substring(0, end))
-    b.segApplier?.apply(suppressCards(stripped), true)
-    b.segApplier?.container?.let { keepBubbleWidth(b, it) }
+    val changed = applier.apply(suppressCards(stripped), true)
+    applier.container?.let { keepBubbleWidth(b, it) }
+    return changed
 }
 
 /** 段式收尾: 全文一次到位; 变换与 segApply 完全一致, 追平时 diff 早退(真 no-op, 对齐青春版) */
 internal fun AiBubbleHolder.segFinal(b: AiBubbleHolder.ContentBlock) {
+    stopInkFade(b)
     val applier = b.segApplier ?: return
     val stripped = ModeConfig.stripChatProtocolPrefix(b.text.toString())
     if (stripped.isEmpty() && b.text.isNotBlank()) {
@@ -324,6 +347,7 @@ internal fun AiBubbleHolder.typeSpeed(total: Int): Int = when {
 
 /** 收尾: 纯文本模式一次性上屏; 富文本段已统一段式容器(segFinal), 此处仅兜底 */
 internal fun AiBubbleHolder.finishTypeRender(b: AiBubbleHolder.ContentBlock) {
+    stopInkFade(b)
     if (b.typeFinishedRender) return
     b.typeFinishedRender = true
     b.typeActive = false
@@ -345,21 +369,39 @@ internal fun AiBubbleHolder.finishTypeRender(b: AiBubbleHolder.ContentBlock) {
     }
 }
 
-/** 触发本段最新一批字的墨迹淡入(只在 span 层做, 不碰布局) */
-internal fun AiBubbleHolder.startInkFade(b: AiBubbleHolder.ContentBlock) {
-    val host = b.segApplier?.container ?: b.view ?: return
-    b.inkAnim?.cancel()
-    val chars = minOf(b.lastStepChars, INK_CHARS)
-    b.inkAnim = android.animation.ValueAnimator.ofFloat(INK_FROM_ALPHA, 1f).apply {
-        duration = INK_MS
-        addUpdateListener { va -> applyInkAlpha(host, chars, va.animatedValue as Float) }
-        addListener(object : android.animation.AnimatorListenerAdapter() {
-            override fun onAnimationEnd(a: android.animation.Animator) {
-                applyInkAlpha(host, chars, 1f)
-            }
-        })
-        start()
-    }
+/** 结束墨迹动画并清除临时颜色，收尾后不得留下任何 InkSpan。 */
+internal fun AiBubbleHolder.stopInkFade(b: AiBubbleHolder.ContentBlock) {
+    val anim = b.inkAnim ?: return
+    b.inkAnim = null
+    anim.cancel()
 }
 
-private const val INK_MS = 160L
+/** 给本轮真实渲染的新字放墨；单实例播完，不在每个 delta 上从头重启。 */
+internal fun AiBubbleHolder.startInkFade(b: AiBubbleHolder.ContentBlock, stepChars: Int) {
+    // 段式模式只认领本次 diff 的视图，没有变化目标时绝不回退递归整棵容器。
+    val targets: List<View> = b.segApplier?.touchedViews()?.toList() ?: listOfNotNull(b.view)
+    if (targets.isEmpty() || b.inkAnim?.isRunning == true) return
+    b.inkAnim?.cancel()
+    val chars = minOf(stepChars, INK_CHARS)
+    val anim = ValueAnimator.ofFloat(INK_FROM_ALPHA, 1f).apply {
+        duration = INK_MS
+        addUpdateListener { va -> applyInkAlpha(targets, chars, va.animatedValue as Float) }
+        addListener(object : AnimatorListenerAdapter() {
+            private fun clearInk() = applyInkAlpha(targets, chars, 1f)
+
+            override fun onAnimationEnd(a: Animator) {
+                clearInk()
+                if (b.inkAnim === a) b.inkAnim = null
+            }
+
+            override fun onAnimationCancel(a: Animator) {
+                clearInk()
+                if (b.inkAnim === a) b.inkAnim = null
+            }
+        })
+    }
+    b.inkAnim = anim
+    anim.start()
+}
+
+private const val INK_MS = 220L

@@ -16,6 +16,7 @@ import android.graphics.pdf.PdfRenderer
 import android.widget.ImageView
 import android.view.Gravity
 import android.view.ViewGroup
+import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -157,6 +158,16 @@ class ArtifactViewerActivity : Activity() {
                 webViewClient = object : WebViewClient() {
                     override fun shouldInterceptRequest(view: WebView?, url: String?): WebResourceResponse? {
                         return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
+                    }
+
+                    override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                        if (request == null || !request.isForMainFrame) return true
+                        val currentDocument = view?.url?.substringBefore('#') ?: return true
+                        val target = request.url.toString()
+                        val isInternalAnchor = target.length > currentDocument.length &&
+                            target.startsWith(currentDocument) && target[currentDocument.length] == '#'
+                        // 初次 loadDataWithBaseURL 不经此回调；除同文档锚点外，顶层导航一律离线阻止。
+                        return !isInternalAnchor
                     }
                 }
                 loadDataWithBaseURL(null, fileText, if (mime == "image/svg+xml") "image/svg+xml" else "text/html", "utf-8", null)

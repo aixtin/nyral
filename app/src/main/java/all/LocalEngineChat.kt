@@ -104,6 +104,8 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
             }
             val toolCalls = res.toolCalls
             if (toolCalls.isNotEmpty()) {
+                // 工具前导语也是最终回复的一部分；每个工具轮入口恰好累计一次。
+                full.appendSanitizedStreamRound(capOut(res.accumulated))
                 if (toolCount >= MAX_TOOL_CALLS) {
                     // 收尾轮(2026-10-10): 预算耗尽不再硬断报错, 注入强制总结指令 + 无工具请求, 兜底交付已有输出
                     android.util.Log.i("Nyral", "BudgetExhaustedSummary")
@@ -129,16 +131,16 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
                 for ((callIdx, call) in execCalls.withIndex()) {
                     val name = call.first
                     val arg = call.second
-                    // 方案B: 携带本轮已产出正文(工具轮通常为空, 但引导语要保留)
+                    // 方案B: 本轮正文已在工具轮入口并入 full，取消不再经 partial 重拼。
                     if (cancelRequested) {
                         // 避免模型花几十秒生成的长文产物因一次停止/断线全部作废(实测故障场景)。
                         salvageOnCancel(context, execCalls.drop(callIdx), cb, hotLoaded, silentMode, allowTools)
-                        throw LocalEngine.CancelWithPartial(res.accumulated)
+                        throw LocalEngine.CancelWithPartial("")
                     }
                     cb.onTool(name, arg)
                     val result = ToolExecutor.execute(context, name, arg, hotLoaded, silentMode, allowTools)
                     // 工具执行返回后立刻判定: 长耗时工具(sh_run/ssh_run)期间按了停止, 不再回填+继续下一个
-                    if (cancelRequested) throw LocalEngine.CancelWithPartial(res.accumulated)
+                    if (cancelRequested) throw LocalEngine.CancelWithPartial("")
                     cb.onToolResult(name, result)
                     execResults.add(name to result)
                     toolSeqUsed.add(name)

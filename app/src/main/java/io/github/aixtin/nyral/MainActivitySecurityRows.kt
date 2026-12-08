@@ -123,92 +123,6 @@ import io.noties.markwon.RenderProps
 import io.noties.markwon.MarkwonConfiguration
 import org.commonmark.node.Code
 import android.text.style.TypefaceSpan
-internal fun MainActivity.buildSecurityRow(row: ChatRow.SecurityConfirm): View {
-    val maxW = chatMaxW()
-    val box = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(dp(Ui.SP3), dp(Ui.SP3), dp(Ui.SP3), dp(Ui.SP3))
-        background = Ui.rounded(0xFFFDF0F0.toInt(), 14, this@buildSecurityRow)
-        layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(Ui.SP1); bottomMargin = dp(Ui.SP1)
-        }
-    }
-    // 头部: 红色三角警示 + 标题 + 状态徽标
-    val head = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-    }
-    head.addView(ImageView(this).apply {
-        setImageResource(R.drawable.ic_warn_triangle)
-        setColorFilter(0xFFD32F2F.toInt())
-        layoutParams = LinearLayout.LayoutParams(dp(Ui.SP4), dp(Ui.SP4)).apply { rightMargin = dp(Ui.SP2) }
-    })
-    head.addView(TextView(this).apply {
-        text = row.title ?: getString(R.string.security_confirm_title)
-        textSize = 14f
-        setTypeface(typeface, Typeface.BOLD)
-        setTextColor(0xFFD32F2F.toInt())
-        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-    })
-    head.addView(securityStatusBadge(row.status))
-    box.addView(head)
-    // 工具名(tool_exec 壳显示工具; 泛化壳只展示结构化正文, 不喧宾夺主)
-    if (row.template == "tool_exec") {
-        box.addView(TextView(this).apply {
-            text = getString(R.string.security_tool, row.tool)
-            textSize = 15f
-            setTypeface(typeface, Typeface.BOLD)
-            setTextColor(0xFF1A1A1A.toInt())
-            setPadding(0, dp(Ui.SP2), 0, 0)
-        })
-    }
-    // 参数摘要/结构化正文: 泛化壳优先展示 body(如 task_create 的任务概要+权限清单)
-    val argText = when {
-        row.template != "tool_exec" && !row.body.isNullOrBlank() -> row.body!!
-        else -> (row.display ?: row.arg).trim().ifBlank { getString(R.string.sheet_no_args) }
-    }
-    box.addView(TextView(this).apply {
-        text = if (argText.length > 600) argText.take(600) + "…" else argText
-        textSize = 12f
-        setTextColor(0xFF666666.toInt())
-        maxLines = if (row.template == "tool_exec") 4 else 18
-        setPadding(0, dp(2), 0, 0)
-    })
-    // 决策按钮(PENDING 才显示)
-    if (row.status == "PENDING") {
-        val btnRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.END
-            setPadding(0, dp(Ui.SP3), 0, 0)
-        }
-        btnRow.addView(TextView(this).apply {
-            text = row.rejectLabel.ifBlank { getString(R.string.req_reject) }
-            textSize = 14f
-            setTextColor(0xFFD32F2F.toInt())
-            gravity = Gravity.CENTER
-            background = Ui.rounded(0xFFFFE3E3.toInt(), 10, this@buildSecurityRow)
-            setPadding(dp(Ui.SP4), dp(Ui.SP2), dp(Ui.SP4), dp(Ui.SP2))
-            Ui.press(this)
-            setOnClickListener { SecurityUi.decide(this@buildSecurityRow, row.requestId, false) }
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            rightMargin = dp(Ui.SP2)
-        })
-        btnRow.addView(TextView(this).apply {
-            text = row.allowLabel.ifBlank { getString(R.string.req_allow) }
-            textSize = 14f
-            setTextColor(android.graphics.Color.WHITE)
-            gravity = Gravity.CENTER
-            background = Ui.rounded(0xFF2E8B57.toInt(), 10, this@buildSecurityRow)
-            setPadding(dp(Ui.SP4), dp(Ui.SP2), dp(Ui.SP4), dp(Ui.SP2))
-            Ui.press(this)
-            setOnClickListener { SecurityUi.decide(this@buildSecurityRow, row.requestId, true) }
-        })
-        box.addView(btnRow)
-    }
-    return box
-}
-
 /** 温和错误卡(2026-10-29): 流式出错不再红字直弹——软红圆角卡(图标+简述+详情)+重试按钮;
  *  重试复用最后一条用户消息重发 AI 轮次(不重复落库/不重复渲染用户气泡) */
 internal fun MainActivity.buildErrorRow(row: ChatRow.Error): View {
@@ -326,41 +240,7 @@ internal fun MainActivity.aiSideRowWrap(v: View): View {
     }
 }
 
-internal fun MainActivity.securityStatusBadge(status: String): TextView = TextView(this).apply {
-    val (txt, color, bg) = when (status) {
-        "PENDING" -> Triple(getString(R.string.st_pending), 0xFFB26A00.toInt(), 0xFFFFF3D6.toInt())
-        "ALLOWED" -> Triple(getString(R.string.st_allowed), 0xFF2E8B57.toInt(), 0xFFE3F2E5.toInt())
-        "REJECTED" -> Triple(getString(R.string.st_rejected), 0xFFD32F2F.toInt(), 0xFFFFE3E3.toInt())
-        "TIMEOUT" -> Triple(getString(R.string.st_timeout), 0xFFD32F2F.toInt(), 0xFFFFE3E3.toInt())
-        else -> Triple(status, 0xFF666666.toInt(), 0xFFEEEEEE.toInt())
-    }
-    text = txt
-    textSize = 11f
-    setTextColor(color)
-    setPadding(dp(Ui.SP2), dp(2), dp(Ui.SP2), dp(2))
-    background = Ui.rounded(bg, 8, this@securityStatusBadge)
-}
-
-/** 安全确认队列同步(2026-10-04): 全量重建 SecurityConfirm 行(移除旧行, 按 FIFO 重建), 并控制微暗遮罩 */
+/** 安全确认队列同步: 队列变化只驱动底部确认面板(2026-12-06 门禁改版, 聊天流不再插确认卡, 留痕走审计页) */
 internal fun MainActivity.syncSecurityRows(list: List<SecurityUi.PendingRequest>) {
-    chatRows.removeAll { it is ChatRow.SecurityConfirm }
-    list.forEach { req ->
-        chatRows.add(ChatRow.SecurityConfirm(
-            rowId = nextTempRowId(),
-            requestId = req.requestId,
-            tool = req.tool,
-            arg = req.arg,
-            display = req.display,
-            status = req.status,
-            risk = req.risk.name,
-            template = req.template,
-            title = req.title,
-            body = req.body,
-            allowLabel = req.allowLabel,
-            rejectLabel = req.rejectLabel
-        ))
-    }
-    // 2026-12-06 门禁改版: 确认动作移到底部滑出面板, 聊天流不再插确认卡(决策留痕统一走审计页)
-    chatAdapter.submit(chatRows.toList())
     syncSecuritySheet(list)
 }

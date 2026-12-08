@@ -13,17 +13,6 @@
     </issue>
 
     <issue
-        id="MissingClass"
-        message="Class referenced in the manifest, `all.SecurityConfirmReceiver`, was not found in the project or the libraries"
-        errorLine1="            android:name=&quot;all.SecurityConfirmReceiver&quot;"
-        errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/AndroidManifest.xml"
-            line="64"
-            column="27"/>
-    </issue>
-
-    <issue
         id="ScopedStorage"
         message="The Google Play store has a policy that limits usage of MANAGE_EXTERNAL_STORAGE"
         errorLine1="    &lt;uses-permission android:name=&quot;android.permission.MANAGE_EXTERNAL_STORAGE&quot; />"

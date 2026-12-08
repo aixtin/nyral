@@ -37,7 +37,7 @@ internal fun MainActivity.expandSearchBox() {
     searchWrap.background = rounded(dp(16), Ui.INPUT_BG)
     searchWrap.setPadding(dp(Ui.SP3), 0, dp(Ui.SP2), 0)
     val targetW = dp(130)
-    val anim = ValueAnimator.ofInt(searchCollapsedW, targetW).apply {
+    ValueAnimator.ofInt(searchCollapsedW, targetW).apply {
         duration = 300
         interpolator = OvershootInterpolator(2.2f)
         addUpdateListener {

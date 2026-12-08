@@ -1,6 +1,7 @@
 package io.github.aixtin.nyral.render
 
 import android.content.Context
+import android.view.View
 import android.widget.HorizontalScrollView
 import android.widget.TableLayout
 import android.widget.TableRow
@@ -23,13 +24,6 @@ internal object TableFiller {
     internal const val MAX_TABLE_ROWS = 100
     internal const val MAX_TABLE_COLS = 10
 
-    /** 流式中最后一行数据行的透明度 */
-    private const val DIM_ROW_ALPHA = 0.6f
-
-    /**
-     * dimLastRow（流式）：最后一行数据压暗到 60%。
-     * 既标记"这行还在写"，也掩盖 cell 更新与列表滚动同帧合成时的残影。
-     */
     fun fill(
         context: Context,
         markwon: Markwon,
@@ -37,8 +31,7 @@ internal object TableFiller {
         hsv: HorizontalScrollView,
         block: TableBlock,
         fullText: String,
-        dimLastRow: Boolean,
-        animateRows: Boolean,
+        changed: MutableCollection<View>? = null,
     ) {
         val table = hsv.getChildAt(0) as? TableLayout ?: return
         val lines = fullText.split("\n")
@@ -54,7 +47,7 @@ internal object TableFiller {
             while (row != null) {
                 if (!isHead && dataRendered >= MAX_TABLE_ROWS) break
                 val tr = (table.getChildAt(rowIndex) as? TableRow)
-                    ?: TableRow(context).also { it.alpha = 0f; table.addView(it) }
+                    ?: TableRow(context).also { table.addView(it) }
                 var cellIndex = 0
                 var cell = row.firstChild
                 while (cell != null && cellIndex < shape.colsToRender) {
@@ -65,6 +58,7 @@ internal object TableFiller {
                         if (tv.tag != src) {
                             synchronized(renderLock) { markwon.setMarkdown(tv, CjkEmphasisFix.fix(src)) }
                             tv.tag = src
+                            changed?.add(tv)
                         }
                         cellIndex++
                     }
@@ -101,22 +95,6 @@ internal object TableFiller {
 
         // 内容收缩时清掉多余的行
         while (table.childCount > rowIndex) table.removeViewAt(table.childCount - 1)
-
-        // 最后一行数据压暗（流式进行中）；新建行从透明过渡到目标透明度
-        if (table.childCount > 0) {
-            val lastDataIdx = if (shape.truncated) rowIndex - 2 else rowIndex - 1
-            for (i in 0 until table.childCount) {
-                val row = table.getChildAt(i)
-                val target = if (dimLastRow && i == lastDataIdx) DIM_ROW_ALPHA else 1f
-                if (row.alpha != target) {
-                    if (row.alpha == 0f && animateRows) {
-                        row.animate().alpha(target).setDuration(140).start()
-                    } else {
-                        row.alpha = target
-                    }
-                }
-            }
-        }
     }
 
     private fun truncationHint(shape: TableShape): String = when {

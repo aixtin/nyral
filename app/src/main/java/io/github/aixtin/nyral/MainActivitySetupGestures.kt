@@ -2,7 +2,6 @@ package io.github.aixtin.nyral
 
 import android.graphics.Rect
 import android.media.MediaPlayer
-import android.os.Build
 import android.view.Gravity
 import android.view.GestureDetector
 import android.view.MotionEvent
@@ -118,19 +117,17 @@ internal fun MainActivity.setupSwipeDetector() {
 }
 /** 汉堡面板展开时屏蔽整屏系统返回手势: 右缘左滑不再被当返回收起面板; 收起时恢复抽屉/浏览器默认排除区 */
 internal fun MainActivity.setHamburgerGestureExclusion(enabled: Boolean) {
-    if (Build.VERSION.SDK_INT >= 29) {
-        hamburgerExclusionActive = enabled
-        try {
-            root.systemGestureExclusionRects = if (enabled) {
-                listOf(Rect(0, 0, root.width, root.height))
-            } else {
-                listOf(
-                    Rect(0, 0, DRAWER_WIDTH, root.height),
-                    Rect(root.width - root.width / 3, 0, root.width, root.height)
-                )
-            }
-        } catch (_: Exception) {}
-    }
+    hamburgerExclusionActive = enabled
+    try {
+        root.systemGestureExclusionRects = if (enabled) {
+            listOf(Rect(0, 0, root.width, root.height))
+        } else {
+            listOf(
+                Rect(0, 0, DRAWER_WIDTH, root.height),
+                Rect(root.width - root.width / 3, 0, root.width, root.height)
+            )
+        }
+    } catch (_: Exception) {}
 }
 internal fun MainActivity.setupSystemGestures() {
     setContentView(root)
@@ -138,18 +135,16 @@ internal fun MainActivity.setupSystemGestures() {
     // 学 AndroidX DrawerLayout / QQ 侧边栏: 把整块抽屉区域(左缘 0..280dp 宽, 全屏高)声明为系统手势排除区,
     // 该区域内系统返回全程让位, 边缘慢拖 1:1 跟手; 区域之外(屏幕右侧/中间)系统返回照常。
     // (系统文档称每边沿边长度限 200dp, 但 DrawerLayout 式整块排除在 Android12+ 及国产 ROM 实践中全屏有效, 微信/QQ 同款)
-    if (Build.VERSION.SDK_INT >= 29) {
-        root.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
-            if (v.height > 0) {
-                // 汉堡展开期间保持全屏排除(由 setHamburgerGestureExclusion 管理); 否则恢复默认排除区
-                v.systemGestureExclusionRects = if (hamburgerExclusionActive) {
-                    listOf(Rect(0, 0, v.width, v.height))
-                } else {
-                    listOf(
-                        Rect(0, 0, DRAWER_WIDTH, v.height),
-                        Rect(v.width - v.width / 3, 0, v.width, v.height)
-                    )
-                }
+    root.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+        if (v.height > 0) {
+            // 汉堡展开期间保持全屏排除(由 setHamburgerGestureExclusion 管理); 否则恢复默认排除区
+            v.systemGestureExclusionRects = if (hamburgerExclusionActive) {
+                listOf(Rect(0, 0, v.width, v.height))
+            } else {
+                listOf(
+                    Rect(0, 0, DRAWER_WIDTH, v.height),
+                    Rect(v.width - v.width / 3, 0, v.width, v.height)
+                )
             }
         }
     }

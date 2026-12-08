@@ -5,7 +5,6 @@ import android.graphics.Rect
 import android.graphics.Typeface
 import android.media.MediaPlayer
 import android.graphics.drawable.GradientDrawable
-import android.os.Build
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -166,16 +165,6 @@ internal fun MainActivity.setupAttachPanelAndSideDrawer() {
     }
     main.addView(bodyWrap, LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-// 旧系统(Android 10-)走 adjustResize: 键盘让位由系统压缩窗口实现, bodyWrap 权重自适应变矮。
-// 视口高度变化后按新视口贴底, 语义与 API30 的键盘压缩路径一致(否则键盘弹起后消息不跟随)
-if (Build.VERSION.SDK_INT < 30) {
-    bodyWrap.addOnLayoutChangeListener { v, _, top, _, bottom, _, oldTop, _, oldBottom ->
-        if (bottom - top != oldBottom - oldTop) {
-            bodyWrap.post { alignChatToViewport() }
-        }
-    }
-    setupLegacyImeBridge()
-}
     // 左侧抽屉: 遮罩 + 面板
     drawerMask = View(this).apply {
         setBackgroundColor(Color.parseColor("#66000000"))
@@ -280,8 +269,9 @@ internal fun MainActivity.setupTokenAndHamburgerPanels() {
     root.addView(tokenMask, FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     // Token 统计面板改为 root 悬浮层: 锚定标题栏右侧下方, 不参与 main 布局流, 展开时不会推挤聊天记录
+    // 宽度随内容自适应(2026-12-08 用户反馈半屏宽太占地方), 由面板自身 minWidth 兜底
     root.addView(buildTokenPanel(), FrameLayout.LayoutParams(
-        resources.displayMetrics.widthPixels / 2,
+        ViewGroup.LayoutParams.WRAP_CONTENT,
         ViewGroup.LayoutParams.WRAP_CONTENT,
         Gravity.TOP or Gravity.END))
     // 汉堡面板提升到 root 最顶层(覆盖聊天层): 从 browserPage.root 移除并挂到 root 最上, 展开时聊天层不再 GONE(消除闪白)
@@ -293,14 +283,12 @@ internal fun MainActivity.setupTokenAndHamburgerPanels() {
         dp(300), (resources.displayMetrics.heightPixels * 78 / 100), Gravity.CENTER))
     browserPage.hamburgerPanel.translationX = (resources.displayMetrics.widthPixels + dp(300)) / 2f
     // 右缘也注册系统手势排除区: 避免手势导航把"右缘左滑"误判为系统返回, 与左缘抽屉同策略
-    if (Build.VERSION.SDK_INT >= 29) {
-        browserPage.root.addOnLayoutChangeListener { _, l, _, r, b, _, _, _, _ ->
-            if (browserPage.root.isAttachedToWindow && r - l > 0 && b > 0) {
-                try {
-                    browserPage.root.setSystemGestureExclusionRects(listOf(
-                        android.graphics.Rect(r - l - dp(72), 0, r - l, b)))
-                } catch (_: Exception) {}
-            }
+    browserPage.root.addOnLayoutChangeListener { _, l, _, r, b, _, _, _, _ ->
+        if (browserPage.root.isAttachedToWindow && r - l > 0 && b > 0) {
+            try {
+                browserPage.root.setSystemGestureExclusionRects(listOf(
+                    android.graphics.Rect(r - l - dp(72), 0, r - l, b)))
+            } catch (_: Exception) {}
         }
     }
 }

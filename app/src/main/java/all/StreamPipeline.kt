@@ -58,6 +58,29 @@ class ToolCallAccumulator {
     /** 单条调用的中间快照（测试与断点续用；不消费状态） */
     fun argsOf(index: Int): String = map[index]?.args?.toString() ?: ""
 
+    data class RoutedDelta(val hasToolCalls: Boolean, val content: String)
+
+    /** 同一原生 delta 先收工具分片，再把 content 交给正文管线；两类字段不是互斥分支。 */
+    fun onStreamDelta(delta: JSONObject): RoutedDelta {
+        val hasToolCalls = !delta.isNull("tool_calls")
+        if (hasToolCalls) {
+            val calls = delta.getJSONArray("tool_calls")
+            for (i in 0 until calls.length()) {
+                val c = calls.getJSONObject(i)
+                val idx = c.optInt("index", i)
+                val fn = c.optJSONObject("function")
+                onDelta(
+                    idx,
+                    if (c.isNull("id")) null else c.optString("id"),
+                    if (fn == null || fn.isNull("name")) null else fn.optString("name"),
+                    if (fn == null || fn.isNull("arguments")) null else fn.optString("arguments"),
+                )
+            }
+        }
+        val content = if (!delta.isNull("content")) delta.optString("content") else ""
+        return RoutedDelta(hasToolCalls, content)
+    }
+
     fun nameOf(index: Int): String = map[index]?.name ?: ""
 
     /** 吃一个 SSE delta 分片；字段为 null 表示该分片未携带此字段 */
@@ -90,6 +113,13 @@ class ToolCallAccumulator {
         map.clear()
         return out
     }
+}
+
+/**
+ * 工具轮正文进入跨轮结果前的唯一净化入口；调用方保证每轮只调用一次。
+ */
+internal fun StringBuilder.appendSanitizedStreamRound(accumulated: String) {
+    append(StreamSanitizer.scrubText(accumulated))
 }
 
 /**

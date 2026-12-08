@@ -209,7 +209,7 @@ internal fun startThumbJob(job: ThumbJob) {
     }
     val ctx = job.ctx; val f = job.f; val key = job.key
     val root = (ctx as? android.app.Activity)?.window?.decorView as? android.view.ViewGroup
-    if (root == null || android.os.Build.VERSION.SDK_INT < 26) { ExoGate.release(job); thumbJobFail(job); return }
+    if (root == null) { ExoGate.release(job); thumbJobFail(job); return }
     val done = AtomicBoolean(false)
     val main = android.os.Handler(ctx.mainLooper)
     // 自建全屏 SurfaceView + setVideoSurfaceView: SurfaceHolder 回调给出可靠 surface 就绪信号,

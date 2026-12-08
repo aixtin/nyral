@@ -4,7 +4,6 @@ import android.media.MediaPlayer
 import android.util.Log
 import android.animation.ValueAnimator
 import android.view.animation.DecelerateInterpolator
-import android.os.Build
 import android.view.View
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
 import androidx.media3.exoplayer.ExoPlayer
@@ -38,9 +37,7 @@ internal fun MainActivity.animateDrawer(open: Boolean, dur: Long) {
                 // 左抽屉展开到位轻震(与汉堡联动同款, 收起不震, 尊重系统触觉开关)
                 if (open && !cancelled) {
                     root.performHapticFeedback(
-                        if (android.os.Build.VERSION.SDK_INT >= 27)
-                            android.view.HapticFeedbackConstants.CLOCK_TICK
-                        else android.view.HapticFeedbackConstants.CONTEXT_CLICK
+                        android.view.HapticFeedbackConstants.CLOCK_TICK
                     )
                 }
             }
@@ -120,9 +117,7 @@ internal fun MainActivity.animateHamburgerSink(open: Boolean, recordBase: Boolea
                 if (!cancelled && open) {
                     // 汉堡展开到位轻震(收起不震, 尊重系统触觉开关)
                     root.performHapticFeedback(
-                        if (android.os.Build.VERSION.SDK_INT >= 27)
-                            android.view.HapticFeedbackConstants.CLOCK_TICK
-                        else android.view.HapticFeedbackConstants.CONTEXT_CLICK
+                        android.view.HapticFeedbackConstants.CLOCK_TICK
                     )
                 }
             }

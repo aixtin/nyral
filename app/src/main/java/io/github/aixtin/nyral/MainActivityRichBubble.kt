@@ -365,9 +365,7 @@ internal fun MainActivity.renderCore(): MarkdownContentRenderer =
     renderCoreInst ?: MarkdownContentRenderer(markwon, markwonRenderLock) { chatMaxW() }.also { renderCoreInst = it }
 
 private const val HIST_SUM_SP = 12f
-private const val HIST_BODY_SP = 13f
 private const val HIST_SUM_ROW_DP = 26
-private const val HIST_PAD_DP = 16
 
 /** 12-05: 历史消息的过程摘要行 —— 与流式同一套语义: 默认只占一行, 点开才看全部 */
 private fun buildProgressSummaryRow(act: MainActivity, events: List<StatusEvent>): View {

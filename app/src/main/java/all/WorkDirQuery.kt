@@ -4,20 +4,16 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
-import android.os.Build
 import android.provider.MediaStore
 
 // WorkDir 拆出: MediaStore 查询/枚举/定位域
 /** File API 直读工作目录(需已授权 MANAGE_EXTERNAL_STORAGE), 作为 MediaStore 查询不可见时的兜底 */
 internal fun workDirFileReadable(): Boolean = WorkDir.hasBroadFileAccess()
 
-internal fun workDirSupported(): Boolean = Build.VERSION.SDK_INT >= 29
-
 internal fun workDirCollection() = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
 
 /** 列工作目录文件: 名称 | 大小 | 修改时间 */
 internal fun workDirList(context: Context): String {
-    if (!workDirSupported()) return "错误: 需要 Android 10+ 才能使用工作目录"
     // MediaStore 索引缺失自愈: adb push 等非 MediaStore 落盘的文件默认不在索引里,
     // 第一次查询为空时触发系统媒体扫描补索引后再查一次
     var result = workDirQueryList(context)
@@ -44,8 +40,8 @@ internal fun workDirFileListText(): String? {
         val sdf = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US)
         for (f in files.sortedByDescending { it.lastModified() }) {
             val size = f.length()
-            val sizeStr = if (size >= 1024 * 1024) String.format("%.1fMB", size / 1024.0 / 1024.0)
-                else if (size >= 1024) String.format("%.1fKB", size / 1024.0)
+            val sizeStr = if (size >= 1024 * 1024) String.format(java.util.Locale.US, "%.1fMB", size / 1024.0 / 1024.0)
+                else if (size >= 1024) String.format(java.util.Locale.US, "%.1fKB", size / 1024.0)
                 else "${size}B"
             sb.append("${f.name} | $sizeStr | ${sdf.format(java.util.Date(f.lastModified()))}\n")
         }
@@ -72,8 +68,8 @@ internal fun workDirQueryList(context: Context): String {
                 val mod = c.getLong(2)
                 val modStr = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US)
                     .format(java.util.Date(mod))
-                val sizeStr = if (size >= 1024 * 1024) String.format("%.1fMB", size / 1024.0 / 1024.0)
-                    else if (size >= 1024) String.format("%.1fKB", size / 1024.0)
+                val sizeStr = if (size >= 1024 * 1024) String.format(java.util.Locale.US, "%.1fMB", size / 1024.0 / 1024.0)
+                    else if (size >= 1024) String.format(java.util.Locale.US, "%.1fKB", size / 1024.0)
                     else "${size}B"
                 sb.append("$name | $sizeStr | $modStr\n")
             }
@@ -86,7 +82,6 @@ internal fun workDirQueryList(context: Context): String {
 
 /** 枚举工作目录全部文件(名称+大小), 供 grep/stats 等批量工具复用 */
 internal fun workDirEntries(context: Context): List<WorkDir.Entry> {
-    if (!workDirSupported()) return emptyList()
     val resolver = context.contentResolver
     val out = ArrayList<WorkDir.Entry>()
     try {
@@ -119,7 +114,6 @@ internal fun workDirEntries(context: Context): List<WorkDir.Entry> {
 
 /** 按文件名+子目录定位已存在文件的 content uri(subDir 为空=根目录) */
 internal fun workDirFindUri(context: Context, name: String, subDir: String = ""): Uri? {
-    if (!workDirSupported()) return null
     val resolver = context.contentResolver
     val rel = WorkDir.relPath(subDir)
     return try {
@@ -192,7 +186,6 @@ internal fun workDirRenameTo(resolver: android.content.ContentResolver, uri: Uri
  * 从而终止 MediaStore 冲突去重造成的 (n) 副本堆积。
  */
 internal fun workDirFindFamilyUri(context: Context, safeName: String, subDir: String = ""): Uri? {
-    if (!workDirSupported()) return null
     val rel = WorkDir.relPath(subDir)
     val target = workDirNormalizeName(safeName)
     if (target.isEmpty()) return null

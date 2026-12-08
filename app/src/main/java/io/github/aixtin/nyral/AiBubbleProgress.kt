@@ -21,9 +21,6 @@ import android.widget.TextView
 // 摘要槽可见时高度与历史侧 HIST_SUM_ROW_DP 同口径(26dp): 流式/收尾/历史三态间距一致
 private const val PROGRESS_SUM_DP = 26
 private const val PROGRESS_SUM_SIZE_SP = 12f
-private const val PROGRESS_HISTORY_SIZE_SP = 13f
-private const val PROGRESS_HISTORY_PAD_DP = 16
-private const val PROGRESS_HISTORY_PAD_V = 12
 
 /** 建过程区: 首次出现过程行时插到正文之前; 两个子槽高度都锁死 */
 internal fun AiBubbleHolder.ensureProgressArea() {

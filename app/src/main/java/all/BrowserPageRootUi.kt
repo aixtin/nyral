@@ -66,5 +66,17 @@ internal fun BrowserPage.initRootUi() {
             Gravity.CENTER))
         // 初始右外(不可见): 显式设置 View 属性, 不依赖 LayoutParams.translationX(容器可能不应用)
         hamburgerPanel.translationX = burgerHideX
+
+        // 关闭态恒在屏外(2026-12-07 抄底): 隐藏位移按当时屏宽算, 转屏/分屏后必过期——
+        // 12-05 的旋转适配只重算了汉堡面板, 根卡片同样按旧屏宽平移, 横屏下露出
+        // 一大块白卡(竖屏 1080 平移 vs 横屏 2376 屏宽)。改为布局尺寸一变就重贴:
+        // 关闭态永远贴在当前宽度右侧外, 不依赖 onConfigurationChanged 记得叫谁。
+        addOnLayoutChangeListener { _, _, _, r, _, _, _, _, _ ->
+            val w = r.toFloat()
+            if (!open && translationX != w) translationX = w
+            if (!hamburgerOpen && hamburgerPanel.translationX != burgerHideX) {
+                hamburgerPanel.translationX = burgerHideX
+            }
+        }
     }
 }

@@ -28,22 +28,6 @@ internal sealed class ChatRow(val id: Long) {
     class Streaming(val rowId: Long, val holder: AiBubbleHolder) : ChatRow(rowId) {
         var bubbleBox: View? = null
     }
-    /** 危险工具安全确认行(2026-10-04): 待确认申请的气泡行; 决策后留态(已允许/已拒绝/超时拒绝) */
-    data class SecurityConfirm(
-        val rowId: Long,
-        val requestId: String,
-        val tool: String,
-        val arg: String,
-        val display: String?,
-        val status: String,   // PENDING / ALLOWED / REJECTED / TIMEOUT
-        val risk: String = "HIGH",
-        // ===== 弹窗底座泛化(2026-10-13): 透传壳渲染字段 =====
-        val template: String = "tool_exec",
-        val title: String? = null,
-        val body: String? = null,
-        val allowLabel: String = "",
-        val rejectLabel: String = ""
-    ) : ChatRow(rowId)
 }
 
 /**

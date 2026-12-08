@@ -3,7 +3,6 @@ package io.github.aixtin.nyral
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
-import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
@@ -154,8 +153,7 @@ internal fun NyralApp.versionName(): String = try {
 } catch (e: Exception) { "?" }
 
 internal fun NyralApp.versionCode(): Int = try {
-    if (Build.VERSION.SDK_INT >= 28) packageManager.getPackageInfo(packageName, 0).longVersionCode.toInt()
-    else packageManager.getPackageInfo(packageName, 0).versionCode
+    packageManager.getPackageInfo(packageName, 0).longVersionCode.toInt()
 } catch (e: Exception) { 0 }
 
 internal fun NyralApp.now(): String = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())

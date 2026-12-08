@@ -393,7 +393,7 @@ object LocalEngine {
         var mode = MODE_NONE
         // 批次 C(2026-11-19): 正文唯一上屏出口。所有模型正文(原生 tools 与文本协议兜底两条路径)
         // 都必须经 sink -> sanitizer.feed, 只有 Delta.Content 才允许 cb.onDelta。
-        val sanitizer = StreamSanitizer(useTools) { d ->
+        val sanitizer = StreamSanitizer { d ->
             when (d) {
                 is Delta.Content -> {
                     emitDelta(cb, d.text)
@@ -442,7 +442,13 @@ object LocalEngine {
 
         try {
         while (true) {
-            if (cancelRequested) throw CancelWithPartial(accumulated.toString())
+            if (cancelRequested) {
+                // 未换行尾句先走净化器：正文进入 accumulated，DSML/XML 残片只丢不吐。
+                try { sanitizer.flushAbortTail(lineBuf) } catch (t: Throwable) {
+                    android.util.Log.e("Nyral", "sanitizer cancel flush failed: $t")
+                }
+                throw CancelWithPartial(accumulated.toString())
+            }
             val rd = reader ?: break
             val line = rd.readLine()
             if (line == null) { eofAborted = true; break }
@@ -496,21 +502,10 @@ object LocalEngine {
                 if (fr.isNotBlank()) sawFinishReason = true
                 if (fr == "tool_calls") finishedByToolCalls = true
                 val delta = choice.optJSONObject("delta")
-                // 原生 function calling: delta.tool_calls 增量(分片 arguments)
-                if (delta != null && !delta.isNull("tool_calls")) {
+                // 原生 function calling: 同一 delta 先收 tool_calls，再继续处理 reasoning_content/content。
+                val nativeDelta = if (delta != null) nativeAcc.onStreamDelta(delta) else null
+                if (nativeDelta?.hasToolCalls == true) {
                     markProgress()
-                    val calls = delta.getJSONArray("tool_calls")
-                    for (i in 0 until calls.length()) {
-                        val c = calls.getJSONObject(i)
-                        val idx = c.optInt("index", i)
-                        val fn = c.optJSONObject("function")
-                        nativeAcc.onDelta(
-                            idx,
-                            if (c.isNull("id")) null else c.optString("id"),
-                            if (fn == null || fn.isNull("name")) null else fn.optString("name"),
-                            if (fn == null || fn.isNull("arguments")) null else fn.optString("arguments"),
-                        )
-                    }
                     // 命中 tool_calls 增量即说明思考终结
                     if (mode == MODE_THINKING) { mode = MODE_NONE; cb.onThinkingEnd() }
                     // P2-1(2026-11-07): 模型可能把长文整段塞进写操作参数(如 artifact_save 的 content),
@@ -519,7 +514,6 @@ object LocalEngine {
                     if (pendingGate.shouldReport(totalPending, System.currentTimeMillis())) {
                         cb.onToolPending(nativeAcc.firstNonBlankName(), totalPending)
                     }
-                    continue
                 }
                 // 推理模型(如小米MiMo): 思考内容在 reasoning_content, 正文在 content
                 val rText = if (delta != null && !delta.isNull("reasoning_content")) delta.optString("reasoning_content") else ""
@@ -534,7 +528,7 @@ object LocalEngine {
                     // 2026-11-09 修复: 同帧 reasoning_content 与 content 并存时, 原实现 continue 直接跳过正文分支
                     // (NVIDIA nemotron 等模型首帧常同时给思考尾巴+正文开头), 导致每次回答首字被吞
                 }
-                val text = if (delta != null && !delta.isNull("content")) delta.optString("content") else ""
+                val text = nativeDelta?.content.orEmpty()
                 if (text.isEmpty()) continue
                 markProgress()
                 android.util.Log.d("Nyral", "SSE-CONTENT len=" + text.length + " head=" + text.take(60).replace("\n", " "))
@@ -770,8 +764,8 @@ internal class VideoDirectRejectedException(msg: String) : RuntimeException(msg)
 internal const val DIRECT_VIDEO_MARK = "已直发原视频可直接观看"
 
 internal val toolRegistry = listOf(
-    LocalEngine.ToolSpec("web", "联网三合一(2026-11-11 合并 web_search/web_fetch/web_download): action=search 后台静默联网搜索(Bing), 结果仅供AI参考阅读, 用户看不到页面(用户想看搜索结果页/网页请改用 browser(action=open)); action=fetch 抓取网页并提取正文文本, site_auth.json 已配置该域名 Cookie 会自动注入; action=download 下载网页/文件并保存到手机工作目录 下载/ 子目录, 返回\"下载成功\"即表示已落盘, 直接向用户报告结果, 不要再调 workdir 重复验证。三级搜索策略(重要): 1) 一般搜索默认先用 web(action=search) 后台静默快查(不打断用户界面), 拿到标题+摘要直接汇报, 用户没要求看页面就不要开浏览器展示页; 2) 仅当用户明确要「看页面/看结果页/进某站」, 或 web(action=search) 无有效结果、需要登录态、卡验证码/登录墙时, 才升级调用 browser(action=open) 打开全屏浏览器页(用户可见); 3) 浏览器页内遇到验证码/登录墙: 不要硬点, 停下提示用户点底部「接管」按钮手动完成(输验证码/登录), 用户再点「交还 AI」后你可继续 browser 的 scan/click/type 等操作; 用户登录成功后调用 browser(action=save_cookies) 把该站点登录 Cookie 存入 site_auth.json, 此后 web(action=fetch/download) 静默抓取自动带登录态, 无需再开浏览器", "JSON: {\"action\":\"search|fetch|download\",\"q\":\"搜索关键词(action=search)\",\"url\":\"https://...(action=fetch|download)\",\"max_results\":5,\"max_chars\":3000,\"name\":\"可选文件名(action=download)\"}"),
-    LocalEngine.ToolSpec("browser", "全屏浏览器控制(在用户手机上打开可见浏览器页): action=open 打开URL/搜索词(用户要求搜索/查资料/看网页时优先用), scan 读可操作元素清单(带索引), text 读整页文字, scroll 滚动(delta 像素正下负上), click 点击第N元素(index), type 向输入框输入文本(index+text), upload 上传工作目录文件到文件选择框(index+local), clear_cache 清缓存刷新(full=true 连登录Cookie一起清), save_cookies 把当前登录Cookie存入site_auth(site 可选域名)。页面遇验证码/登录墙时提示用户点\"接管\"手动完成。", "JSON: {\"action\":\"open|scan|text|scroll|click|type|upload|clear_cache|save_cookies\",...}"),
+    LocalEngine.ToolSpec("web", "联网三合一(2026-11-11 合并 web_search/web_fetch/web_download): action=search 后台静默联网搜索(设置里配置了 Tavily key 时优先走 Tavily 接口, 未配置走内置多引擎网页检索), 结果仅供AI参考阅读, 用户看不到页面(用户想看搜索结果页/网页请改用 browser(action=open)); action=fetch 抓取网页并提取正文文本, site_auth.json 已配置该域名 Cookie 会自动注入; action=download 下载网页/文件并保存到手机工作目录 下载/ 子目录, 返回\"下载成功\"即表示已落盘, 直接向用户报告结果, 不要再调 workdir 重复验证。三级搜索策略(重要): 1) 一般搜索默认先用 web(action=search) 后台静默快查(不打断用户界面), 拿到标题+摘要直接汇报, 用户没要求看页面就不要开浏览器展示页; 2) 仅当用户明确要「看页面/看结果页/进某站」, 或 web(action=search) 无有效结果、需要登录态、卡验证码/登录墙时, 才升级调用 browser(action=open) 打开全屏浏览器页(用户可见); 3) 浏览器页内遇到验证码/登录墙: 不要硬点, 停下提示用户点底部「接管」按钮手动完成(输验证码/登录), 用户再点「交还 AI」后你可继续 browser 的 scan/click/type 等操作; 用户登录成功后调用 browser(action=save_cookies) 把该站点登录 Cookie 存入 site_auth.json, 此后 web(action=fetch/download) 静默抓取自动带登录态, 无需再开浏览器", "JSON: {\"action\":\"search|fetch|download\",\"q\":\"搜索关键词(action=search)\",\"url\":\"https://...(action=fetch|download)\",\"max_results\":5,\"max_chars\":3000,\"name\":\"可选文件名(action=download)\"}"),
+    LocalEngine.ToolSpec("browser", "全屏浏览器控制(在用户手机上打开可见浏览器页): action=open 打开URL/搜索词(用户要求搜索/查资料/看网页时优先用), scan 读可操作元素清单(带索引), text 读整页文字, scroll 滚动(delta 像素正下负上), click 点击第N元素(index), type 向输入框输入文本(index+text), upload 上传工作目录文件到文件选择框(index+local), clear_cache 清缓存刷新(full=true 连登录Cookie一起清), save_cookies 把当前登录Cookie存入site_auth(site 可选域名)。页面遇验证码/登录墙时提示用户点\"接管\"手动完成。关闭纪律(2026-12-08): 本轮浏览器任务完成且后续不再操作页面时, 必须调 action=close 收尾, 不要把页面留给用户手动关。判断标准: 用户明确要看页面/需要接管操作/还有后续浏览器步骤 → 保持打开; 只是 AI 自己后台查资料/读内容/用户没表示要看 → 用完立即 close。", "JSON: {\"action\":\"open|scan|text|scroll|click|type|upload|clear_cache|save_cookies|close\",...}"),
     LocalEngine.ToolSpec("app", "第三方App控制(需先授权无障碍): action=scan 扫描当前屏幕可操作元素清单(带索引, 空树返回EMPTY_TREE标记), click 点击第N元素(index), text 向输入框输入文本(index+text), tap 坐标注入点击(x+y, 视觉兜底用), screenshot 截当前屏保存工作目录返回路径(视觉兜底用), back 模拟返回键, home 回桌面, launch 按包名启动App(pkg), installed 列出已安装第三方应用", "JSON: {\"action\":\"scan|click|text|tap|screenshot|back|home|launch|installed\",...}"),
     LocalEngine.ToolSpec("workdir", "手机工作目录(Download/Nyral_work)文件操作: action=list 列文件, read 读文本文件(name), write 写文件(name+content, 同名覆盖, name 必须带真实扩展名如 早报.md, 不要额外再叠加 .txt), grep 全文搜索(kw, 可选ext扩展名过滤/case大小写), head 读前N行或N字符(name+lines或chars), stats 统计概览", "JSON: {\"action\":\"list|read|write|grep|head|stats\",...}"),
     LocalEngine.ToolSpec("file",
@@ -814,8 +808,8 @@ LocalEngine.ToolSpec("timer_task_create", "创建定时岗位任务(2026-10-14 �
 
 @Suppress("UnusedPrivateProperty") // 跨文件被 LocalEngineTools 使用
 internal val toolIndex: Map<String, String> = mapOf(
-    "web" to "联网三合一: search 后台静默联网检索, fetch 抓网页正文, download 下载文件到工作目录",
-    "browser" to "全屏浏览器控制(用户可见): open 打开网页/搜索词, scan 扫元素, text 读文字, scroll 滚动, click 点击, type 输入, upload 上传文件, clear_cache 清缓存, save_cookies 存登录Cookie",
+    "web" to "联网三合一: search 后台静默联网检索(配置 Tavily 后优先走 Tavily), fetch 抓网页正文, download 下载文件到工作目录",
+    "browser" to "全屏浏览器控制(用户可见): open 打开网页/搜索词, scan 扫元素, text 读文字, scroll 滚动, click 点击, type 输入, upload 上传文件, clear_cache 清缓存, save_cookies 存登录Cookie, close 用完关闭(用户无需观看时)",
     "app" to "第三方App控制: scan 扫屏幕元素(空树EMPTY_TREE), click 点击, text 输入, tap 坐标点击(x+y), screenshot 截图, back 返回, home 桌面, launch 启动App, installed 查已装",
     "workdir" to "手机工作目录文件: list 列文件, read 读, write 写, grep 搜索, head 读前N行, stats 统计",
     "file" to "远端文件(SSH): list 列目录, read 读, info 详情, write 写, upload 上传, download 下载, ls 列目录",

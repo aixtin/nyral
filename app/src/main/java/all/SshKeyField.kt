@@ -6,7 +6,6 @@ import android.provider.OpenableColumns
 import android.text.TextUtils
 import android.view.View
 import android.widget.EditText
-import android.widget.LinearLayout
 import android.widget.TextView
 
 /** 私钥字段：文件导入与折叠状态（SshConfigActivity 扩展）。 */
@@ -21,8 +20,6 @@ internal class KeyFieldState(
     var suppress: Boolean = false
 )
 
-private lateinit var configList: LinearLayout
-private var configs: MutableList<SshConfigStore.SshConfig> = mutableListOf()
 private var pendingKeyField: EditText? = null
 private val keyStates = mutableMapOf<EditText, KeyFieldState>()
 

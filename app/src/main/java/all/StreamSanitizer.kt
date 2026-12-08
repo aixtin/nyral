@@ -45,7 +45,7 @@ sealed interface Delta {
  *
  * 用法:
  * ```
- * val s = StreamSanitizer(useTools = true) { d -> when (d) { ... } }
+ * val s = StreamSanitizer { d -> when (d) { ... } }
  * s.feed(chunk)      // 反复喂
  * s.flushEof()       // 正常收尾
  * s.flushAbort()     // 断链收口
@@ -53,7 +53,6 @@ sealed interface Delta {
  * 三个方法都幂等, 收尾后可继续 feed(续跑场景)。
  */
 class StreamSanitizer(
-    private val useTools: Boolean = true,
     internal val emit: (Delta) -> Unit
 ) {
     /**
@@ -170,7 +169,7 @@ class StreamSanitizer(
         fun scrubText(s: String): String {
             if (s.isEmpty() || !s.contains('<')) return s
             val out = ArrayList<Delta>(8)
-            val sc = StreamSanitizer(true) { out.add(it) }
+            val sc = StreamSanitizer { out.add(it) }
             sc.feed(s)
             sc.flushEof()
             val sb = StringBuilder(s.length)
@@ -231,6 +230,15 @@ class StreamSanitizer(
         if (blockActive) finishBlock(forced = true, abort = true)
         flushOut()
         closed = true
+    }
+
+    /** 用户取消：未换行尾部也只经净化器进入 Content，随后幂等收口。 */
+    internal fun flushAbortTail(lineBuf: StringBuilder) {
+        if (lineBuf.isNotEmpty()) {
+            feed(lineBuf)
+            lineBuf.setLength(0)
+        }
+        flushAbort()
     }
 
     // ================= 主循环 =================

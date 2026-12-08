@@ -7,6 +7,7 @@ import android.content.Intent
 import android.os.Build
 import android.util.Log
 import java.util.Calendar
+import java.util.TimeZone
 
 /**
  * 定时岗位调度器(2026-10-11, v2 setAlarmClock 版):
@@ -69,6 +70,27 @@ object TimerScheduler {
 
     /** 下次触发时刻(毫秒): 今天的 HH:mm 未过则今天, 已过则明天; 表达式无法解析返回 0 */
     fun nextRunAt(cronDesc: String): Long = parseCron(cronDesc)?.timeInMillis ?: 0L
+
+    /**
+     * 从锚点所在自然日开始, 按指定时区的每日 HH:mm 逐日前移到 now 之后。
+     * 每天从 LocalDate 与 HH:mm 重新解析，避免 DST gap 归一化污染后续日期。
+     */
+    internal fun nextDailyRunAt(
+        cronDesc: String,
+        anchor: Long,
+        now: Long,
+        timeZone: TimeZone = TimeZone.getDefault()
+    ): Long? {
+        val hm = hhmmOf(cronDesc) ?: return null
+        val zone = timeZone.toZoneId()
+        var date = java.time.Instant.ofEpochMilli(anchor).atZone(zone).toLocalDate()
+        while (true) {
+            // 每天从 LocalDate + HH:mm 重新解析，避免春季 02:30 被归一成 03:30 后污染后续日期。
+            val candidate = date.atTime(hm.first, hm.second).atZone(zone).toInstant().toEpochMilli()
+            if (candidate > now) return candidate
+            date = date.plusDays(1)
+        }
+    }
 
     /** 解析 "每天 HH:mm" -> (时, 分); 失败返回 null */
     fun hhmmOf(cronDesc: String): Pair<Int, Int>? {
@@ -215,8 +237,16 @@ object TimerScheduler {
             }
             return
         }
-        var ts = anchor
-        while (ts <= System.currentTimeMillis()) ts += 86_400_000L
+        val now = System.currentTimeMillis()
+        val next = if (cronDesc.isNotEmpty()) nextDailyRunAt(cronDesc, anchor, now) else null
+        if (cronDesc.isNotEmpty() && next == null) {
+            Log.w("TimerScheduler", "续期: task=$taskId 表达式无效, 按原锚点逐日降级")
+        }
+        var ts = next ?: anchor
+        // 无表达式的旧调用及无效表达式保留原锚点自愈, 不让任务静默失调度。
+        if (next == null) {
+            while (ts <= now) ts += 86_400_000L
+        }
         writeAnchor(context, taskId, ts)
         scheduleOnce(context, taskId, ts)
     }

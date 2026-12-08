@@ -33,7 +33,7 @@ internal const val SPLIT_CONTENT_LEN = 4000
 /** 单块字数下限: 不足不切(避免碎成豆腐块) */
 /** 闲置兜底: 模型停顿超此时长, 不足下限也切出上屏(防调工具/卡顿期屏幕僵住) */
 /** 段式流式重渲节流(ms): 末段 Markwon 原地重渲最高频率, 兼顾打字感与排版成本 */
-internal const val SEG_APPLY_MS = 120L
+internal const val SEG_APPLY_MS = 32L
 
 /** 活段逐字刷新节流间隔(ms): raw 文本增量上屏节奏, 弱机 setText 重排成本封顶 */
 internal const val LIVE_TICK_MS = 200L
@@ -80,7 +80,6 @@ internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTicka
         var lastFrameNs = 0L
         var typeActive = false
         var inkAnim: android.animation.ValueAnimator? = null
-        var lastStepChars = 0
         var typeFinishedRender = false
         var lastAdvanceNs = 0L         // 上次实际推进字符的时间戳(防长时间冻结)
         var lastRenderNs = 0L          // 上次真正 setText 渲染的时间戳(批量渲染节流, 消除蹦迪)

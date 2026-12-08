@@ -175,17 +175,22 @@ object BackupManager {
         try {
             val dataDir = context.applicationInfo.dataDir
             ZipFile(zipFile).use { zf ->
+                val pending = mutableListOf<Pair<ZipEntry, File>>()
                 val entries = zf.entries()
                 while (entries.hasMoreElements()) {
                     val e = entries.nextElement()
                     val name = e.name
-                    if (name == MANIFEST || name.endsWith("/")) continue
-                    val target = when {
-                        name.startsWith("databases/") -> File(File(dataDir, "databases"), name.removePrefix("databases/"))
-                        name.startsWith("shared_prefs/") -> File(File(dataDir, "shared_prefs"), name.removePrefix("shared_prefs/"))
-                        name.startsWith("files/") -> File(context.filesDir, name.removePrefix("files/"))
+                    if (name == MANIFEST || e.isDirectory || name.endsWith("/")) continue
+                    val (root, relativeName) = when {
+                        name.startsWith("databases/") -> File(dataDir, "databases") to name.removePrefix("databases/")
+                        name.startsWith("shared_prefs/") -> File(dataDir, "shared_prefs") to name.removePrefix("shared_prefs/")
+                        name.startsWith("files/") -> context.filesDir to name.removePrefix("files/")
                         else -> continue
                     }
+                    pending += e to resolveRestoreTarget(root, relativeName)
+                }
+                // 先预检全部条目, 避免包尾恶意路径让前面的正常条目已经落盘
+                for ((e, target) in pending) {
                     target.parentFile?.mkdirs()
                     zf.getInputStream(e).use { ins -> FileOutputStream(target).use { ins.copyTo(it) } }
                 }
@@ -194,6 +199,24 @@ object BackupManager {
         } catch (e: Exception) {
             return Report(false, context.getString(R.string.restore_failed, e.message ?: "null"))
         }
+    }
+
+    /** 解析单个恢复目标; canonicalPath 同时约束 ..、绝对路径与已有符号链接逃逸 */
+    internal fun resolveRestoreTarget(root: File, relativeName: String): File {
+        if (relativeName.isEmpty() || File(relativeName).isAbsolute ||
+            relativeName.split('/').any { it == ".." }
+        ) {
+            throw SecurityException("备份条目路径越界: $relativeName")
+        }
+        val canonicalRoot = root.canonicalFile
+        val target = File(canonicalRoot, relativeName).canonicalFile
+        val rootPrefix = canonicalRoot.path.let {
+            if (it.endsWith(File.separator)) it else it + File.separator
+        }
+        if (target == canonicalRoot || !target.path.startsWith(rootPrefix)) {
+            throw SecurityException("备份条目路径越界: $relativeName")
+        }
+        return target
     }
 
     /** 还原后重启应用进程(重新走全部初始化) */

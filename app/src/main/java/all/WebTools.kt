@@ -39,6 +39,8 @@ object WebTools {
     // 这里按 180s 滑动窗累计连续检索次数, 达阈值时在返回体末尾追加显式收敛指令。
     @Volatile internal var lastSearchAt = 0L
     @Volatile internal var searchStreak = 0
+    /** Tavily 降级原因(额度用完/key 无效), 随下一次搜索结果透出给 AI, 读后即清 */
+    @Volatile internal var tavilyNote = ""
 
     fun search(arg: String): String = webSearch(arg)
     fun fetch(context: Context, arg: String): String = webFetch(context, arg)

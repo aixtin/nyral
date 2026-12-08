@@ -131,8 +131,7 @@ object FrameStats {
         return try {
             val vn = try { c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "?" } catch (e: Exception) { "?" }
             val vc = try {
-                if (Build.VERSION.SDK_INT >= 28) c.packageManager.getPackageInfo(c.packageName, 0).longVersionCode.toInt()
-                else c.packageManager.getPackageInfo(c.packageName, 0).versionCode
+                c.packageManager.getPackageInfo(c.packageName, 0).longVersionCode.toInt()
             } catch (e: Exception) { 0 }
             val sb = StringBuilder()
             sb.append("type: FRAME\n")

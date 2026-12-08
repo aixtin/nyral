@@ -44,10 +44,9 @@ internal fun workDirWrite(context: Context, name: String, bytes: ByteArray, subD
 internal fun workDirWriteFromFile(context: Context, name: String, src: java.io.File, subDir: String = ""): Boolean =
     workDirWriteWith(context, name, subDir) { out -> src.inputStream().use { it.copyTo(out) } }
 
-@Suppress("ReturnCount", "NestedBlockDepth", "CyclomaticComplexMethod") // 存量流程原样搬迁: MediaStore 查找/覆盖/改名每步都可能早退
+@Suppress("ReturnCount", "NestedBlockDepth", "CyclomaticComplexMethod") // MediaStore 查找/覆盖/改名每步都可能早退
 private fun workDirWriteWith(context: Context, name: String, subDir: String,
                              writeTo: (java.io.OutputStream) -> Unit): Boolean {
-    if (!workDirSupported()) return false
     val safeName = workDirSanitize(workDirNormalizeName(name))
     if (safeName.isEmpty()) return false
     val resolver = context.contentResolver
@@ -69,19 +68,25 @@ private fun workDirWriteWith(context: Context, name: String, subDir: String,
                     put(MediaStore.Downloads.MIME_TYPE, workDirMimeFor(safeName))
                 }, null, null)
             }
-            // 覆盖已有文件: "wt" 截断写
-            resolver.openOutputStream(existing, "wt")?.use { o -> writeTo(o) } ?: return false
+            // "wt" 会先截断旧内容, 覆盖前流式备份, 失败时尽力恢复
+            val backup = workDirBackup(context, existing) ?: return false
+            var written = false
+            var restored = false
+            try {
+                resolver.openOutputStream(existing, "wt")?.use { o -> writeTo(o) } ?: return false
+                written = true
+            } finally {
+                if (!written) restored = workDirRestore(context, existing, backup)
+                if (written || restored) backup.delete()
+            }
             // 2026-11-15: 命中的是同族旧副本(a.md.txt / a.md (2).txt)时, 覆盖后一并改回规范名
             workDirRenameTo(resolver, existing, safeName, subDir)
             return true
         }
-        // owner 过滤兜底: 文件在磁盘但 MediaStore 查不到(非本 App 创建), 已授权时 File 直写覆盖
+        // owner 过滤兜底: 文件在磁盘但 MediaStore 查不到(非本 App 创建), 已授权时同目录临时文件原子替换
         if (workDirFileReadable()) {
-            try {
-                val f = java.io.File(outDir, safeName)
-                if (f.isFile) { f.outputStream().use { o -> writeTo(o) }; return true }
-            } catch (_: Exception) {
-            }
+            val f = java.io.File(outDir, safeName)
+            if (f.isFile && workDirWriteFile(f, writeTo)) return true
         }
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, safeName)
@@ -90,10 +95,14 @@ private fun workDirWriteWith(context: Context, name: String, subDir: String,
             put(MediaStore.Downloads.IS_PENDING, 1)
         }
         val uri = resolver.insert(workDirCollection(), values) ?: return false
+        var published = false
         try {
             resolver.openOutputStream(uri)?.use { o -> writeTo(o) } ?: return false
-        } finally {
             resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+            published = true
+        } finally {
+            // 新条目只有完整写完才发布; 写失败或未发布成功时删除临时项
+            if (!published) runCatching { resolver.delete(uri, null, null) }
         }
         // 2026-11-15: 落盘名校正。MediaProvider 可能按 MIME 补扩展名或冲突去重改名,
         // 这里把 DISPLAY_NAME 强制改回规范化后的期望名, 保证用户看到的文件名可预期
@@ -101,6 +110,55 @@ private fun workDirWriteWith(context: Context, name: String, subDir: String,
         true
     } catch (e: Exception) {
         false
+    }
+}
+
+private fun workDirBackup(context: Context, uri: android.net.Uri): java.io.File? {
+    val backup = try {
+        java.io.File.createTempFile("workdir_", ".bak", context.cacheDir)
+    } catch (e: Exception) {
+        return null
+    }
+    var ok = false
+    return try {
+        val input = context.contentResolver.openInputStream(uri) ?: return null
+        input.use { ins -> backup.outputStream().use { out -> ins.copyTo(out) } }
+        ok = true
+        backup
+    } catch (e: Exception) {
+        null
+    } finally {
+        if (!ok) backup.delete()
+    }
+}
+
+private fun workDirRestore(context: Context, uri: android.net.Uri, backup: java.io.File): Boolean {
+    return try {
+        val output = context.contentResolver.openOutputStream(uri, "wt") ?: return false
+        output.use { out -> backup.inputStream().use { ins -> ins.copyTo(out) } }
+        true
+    } catch (e: Exception) {
+        false
+    }
+}
+
+private fun workDirWriteFile(target: java.io.File, writeTo: (java.io.OutputStream) -> Unit): Boolean {
+    val dir = target.parentFile ?: return false
+    val tmp = try {
+        java.io.File.createTempFile(".workdir_", ".tmp", dir)
+    } catch (e: Exception) {
+        return false
+    }
+    var committed = false
+    return try {
+        tmp.outputStream().use { out -> writeTo(out) }
+        if (!tmp.renameTo(target)) return false
+        committed = true
+        true
+    } catch (e: Exception) {
+        false
+    } finally {
+        if (!committed) tmp.delete()
     }
 }
 

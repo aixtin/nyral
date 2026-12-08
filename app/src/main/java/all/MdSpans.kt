@@ -45,9 +45,6 @@ class MdSpans(val displayText: String, val spans: List<MdSpan>) {
 /** CommonMark Node -> MdSpans 转换器 (D路线第2步: spans 中间层) */
 object MdToSpans {
 
-    /** 表格单列字符上限: 超长折行(表格块实际由 render/TableSegmentView 渲染, 这里只服务裸文本路径) */
-    private const val MAX_TABLE_CELL_CHARS = 16
-
     /** 脚注引用形如 [^1], commonmark 0.13 无脚注扩展时被解析为 link reference, 需降级为纯文本 */
     private val FOOTNOTE_REF = Regex("""\^\d+$""")
 

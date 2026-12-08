@@ -4,7 +4,6 @@ import android.graphics.Color
 import android.media.MediaPlayer
 import android.provider.MediaStore
 import android.util.Log
-import android.os.Build
 import android.view.View
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
 import androidx.media3.exoplayer.ExoPlayer
@@ -32,20 +31,11 @@ internal fun MainActivity.initThemeAndWindow() {
 
     // 自动检查更新：启动首次立即查，之后 6 小时节流；命中新版本走 Toast 轻提示
     UpdateChecker.checkIfDue(this)
-    // 键盘模式: 全局 adjustNothing, 窗口永不被键盘压缩;
-    // 通过 WindowInsets.ime()(API30+) 精确取键盘高度, 手动驱动 bodyWrap 平移上移(同微信),
-    // 标题栏与背景(挂 root.background)不动。adjustResize 下窗口被系统压缩, ime insets 会被吸收为0无法检测
-    // 键盘模式分版本: API30+ 有 WindowInsets.Type.ime(), 窗口保持 adjustNothing(不被压缩),
-    // 由我们自己按 insets 精确压缩 bodyWrap(见 setupKeyboardInsets);
-    // Android 10 及以下拿不到 ime insets(实测 ADJUST_NOTHING 下 getWindowVisibleDisplayFrame 也不变),
-    // 只能把让位交回系统: adjustResize 让窗口被键盘缩短, bodyWrap 权重自适应变矮, 输入栏自然贴键盘顶。
-    // 背景挂独立 bgLayer 并已锁定全屏高度, 窗口压缩时壁纸不会跟着抬起。
+    // 键盘模式: 全局 adjustNothing, 窗口不被系统压缩;
+    // 通过 WindowInsets.ime() 精确取键盘高度, 手动压缩 bodyWrap(见 setupKeyboardInsets),
+    // 标题栏与背景(挂 root.background)不动。adjustResize 会吸收 ime insets, 无法沿用该方案。
     window.setSoftInputMode(
-        if (Build.VERSION.SDK_INT >= 30) {
-            android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
-        } else {
-            android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-        }
+        android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
     )
     window.statusBarColor = Ui.SURFACE
     window.navigationBarColor = Ui.SURFACE
@@ -53,7 +43,7 @@ internal fun MainActivity.initThemeAndWindow() {
 
         val dark = (Color.red(Ui.SURFACE) + Color.green(Ui.SURFACE) + Color.blue(Ui.SURFACE)) / 3 < 128
         var vis = if (dark) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-        if (Build.VERSION.SDK_INT >= 26 && !dark) vis = vis or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        if (!dark) vis = vis or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         window.decorView.systemUiVisibility = vis
 
 }

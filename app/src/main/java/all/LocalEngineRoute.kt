@@ -93,8 +93,8 @@ internal fun LocalEngine.buildRouteMessages(context: Context, history: String, a
                         // 图片统一落私有附件库(2026-10-18): 不发 base64, 只放索引卡, AI 按需 image_view 注入
                         val meta = try { AttachmentStore.metaOf(context, a.name)?.let { JSONObject(it) } } catch (e: Exception) { null }
                         val sizeB = meta?.optLong("size", 0L) ?: 0L
-                        val sizeStr = if (sizeB >= 1024 * 1024) String.format("%.1fMB", sizeB / 1024.0 / 1024.0)
-                            else if (sizeB >= 1024) String.format("%.1fKB", sizeB / 1024.0)
+                        val sizeStr = if (sizeB >= 1024 * 1024) String.format(java.util.Locale.US, "%.1fMB", sizeB / 1024.0 / 1024.0)
+                            else if (sizeB >= 1024) String.format(java.util.Locale.US, "%.1fKB", sizeB / 1024.0)
                             else "${sizeB}B"
                         val disp = meta?.optString("name")?.takeIf { it.isNotBlank() } ?: a.name
                         parts.put(JSONObject().put("type", "text")
@@ -110,8 +110,8 @@ internal fun LocalEngine.buildRouteMessages(context: Context, history: String, a
                         val meta = try { AttachmentStore.metaOf(context, a.name)?.let { JSONObject(it) } } catch (e: Exception) { null }
                         val durS = meta?.optLong("durationSec", 0L) ?: 0L
                         val sizeB = meta?.optLong("size", 0L) ?: 0L
-                        val sizeStr = if (sizeB >= 1024 * 1024) String.format("%.1fMB", sizeB / 1024.0 / 1024.0)
-                            else if (sizeB >= 1024) String.format("%.1fKB", sizeB / 1024.0)
+                        val sizeStr = if (sizeB >= 1024 * 1024) String.format(java.util.Locale.US, "%.1fMB", sizeB / 1024.0 / 1024.0)
+                            else if (sizeB >= 1024) String.format(java.util.Locale.US, "%.1fKB", sizeB / 1024.0)
                             else "${sizeB}B"
                         val disp = meta?.optString("name")?.takeIf { it.isNotBlank() } ?: a.name
                         parts.put(JSONObject().put("type", "text")
@@ -143,8 +143,8 @@ internal fun LocalEngine.buildRouteMessages(context: Context, history: String, a
                         val meta = try { AttachmentStore.metaOf(context, a.name)?.let { JSONObject(it) } } catch (e: Exception) { null }
                         val durS = meta?.optLong("durationSec", 0L) ?: 0L
                         val sizeB = meta?.optLong("size", 0L) ?: 0L
-                        val sizeStr = if (sizeB >= 1024 * 1024) String.format("%.1fMB", sizeB / 1024.0 / 1024.0)
-                            else if (sizeB >= 1024) String.format("%.1fKB", sizeB / 1024.0)
+                        val sizeStr = if (sizeB >= 1024 * 1024) String.format(java.util.Locale.US, "%.1fMB", sizeB / 1024.0 / 1024.0)
+                            else if (sizeB >= 1024) String.format(java.util.Locale.US, "%.1fKB", sizeB / 1024.0)
                             else "${sizeB}B"
                         val disp = meta?.optString("name")?.takeIf { it.isNotBlank() } ?: a.name
                         parts.put(JSONObject().put("type", "text")
@@ -174,8 +174,8 @@ internal fun LocalEngine.buildRouteMessages(context: Context, history: String, a
                         // 文件落私有附件库: 不发二进制, 只放索引卡, AI 按需 attach_read 分块读取 / file_export 导出
                         val meta = try { AttachmentStore.metaOf(context, a.name)?.let { JSONObject(it) } } catch (e: Exception) { null }
                         val sizeB = meta?.optLong("size", 0L) ?: 0L
-                        val sizeStr = if (sizeB >= 1024 * 1024) String.format("%.1fMB", sizeB / 1024.0 / 1024.0)
-                            else if (sizeB >= 1024) String.format("%.1fKB", sizeB / 1024.0)
+                        val sizeStr = if (sizeB >= 1024 * 1024) String.format(java.util.Locale.US, "%.1fMB", sizeB / 1024.0 / 1024.0)
+                            else if (sizeB >= 1024) String.format(java.util.Locale.US, "%.1fKB", sizeB / 1024.0)
                             else "${sizeB}B"
                         val disp = meta?.optString("name")?.takeIf { it.isNotBlank() } ?: a.name
                         parts.put(JSONObject().put("type", "text")

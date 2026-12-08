@@ -10,7 +10,7 @@ import android.widget.TextView
  * 墨迹淡入(2026-12-06): 打字机每次推进后, 最新若干字从半透明"渗"到实色。
  * 只改 span 的绘制 alpha, 不重建文本、不触发布局, 因此不产生任何重排/抖动。
  */
-internal const val INK_CHARS = 8
+internal const val INK_CHARS = 12
 internal const val INK_FROM_ALPHA = 0.28f
 private const val A_MAX = 255
 private const val RGB_MASK = 0x00FFFFFF
@@ -23,6 +23,11 @@ internal fun applyInkAlpha(v: View, chars: Int, alpha: Float) {
         is ViewGroup -> for (i in 0 until v.childCount) applyInkAlpha(v.getChildAt(i), chars, alpha)
         else -> Unit
     }
+}
+
+/** 只染给定视图(本帧新字落点), 不递归整棵视图树(2026-12-08 频闪修复) */
+internal fun applyInkAlpha(views: List<View>, chars: Int, alpha: Float) {
+    for (v in views) applyInkAlpha(v, chars, alpha)
 }
 
 private fun paintInk(tv: TextView, chars: Int, alpha: Float) {

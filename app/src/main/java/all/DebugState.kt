@@ -134,8 +134,7 @@ internal fun DebugServer.uiJson(c: Context): JSONObject {
     try {
         val perms = JSONObject()
         perms.put("overlay", Settings.canDrawOverlays(c))
-        // 2026-11-16: isExternalStorageManager 是 API 30 新增, minSdk 29 上直呼抛 NoSuchMethodError
-        // (Error 系, 外层 catch(Exception) 拦不住)。加版本守卫, API<30 报 false。
+        // minSdk 31，可直接读取所有文件访问授权状态。
         val allFiles = 
             Environment.isExternalStorageManager()
         perms.put("all_files", allFiles)
