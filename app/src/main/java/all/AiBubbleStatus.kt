@@ -184,7 +184,6 @@ internal fun AiBubbleHolder.statusToggleAnimMs(): Long =
 
 /** 状态行点击: 原地展开/收起脉络时间线(竖线+圆点+思考/工具块, 非弹窗) */
 internal fun AiBubbleHolder.toggleStatusExpand() {
-    Log.d("SlowDbg", "statusToggle expand=" + statusExpanded + " slowMul=" + TypewriterCenter.slowMul() + " dur=" + statusToggleAnimMs())
     // 2026-11-29 用户拍板: 撤掉 200 字分流, 统一原地展开——抽屉限高 200dp 内部滚动,
     // 长思考直接在抽屉里滚, 不再弹底部面板(观感如被截断)
     val col = statusCol ?: return

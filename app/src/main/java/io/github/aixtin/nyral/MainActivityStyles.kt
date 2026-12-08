@@ -3,7 +3,6 @@ package io.github.aixtin.nyral
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaPlayer
-import android.util.Log
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.view.View
@@ -48,7 +47,6 @@ internal fun MainActivity.applyChatBackground() {
     applyBarStyle()
     // 全局消息气泡透明度: 按聊天背景页滑条换算 alpha 并刷新已渲染气泡(文字类; 图片/视频/文件跳过)
     msgBubbleAlpha = (100 - ChatBackgroundActivity.loadMsgAlpha(this)) * 255 / 100
-    Log.d("ALPHAFIX", "applyChatBackground msgBubbleAlpha=" + msgBubbleAlpha + " load=" + ChatBackgroundActivity.loadMsgAlpha(this))
     refreshMsgAlphaOnBubbles()
 }
 
@@ -56,23 +54,19 @@ internal fun MainActivity.applyChatBackground() {
  *  图片(背景 null)/视频/文件(NO_FLOAT_TAG)跳过; 流式行 bubbleBox 常驻同样刷新 */
 internal fun MainActivity.refreshMsgAlphaOnBubbles() {
     val alpha = msgBubbleAlpha
-    Log.d("ALPHAFIX", "refreshMsgAlphaOnBubbles alpha=" + alpha + " child=" + chatRec.childCount + " rows=" + chatAdapter.currentList.size)
     fun apply(v: View) {
         if (v.tag == NO_FLOAT_TAG) return
-        if (v.background != null) Log.d("ALPHAFIX", "applybg v=" + v.javaClass.simpleName + " tag=" + v.tag + " bg=" + v.background.javaClass.simpleName + " gd=" + (v.background is android.graphics.drawable.GradientDrawable))
         (v.background as? android.graphics.drawable.GradientDrawable)?.let { d ->
             val cur = d.color?.defaultColor ?: 0
             if (cur != 0) {
                 val g = d.mutate() as android.graphics.drawable.GradientDrawable
                 g.setColor((cur and 0x00FFFFFF) or (alpha shl 24))
-                Log.d("ALPHAFIX", "apply setColor cur=0x" + Integer.toHexString(cur) + " ->alpha=" + alpha)
             }
         }
         if (v is ViewGroup) for (j in 0 until v.childCount) apply(v.getChildAt(j))
     }
     for (i in 0 until chatRec.childCount) {
         val c = chatRec.getChildAt(i)
-        Log.d("ALPHAFIX", "child i=" + i + " pos=" + chatRec.getChildAdapterPosition(c) + " rootTag=" + c.tag + " rootBg=" + (c.background?.javaClass?.simpleName ?: "null"))
         apply(c)
     }
     val list = chatAdapter.currentList
@@ -187,16 +181,14 @@ internal fun MainActivity.refreshAvatarsIn(root: View) {
 /** 换头像后刷新当前会话旧气泡: 头像版本戳变化时按 messages 重建 chatRows(RecyclerView), 保留滚动位置 */
 internal fun MainActivity.refreshChatAvatars() {
     val stamp = AvatarConfig.avatarStamp()
-    Log.d("AVFIX", "refresh enter stamp=" + stamp + " last=" + lastAvatarStamp + " busy=" + session.aiBusy + " msgs=" + messages.size)
-    if (stamp == lastAvatarStamp) { Log.d("AVFIX", "refresh skip: same stamp"); return }
+    if (stamp == lastAvatarStamp) return
     lastAvatarStamp = stamp
     // AI 正在输出时跳过, 避免打断流式渲染(其后的新气泡自然使用新头像)
     // 清池不设前置守卫: 即使 AI 正在流式输出/列表为空, 也必须先让后续 bind 从空池新建(新配置),
     // 否则池化复用旧头像导致"换头像后部分行不跟随"间歇性复现
     if (chatAdapterIsInit()) chatAdapter.clearPool()
     aiAvatarPool.clear()
-    Log.d("AVFIX", "refresh pools cleared")
-    if (session.aiBusy || messages.isEmpty()) { Log.d("AVFIX", "refresh early-return busy=" + session.aiBusy + " msgs=" + messages.size); return }
+    if (session.aiBusy || messages.isEmpty()) return
     // DiffUtil 不感知头像(areContentsTheSame 只比较文本字段), 池化行 bind 也不更新头像,
     // 重建列表无法让旧气泡换图, 只能遍历可见 ViewHolder 直接替换头像内容
     // (此时形态池与 aiAvatarPool 已清, 未在屏的池化行滚回会走 buildRow 重建出新头像)
@@ -204,7 +196,6 @@ internal fun MainActivity.refreshChatAvatars() {
         val lm = chatRec.layoutManager as? LinearLayoutManager ?: return@post
         val first = lm.findFirstVisibleItemPosition()
         val last = lm.findLastVisibleItemPosition()
-        Log.d("AVFIX", "refresh notify first=" + first + " last=" + last)
         if (first < 0 || last < first) return@post
         for (i in first..last) {
             val root = chatRec.findViewHolderForAdapterPosition(i)?.itemView ?: continue

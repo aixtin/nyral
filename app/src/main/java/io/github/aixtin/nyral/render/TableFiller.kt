@@ -54,7 +54,10 @@ internal object TableFiller {
                     if (cell is TableCell) {
                         val src = TableCellSource.of(cell, lines).ifBlank { " " }
                         val tv = (tr.getChildAt(cellIndex) as? TextView)
-                            ?: TableSegmentView.newCell(context).also { tr.addView(it) }
+                            ?: TableSegmentView.newCell(context).also {
+                                tr.addView(it)
+                                it.setTag(io.github.aixtin.nyral.R.id.tag_cell_new, true)   // 新格整格渐实
+                            }
                         if (tv.tag != src) {
                             synchronized(renderLock) { markwon.setMarkdown(tv, CjkEmphasisFix.fix(src)) }
                             tv.tag = src

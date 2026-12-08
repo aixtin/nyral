@@ -174,8 +174,8 @@ internal fun AiBubbleHolder.ensureThinkRow(b: AiBubbleHolder.ThinkingBlock, slot
     if (shell != null) {
         // 已存在: 被顶进历史的话重新上槽(高度不变, 只换内容)
         if (shell.parent == null) intoProgressSlot(shell)
-        b.countView?.visibility = View.VISIBLE
-        b.arrow?.visibility = View.GONE
+        b.countView?.let { cv -> cv.animate().cancel(); cv.alpha = 1f; cv.visibility = View.VISIBLE }
+        b.arrow?.let { ar -> ar.animate().cancel(); ar.alpha = 1f; ar.visibility = View.GONE }
         return
     }
     val views = buildThinkRowViews(host)
@@ -222,8 +222,21 @@ internal fun AiBubbleHolder.sealThinkRow(b: AiBubbleHolder.ThinkingBlock) {
     val s = thinkingSummaryLine(host, b.text.toString())
     b.lastSnippet = s
     label.setText(s)
-    b.countView?.visibility = View.GONE
-    b.arrow?.visibility = View.VISIBLE
+    // 渐隐折叠(竞品取证 2026-12-08): 计数淡出、箭头淡入, 与摘要交叉淡化同节奏, 不再瞬切
+    b.countView?.let { cv ->
+        if (TypewriterCenter.sysAnimationsEnabled()) {
+            cv.animate().alpha(0f).setDuration(200L).withEndAction { cv.visibility = View.GONE }
+        } else {
+            cv.visibility = View.GONE
+        }
+    }
+    b.arrow?.let { ar ->
+        ar.visibility = View.VISIBLE
+        if (TypewriterCenter.sysAnimationsEnabled()) {
+            ar.alpha = 0f
+            ar.animate().alpha(1f).setDuration(200L).start()
+        }
+    }
     refreshProgressSummary()   // 12-05: 计数入摘要, 行留在槽里等下一件顶掉
 }
 

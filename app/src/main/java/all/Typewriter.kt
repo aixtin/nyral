@@ -19,20 +19,17 @@ object TypewriterCenter {
     private var slowMul = 1.0
     private var lastRealNs = 0L
     private var virtNs = 0L
-    private var dbgCnt = 0L
 
     /** 启动时用系统当前 animator_duration_scale 初始化慢放倍数(免权限读系统值) */
     private var sysAnimScale = 1f
     fun initFromSystem(ctx: Context) {
         sysAnimScale = Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
         slowMul = sysAnimScale.toDouble().coerceAtLeast(1.0)
-        android.util.Log.d("SlowDbg", "initFromSystem slowMul=" + slowMul)
     }
 
     /** 慢放开关切换时同步倍数: 1.0=正常速度, >=2 视为慢放 */
     fun setSlowMul(mul: Double) {
         slowMul = mul.coerceAtLeast(1.0)
-        android.util.Log.d("SlowDbg", "setSlowMul slowMul=" + slowMul)
     }
 
     /** 当前慢放倍数(stepBlock 等按需读取) */
@@ -53,10 +50,6 @@ object TypewriterCenter {
                 lastRealNs = frameTimeNanos
                 virtNs += (realDelta / slowMul).toLong()
             }
-            if (dbgCnt % 60 == 0L) {
-                android.util.Log.d("SlowDbg", "doFrame mul=" + slowMul)
-            }
-            dbgCnt++
             var any = false
             // 快照遍历: tickFrame 内可能 register/unregister 修改 holders,
             // 直接迭代弱引用集合会 ConcurrentModificationException(UAPM 2026-12-01 崩溃)

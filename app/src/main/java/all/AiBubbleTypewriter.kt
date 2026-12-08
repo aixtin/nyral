@@ -1,6 +1,5 @@
 package io.github.aixtin.nyral
 
-import android.util.Log
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
@@ -79,7 +78,6 @@ internal fun AiBubbleHolder.keepBubbleWidth(b: AiBubbleHolder.ContentBlock, tv: 
 /** 全局消息气泡透明度变更后的段级同步: 段上缓存的亮/暗背景色按新全局 alpha 重算,
  *  进行中的渐亮动画立即取消落定(旧 alpha 滞留根因: 动画每帧 setColor 覆盖就地刷新值) */
 internal fun AiBubbleHolder.refreshMsgAlpha() {
-    Log.d("ALPHAFIX", "holder refreshMsgAlpha blocks=" + contentBlocks.size + " dimmed=" + contentBlocks.count { it.dimBaseBg != 0 })
     for (b in contentBlocks) {
         if (b.dimBaseBg == 0) continue
         b.dimBaseBg = Color.TRANSPARENT  // D2: 透明基色, alpha 刷新无需重算
@@ -224,9 +222,6 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
     }
     // 墨水微抖(方案2): ±20% 随机抖动消除匀速机器感, 让字迹跟随"脑内节奏"呼吸
     rate *= (0.8 + 0.4 * Math.random())
-    if (dbgCnt % 15 == 0) android.util.Log.d("StreamDbg",
-        "step backlog=" + backlog + " cap=" + cap.toInt() + " rate=" + rate.toInt() +
-        " shown=" + b.shownLen + "/" + total + (if (b.done) " done" else ""))
     // 超屏冲刺(2026-09-23): 气泡完全滚出视口(不可见)时不留余地, 本帧直接追平已收文本;
     // 屏内保留分级变速(短慢长快)打字感, 超屏说明用户不在看输出(上翻阅读/吸顶顶出), 全力追上模型
     // D26: 块级段判 blocksView 的可见性——b.view 是被容器替换摘除的旧占位, 恒判不可见会误冲刺
@@ -238,21 +233,12 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
         // D26: 冲刺只对"曾上屏后被滚出"的段生效——新气泡首帧尚未被锚底滚进视口,
         // rect 恒空, 误判超屏会一帧追平整段(打字机直接失效)
         if (vr.height() == 0 && b.everVisible) {
-            android.util.Log.d("StreamDbg", "SPRINT offscreen shown=" + b.shownLen + "/" + total)
             rate = 1e9
         }
     }
     charBudget += rate * elapsed
     var budget = charBudget.toInt()
     if (budget >= 1) charBudget -= budget
-    if (dbgCnt % 30 == 0) {
-        val vis = if (visView != null) { val r = android.graphics.Rect(); visView.getGlobalVisibleRect(r); r.height() == 0 } else false
-        android.util.Log.d("SlowDbg", "step mul=" + TypewriterCenter.slowMul() +
-            " rate=" + rate + " ir=" + String.format(java.util.Locale.US, "%.1f", instRate()) +
-            " el=" + String.format(java.util.Locale.US, "%.5f", elapsed) +
-            " b=" + budget + " shown=" + b.shownLen + "/" + total + " off=" + vis)
-    }
-    dbgCnt++
     // 视觉连续兜底: 距上次推进超50ms(≈20Hz)仍无预算时强制推进1个, 消除慢模型/高帧率下
     // 攒预算等待造成的步进感(原800ms在90/120Hz高刷下会明显一顿一顿)
     val advIntervalNs = (1e9 / rate).toLong().coerceAtLeast(8_000_000L)

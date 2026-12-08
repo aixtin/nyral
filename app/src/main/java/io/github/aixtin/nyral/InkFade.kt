@@ -19,7 +19,12 @@ private const val SHIFT = 24
 /** 把容器里所有 TextView 的最后 [chars] 个字染成带 alpha 的颜色; alpha=1 时清掉 span 还原 */
 internal fun applyInkAlpha(v: View, chars: Int, alpha: Float) {
     when (v) {
-        is TextView -> paintInk(v, chars, alpha)
+        is TextView -> {
+            // 表格新格(竞品取证 2026-12-08): 首次上屏整格渐实, 不只染末尾 INK_CHARS; 落定后摘牌
+            val whole = v.getTag(R.id.tag_cell_new) == true
+            if (whole && alpha >= 1f) v.setTag(R.id.tag_cell_new, null)
+            paintInk(v, if (whole) Int.MAX_VALUE else chars, alpha)
+        }
         is ViewGroup -> for (i in 0 until v.childCount) applyInkAlpha(v.getChildAt(i), chars, alpha)
         else -> Unit
     }

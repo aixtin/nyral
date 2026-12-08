@@ -134,7 +134,6 @@ internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTicka
     internal var statusSwitcher: TextSwitcher? = null
     internal var statusCounter: TextView? = null
     internal var statusArrow: TextView? = null   // 轻量版形态: 思考结束后出现的展开箭头(›)
-    internal var dbgCnt = 0
     internal var statusExpanded = false          // 状态行是否已展开脉络时间线
     internal var statusToggleAnim: ValueAnimator? = null  // 展开/收起动画(09-24)
     internal var timelineView: View? = null      // 展开的时间线容器
