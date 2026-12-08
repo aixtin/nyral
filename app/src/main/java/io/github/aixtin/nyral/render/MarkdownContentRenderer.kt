@@ -43,7 +43,7 @@ class MarkdownContentRenderer(
         fullText: String,
         streaming: Boolean,
     ): View = when (val seg = segment.payload) {
-        is MarkdownSegment.Text -> TextSegmentView.create(context, markwon, renderLock, seg.text.trim('\n'), maxWidthPx())
+        is MarkdownSegment.Text -> TextSegmentView.create(context, markwon, renderLock, seg.text.trim('\n'), maxWidthPx(), streaming)
         is MarkdownSegment.Table -> TableSegmentView.create(context, markwon, renderLock, seg.block, fullText)
         else -> throw IllegalArgumentException("未知分段类型: ${seg.javaClass.name}")
     }
@@ -59,7 +59,7 @@ class MarkdownContentRenderer(
         return when (val seg = segment.payload) {
             is MarkdownSegment.Text -> {
                 if (view !is TextView) return false
-                TextSegmentView.update(view, markwon, renderLock, seg.text.trim('\n'))
+                TextSegmentView.update(view, markwon, renderLock, seg.text.trim('\n'), streaming)
                 lastTouched.add(view)
                 true
             }

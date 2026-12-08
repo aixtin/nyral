@@ -380,11 +380,13 @@ internal fun AiBubbleHolder.stopInkFade(b: AiBubbleHolder.ContentBlock) {
 internal fun AiBubbleHolder.startInkFade(b: AiBubbleHolder.ContentBlock, stepChars: Int) {
     // 段式模式只认领本次 diff 的视图，没有变化目标时绝不回退递归整棵容器。
     val targets: List<View> = b.segApplier?.touchedViews()?.toList() ?: listOfNotNull(b.view)
+    if (!TypewriterCenter.sysAnimationsEnabled()) return   // 减动效: 新字立即实色, 不放墨
     if (targets.isEmpty() || b.inkAnim?.isRunning == true) return
     b.inkAnim?.cancel()
     val chars = minOf(stepChars, INK_CHARS)
     val anim = ValueAnimator.ofFloat(INK_FROM_ALPHA, 1f).apply {
         duration = INK_MS
+        interpolator = DecelerateInterpolator(1.5f)   // ease-out: 起笔快收笔缓
         addUpdateListener { va -> applyInkAlpha(targets, chars, va.animatedValue as Float) }
         addListener(object : AnimatorListenerAdapter() {
             private fun clearInk() = applyInkAlpha(targets, chars, 1f)
@@ -404,4 +406,4 @@ internal fun AiBubbleHolder.startInkFade(b: AiBubbleHolder.ContentBlock, stepCha
     anim.start()
 }
 
-private const val INK_MS = 220L
+private const val INK_MS = 140L   // 220→140: 对齐 DeepSeek 取证的 120-150ms 区间

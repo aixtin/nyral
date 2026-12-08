@@ -22,9 +22,10 @@ object TypewriterCenter {
     private var dbgCnt = 0L
 
     /** 启动时用系统当前 animator_duration_scale 初始化慢放倍数(免权限读系统值) */
+    private var sysAnimScale = 1f
     fun initFromSystem(ctx: Context) {
-        slowMul = Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
-            .toDouble().coerceAtLeast(1.0)
+        sysAnimScale = Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        slowMul = sysAnimScale.toDouble().coerceAtLeast(1.0)
         android.util.Log.d("SlowDbg", "initFromSystem slowMul=" + slowMul)
     }
 
@@ -36,6 +37,9 @@ object TypewriterCenter {
 
     /** 当前慢放倍数(stepBlock 等按需读取) */
     fun slowMul(): Double = slowMul
+
+    /** 系统减动效(动画时长缩放=0): 墨迹淡入等自驱动动画直接跳过, 新字立即实色 */
+    fun sysAnimationsEnabled(): Boolean = sysAnimScale > 0f
 
     private val frameCallback = object : Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
