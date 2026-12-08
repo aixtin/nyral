@@ -10,6 +10,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.TextView
@@ -145,7 +146,13 @@ class SecurityCenterActivity : Activity() {
         })
         content.addView(cardAudit)
 
-        root.addView(content)
+        // 横屏修复(2026-12-09): 高度变窄时内容可滚动, 不再被斩断(与设置页同款 fillViewport)
+        root.addView(ScrollView(this).apply {
+            addView(content)
+            isFillViewport = true
+        }, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+
         setContentView(root)
     }
 
