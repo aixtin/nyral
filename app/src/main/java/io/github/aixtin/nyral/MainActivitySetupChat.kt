@@ -257,8 +257,9 @@ internal fun MainActivity.setupChatList() {
                 MotionEvent.ACTION_DOWN -> {
                     touchDownX = ev.x
                     touchDownY = ev.y
-                    scrollUserScrolled = true
-                    turnPinned = false   // 用户接管阅读, 交还滚动控制权
+                    // 2026-12-08 无状态化: DOWN 不再置接管标记——轻按(擦碰/点按)不该冻结
+                    // 跟随; 打字机已冻结使布局稳定, 内容不增长, 对齐帧自然无动作。
+                    // 接管只由 MOVE(真实拖动)置位
                     activeAiHolder?.freezeTypewriter()
                 }
                 MotionEvent.ACTION_MOVE ->

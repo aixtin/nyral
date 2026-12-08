@@ -8,7 +8,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 
 /** 视口变化贴底跟随(09-24 建立, 2026-12-07 抄底统一): 键盘/抽屉压缩或恢复视口后,
  *  以真实滚动位置决定是否跟随——内容底距视口底在容差内(贴底/惯性落点差之毫厘)则
- *  对齐贴底, 最新消息始终可见; 上翻阅读态保持阅读位不动。不查 turnPinned/scrollUserScrolled:
+ *  对齐贴底, 最新消息始终可见; 上翻阅读态保持阅读位不动。不查接管标记, 纯位置派生:
  *  钉顶/接管态必然不在贴底容差内, 位置检查天然涵盖; 旧版"先查标记再查精确贴底"的
  *  双重守卫依赖交互历史, 是"键盘抬起随机失效、一键到底清标记后才恢复"的根因。
  *  AI 输出中不响应(保正文阅读位, 输出结束键盘还开着也不补抬)。
@@ -86,18 +86,23 @@ internal fun MainActivity.compensateStatusToggle(col: View, colH0: Int, colBaseY
 }
 
 /**
- * 本轮对齐(2026-12-06 抄底重做): 聊天滚动的唯一不变量, 所有滚动入口只调这一个函数。
- * 「本轮」= 最后一条用户消息起到列表末尾。规则:
- *  - 用户接管(scrollUserScrolled)或本轮已钉住(turnPinned): 视口不动, 完全交还用户;
- *  - 本轮高度 > 视口: 把用户消息顶部平移到标题栏下沿(paddingTop)然后钉住不再动,
- *    用户从头往下自己翻;
- *  - 本轮高度 <= 视口: 贴底对齐, 新内容每帧增量上翻, 翻到整轮全部看得见为止,
- *    没有新内容就不滚, 底部不留空白。
+ * 本轮对齐(2026-12-06 抄底重做; 2026-12-08 无状态化重写): 聊天滚动的唯一不变量,
+ * 所有滚动入口只调这一个函数。「本轮」= 最后一条用户消息起到列表末尾。
+ * 无状态化(对标 DeepSeek 流式滚动取证结论): 不再依赖 turnPinned 粘性标记——
+ * 钉顶/贴底每帧由当前布局位置派生重判, 状态行高度瞬时膨胀造成的误钉随下一帧自愈;
+ * 用户滚动中让位当帧, 接管语义只由 scrollUserScrolled(真实拖动)承载, 轻按不再冻结跟随。
+ * 规则:
+ *  - 用户接管(scrollUserScrolled): 视口不动, 完全交还用户;
+ *  - 本轮高度 > 视口: 用户消息顶部平移到标题栏下沿(每帧派生, 行顶已在线上则不动,
+ *    用户上翻重读不被拽回——接管标记在拖动时已置位);
+ *  - 本轮高度 <= 视口: 贴底对齐, 新内容每帧增量上翻, gap<=0 不滚(delta≤0 自关)。
  * 转折点连续: 高度恰好满屏时用户行顶正好在 paddingTop, 钉顶位移为 0, 无跳变。
  */
 internal fun MainActivity.alignTurnToViewport() {
-    if (turnPinned || scrollUserScrolled) return
+    if (scrollUserScrolled) return
     if (chatAdapter.itemCount == 0) return
+    // 用户滚动中(拖动/惯性/程序平滑滚动)让位当帧, 不叠加不fighting
+    if (chatRec.scrollState != androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_IDLE) return
     val lm = chatRec.layoutManager as? LinearLayoutManager ?: return
     val target = chatRows.indexOfLast { it is ChatRow.User }
     val last = lm.findViewByPosition(chatAdapter.itemCount - 1)
@@ -114,21 +119,19 @@ internal fun MainActivity.alignTurnToViewport() {
     }
     val row = lm.findViewByPosition(target)
     if (row == null) {
-        // 用户行已被挤出布局(本轮远超视口): 直接按 offset 落位钉住
-        lm.scrollToPositionWithOffset(target, chatRec.paddingTop)
-        turnPinned = true
+        // 用户行已被挤出布局(本轮远超视口, 用户正在中段阅读): 不动, 交还用户
         return
     }
     val avail = chatRec.height - chatRec.paddingTop - chatRec.paddingBottom
     if (avail <= 0) return
     if (last.bottom - row.top > avail) {
-        // 本轮超过一屏: 用户消息顶到标题栏下沿, 钉住, 之后视口不动
+        // 本轮超过一屏: 用户消息顶到标题栏下沿。每帧派生: 行顶低于该线(初始落位/
+        // 转折点/状态行收起回退)才平移, 已在线上不动——无需粘性标记
         val dy = row.top - chatRec.paddingTop
         if (dy != 0) chatRec.smoothScrollBy(0, dy)
-        turnPinned = true
         return
     }
-    // 本轮不足一屏: 贴底对齐, 增量跟随
+    // 本轮不足一屏: 贴底对齐, 增量跟随; gap<=0 不滚
     val gap = last.bottom - (chatRec.height - chatRec.paddingBottom)
     if (gap > 0) chatRec.scrollBy(0, gap)
 }
@@ -141,7 +144,6 @@ internal fun MainActivity.aiTypewriting(): Boolean = activeAiHolder?.hasActiveTy
  * 复位两标记后直接落底, 不做本轮判断——钉住的长轮也允许拉到底。
  */
 internal fun MainActivity.jumpToBottom() {
-    turnPinned = false
     scrollUserScrolled = false
     if (chatAdapter.itemCount == 0) return
     chatRec.stopScroll()

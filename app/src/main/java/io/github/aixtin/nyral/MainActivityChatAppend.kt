@@ -31,7 +31,6 @@ internal fun MainActivity.appendUser(content: String) {
     // fix4: 追底挂到 diff 提交后(onCommitted), itemCount 已是新值, 否则 skip 判断用旧值误跳过拉底
     chatAdapter.add(ChatRow.User(sessionBaseSeq + messages.size.toLong(), content, System.currentTimeMillis())) {
         // 新一轮从贴底开始(2026-12-06 抄底): 复位两标记, 用户气泡落底, 之后交给 alignTurnToViewport 维护
-        turnPinned = false
         scrollUserScrolled = false
         chatRec.scrollToPosition(chatAdapter.itemCount - 1)
     }

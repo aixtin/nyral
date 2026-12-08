@@ -240,7 +240,6 @@ class MainActivity : Activity() {
     // 文档式阅读(2026-12-06): 本轮已翻页钉住 = 一切自动贴底让位(收尾/键盘/insets/追加系统行都不许
     // 把视口拽回底部)。发送时置位, 用户触摸列表/一键到底/切会话时解除 —— 钉住状态只有一个真相位,
     // 不再靠在每个贴底入口各写一次 if, 这就是"发送翻页又被下一帧拉回底部"的根因。
-    internal var turnPinned = false
     // 触摸即冻结(09-25): 记录 DOWN 坐标, UP 按位移区分轻按(恢复慢打)/滑动(保持接管)
     internal var touchDownX = 0f
     internal var touchDownY = 0f
