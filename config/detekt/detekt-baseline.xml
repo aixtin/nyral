@@ -37,7 +37,7 @@
     <ID>ComplexCondition:LogStore.kt$LogStore$ln.length &gt;= 20 &amp;&amp; ln[13] == ']' &amp;&amp; ln[15] == '[' &amp;&amp; ln[17] == ']'</ID>
     <ID>ComplexCondition:MainActivityFloatingIme.kt$FloatingIme$x &gt;= loc[0] &amp;&amp; x &lt;= loc[0] + v.width &amp;&amp; y &gt;= loc[1] &amp;&amp; y &lt;= loc[1] + v.height</ID>
     <ID>ComplexCondition:MainActivityKeyboardInsets.kt$&lt;no name provided&gt;$curImeH &lt;= dp(80) || (!input.isFocused &amp;&amp; curImeH &lt;= dp(240)) || (closing &amp;&amp; curImeH &lt;= dp(240))</ID>
-    <ID>ComplexCondition:MainActivitySetupChat.kt$&lt;no name provided&gt;$fabV != null &amp;&amp; (fabV.visibility == View.VISIBLE) != (!session.aiBusy &amp;&amp; !session.contentFollow &amp;&amp; rv.canScrollVertically(1) &amp;&amp; !jumpFabAutoHidden)</ID>
+    <ID>ComplexCondition:MainActivitySetupChat.kt$&lt;no name provided&gt;$fabV != null &amp;&amp; (fabV.visibility == View.VISIBLE) != (!session.aiBusy &amp;&amp; rv.canScrollVertically(1) &amp;&amp; !jumpFabAutoHidden)</ID>
     <ID>ComplexCondition:MainActivityStyles.kt$!titleBarBgIsInit() || !inputBarBgIsInit() || !inputBarIsInit() || !titleBarIsInit() || !inputIsInit()</ID>
     <ID>ComplexCondition:MediaPreviews.kt$w != null &amp;&amp; h != null &amp;&amp; w &gt; 0 &amp;&amp; h &gt; 0</ID>
     <ID>ComplexCondition:MemModelConfigActivity.kt$MemModelConfigActivity$enabled &amp;&amp; (base.isEmpty() || key.isEmpty() || model.isEmpty())</ID>
@@ -184,7 +184,8 @@
     <ID>CyclomaticComplexMethod:StreamSanitizerClassify.kt$internal fun StreamSanitizer.classify(final: Boolean): Cls</ID>
     <ID>CyclomaticComplexMethod:StreamSanitizerParse.kt$internal fun StreamSanitizer.parseBlock(raw: String): Pair&lt;String, String&gt;?</ID>
     <ID>CyclomaticComplexMethod:StreamSanitizerPump.kt$internal fun StreamSanitizer.pump(final: Boolean)</ID>
-    <ID>CyclomaticComplexMethod:TableFiller.kt$TableFiller$fun fill( context: Context, markwon: Markwon, renderLock: Any, hsv: HorizontalScrollView, block: TableBlock, fullText: String, changed: MutableCollection&lt;View&gt;? = null, )</ID>
+    <ID>CyclomaticComplexMethod:TableFiller.kt$TableFiller$fun fill( context: Context, markwon: Markwon, renderLock: Any, hsv: HorizontalScrollView, block: TableBlock, fullText: String, changed: MutableCollection&lt;View&gt;? = null, streaming: Boolean = false, )</ID>
+    <ID>CyclomaticComplexMethod:TableFiller.kt$TableFiller$private fun streamingDisplayText(src: String): String</ID>
     <ID>CyclomaticComplexMethod:TaskRun.kt$internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, manual: Boolean = false)</ID>
     <ID>CyclomaticComplexMethod:TimerHealthActivity.kt$TimerHealthActivity$private fun taskCard(taskId: Long, name: String, runs: List&lt;TimerTaskDb.RunRecord&gt;, enabled: Boolean): LinearLayout</ID>
     <ID>CyclomaticComplexMethod:TimerReconciler.kt$TimerReconciler$fun sweep(ctx: Context, reason: String)</ID>
@@ -655,6 +656,7 @@
     <ID>LongMethod:StreamSanitizerParse.kt$internal fun StreamSanitizer.parseBlock(raw: String): Pair&lt;String, String&gt;?</ID>
     <ID>LongMethod:StreamSanitizerPump.kt$internal fun StreamSanitizer.pump(final: Boolean)</ID>
     <ID>LongMethod:StreamUiBridge.kt$StreamUiBridge.&lt;no name provided&gt;$override fun onDone(reply: String)</ID>
+    <ID>LongMethod:TableFiller.kt$TableFiller$fun fill( context: Context, markwon: Markwon, renderLock: Any, hsv: HorizontalScrollView, block: TableBlock, fullText: String, changed: MutableCollection&lt;View&gt;? = null, streaming: Boolean = false, )</ID>
     <ID>LongMethod:TaskRun.kt$internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, manual: Boolean = false)</ID>
     <ID>LongMethod:TimerHealthActivity.kt$TimerHealthActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:TimerHealthActivity.kt$TimerHealthActivity$private fun taskCard(taskId: Long, name: String, runs: List&lt;TimerTaskDb.RunRecord&gt;, enabled: Boolean): LinearLayout</ID>
@@ -690,7 +692,9 @@
     <ID>LongParameterList:ScanDeduperTest.kt$ScanDeduperTest$( id: Int, x: Int, y: Int, w: Int, h: Int, txt: String, interactive: Boolean = false, descendants: Set&lt;Int&gt; = emptySet() )</ID>
     <ID>LongParameterList:SecurityUi.kt$SecurityUi$( ctx: Context, tool: String, arg: String, risk: SecurityConfig.RiskLevel, display: String? = null, template: String = "tool_exec", title: String? = null, body: String? = null, allowLabel: String = "", rejectLabel: String = "", decision: ((Boolean) -&gt; Unit)? = null, options: List&lt;String&gt; = emptyList(), allowCustom: Boolean = false, textResult: ((String) -&gt; Unit)? = null )</ID>
     <ID>LongParameterList:SettingsStatus.kt$(title: String, subtitle: String, iconRes: Int, seed: Int, onClick: () -&gt; Unit, subRef: ((TextView) -&gt; Unit)? = null)</ID>
-    <ID>LongParameterList:TableFiller.kt$TableFiller$( context: Context, markwon: Markwon, renderLock: Any, hsv: HorizontalScrollView, block: TableBlock, fullText: String, changed: MutableCollection&lt;View&gt;? = null, )</ID>
+    <ID>LongParameterList:TableFiller.kt$TableFiller$( context: Context, markwon: Markwon, renderLock: Any, hsv: HorizontalScrollView, block: TableBlock, fullText: String, changed: MutableCollection&lt;View&gt;? = null, streaming: Boolean = false, )</ID>
+    <ID>LongParameterList:TableSegmentView.kt$TableSegmentView$(context: Context, markwon: Markwon, renderLock: Any, block: TableBlock, fullText: String, streaming: Boolean = false)</ID>
+    <ID>LongParameterList:TextSegmentView.kt$TextSegmentView$(context: Context, markwon: Markwon, renderLock: Any, text: String, maxWidthPx: Int, streaming: Boolean = false)</ID>
     <ID>LongParameterList:Theme.kt$BaseTheme$( override val id: Int, override val nameRes: Int, override val bg: Int, override val surface: Int, override val primary: Int, override val primaryLight: Int, override val text: Int, override val sub: Int, override val divider: Int, override val inputBg: Int, override val stroke: Int, override val danger: Int, override val dangerLight: Int, override val accent: Int, override val bubbleAi: Int, override val bubbleAiText: Int, override val bubbleUser: Int, override val bubbleUserText: Int, override val thinkBg: Int, override val thinkText: Int, override val radius: RadiusTokens, override val spacing: SpacingTokens, override val typography: TypeTokens, override val shadow: ShadowTokens )</ID>
     <ID>LongParameterList:TimerReconciler.kt$TimerReconciler$( ctx: Context, t: TimerTaskDb.Task, due: Long, kind: String, why: String, fields: Map&lt;String, String&gt; )</ID>
     <ID>LongParameterList:TimerReconciler.kt$TimerReconciler$(ctx: Context, db: TimerTaskDb, t: TimerTaskDb.Task, due: Long, now: Long, reason: String)</ID>
@@ -698,6 +702,7 @@
     <ID>LongParameterList:TimerRunsDb.kt$(taskId: Long, slotTs: Long, startTs: Long, ok: Boolean, catchUp: Boolean, result: String?)</ID>
     <ID>LongParameterList:ToolExecutor.kt$ToolExecutor$(context: Context, name: String, argRaw: String, hotLoaded: MutableSet&lt;String&gt;, silent: Boolean = false, allowTools: Set&lt;String&gt; = emptySet())</ID>
     <ID>LoopWithTooManyJumpStatements:AiBubbleContentView.kt$for</ID>
+    <ID>LoopWithTooManyJumpStatements:AiBubbleFinish.kt$&lt;no name provided&gt;$while</ID>
     <ID>LoopWithTooManyJumpStatements:AiBubbleHolder.kt$AiBubbleHolder$for</ID>
     <ID>LoopWithTooManyJumpStatements:AiBubbleTypewriter.kt$for</ID>
     <ID>LoopWithTooManyJumpStatements:ApiClientTest.kt$MockServer$while</ID>
@@ -770,7 +775,6 @@
     <ID>MagicNumber:AiBubbleAppend.kt$0.001</ID>
     <ID>MagicNumber:AiBubbleAppend.kt$0.3</ID>
     <ID>MagicNumber:AiBubbleAppend.kt$0.7</ID>
-    <ID>MagicNumber:AiBubbleAppend.kt$1_000_000L</ID>
     <ID>MagicNumber:AiBubbleAppend.kt$1_000_000_000.0</ID>
     <ID>MagicNumber:AiBubbleContentView.kt$1.45f</ID>
     <ID>MagicNumber:AiBubbleContentView.kt$10</ID>
@@ -796,7 +800,9 @@
     <ID>MagicNumber:AiBubbleInline.kt$180L</ID>
     <ID>MagicNumber:AiBubbleInline.kt$180f</ID>
     <ID>MagicNumber:AiBubbleInline.kt$200</ID>
+    <ID>MagicNumber:AiBubbleInline.kt$200L</ID>
     <ID>MagicNumber:AiBubbleInline.kt$24</ID>
+    <ID>MagicNumber:AiBubbleInline.kt$26</ID>
     <ID>MagicNumber:AiBubbleInline.kt$3</ID>
     <ID>MagicNumber:AiBubbleInline.kt$4</ID>
     <ID>MagicNumber:AiBubbleInline.kt$40</ID>
@@ -810,6 +816,7 @@
     <ID>MagicNumber:AiBubbleLoading.kt$16</ID>
     <ID>MagicNumber:AiBubbleLoading.kt$20</ID>
     <ID>MagicNumber:AiBubbleLoading.kt$2400L</ID>
+    <ID>MagicNumber:AiBubbleLoading.kt$26</ID>
     <ID>MagicNumber:AiBubbleLoading.kt$3</ID>
     <ID>MagicNumber:AiBubbleLoading.kt$5</ID>
     <ID>MagicNumber:AiBubbleLoading.kt$6</ID>
@@ -853,8 +860,6 @@
     <ID>MagicNumber:AiBubbleTypewriter.kt$240.0</ID>
     <ID>MagicNumber:AiBubbleTypewriter.kt$3</ID>
     <ID>MagicNumber:AiBubbleTypewriter.kt$3.0</ID>
-    <ID>MagicNumber:AiBubbleTypewriter.kt$30</ID>
-    <ID>MagicNumber:AiBubbleTypewriter.kt$30.0</ID>
     <ID>MagicNumber:AiBubbleTypewriter.kt$300</ID>
     <ID>MagicNumber:AiBubbleTypewriter.kt$320</ID>
     <ID>MagicNumber:AiBubbleTypewriter.kt$40</ID>
@@ -867,6 +872,7 @@
     <ID>MagicNumber:AiBubbleTypewriter.kt$8</ID>
     <ID>MagicNumber:AiBubbleTypewriter.kt$80</ID>
     <ID>MagicNumber:AiBubbleTypewriter.kt$80.0</ID>
+    <ID>MagicNumber:AiBubbleTypewriter.kt$800_000_000.0</ID>
     <ID>MagicNumber:AiBubbleTypewriter.kt$8_000_000L</ID>
     <ID>MagicNumber:AiBubbleTypewriter.kt$960.0</ID>
     <ID>MagicNumber:AiStatusTimeline.kt$0x00FFFFFF</ID>
@@ -2632,7 +2638,10 @@
     <ID>MagicNumber:StreamUiBridge.kt$StreamUiBridge.&lt;no name provided&gt;.&lt;no name provided&gt;$3000L</ID>
     <ID>MagicNumber:StreamUiBridge.kt$StreamUiBridge.&lt;no name provided&gt;.&lt;no name provided&gt;$50L</ID>
     <ID>MagicNumber:TableFiller.kt$TableFiller$12f</ID>
+    <ID>MagicNumber:TableFiller.kt$TableFiller$8</ID>
+    <ID>MagicNumber:TableFiller.kt$TableFiller$80</ID>
     <ID>MagicNumber:TableSegmentView.kt$TableSegmentView$0.5f</ID>
+    <ID>MagicNumber:TableSegmentView.kt$TableSegmentView$12</ID>
     <ID>MagicNumber:TableSegmentView.kt$TableSegmentView$12f</ID>
     <ID>MagicNumber:TableSegmentView.kt$TableSegmentView$14f</ID>
     <ID>MagicNumber:TableSegmentView.kt$TableSegmentView$6</ID>
@@ -2909,7 +2918,6 @@
     <ID>MagicNumber:TtsTextNormalizer.kt$TtsTextNormalizer$0xFE00</ID>
     <ID>MagicNumber:TtsTextNormalizer.kt$TtsTextNormalizer$0xFE0F</ID>
     <ID>MagicNumber:TtsTextNormalizer.kt$TtsTextNormalizer$3</ID>
-    <ID>MagicNumber:Typewriter.kt$TypewriterCenter.&lt;no name provided&gt;$60</ID>
     <ID>MagicNumber:Ui.kt$SwitchView$0.12f</ID>
     <ID>MagicNumber:Ui.kt$SwitchView$0x22000000</ID>
     <ID>MagicNumber:Ui.kt$SwitchView$178</ID>
@@ -3179,15 +3187,11 @@
     <ID>MaxLineLength:AboutActivity.kt$AboutActivity$communityCard</ID>
     <ID>MaxLineLength:AboutActivity.kt$AboutActivity$setOnClickListener { Agreements.showReadonly(this@AboutActivity, getString(R.string.about_22), Agreements.disclaimerText(this@AboutActivity)) }</ID>
     <ID>MaxLineLength:AboutActivity.kt$AboutActivity$setOnClickListener { Agreements.showReadonly(this@AboutActivity, getString(R.string.about_24), Agreements.privacyText(this@AboutActivity)) }</ID>
-    <ID>MaxLineLength:AiBubbleAppend.kt$android.util.Log.d("StreamDbg", "delta len=" + text.length + " gapMs=" + ((nowNs - lastDeltaNs) / 1_000_000L) + " total=" + b.text.length)</ID>
     <ID>MaxLineLength:AiBubbleHolder.kt$AiBubbleHolder$"^\\s*&lt;/?(?:tool_call|tool_calls|tool_name|tool_use|tool_result|tool_detail|function_call|function_calls|invoke|arg_key|arg_value)\\s*&gt;\\s*$"</ID>
     <ID>MaxLineLength:AiBubbleInline.kt$val s = (if (toolIsError(b.result)) host.getString(R.string.tool_status_failed) else host.getString(R.string.tool_status_success)) + toolDurationText(ms.coerceAtLeast(0))</ID>
     <ID>MaxLineLength:AiBubbleLoading.kt$pendingToolLabel = if (kb &gt;= 1) host.getString(R.string.tool_generating_kb, label, kb) else host.getString(R.string.tool_generating, label)</ID>
     <ID>MaxLineLength:AiBubbleLoading.kt$return if (s &lt; 60L) host.getString(R.string.elapsed_sec, s) else host.getString(R.string.elapsed_min, s / 60L, (s % 60L).toString().padStart(2, '0'))</ID>
-    <ID>MaxLineLength:AiBubbleStatus.kt$Log.d("SlowDbg", "statusToggle expand=" + statusExpanded + " slowMul=" + TypewriterCenter.slowMul() + " dur=" + statusToggleAnimMs())</ID>
     <ID>MaxLineLength:AiBubbleThinking.kt$topMargin = if (col.childCount == 0) host.dp(Ui.SP3) else host.dp(Ui.SP5)</ID>
-    <ID>MaxLineLength:AiBubbleTypewriter.kt$Log.d("ALPHAFIX", "holder refreshMsgAlpha blocks=" + contentBlocks.size + " dimmed=" + contentBlocks.count { it.dimBaseBg != 0 })</ID>
-    <ID>MaxLineLength:AiBubbleTypewriter.kt$val vis = if (visView != null) { val r = android.graphics.Rect(); visView.getGlobalVisibleRect(r); r.height() == 0 } else false</ID>
     <ID>MaxLineLength:AiStatusTimeline.kt$StatusEvent$internal</ID>
     <ID>MaxLineLength:ApiCaps.kt$m.contains("vl") || m.contains("vision") || m.contains("omni") -&gt; setOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_IMAGE, ApiConfig.CAP_TOOL)</ID>
     <ID>MaxLineLength:ApiCaps.kt$p.id == "deepseek" &amp;&amp; (m.contains("vision") || m.contains("flash")) -&gt; setOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_IMAGE, ApiConfig.CAP_TOOL)</ID>
@@ -3505,19 +3509,11 @@
     <ID>MaxLineLength:MainActivityRichBubble.kt$e.ms &gt; 0L &amp;&amp; toolIsError(e.result) -&gt; getString(R.string.tool_status_failed) + toolDurationText(e.ms)</ID>
     <ID>MaxLineLength:MainActivityRichBubble.kt$internal</ID>
     <ID>MaxLineLength:MainActivityRows.kt$is ChatRow.AiRich -&gt; aiBubbleWithThinking(row.thinking, row.content, row.tools, row.timeline, row.id)</ID>
-    <ID>MaxLineLength:MainActivitySession.kt$Log.d("SCROLLDBG", "openSession commit id=" + id + " scrolled=" + scrolled + " uScroll=" + scrollUserScrolled + " itemCount=" + chatAdapter.itemCount + " attached=" + chatRec.isAttachedToWindow + " h=" + chatRec.height)</ID>
     <ID>MaxLineLength:MainActivitySession.kt$chatAdapter.insert(0, ChatRow.Sys(nextTempRowId(), getString(R.string.ma_sys_window_hint, MEM_WINDOW))) { scrollAfterCommit() }</ID>
     <ID>MaxLineLength:MainActivitySetupChat.kt$if (on) this@setupRootLayout.getString(R.string.voice_auto_on) else this@setupRootLayout.getString(R.string.voice_auto_off)</ID>
     <ID>MaxLineLength:MainActivitySetupChat.kt$post { setImageResource(if (VoiceConfig.enabled(this@setupRootLayout)) R.drawable.ic_voice_on else R.drawable.ic_voice_off) }</ID>
-    <ID>MaxLineLength:MainActivitySetupInit.kt$Log.d("SCROLLDBG", "finishCreate recent=" + recent.size + " canOpen=" + canOpen + " attached=" + chatRec.isAttachedToWindow + " h=" + chatRec.height + " itemCount=" + chatAdapter.itemCount)</ID>
     <ID>MaxLineLength:MainActivitySetupPanels.kt$browserBarTakeover.text = if (browserPage.taken) getString(R.string.browser_giveback) else getString(R.string.browser_takeover)</ID>
     <ID>MaxLineLength:MainActivitySetupPanels.kt$browserBarTakeover.text = if (taken) getString(R.string.browser_giveback) else getString(R.string.browser_takeover)</ID>
-    <ID>MaxLineLength:MainActivityStyles.kt$Log.d("ALPHAFIX", "applyChatBackground msgBubbleAlpha=" + msgBubbleAlpha + " load=" + ChatBackgroundActivity.loadMsgAlpha(this))</ID>
-    <ID>MaxLineLength:MainActivityStyles.kt$Log.d("ALPHAFIX", "child i=" + i + " pos=" + chatRec.getChildAdapterPosition(c) + " rootTag=" + c.tag + " rootBg=" + (c.background?.javaClass?.simpleName ?: "null"))</ID>
-    <ID>MaxLineLength:MainActivityStyles.kt$Log.d("ALPHAFIX", "refreshMsgAlphaOnBubbles alpha=" + alpha + " child=" + chatRec.childCount + " rows=" + chatAdapter.currentList.size)</ID>
-    <ID>MaxLineLength:MainActivityStyles.kt$Log.d("AVFIX", "refresh enter stamp=" + stamp + " last=" + lastAvatarStamp + " busy=" + session.aiBusy + " msgs=" + messages.size)</ID>
-    <ID>MaxLineLength:MainActivityStyles.kt$if (session.aiBusy || messages.isEmpty()) { Log.d("AVFIX", "refresh early-return busy=" + session.aiBusy + " msgs=" + messages.size); return }</ID>
-    <ID>MaxLineLength:MainActivityStyles.kt$if (v.background != null) Log.d("ALPHAFIX", "applybg v=" + v.javaClass.simpleName + " tag=" + v.tag + " bg=" + v.background.javaClass.simpleName + " gd=" + (v.background is android.graphics.drawable.GradientDrawable))</ID>
     <ID>MaxLineLength:MainActivityUserContent.kt$&lt;no name provided&gt;$override fun onClick(widget: View)</ID>
     <ID>MaxLineLength:MainActivityUserContent.kt$if (eBmp == null) decodeVideoThumbnailBg(f, resources.displayMetrics.density, this@renderUserContent)</ID>
     <ID>MaxLineLength:MainActivityUserContent.kt$sb.setSpan(BadgeSpan(badge, resources.displayMetrics.density), start, start + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)</ID>
@@ -3534,8 +3530,9 @@
     <ID>MaxLineLength:MainUiModelPopup.kt$sb.setSpan(Ui.centerDot(act, Ui.GREEN, 6), s, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)</ID>
     <ID>MaxLineLength:MainUiModelPopup.kt$val allCaps = listOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_IMAGE, ApiConfig.CAP_VIDEO, ApiConfig.CAP_AUDIO, ApiConfig.CAP_TOOL)</ID>
     <ID>MaxLineLength:MainUiSessionMenu.kt$Toast.makeText(this, if (s.pinned) getString(R.string.mui_toast_unpinned) else getString(R.string.mui_toast_pinned), Toast.LENGTH_SHORT).show()</ID>
-    <ID>MaxLineLength:MarkdownContentRenderer.kt$MarkdownContentRenderer$TableFiller.fill(context, markwon, renderLock, view as HorizontalScrollView, seg.block, fullText, changed = lastTouched)</ID>
-    <ID>MaxLineLength:MarkdownContentRenderer.kt$MarkdownContentRenderer$is MarkdownSegment.Text -&gt; TextSegmentView.create(context, markwon, renderLock, seg.text.trim('\n'), maxWidthPx())</ID>
+    <ID>MaxLineLength:MarkdownContentRenderer.kt$MarkdownContentRenderer$TableFiller.fill(context, markwon, renderLock, view as HorizontalScrollView, seg.block, fullText, changed = lastTouched, streaming = streaming)</ID>
+    <ID>MaxLineLength:MarkdownContentRenderer.kt$MarkdownContentRenderer$is MarkdownSegment.Table -&gt; TableSegmentView.create(context, markwon, renderLock, seg.block, fullText, streaming)</ID>
+    <ID>MaxLineLength:MarkdownContentRenderer.kt$MarkdownContentRenderer$is MarkdownSegment.Text -&gt; TextSegmentView.create(context, markwon, renderLock, seg.text.trim('\n'), maxWidthPx(), streaming)</ID>
     <ID>MaxLineLength:McpClientManager.kt$McpClientManager$/** serverName -&gt; 该 server 的工具清单(线程安全: reload 清空与并发 callTool/spec 读并存, 用 ConcurrentHashMap 避免 ConcurrentModificationException) */</ID>
     <ID>MaxLineLength:McpConfigActivity.kt$McpConfigActivity$bottom</ID>
     <ID>MaxLineLength:McpConfigActivity.kt$McpConfigActivity$content</ID>
@@ -3704,11 +3701,13 @@
     <ID>MaxLineLength:StreamUiBridge.kt$StreamUiBridge.&lt;no name provided&gt;$MemoryKeeper.push("assistant", replyText, activity.replySessionId, activity.messages.size - 1)</ID>
     <ID>MaxLineLength:StreamUiBridge.kt$StreamUiBridge.&lt;no name provided&gt;$activity.messages.add(MemoryDb.SessionMsg("assistant", replyText, snap.first, snap.second, snap.third, nowTs))</ID>
     <ID>MaxLineLength:StreamUiBridge.kt$StreamUiBridge.&lt;no name provided&gt;$val snap = Triple(holder.thinkingSnapshot(), holder.toolsSnapshot(), holder.timelineSnapshot())</ID>
+    <ID>MaxLineLength:TableSegmentView.kt$TableSegmentView$fun</ID>
     <ID>MaxLineLength:TaskFgs.kt$val alert = NotificationChannel(TaskService.CHANNEL_ALERT_ID, "定时任务失败告警", NotificationManager.IMPORTANCE_DEFAULT)</ID>
     <ID>MaxLineLength:TaskFgs.kt$val channel = NotificationChannel(TaskService.CHANNEL_ID, getString(R.string.ts_channel_name), NotificationManager.IMPORTANCE_LOW)</ID>
     <ID>MaxLineLength:TaskNotify.kt$internal</ID>
     <ID>MaxLineLength:TaskRun.kt$LocalEngine.chat(this@runTimerTask, history, cb, silentMode = true, allowTools = allowTools, taskId = taskId)</ID>
     <ID>MaxLineLength:TaskRun.kt$val allowTools = task.allowTools.split(',').map { SecurityConfig.normalizeAllowKey(it) }.filter { it.isNotEmpty() }.toSet()</ID>
+    <ID>MaxLineLength:TextSegmentView.kt$TextSegmentView$fun</ID>
     <ID>MaxLineLength:TimerBootJobService.kt$TimerBootJobService.Companion$.</ID>
     <ID>MaxLineLength:TimerHealthActivity.kt$TimerHealthActivity$private</ID>
     <ID>MaxLineLength:TimerHealthActivity.kt$TimerHealthActivity$text = TimerTaskUi.fmt(r.startTs) + " · " + (r.result ?: getString(R.string.timer_fail_no_summary))</ID>
@@ -3882,7 +3881,8 @@
     <ID>NestedBlockDepth:SshFiles.kt$internal fun sshLs(context: Context, arg: String): String</ID>
     <ID>NestedBlockDepth:StreamSanitizerParse.kt$internal fun StreamSanitizer.parseBlock(raw: String): Pair&lt;String, String&gt;?</ID>
     <ID>NestedBlockDepth:StreamSanitizerPump.kt$internal fun StreamSanitizer.pump(final: Boolean)</ID>
-    <ID>NestedBlockDepth:TableFiller.kt$TableFiller$fun fill( context: Context, markwon: Markwon, renderLock: Any, hsv: HorizontalScrollView, block: TableBlock, fullText: String, changed: MutableCollection&lt;View&gt;? = null, )</ID>
+    <ID>NestedBlockDepth:TableFiller.kt$TableFiller$fun fill( context: Context, markwon: Markwon, renderLock: Any, hsv: HorizontalScrollView, block: TableBlock, fullText: String, changed: MutableCollection&lt;View&gt;? = null, streaming: Boolean = false, )</ID>
+    <ID>NestedBlockDepth:TableFiller.kt$TableFiller$private fun streamingDisplayText(src: String): String</ID>
     <ID>NestedBlockDepth:TableScanner.kt$TableScanner$fun scan(block: TableBlock, maxRows: Int, maxCols: Int): TableShape</ID>
     <ID>NestedBlockDepth:TaskService.kt$TaskService$override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int</ID>
     <ID>NestedBlockDepth:ToolExecutor.kt$ToolExecutor$fun execute(context: Context, name: String, argRaw: String, hotLoaded: MutableSet&lt;String&gt;, silent: Boolean = false, allowTools: Set&lt;String&gt; = emptySet()): String</ID>
@@ -4007,6 +4007,7 @@
     <ID>ReturnCount:MainActivityPermissionGuide.kt$internal fun MainActivity.startNextSpecialPermission()</ID>
     <ID>ReturnCount:MainActivityPickers.kt$internal fun MainActivity.hasUsableCamera(): Boolean</ID>
     <ID>ReturnCount:MainActivityRichBubble.kt$fun obtainSeg(seg: String): View?</ID>
+    <ID>ReturnCount:MainActivityScroll.kt$&lt;no name provided&gt;$override fun onPreDraw(): Boolean</ID>
     <ID>ReturnCount:MainActivityScroll.kt$internal fun MainActivity.alignTurnToViewport()</ID>
     <ID>ReturnCount:MainActivityScroll.kt$internal fun MainActivity.imeLiftToBottom()</ID>
     <ID>ReturnCount:MainActivityScroll.kt$internal fun MainActivity.imeWasAtBottom(): Boolean</ID>
@@ -4501,6 +4502,7 @@
     <ID>TooManyFunctions:WebFetch.kt$io.github.aixtin.nyral.WebFetch.kt</ID>
     <ID>TooManyFunctions:WebSearch.kt$io.github.aixtin.nyral.WebSearch.kt</ID>
     <ID>TooManyFunctions:WorkDir.kt$WorkDir</ID>
+    <ID>UnusedParameter:AiBubbleMotion.kt$host: MainActivity</ID>
     <ID>UnusedParameter:ArtifactStore.kt$ArtifactStore$context: Context</ID>
     <ID>UnusedParameter:DebugChat.kt$c: Context</ID>
     <ID>UnusedParameter:DebugInput.kt$c: Context</ID>

@@ -98,7 +98,6 @@ import android.widget.Toast
             } else {
                 // 吸底修复: AsyncListDiffer 的 onCommitted 可能迟到(用户切会话后已开始上翻),
                 // 用户已触摸列表就让位, 不再拉底打断阅读(不触摸则正常定位底部)
-                val lmDbg = chatRec.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager
                 if (!scrollUserScrolled) jumpToBottom()
             }
         }
