@@ -7,7 +7,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.TextSwitcher
 import android.widget.TextView
 
 // ===================== 过程区(2026-12-06 从 AiBubbleInline 拆出) =====================
@@ -103,24 +102,27 @@ internal fun AiBubbleHolder.refreshProgressSummary() {
     }
 }
 
-/** 点摘要: 弹出已完成过程的全文(纯文本列表, 不改 item 布局) */
+/** 点摘要: 弹出已完成过程的全文(数据侧时间线, 与思考行/工具行点击同源同格式) */
 internal fun AiBubbleHolder.showProgressHistory() {
-    val items = progressHistory.map { rowPlainText(it) }.filter { it.isNotBlank() }
-    if (items.isEmpty()) return
+    val events = statusEvents().map { it.first }
+    if (events.isEmpty()) return
     // 2026-12-07: 系统弹窗换底部只读面板(与门禁/询问共用底座)
-    host.showViewerSheet(host.getString(R.string.progress_expand), items.joinToString("\n\n"))
+    host.showViewerSheet(host.getString(R.string.progress_expand), progressBodyText(host, events))
 }
 
-/** 递归取一行里的全部文本(思考行/工具行都是纯文本行) */
-private fun rowPlainText(v: View): String = when (v) {
-    is TextSwitcher -> (v.currentView as? TextView)?.text?.toString().orEmpty()
-    is TextView -> v.text?.toString().orEmpty()
-    is ViewGroup -> (0 until v.childCount)
-        .map { rowPlainText(v.getChildAt(it)) }
-        .filter { it.isNotBlank() }
-        .joinToString(" ")
-    else -> ""
-}
+/** 过程面板正文(2026-12-09 统一): 思考=全文(超 12000 字截断防重排), 工具=名称/参数/结果 */
+internal fun progressBodyText(host: android.content.Context, events: List<StatusEvent>): String =
+    events.mapNotNull { e ->
+        when (e.type) {
+            "think" -> safeTimelineText(host, e.text)
+            "tool" -> buildString {
+                append("\uD83D\uDD27 ").append(e.name)
+                if (e.arg.isNotBlank()) append(" · ").append(safeTimelineText(host, e.arg, 2000))
+                if (e.result.isNotBlank()) append("\n→ ").append(safeTimelineText(host, e.result))
+            }
+            else -> null
+        }
+    }.joinToString("\n\n")
 
 /** 收尾: 过程区收敛成只剩摘要(动作行全部归档), 避免残留旧行与点击失效 */
 internal fun AiBubbleHolder.freezeProgress() {

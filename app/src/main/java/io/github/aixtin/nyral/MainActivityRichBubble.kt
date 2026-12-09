@@ -385,13 +385,7 @@ private fun buildProgressSummaryRow(act: MainActivity, events: List<StatusEvent>
 
 /** 12-05: 历史过程全文弹窗(纯文本, 不改变列表高度) */
 private fun showProgressHistoryDialog(act: MainActivity, events: List<StatusEvent>) {
-    val body = events.joinToString("\n\n") { e ->
-        if (e.type == "think") {
-            thinkingSummaryLine(act, e.text) + "\n" + e.text.trim()
-        } else {
-            act.getString(R.string.tool_title, e.name) + " · " + e.result.ifBlank { e.arg }.trim()
-        }
-    }
+    val body = progressBodyText(act, events)   // 2026-12-09: 与流式侧同一构建, 格式/截断口径一致
     // 2026-12-07: 系统弹窗换底部只读面板(与门禁/询问共用底座)
     act.showViewerSheet(act.getString(R.string.progress_expand), body)
 }

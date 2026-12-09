@@ -258,13 +258,10 @@ internal fun AiBubbleHolder.sealThinkRow(b: AiBubbleHolder.ThinkingBlock) {
     refreshProgressSummary()   // 12-05: 计数入摘要, 行留在槽里等下一件顶掉
 }
 
-/** 思考行点击: 原地展开/收起该思考段全文抽屉(单事件), 箭头指下/指右旋转 */
+/** 思考行点击: 打开底部「查看过程」面板展示当时快照(2026-12-09 统一入口, 不再原地展开抽屉) */
 internal fun AiBubbleHolder.toggleThinkDrawer(b: AiBubbleHolder.ThinkingBlock) {
-    val shell = b.rowShell ?: return
     val events = listOf(StatusEvent("think", b.text.toString(), "", "", ""))
-    val opened = toggleInlineDrawer(host, shell, events) { _, tv -> b.tlView = tv }
-    b.arrow?.animate()?.rotation(if (opened) 180f else 90f)?.setDuration(200)?.start()
-    if (!opened) b.tlView = null   // 收起: 释放时间线块引用(防悬挂刷新)
+    host.showViewerSheet(host.getString(R.string.progress_expand), progressBodyText(host, events))
 }
 
 // ==== 流式侧: 内联工具行 ====
@@ -300,10 +297,8 @@ internal fun AiBubbleHolder.sealToolRow(b: AiBubbleHolder.ToolBlock) {
     refreshProgressSummary()   // 12-05: 这一件的结果入摘要, 行留在槽里等下一件顶掉
 }
 
-/** 工具卡点击: 原地展开/收起该工具参数/结果抽屉(单事件) */
+/** 工具卡点击: 打开底部「查看过程」面板展示参数/结果快照(2026-12-09 统一入口) */
 internal fun AiBubbleHolder.toggleToolDrawer(b: AiBubbleHolder.ToolBlock) {
-    val shell = b.rowShell ?: return
     val events = listOf(StatusEvent("tool", "", b.name, b.arg, b.result ?: ""))
-    val opened = toggleInlineDrawer(host, shell, events) { _, tv -> b.tlView = tv }
-    if (!opened) b.tlView = null
+    host.showViewerSheet(host.getString(R.string.progress_expand), progressBodyText(host, events))
 }
