@@ -127,7 +127,21 @@ internal fun toggleInlineDrawer(
     host: MainActivity, anchor: View, events: List<StatusEvent>,
     onBody: ((Int, TextView) -> Unit)? = null
 ): Boolean {
-    val col = anchor.parent as? ViewGroup ?: return false
+    val anchorParent = anchor.parent as? ViewGroup ?: return false
+    // 2026-12-09 修复: 思考行/工具行住在水平动作槽里(12-05 双槽设计), 抽屉不能插进水平槽——
+    // 会被横向排到行右侧溢出屏幕不可见, 且槽高被顶成抽屉高、行垂直居中,
+    // 头部与行之间留出大段空白(真机取证: 输出中点思考行, 头部下方一片白)。
+    // 改插到槽所在的竖直容器(过程区)里槽的下一位; 行直接住在竖直列时维持原行为。
+    val col: ViewGroup
+    val insertIdx: Int
+    if (anchorParent is LinearLayout && anchorParent.orientation == LinearLayout.HORIZONTAL) {
+        val box = anchorParent.parent as? ViewGroup ?: return false
+        col = box
+        insertIdx = box.indexOfChild(anchorParent) + 1
+    } else {
+        col = anchorParent
+        insertIdx = col.indexOfChild(anchor) + 1
+    }
     // 2026-12-09 移除接管标记: 0c37a4d 无状态化重写已定「轻按不冻结跟随」,
     // 抽屉开合的高度位移由下方 preDraw 滚动校正钉住, 不再需要接管让位
     val existing = col.findViewWithTag<View>(anchor)
@@ -150,7 +164,7 @@ internal fun toggleInlineDrawer(
     )
     val targetH = drawer.measuredHeight.coerceAtLeast(1)
         .coerceAtMost(host.dp(200))   // 轻量版: 抽屉限高 200dp, 超出内部滚动
-    col.addView(drawer, col.indexOfChild(anchor) + 1, LinearLayout.LayoutParams(
+    col.addView(drawer, insertIdx, LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, targetH).apply {
         topMargin = host.dp(4)
     })

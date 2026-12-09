@@ -59,6 +59,7 @@ internal fun AiBubbleHolder.intoProgressSlot(row: View) {
     while (slot.childCount > 0) {
         val old = slot.getChildAt(0)
         slot.removeView(old)
+        closeDrawerOf(old)
         progressHistory.add(old)
     }
     (row.parent as? ViewGroup)?.removeView(row)
@@ -71,6 +72,12 @@ internal fun AiBubbleHolder.intoProgressSlot(row: View) {
     refreshProgressSummary()
     // 槽高改贴合内容后, 行换装(思考行/工具卡高度不同)会改变过程区高度: 补一次对齐防顶出视口
     host.chatRec.post { host.alignTurnToViewport() }
+}
+
+/** 归档行时顺手收掉它展开中的抽屉(抽屉挂在过程区, 行进历史后抽屉会成孤儿) */
+private fun AiBubbleHolder.closeDrawerOf(anchor: View) {
+    val box = progressBox ?: return
+    box.findViewWithTag<View>(anchor)?.let { box.removeView(it) }
 }
 
 /** 摘要文案: 已思考字数 · 工具数 (由数据 reduce, 不做增量累加) */
@@ -121,6 +128,7 @@ internal fun AiBubbleHolder.freezeProgress() {
     while (slot.childCount > 0) {
         val v = slot.getChildAt(0)
         slot.removeView(v)
+        closeDrawerOf(v)
         progressHistory.add(v)
     }
     slot.visibility = View.GONE
