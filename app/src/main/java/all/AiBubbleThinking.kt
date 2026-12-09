@@ -10,13 +10,9 @@ import android.widget.TextView
 /** 思考段开始: 新建思考块(多轮思考按真实顺序进脉络时间线), 内联思考行切 💭 态实时刷新片段 */
 internal fun AiBubbleHolder.showThinking() {
     sealCurrentContent()   // 先冻结当前正文段, 后续正文新起气泡(思考/工具与正文交错时正文拆段)
-    removeStatus()
     // 原地换装(2026-12-02): 记下三点行槽位, 思考行原位顶替, 消除删行+插行的切换跳变
     val slot = loadingRow?.let { lr -> (lr.parent as? ViewGroup)?.let { p -> p to p.indexOfChild(lr) } }
     stopLoading()
-    waitStage = host.getString(R.string.stage_think)
-    waitStartMs = System.currentTimeMillis()
-    statusSealed = false
     var b = activeThinking
     if (b == null || b.collapsed) {
         b = AiBubbleHolder.ThinkingBlock()
@@ -33,7 +29,6 @@ internal fun AiBubbleHolder.showThinking() {
         ensureThinkRow(b, slot)   // 内联思考行: 已存在则移到列末尾跟随最新活动; slot 非空时原位顶替三点行
         refreshThinkSnippet(b, force = true)   // 思考事件即时上屏, 不等节流
     }
-    scheduleRefresh()
 }
 
 internal fun AiBubbleHolder.appendThinking(text: String) {
@@ -49,7 +44,6 @@ internal fun AiBubbleHolder.appendThinking(text: String) {
         }
         updateThinkingViews(b)
     }
-    scheduleRefresh()
 }
 
 /** 跨 delta 换行对: 旧文以 \n 结尾且新文以 \n 开头, 合成一次段落分隔 */
@@ -88,7 +82,6 @@ internal fun AiBubbleHolder.collapseThinking() {
     val b = activeThinking ?: return
     if (b.collapsed) return
     b.collapsed = true
-    lastThinkChars = b.count   // 记住封段字数: 计数从"N字"过渡到"已思考N字", 不瞬间断尾
     activeThinking = null
     if (!ModeConfig.actionTrack()) {
         // 内联思考行: 封段原地把流式片段换成首行摘要, 箭头出现提示可展开

@@ -1146,9 +1146,6 @@
     <string name="think_summary_fallback">思考过程</string>
     <string name="think_summary_chars">（%1$d字）</string>
     <string name="count_chars">%1$d字</string>
-    <string name="count_tools">工具 %1$d</string>
-    <string name="stage_think">思考</string>
-    <string name="stage_tool">工具</string>
     <string name="tool_status_ok">成功</string>
     <string name="tool_status_err">失败</string>
     <string name="hist_today">"今天 "</string>

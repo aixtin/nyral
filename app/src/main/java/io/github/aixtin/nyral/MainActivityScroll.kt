@@ -78,24 +78,6 @@ internal fun MainActivity.revealClippedShortReply() {
     }
 }
 
-/** 用户接管滚动(09-24): 点击状态行展开/收起思考/工具时间线时, 点击落在可点击子 view 上,
- *  RV 的 onTouch 不触发, 自动滚动源畅通会把视口拉底;
- *  展开/收起点击视同用户接管, 置标记掐断一切自动拉底(贴底或下轮发送时自动复位) */
-internal fun MainActivity.markUserTakeover() {
-    scrollUserScrolled = true
-}
-
-/** 流式状态行展开/收起后的滚动补偿(09-24): 状态行 col 高度变化引起 RV 布局漂移,
- *  用 getLocationInWindow 实测展开前后 col 顶部窗口位移差, 反向 scrollBy 钉住原位 */
-internal fun MainActivity.compensateStatusToggle(col: View, colH0: Int, colBaseY: Int = -1) {
-    chatRec.post {
-        val loc = IntArray(2)
-        col.getLocationInWindow(loc)
-        val delta = if (colBaseY >= 0) loc[1] - colBaseY else col.height - colH0
-        if (delta != 0) chatRec.scrollBy(0, delta)
-    }
-}
-
 /**
  * 本轮对齐(2026-12-06 抄底重做; 2026-12-08 无状态化重写): 聊天滚动的唯一不变量,
  * 所有滚动入口只调这一个函数。「本轮」= 最后一条用户消息起到列表末尾。

@@ -34,9 +34,6 @@ internal fun AiBubbleHolder.resumeTypewriter() {
     }
 }
 
-/** 状态行是否活跃(思考/工具阶段单行状态行在屏): 供 MainActivity 判断状态行锚底(09-24) */
-internal fun AiBubbleHolder.hasStatusRow(): Boolean = statusCol != null
-
 /** 墨水节奏(方案2): 最近环形窗瞬时速率(字符/秒), 直接反映当前吐字快慢;
  *  窗未填满或全为停顿采样时回落 EMA, 保证起步期不误判 */
 internal fun AiBubbleHolder.instRate(): Double {

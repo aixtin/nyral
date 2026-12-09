@@ -72,8 +72,6 @@ internal fun AiBubbleHolder.stripMarkdownForChat(raw: String): String {
 
 internal fun AiBubbleHolder.finishContent() {
     VoiceSpeaker.finishTurn(rowSeq)
-    waitStage = ""   // 收尾: 等待计时结束
-    waitStartMs = 0L
     done = true
     stopLoading()
     if (contentBlocks.isEmpty() && toolBlocks.isEmpty() && thinkingBlocks.isEmpty()) {
@@ -84,7 +82,6 @@ internal fun AiBubbleHolder.finishContent() {
         // 空正文占位(2026-12-09): 重试后仍只思考无正文, 明确提示不再静默
         addLine("(这轮只输出了思考, 没有正文)", THINK_TEXT, italic = true)
     }
-    sealStatusSummary()   // 收尾定格: 状态行定格为"💭 已思考X字 · 🔧 N个工具"
     freezeProgress()      // 12-05: 收尾收敛, 只留摘要行
     // 未封段的正文章节在此一并收尾(整体完成不再追加)
     activeContent?.let {
@@ -125,42 +122,13 @@ internal fun AiBubbleHolder.finishContent() {
     attachReplayRow()
 }
 
-/** 收尾定格: 停轮播藏计数, 状态行定格为摘要(可点击展开时间线);
- *  无思考且无工具(纯正文)则整行移除 */
-internal fun AiBubbleHolder.sealStatusSummary() {
-    statusSealed = true
-    cancelCarousel()
-    if (ModeConfig.actionTrack()) return   // 行动轨道常显, 不折叠为摘要(方案A)
-    val thinkChars = thinkingBlocks.sumOf { it.count }
-    val tools = toolBlocks.size
-    if (thinkChars <= 0 && tools <= 0) {
-        removeStatusRow()
-        return
-    }
-    statusCounter?.visibility = View.GONE
-    // 2026-10-25 用户确认: 输出正文时不回退/不转换为"已思考X字",
-    // 保留"调用了什么工具、思考了什么"的展示, 正文输出后正常定格
-    // 定格 = 保留轮播最后片段(思考尾部摘要/工具名), 仅停轮播隐藏计数; 片段为空才兜底摘要文案
-    val cur = (statusSwitcher?.currentView as? TextView)?.text?.toString()
-    if (cur.isNullOrBlank()) {
-        lastSnippet = statusSummaryText(host, thinkChars, tools)
-        statusSwitcher?.setText(lastSnippet)
-    }
-}
-
-internal fun AiBubbleHolder.removeStatusRow() {
-    cancelCarousel()
-    if (ModeConfig.actionTrack()) return   // 行动轨道随消息保留(方案A)
-    statusWrap?.let { w -> (w.parent as? ViewGroup)?.removeView(w) }
-    statusWrap = null
-    statusCol = null
-    statusSwitcher = null
-    statusCounter = null
-    statusArrow = null
-    timelineView = null
-    statusExpanded = false
-    lastSnippet = null
-    lastThinkChars = 0
+/** 出错清理(2026-10-29 温和化): 停活动指示/停逐字, 不再气泡内红字——错误卡由 MainActivity 成行展示 */
+internal fun AiBubbleHolder.showError() {
+    stopLoading()
+    contentBlocks.forEach { it.typeActive = false }   // 出错即停打
+    TypewriterCenter.unregister(this)
+    removeBodyDots()   // 三点占位一并撤掉, 流式行随后整体移除
+    done = true
 }
 
 /**
@@ -245,24 +213,6 @@ internal fun AiBubbleHolder.jsonEscape(s: String): String {
     }
     sb.append('"')
     return sb.toString()
-}
-
-/** 出错清理(2026-10-29 温和化): 停活动指示/停逐字, 不再气泡内红字——错误卡由 MainActivity 成行展示 */
-internal fun AiBubbleHolder.showError() {
-    waitStage = ""   // 错误: 等待计时结束
-    waitStartMs = 0L
-    removeStatus()
-    stopLoading()
-    removeStatusRow()   // 出错: 状态行(轮播/计数)整体移除, 不再残留活动指示
-    contentBlocks.forEach { it.typeActive = false }   // 出错即停打
-    TypewriterCenter.unregister(this)
-    removeBodyDots()   // 三点占位一并撤掉, 流式行随后整体移除
-    done = true
-}
-
-internal fun AiBubbleHolder.removeStatus() {
-    statusView?.let { bubbleBox?.removeView(it) }
-    statusView = null
 }
 
 internal fun AiBubbleHolder.addLine(text: String, color: Int, italic: Boolean, selectable: Boolean = true): TextView {

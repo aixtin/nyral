@@ -9,21 +9,6 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-internal fun AiBubbleHolder.scheduleRefresh() {
-    if (refreshPending) return
-    refreshPending = true
-    uiHandler.postDelayed({
-        refreshPending = false
-        flush()
-    }, 16)
-}
-
-/** 一次性应用最新文本 + 滚动到底, 每帧最多一次; 正文渲染交给打字机(typeTick), 此处只管状态行(计数/展开块),
- *  片段轮播独立节奏(driveCarousel), 避免双重 setText 互抢导致抽搐 */
-internal fun AiBubbleHolder.flush() {
-    updateStatusCounter()
-    refreshExpandedTimeline()
-}
 
 /** 思考块内只显示最后一段: 尾段起点增量维护(appendThinking/showThinking), 不再每 delta 全文倒扫 */
 internal fun AiBubbleHolder.tailThinking(b: AiBubbleHolder.ThinkingBlock): String {
@@ -160,7 +145,7 @@ internal fun AiBubbleHolder.stopDotsTimer() {
 
 /** 生成等待指示(阶段1 请求/翻记忆期): 三点指示器; 状态行存在时状态行即活动指示, 不再重复 */
 internal fun AiBubbleHolder.showLoading() {
-    if (loadingRow != null || contentBlocks.isNotEmpty() || statusCol != null) return
+    if (loadingRow != null || contentBlocks.isNotEmpty()) return
     // v8.7 呼吸闪烁降噪: 原三点错相位无限呼吸(900ms 循环 alpha 0.25~1.0)在聊天模式下
     // 与头像气泡相邻, 视觉呈"头像跟气泡呼吸式闪烁"(用户反馈); 改为静态三点保持加载语义,
     // 消息到达后由 stopLoading 移除, 不再循环明暗

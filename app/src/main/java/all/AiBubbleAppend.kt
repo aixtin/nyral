@@ -8,8 +8,6 @@ internal fun AiBubbleHolder.appendContent(rawText: String) {
     VoiceSpeaker.feed(text)
     if (text.isEmpty()) return
     clearToolPending()   // 正文开始输出: 参数生成提示让位
-    waitStage = ""   // 正文开始输出: 等待计时结束
-    removeStatus()
     // 静默分层(阶段4): 正文输出期不停止三点占位——内容静默累积后台排版,
     // 用户视野保持"正在输入"; 占位在收尾原位切换成真实气泡+打字显现
     ensureBodyDots()

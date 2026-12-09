@@ -41,8 +41,6 @@ internal const val LIVE_TICK_MS = 200L
 /** 思考摘要节流(2026-11-06): 句末即时切, 其余按此间隔节流, 胶囊文字不再逐字闪 */
 internal const val THINK_TITLE_THROTTLE_NS = 600_000_000L
 // ==== 单行状态行(09-24 重构) ====
-/** 片段轮播停留时长(ms): 展示→停约1s→切下一片段(快速刷新形态) */
-internal const val STATUS_CAROUSEL_MS = 1000L
 /** 片段最大字符数: 超长截断加省略号 */
 internal const val STATUS_SNIPPET_LEN = 20
 /** 思考交互自适应(2026-10-31): 点击思考入口, 内容 <= 阈值就地展开, 超出弹底部抽屉;
@@ -50,7 +48,6 @@ internal const val STATUS_SNIPPET_LEN = 20
 
 internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTickable {
     internal var bubbleBox: LinearLayout? = null
-    internal var statusView: TextView? = null
     // 思考块列表: 每段思考独立一行, 按真实顺序竖向排列成时间线
     internal val thinkingBlocks = ArrayList<ThinkingBlock>()
     internal var activeThinking: ThinkingBlock? = null
@@ -113,20 +110,12 @@ internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTicka
     internal var instFill = 0
     internal var charBudget = 0.0         // 浮点字符预算累积器(严格按速率推进, 消除"每帧+1"的强制快打)
     internal var lastTitleNs = 0L         // 思考摘要上次刷新时间(句末即时切, 其余 600ms 节流)
-    internal var lastTlRefreshNs = 0L     // 展开态时间线全文块上次刷新(200ms 节流, 防每帧全量重排)
 
     // 帧级节流: 高频 delta 合并到 16ms 一帧刷新一次, 避免全量 setText + 滚动积压导致卡顿/拖影
     internal val uiHandler = Handler(Looper.getMainLooper())
-    internal var refreshPending = false
 
-    // ==== 单行状态行(09-24 重构): 流式期间思考/工具不再建独立大气泡, 统一进单行状态行 ====
-    // 形态: [💭/🔧 片段轮播(TextSwitcher 淡入淡出)] + [字数/工具计数实时跳动], 点击原地展开脉络时间线
-    // statusCol = chatWrap 外层行内的竖容器(状态行+展开的时间线同属一个头像行)
-    internal var statusCol: LinearLayout? = null
-    internal var statusWrap: View? = null         // 状态行整行挂到 bubbleBox 的实际 view(chatWrap 外层)
     // ==== 内联呈现(2026-12-01, 青春版同款): 整条回复一个头像 ====
-    // 思考行/工具行/正文段按真实顺序竖排在同一列(contentCol), 该列整体包进单个 chatWrap(头像);
-    // 旧状态行/片段轮播机制(statusCol 及以下至 waitStage)退役, 代码暂留待清理批删除
+    // 思考行/工具行/正文段按真实顺序竖排在同一列(contentCol), 该列整体包进单个 chatWrap(头像)
     internal var contentCol: LinearLayout? = null
     // ==== 行动轨道(方案A 原型): 时间轴分轨 —— 行动珠子轨道 + 无框文本轨道 ====
     // 开启 actionTrack 时, 思考/工具不再折叠进轮播状态行, 而是沿时间轴实时补珠子;
@@ -134,16 +123,6 @@ internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTicka
     internal var trackCol: LinearLayout? = null   // 轨道容器(行动行/正文无框行的纵向容器)
     internal var trackEndRow: View? = null        // 轨道末尾 route 结尾标记行(流程终点)
     internal var trackWrap: View? = null          // 轨道整条挂到 bubbleBox 的实际 view(chatWrap 外层)
-    internal var statusSwitcher: TextSwitcher? = null
-    internal var statusCounter: TextView? = null
-    internal var statusArrow: TextView? = null   // 轻量版形态: 思考结束后出现的展开箭头(›)
-    internal var statusExpanded = false          // 状态行是否已展开脉络时间线
-    internal var statusToggleAnim: ValueAnimator? = null  // 展开/收起动画(09-24)
-    internal var timelineView: View? = null      // 展开的时间线容器
-    internal var carouselRunnable: Runnable? = null   // 片段轮播驱动
-    internal var lastSnippet: String? = null     // 当前展示片段(相同不重切, 避免动画空转)
-    internal var lastThinkChars = 0              // 思考封段时的字数(完成→收尾间计数过渡展示)
-    internal var statusSealed = false            // 收尾定格后不再轮播
     // 12-05: 正文开始输出后, 前面的思考行/工具行收成一条摘要(点击展开还原)
     internal var progressSummary: TextView? = null
     internal val progressRows = ArrayList<View>()
@@ -151,8 +130,6 @@ internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTicka
     internal var progressAction: LinearLayout? = null
     internal val progressHistory = ArrayList<View>()
     internal var progressOpen = false
-    internal var waitStartMs = 0L                // 等待计时起点(思考/工具态), 0=未激活
-    internal var waitStage = ""                  // 等待阶段名("思考"/"工具"), 非空=计时激活
 
     // 输出中暗色态(解决闪感): AI 流式输出期间气泡背景+文字亮度压低(暗色降低逐字刷新感知),
     // 输出完成(finishTypeRender)后渐亮回原始色, 视觉上"安静打字 -> 完成后亮起";
