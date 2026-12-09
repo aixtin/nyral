@@ -195,12 +195,24 @@ internal fun MainActivity.showModelList() {
             overScrollMode = View.OVER_SCROLL_NEVER
             clipToPadding = false
         }
-        wrap.measure(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        val maxH = dp(420)
+        // 分屏/小窗适配: 高度上限取锚点上方可用空间(窗格顶到 modelBtn), 宽度上限取窗格内宽,
+        // 避免 PopupWindow 按 WRAP_CONTENT 全量展开后顶部溢出窗格被屏幕边缘裁切
+        val rootV = modelBtn.rootView
+        val winLoc = IntArray(2)
+        rootV.getLocationOnScreen(winLoc)
+        val btnLoc = IntArray(2)
+        modelBtn.getLocationOnScreen(btnLoc)
+        val availH = btnLoc[1] - winLoc[1] - dp(8)
+        val maxH = maxOf(dp(120), minOf(dp(420), availH))
+        val maxW = rootV.width - dp(24)
+        wrap.measure(
+            View.MeasureSpec.makeMeasureSpec(maxW, View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(maxH, View.MeasureSpec.AT_MOST))
+        val popW = minOf(wrap.measuredWidth, maxW)
         val popH = minOf(wrap.measuredHeight, maxH)
         if (modelPopup == null) {
             // focusable=false: 不抢输入框焦点, 键盘保持弹出; 弹窗浮在键盘上方
-            modelPopup = PopupWindow(wrap, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, false).apply {
+            modelPopup = PopupWindow(wrap, popW, popH, false).apply {
                 elevation = dp(10).toFloat()
                 isTouchable = true
                 isOutsideTouchable = true

@@ -9,7 +9,6 @@ import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.PopupWindow
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import org.json.JSONArray
@@ -69,7 +68,7 @@ internal fun ModelEditActivity.showModelPicker(models: List<String>) {
     models.forEach { m ->
         pickCaps[m] = (selectedModelCaps[m] ?: ApiConfig.guessModelCaps(m)).toMutableSet()
     }
-    val (dlg, box) = Ui.dialog(this, getString(R.string.dialog_pick_models))
+    val (dlg, contentBox, bottomBox) = Ui.dialogFixed(this, getString(R.string.dialog_pick_models), 0.85)
 
     val listBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     models.forEachIndexed { i, m ->
@@ -144,10 +143,9 @@ internal fun ModelEditActivity.showModelPicker(models: List<String>) {
         renderPickCapsRow()
         listBox.addView(capsRow)
     }
-    box.addView(ScrollView(this).apply { addView(listBox) },
-        LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(360)))
+    contentBox.addView(listBox)
 
-    box.addView(Ui.primaryBtn(this, getString(R.string.dialog_ok)) {
+    bottomBox.addView(Ui.primaryBtn(this, getString(R.string.dialog_ok)) {
         dlg.dismiss()
         selectedModels.clear()
         selectedModels.addAll(models.filterIndexed { i, _ -> checked[i] })
@@ -162,7 +160,7 @@ internal fun ModelEditActivity.showModelPicker(models: List<String>) {
     }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
         topMargin = dp(12)
     })
-    box.addView(Ui.dialogCancelBtn(this, getString(R.string.dialog_cancel)) { dlg.dismiss() }, LinearLayout.LayoutParams(
+    bottomBox.addView(Ui.dialogCancelBtn(this, getString(R.string.dialog_cancel)) { dlg.dismiss() }, LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
         topMargin = dp(10)
     })
