@@ -40,5 +40,7 @@ internal fun MainActivity.adjustBrowserWindow() {
     val captionH = if (captionActive) dp(CAPTION_H_DP) + dp(Ui.SP2) else 0
     val h = (ibLoc[1] - top - gap - captionH).coerceAtLeast(dp(120))
     browserPage.setWindowRect(top, h)
-    if (captionActive) placeBrowserCaption(top, h, gap)
+    // 字幕条自下而上锚定输入栏上缘: 矮窗格下窗口被 120dp floor 撑过间隙时,
+    // 字幕条浮在窗口底缘之上, 不叠压输入行(见 placeBrowserCaption 注释)
+    if (captionActive) placeBrowserCaption(ibLoc[1] - captionH)
 }

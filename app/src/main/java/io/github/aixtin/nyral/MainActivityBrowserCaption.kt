@@ -118,22 +118,24 @@ internal fun MainActivity.buildCaptionPanelUi() {
     captionPanelText = body
 }
 
-/** 依浏览器窗口矩形定位字幕条: 贴在窗口底缘下方 gap 处 */
-internal fun MainActivity.placeBrowserCaption(top: Int, browserH: Int, gap: Int) {
+/** 定位字幕条: 底缘恒锚定输入栏上缘(capTop = 输入栏顶缘 - 字幕条高度, 内含 8dp 间隙)。
+ *  空间充裕时与旧"窗口底缘+gap"锚法逐像素等价; 矮窗格(横屏分屏)下浏览器窗口被 120dp
+ *  最小高度撑过间隙时, 字幕条浮在窗口底缘之上, 不再叠压输入行/锁/骷髅按钮。 */
+internal fun MainActivity.placeBrowserCaption(capTop: Int) {
     val cap = browserCaption ?: return
     val lp = (cap.layoutParams as? FrameLayout.LayoutParams)
         ?: FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(CAPTION_H_DP))
-    lp.topMargin = top + browserH + gap
+    lp.topMargin = capTop
     lp.height = dp(CAPTION_H_DP)
     lp.leftMargin = dp(Ui.SP4)
     lp.rightMargin = dp(Ui.SP4)
     cap.layoutParams = lp
     // 展开面板跟随字幕条: 键盘弹出/收起时字幕条位移, 面板同步贴到新位置(否则停在顶起位置不掉下来)
     if (captionPanel?.visibility == View.VISIBLE) {
-        val newBottom = (root.height - (top + browserH + gap) + dp(Ui.SP2)).coerceAtLeast(dp(Ui.SP2))
+        val newBottom = (root.height - capTop + dp(Ui.SP2)).coerceAtLeast(dp(Ui.SP2))
         val plp = captionPanel?.layoutParams as? FrameLayout.LayoutParams
         if (plp == null || plp.bottomMargin != newBottom) {
-            layoutCaptionPanel(top + browserH + gap)
+            layoutCaptionPanel(capTop)
         }
     }
 }
