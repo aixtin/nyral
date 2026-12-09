@@ -80,6 +80,10 @@ internal fun AiBubbleHolder.finishContent() {
         addLine("(无内容)", BUBBLE_AI_TEXT, italic = false)
         return
     }
+    if (contentBlocks.isEmpty() && toolBlocks.isEmpty() && thinkingBlocks.isNotEmpty()) {
+        // 空正文占位(2026-12-09): 重试后仍只思考无正文, 明确提示不再静默
+        addLine("(这轮只输出了思考, 没有正文)", THINK_TEXT, italic = true)
+    }
     sealStatusSummary()   // 收尾定格: 状态行定格为"💭 已思考X字 · 🔧 N个工具"
     freezeProgress()      // 12-05: 收尾收敛, 只留摘要行
     // 未封段的正文章节在此一并收尾(整体完成不再追加)

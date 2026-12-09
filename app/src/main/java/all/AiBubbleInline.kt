@@ -128,7 +128,8 @@ internal fun toggleInlineDrawer(
     onBody: ((Int, TextView) -> Unit)? = null
 ): Boolean {
     val col = anchor.parent as? ViewGroup ?: return false
-    host.markUserTakeover()   // 展开/收起视同用户接管, 防自动滚动追底
+    // 2026-12-09 移除接管标记: 0c37a4d 无状态化重写已定「轻按不冻结跟随」,
+    // 抽屉开合的高度位移由下方 preDraw 滚动校正钉住, 不再需要接管让位
     val existing = col.findViewWithTag<View>(anchor)
     if (existing != null) {
         col.removeView(existing)

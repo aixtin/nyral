@@ -243,11 +243,16 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
                         "(如记忆与当前事实冲突, 以当前信息为准; 若确实无关可忽略):\n${res.restartWith}"))
                 continue
             }
-            if (toolCalls.isEmpty() && res.accumulated.isBlank() && toolCount > 0 && !retriedEmpty) {
-                // 模型对工具结果无有效输出: 引导重试一次, 避免"调了工具却没结果"
+            if (toolCalls.isEmpty() && res.accumulated.isBlank() && !retriedEmpty) {
+                // 空输出兜底(2026-12-09): 两种形态统一引导重试一次——
+                // ① 调了工具却没结果; ② 推理模型只输出 reasoning_content 就正常收尾
+                //    (无工具无正文, 此前直接 onDone("") 落库成"只有思考行没有正文")
                 retriedEmpty = true
-                messages.put(JSONObject().put("role", "user").put("content",
-                    "你刚才没有输出任何内容。请直接根据工具返回结果回答用户, 如仍需调用工具请继续发起 tool_calls。"))
+                val nudge = if (toolCount > 0)
+                    "你刚才没有输出任何内容。请直接根据工具返回结果回答用户, 如仍需调用工具请继续发起 tool_calls。"
+                else
+                    "你刚才只输出了思考, 没有输出任何正文。请直接给出给用户看的回答, 不要只思考。"
+                messages.put(JSONObject().put("role", "user").put("content", nudge))
                 continue
             }
             full.append(capOut(res.accumulated))

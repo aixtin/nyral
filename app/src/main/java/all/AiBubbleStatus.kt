@@ -187,7 +187,7 @@ internal fun AiBubbleHolder.toggleStatusExpand() {
     // 2026-11-29 用户拍板: 撤掉 200 字分流, 统一原地展开——抽屉限高 200dp 内部滚动,
     // 长思考直接在抽屉里滚, 不再弹底部面板(观感如被截断)
     val col = statusCol ?: return
-    host.markUserTakeover()   // 展开/收起视同用户接管, 防自动滚动追底(09-24)
+    // 2026-12-09 移除接管标记(同 toggleInlineDrawer): 轻按不冻结跟随, 位移由 compensateStatusToggle 钉住
     statusToggleAnim?.cancel()
     val colH0 = col.height
     val colBaseY = IntArray(2).also { col.getLocationInWindow(it) }[1]
