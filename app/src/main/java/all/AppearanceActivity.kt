@@ -22,9 +22,9 @@ import android.widget.Toast
 
 /**
  * 外观设置（设置 → 外观 → 外观设置）— Discord 行式列表。
+ * - 标题设置分组（置顶，避免键盘遮挡输入框）：主页标题 / 侧栏标题 / 侧栏便签 扁平化输入框，唯一保存按钮
  * - 聊天分组：聊天模式（开关）/ 聊天背景（值+箭头）/ 主题（值+箭头）
  * - 功能分组：视频直发 / 知识库 / 输入澄清 / 行动轨道 / 崩溃上报（开关）
- * - 标题设置分组：主页标题 / 侧栏标题 / 侧栏便签 扁平化输入框，唯一保存按钮
  */
 class AppearanceActivity : Activity() {
 
@@ -53,6 +53,42 @@ class AppearanceActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(scroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+
+        // ---- 分组：标题设置 ----
+        content.addView(Ui.groupLabel(this, getString(R.string.appr_02)))
+        val cardTitle = Ui.card(this)
+        // 主页标题
+        cardTitle.addView(sectionTitle(getString(R.string.appr_03)))
+        cardTitle.addView(flatInput(
+            hint = getString(R.string.appr_04),
+            current = TitleConfig.mainTitle(),
+            maxLen = 20,
+            ref = { et -> mainTitleInput = et }
+        ))
+        // 侧栏标题
+        cardTitle.addView(sectionTitle(getString(R.string.appr_06)))
+        cardTitle.addView(flatInput(
+            hint = getString(R.string.appr_07),
+            current = TitleConfig.drawerTitle(),
+            maxLen = 20,
+            ref = { et -> drawerTitleInput = et }
+        ))
+        // 侧栏便签
+        cardTitle.addView(sectionTitle(getString(R.string.appr_09)))
+        cardTitle.addView(flatInput(
+            hint = getString(R.string.appr_10),
+            current = TitleConfig.drawerNote(),
+            maxLen = 18,
+            ref = { et -> drawerNoteInput = et },
+            multiline = true
+        ))
+        cardTitle.addView(saveRow(getString(R.string.appr_12), {
+            TitleConfig.setMainTitle(mainTitleInput.text.toString().trim())
+            TitleConfig.setDrawerTitle(drawerTitleInput.text.toString().trim())
+            TitleConfig.setDrawerNote(drawerNoteInput.text.toString().trim())
+            Toast.makeText(this, getString(R.string.appr_13), Toast.LENGTH_SHORT).show()
+        }))
+        content.addView(cardTitle)
 
         // ---- 分组：聊天 ----
         content.addView(Ui.groupLabel(this, getString(R.string.appr_grp_chat)))
@@ -104,41 +140,7 @@ class AppearanceActivity : Activity() {
         cardFunc.addView(actionRow(R.drawable.ic_voice_on, getString(R.string.appr_voice_title), { voiceLabel() }) { showVoicePicker() })
         content.addView(cardFunc)
 
-        // ---- 分组：标题设置 ----
-        content.addView(Ui.groupLabel(this, getString(R.string.appr_02)))
-        val cardTitle = Ui.card(this)
-        // 主页标题
-        cardTitle.addView(sectionTitle(getString(R.string.appr_03)))
-        cardTitle.addView(flatInput(
-            hint = getString(R.string.appr_04),
-            current = TitleConfig.mainTitle(),
-            maxLen = 20,
-            ref = { et -> mainTitleInput = et }
-        ))
-        // 侧栏标题
-        cardTitle.addView(sectionTitle(getString(R.string.appr_06)))
-        cardTitle.addView(flatInput(
-            hint = getString(R.string.appr_07),
-            current = TitleConfig.drawerTitle(),
-            maxLen = 20,
-            ref = { et -> drawerTitleInput = et }
-        ))
-        // 侧栏便签
-        cardTitle.addView(sectionTitle(getString(R.string.appr_09)))
-        cardTitle.addView(flatInput(
-            hint = getString(R.string.appr_10),
-            current = TitleConfig.drawerNote(),
-            maxLen = 18,
-            ref = { et -> drawerNoteInput = et },
-            multiline = true
-        ))
-        cardTitle.addView(saveRow(getString(R.string.appr_12), {
-            TitleConfig.setMainTitle(mainTitleInput.text.toString().trim())
-            TitleConfig.setDrawerTitle(drawerTitleInput.text.toString().trim())
-            TitleConfig.setDrawerNote(drawerNoteInput.text.toString().trim())
-            Toast.makeText(this, getString(R.string.appr_13), Toast.LENGTH_SHORT).show()
-        }))
-        content.addView(cardTitle)
+
 
         setContentView(root)
     }
