@@ -176,13 +176,13 @@ object GenConfig {
     fun enabledEntries(c: Context): List<Entry> = configs(c).filter { it.enabled }
 
     // ---------- Key(加密存本机, 不出设备) ----------
-    fun keyOf(c: Context, e: Entry): String {
+    fun keyOf(e: Entry): String {
         if (e.apiKeyEnc.isBlank()) return ""
-        return Secrets.decrypt(c, e.apiKeyEnc) ?: ""
+        return Secrets.decrypt(e.apiKeyEnc) ?: ""
     }
 
-    fun entryWithKey(c: Context, e: Entry, key: String): Entry {
-        val enc = if (key.trim().isEmpty()) "" else Secrets.encrypt(c, key.trim())
+    fun entryWithKey(e: Entry, key: String): Entry {
+        val enc = if (key.trim().isEmpty()) "" else Secrets.encrypt(key.trim())
         return e.copy(apiKeyEnc = enc)
     }
 
@@ -295,7 +295,7 @@ object GenConfig {
         if (list.isEmpty()) return "未配置任何生图厂商, 请先在 设置 → AI 生成 添加并测试。"
         val sb = StringBuilder()
         list.forEach { e ->
-            val keyState = if (keyOf(c, e).isBlank()) "未填Key" else "Key已填"
+            val keyState = if (keyOf(e).isBlank()) "未填Key" else "Key已填"
             val used = monthUsed(c); val max = quotaMax(c)
             val price = if (e.contract.pricePerImage > 0) "约 ${e.contract.pricePerImage} 元/张" else "价格未知"
             val flag = if (e.isDefault) " [默认]" else ""

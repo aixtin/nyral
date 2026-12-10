@@ -1,12 +1,10 @@
 package io.github.aixtin.nyral
 
-import android.app.AlertDialog
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 
 // ===================== 过程区(2026-12-06 从 AiBubbleInline 拆出) =====================
@@ -33,7 +31,7 @@ internal fun AiBubbleHolder.ensureProgressArea() {
         gravity = Gravity.CENTER_VERTICAL
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, host.dp(PROGRESS_SUM_DP))
-        setOnClickListener { it.tapFeel(); showProgressHistory() }
+        clickYieldingBrowserEdge(host) { tapFeel(); showProgressHistory() }
     }
     val action = LinearLayout(host).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -67,7 +65,7 @@ internal fun AiBubbleHolder.intoProgressSlot(row: View) {
         ViewGroup.LayoutParams.WRAP_CONTENT,
     ).apply { gravity = Gravity.CENTER_VERTICAL }
     slot.addView(row, lp)
-    row.fadeUpIn(host)
+    row.fadeUpIn()
     refreshProgressSummary()
     // 槽高改贴合内容后, 行换装(思考行/工具卡高度不同)会改变过程区高度: 补一次对齐防顶出视口
     host.chatRec.post { host.alignTurnToViewport() }
@@ -135,7 +133,7 @@ internal fun AiBubbleHolder.freezeProgress() {
     }
     slot.visibility = View.GONE
     progressSummary?.let { tv ->
-        tv.setOnClickListener { it.tapFeel(); showProgressHistory() }
+        tv.clickYieldingBrowserEdge(host) { tv.tapFeel(); showProgressHistory() }
         tv.isClickable = true
     }
     refreshProgressSummary()

@@ -1,36 +1,8 @@
 package io.github.aixtin.nyral
 
 import android.content.Context
-import android.content.SharedPreferences
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.os.Build
-import android.os.Environment
-import android.os.PowerManager
-import android.os.SystemClock
-import android.provider.Settings
-import android.util.Base64
-import android.util.Log
-import android.view.KeyEvent
-import android.view.MotionEvent
-import org.json.JSONArray
 import org.json.JSONObject
-import java.io.BufferedReader
-import java.io.File
-import java.io.ByteArrayOutputStream
-import java.io.InputStreamReader
 import java.io.OutputStream
-import java.net.InetAddress
-import java.net.ServerSocket
-import java.net.Socket
-import java.security.MessageDigest
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
-import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 
 // ================= 无障碍控制第三方 App (/v1/app/*, 桥接 UiControlService) =================
 internal fun DebugServer.appScan(out: OutputStream) {
@@ -103,10 +75,10 @@ internal fun DebugServer.shRun(c: Context, out: OutputStream, body: String) {
 }
 
 /** /v1/status: 就地脚本能力状态(root 可用性, 供调试侧判断提权能力) */
-internal fun DebugServer.statusJson(c: Context): JSONObject {
+internal fun DebugServer.statusJson(): JSONObject {
     val o = JSONObject()
     o.put("sh_run", JSONObject()
-        .put("root", ScriptEngine.isRootAvailable(c))
+        .put("root", ScriptEngine.isRootAvailable())
         .put("danger_block", true))
     return o
 }

@@ -1,26 +1,8 @@
 package io.github.aixtin.nyral
 
-import android.app.Activity
-import android.graphics.drawable.GradientDrawable
-import android.os.Bundle
-import android.view.MotionEvent
-import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.PopupWindow
-import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
-import org.json.JSONArray
-import io.github.aixtin.nyral.R
-import org.json.JSONObject
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
-import kotlin.math.ceil
 
 /** 渲染已选子模型列表：每个模型 = 模型名 + ✕ 移除 + 能力勾选/标注
  *  手动模型: 每行下可独立勾选能力（文本固定，图片/视频/音频/工具调用独立开关）

@@ -199,7 +199,7 @@ class PermissionsActivity : Activity() {
                 setOnClickListener { item.request(this@PermissionsActivity) }
                 Ui.press(this)
             }
-            addView(Ui.iconBadgeRes(this@PermissionsActivity, item.iconRes, item.name.hashCode()))
+            addView(Ui.iconBadgeRes(this@PermissionsActivity, item.iconRes))
             addView(LinearLayout(this@PermissionsActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {

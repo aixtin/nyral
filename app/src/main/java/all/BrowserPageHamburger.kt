@@ -1,42 +1,15 @@
 package io.github.aixtin.nyral
 
-import android.annotation.SuppressLint
-import android.app.Dialog
-import android.content.Context
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.os.Build
-import android.os.SystemClock
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
-import android.webkit.JavascriptInterface
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceRequest
-import android.webkit.WebSettings
-import android.webkit.CookieManager
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import android.webkit.ValueCallback
-import android.webkit.WebChromeClient.FileChooserParams
-import android.net.Uri
-import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import java.util.concurrent.CountDownLatch
-import android.widget.Toast
-import kotlin.math.abs
-import kotlin.math.roundToInt
-import io.github.aixtin.nyral.animateHamburgerSink
-import io.github.aixtin.nyral.hamburgerDragEnd
 
 
 /* ===================== 底部导航栏 / 引擎管理 / 本地数据 ===================== */

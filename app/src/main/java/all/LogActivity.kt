@@ -1,6 +1,5 @@
 package io.github.aixtin.nyral
 
-import io.github.aixtin.nyral.R
 
 import android.app.Activity
 import android.content.ContentValues
@@ -9,7 +8,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
-import android.view.View
 import android.view.ViewGroup
 import android.provider.MediaStore
 import android.widget.LinearLayout

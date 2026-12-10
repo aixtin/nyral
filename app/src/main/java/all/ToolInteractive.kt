@@ -1,10 +1,6 @@
 package io.github.aixtin.nyral
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.util.Base64
-import java.io.ByteArrayOutputStream
 import org.json.JSONObject
 
 internal fun ToolExecutor.askUser(context: Context, argRaw: String): String {

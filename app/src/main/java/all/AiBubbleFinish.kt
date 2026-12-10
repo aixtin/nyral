@@ -1,8 +1,6 @@
 package io.github.aixtin.nyral
 
 import android.graphics.Typeface
-import android.view.View
-import android.view.ViewGroup
 import android.widget.TextView
 /**
  * 阶段3 pending 抑制文件/产品卡: AI 流式打字期间(消息未完成, isLoading 态)不展示卡片标记的裸文本,

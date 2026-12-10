@@ -2,7 +2,6 @@ package io.github.aixtin.nyral
 
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
-import android.view.Gravity
 import android.view.MotionEvent
 import android.view.ViewGroup
 import android.widget.LinearLayout

@@ -3,19 +3,19 @@ package io.github.aixtin.nyral
 import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.Typeface
-import android.media.MediaPlayer
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
-import androidx.media3.exoplayer.ExoPlayer
 import android.widget.Toast
 import android.widget.FrameLayout
-import android.widget.PopupWindow
 import android.widget.LinearLayout
 import android.widget.ImageView
 import android.widget.TextView
+
+private const val DRAWER_MASK_ELEVATION_DP = 12
+
 internal fun MainActivity.setupBrowserBar() {
     // 2026-10-30 改版: 取消输入框上方的 ⌃ 折叠手柄与悬浮控制条(展开面板/遮罩那套全废),
     // 只留"面板""接管"两个入口, 挂在状态带右侧; 常态 GONE, 浏览器打开时才显示
@@ -167,18 +167,31 @@ internal fun MainActivity.setupAttachPanelAndSideDrawer() {
         ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
     // 左侧抽屉: 遮罩 + 面板
     drawerMask = View(this).apply {
-        setBackgroundColor(Color.parseColor("#66000000"))
+        // 与卡片同轮廓、同变换的压暗层; 透明度由 DrawerMotion 按 drawerP 统一驱动
+        setBackgroundColor(Color.BLACK)
         alpha = 0f
         visibility = View.GONE
-        elevation = dp(8).toFloat()
+        clipToOutline = true
+        outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: android.graphics.Outline) {
+                outline.setRoundRect(0, 0, view.width, view.height, drawerRadiusPx())
+            }
+        }
+        elevation = dp(DRAWER_MASK_ELEVATION_DP).toFloat()
         setOnClickListener { closeDrawer() }
     }
     root.addView(drawerMask, FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     buildDrawer()
     // 全局已 adjustNothing(见 onCreate 开头): 键盘始终纯悬浮, 主界面与抽屉底部都不被顶起, 无需按焦点切换
+    // 抽屉背景铺满全屏, 让卡片上下留白与抽屉同色; 内容 wrapper 仍保持 DRAWER_WIDTH
     root.addView(drawerPanel, FrameLayout.LayoutParams(
-        DRAWER_WIDTH, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START))
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START))
+    // 抽屉层级压到壁纸层之下(用户拍板): 壁纸与主界面同层滑走, 抽屉从最底下露出
+    if (root.indexOfChild(drawerPanel) != 0) {
+        root.removeView(drawerPanel)
+        root.addView(drawerPanel, 0)
+    }
 }
 internal fun MainActivity.setupBrowserLayerAndCallbacks() {
     // 浏览器作底层内容层: 先于 main 挂载(同父容器后 addView 在上), 聊天层悬浮其上
@@ -197,6 +210,11 @@ internal fun MainActivity.setupBrowserLayerAndCallbacks() {
         val lp = main.layoutParams as FrameLayout.LayoutParams
         lp.bottomMargin = 0
         main.layoutParams = lp
+        // 2026-12-09: 关闭滑出时这两块做了淡出, 开关切换前先停掉动画并恢复不透明, 防重开残留半透明
+        statusWrap.animate().cancel()
+        browserCaption?.animate()?.cancel()
+        statusWrap.alpha = 1f
+        browserCaption?.alpha = 1f
         // 2026-12-05: 浏览器打开即隐藏消息列表(AI 输出改走字幕条), 不再让半透明气泡压在网页上
         chatRec.visibility = if (float) View.INVISIBLE else View.VISIBLE
         // 面板/接管入口只在浏览器打开时出现在状态带右侧, 浏览器关闭即隐藏
@@ -214,6 +232,22 @@ internal fun MainActivity.setupBrowserLayerAndCallbacks() {
         setChatFloatMode(true)
         browserPage.setBottomTakeoverVisible(false)
         adjustBrowserWindow()
+    }
+    // 2026-12-09: 关闭滑出起跑即恢复消息列表——原先等滑出结束才整块出现, 结尾一帧突跳(闪烁感);
+    // 交叉淡入会半透明气泡叠在滑出窗口上(双影残影), 改为立即全实显示, 残影交给窗口自身溶解
+    browserPage.onPreClose = {
+        chatRec.animate().cancel()
+        // 状态带(面板/接管)与浏览器一起退场: 它挂在输入栏内, 若等滑出结束才 GONE,
+        // 输入栏高度回缩会让消息列表在动画结束时整体下坠一格; 起跑前先收掉,
+        // 消息列表恢复时就是最终位置, 全程不动
+        statusWrap.visibility = View.GONE
+        chatRec.visibility = View.VISIBLE
+        // 空会话的欢迎卡也提前补回(幂等, 不会叠加)
+        if (messages.isEmpty()) appendWelcomeIntro()
+        // 字幕条随滑出同步淡出, 消除动画结束瞬间消失的跳变
+        browserCaption?.animate()?.alpha(0f)?.setDuration(280)
+            ?.setInterpolator(android.view.animation.DecelerateInterpolator(1.2f))
+            ?.start()
     }
     browserPage.onOpenChange = { open ->
         if (open) {

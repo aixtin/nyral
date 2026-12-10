@@ -1,9 +1,7 @@
 package io.github.aixtin.nyral
-import io.github.aixtin.nyral.R
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
@@ -17,21 +15,25 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import io.github.aixtin.nyral.animateDrawer
 internal fun MainActivity.buildDrawer() {
+    // 推挤式(2026-12-09): 面板沉底常驻, 关闭态 GONE(主界面透明, 常驻会透出), 开启后垫在主界面之下;
+    // 浅灰底(#EDEDED 主题灰)承托白卡片; 加宽 48dp 兜住弹簧过冲区(内容 wrapper 仍按 DRAWER_WIDTH 布局)
     drawerPanel = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setBackgroundColor(Ui.SURFACE)
-        translationX = -DRAWER_WIDTH.toFloat()
-        elevation = dp(8).toFloat()
+        setBackgroundColor(Ui.BG)
+        visibility = View.GONE
     }
-    // 头部: 与主页标题栏同款白底深色, 去掉蓝色大色块; 右上角迷你搜索框, 点击向左展开成可输入态
-    drawerPanel.addView(LinearLayout(this).apply {
+    // 内容视差 wrapper: 推挤时内容滞后于露出边缘, 由 DrawerMotion.renderDrawer 驱动
+    val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    drawerBody = body
+    drawerPanel.addView(body, android.widget.FrameLayout.LayoutParams(
+        DRAWER_WIDTH, ViewGroup.LayoutParams.MATCH_PARENT))
+    // 头部: 左侧标题/副标题, 右侧放大镜; 点击后搜索框在同一行向左展开
+    body.addView(LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(Ui.SP5), dp(Ui.SP5), dp(Ui.SP3), dp(Ui.SP4))
-        setBackgroundColor(Ui.SURFACE)
-        // 左侧标题列(weight=1)
+        setBackgroundColor(Ui.BG)
         addView(LinearLayout(this@buildDrawer).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -48,7 +50,6 @@ internal fun MainActivity.buildDrawer() {
                 setPadding(0, dp(Ui.SP1), 0, 0)
             }.also { drawerNoteText = it })
         })
-        // 右上角迷你搜索框: 折叠态=仅右侧极简放大镜(无背景), 点击放大镜向左展开成输入框(果冻), 再点放大镜收起
         searchWrap = LinearLayout(this@buildDrawer).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -72,7 +73,6 @@ internal fun MainActivity.buildDrawer() {
             }
         }
         searchWrap.addView(searchEdit, LinearLayout.LayoutParams(0, dp(30), 1f))
-        // 极简放大镜图标(右侧, 无背景): 点击展开输入框, 再次点击收起
         searchWrap.addView(View(this@buildDrawer).apply {
             background = searchIconBg(resources.displayMetrics.density)
             isClickable = true
@@ -86,7 +86,7 @@ internal fun MainActivity.buildDrawer() {
 
     // 中间区域：新会话 + 会话记录
     sessionList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-    drawerPanel.addView(LinearLayout(this).apply {
+    body.addView(LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
@@ -152,13 +152,13 @@ internal fun MainActivity.buildDrawer() {
             addView(sessionList)
         })
     })
-    drawerPanel.addView(View(this).apply {
+    body.addView(View(this).apply {
         setBackgroundColor(Ui.DIVIDER)
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
     })
             // D8: 底部收成一行纯图标(盾/文档/齿轮), 安全模式状态缩为盾图标右上色点
-    drawerPanel.addView(LinearLayout(this).apply {
+    body.addView(LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(Ui.SP5), dp(Ui.SP3), dp(Ui.SP5), dp(Ui.SP3))
@@ -255,7 +255,7 @@ internal fun MainActivity.openDrawer() {
     // 知识库入口显隐随开关联动(2026-10-19 老板): 开启则显示第三个入口, 关闭则隐藏
     kbEntryBtn?.visibility = if (KnowledgeBaseConfig.isEnabled(this)) View.VISIBLE else View.GONE
     // 面板/遮罩/主界面下沉三路统一动画
-    animateDrawer(true, 220)
+    animateDrawerTo(true)
 }
 
 internal val MainActivity.searchCollapsedW get() = dp(34)

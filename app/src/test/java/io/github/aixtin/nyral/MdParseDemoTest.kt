@@ -2,7 +2,6 @@ package io.github.aixtin.nyral
 
 import org.commonmark.ext.gfm.strikethrough.StrikethroughExtension
 import org.commonmark.ext.gfm.tables.TablesExtension
-import org.commonmark.node.FencedCodeBlock
 import org.commonmark.node.Heading
 import org.commonmark.node.Node
 import org.commonmark.node.Text

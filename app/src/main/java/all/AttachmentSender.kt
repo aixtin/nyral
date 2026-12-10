@@ -32,7 +32,6 @@ internal class AttachmentSender(internal val host: MainActivity) {
     internal val DIRECT_VIDEO_CODEC = "video/avc"
     internal val MAX_AUDIO_DIRECT_BYTES = 10 * 1024 * 1024 // 音频直发阈值: ≤10MB 且 ≤120s 直发(input_audio)
     internal val MAX_AUDIO_DIRECT_SEC = 120 * 1000L
-    internal val GIF_ANIM_MAX_BYTES = 20 * 1024 * 1024 // 动图转视频的源 GIF 上限(超出回退静态图), 防超大内存占用
 
     internal fun dp(v: Int) = host.dp(v)
 

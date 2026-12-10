@@ -41,7 +41,7 @@ object SshConfigStore {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val raw = prefs.getString("configs_json", null) ?: return emptyList()
         return try {
-            val arr = JSONArray(decrypt(context, raw))
+            val arr = JSONArray(decrypt(raw))
             (0 until arr.length()).map { i ->
                 val o = arr.getJSONObject(i)
                 SshConfig(
@@ -84,7 +84,7 @@ object SshConfigStore {
                 put("proxyPassphrase", c.proxyPassphrase ?: "")
             })
         }
-        val encrypted = encrypt(context, arr.toString())
+        val encrypted = encrypt(arr.toString())
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putString("configs_json", encrypted).apply()
     }
@@ -101,7 +101,7 @@ object SshConfigStore {
         return kg.generateKey()
     }
 
-    private fun encrypt(context: Context, plain: String): String {
+    private fun encrypt(plain: String): String {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
         val ct = cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
@@ -115,7 +115,7 @@ object SshConfigStore {
         return Base64.encodeToString(out, Base64.NO_WRAP)
     }
 
-    private fun decrypt(context: Context, encoded: String): String {
+    private fun decrypt(encoded: String): String {
         val data = Base64.decode(encoded, Base64.NO_WRAP)
         val ivLen = ((data[0].toInt() and 0xFF) shl 24) or ((data[1].toInt() and 0xFF) shl 16) or
                 ((data[2].toInt() and 0xFF) shl 8) or (data[3].toInt() and 0xFF)

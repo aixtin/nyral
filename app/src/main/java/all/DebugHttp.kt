@@ -1,36 +1,14 @@
 package io.github.aixtin.nyral
 
 import android.content.Context
-import android.content.SharedPreferences
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.os.Build
-import android.os.Environment
-import android.os.PowerManager
 import android.os.SystemClock
-import android.provider.Settings
 import android.util.Base64
 import android.util.Log
-import android.view.KeyEvent
-import android.view.MotionEvent
-import org.json.JSONArray
 import org.json.JSONObject
-import java.io.BufferedReader
 import java.io.File
-import java.io.ByteArrayOutputStream
-import java.io.InputStreamReader
 import java.io.OutputStream
-import java.net.InetAddress
-import java.net.ServerSocket
 import java.net.Socket
 import java.security.MessageDigest
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
-import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 
 internal fun DebugServer.handle(s: Socket, c: Context) {
     try {
@@ -137,17 +115,17 @@ internal fun DebugServer.handle(s: Socket, c: Context) {
                 method == "GET" && path == "/v1/trace" -> writeJson(out, 200, traceJson(), reuse)
                 method == "POST" && path == "/v1/trace" -> traceSet(out, body)
                 method == "POST" && path == "/v1/mem/search" -> memSearch(c, out, body)
-                method == "POST" && path == "/v1/chat" -> { chat(c, out, body); keepAlive = false }
+                method == "POST" && path == "/v1/chat" -> { chat(out, body); keepAlive = false }
                 // 2026-10-31: 调试侧停止入口(方案B 现场保留验证用)
                 // 与 UI 停止按钮同一入口 requestCancel: 置 cancelRequested + 断活跃连接 + 进程组刹车
                 method == "POST" && path == "/v1/cancel" -> {
                     LocalEngine.requestCancel()
                     writeJson(out, 200, JSONObject().put("cancelled", true), reuse)
                 }
-                method == "GET" && path == "/v1/screen" -> writeJson(out, 200, screenJson(c), reuse)
-                method == "POST" && path == "/v1/touch" -> touch(c, out, body)
-                method == "POST" && path == "/v1/key" -> key(c, out, body)
-                method == "POST" && path == "/v1/input" -> inputText(c, out, body)
+                method == "GET" && path == "/v1/screen" -> writeJson(out, 200, screenJson(), reuse)
+                method == "POST" && path == "/v1/touch" -> touch(out, body)
+                method == "POST" && path == "/v1/key" -> key(out, body)
+                method == "POST" && path == "/v1/input" -> inputText(out, body)
                 method == "GET" && path == "/v1/ping" -> writeJson(out, 200, JSONObject().put("pong", true).put("time", System.currentTimeMillis()), reuse)
                 // 2026-11-07 P2 真机回归: 只读观测口 + provider 切换开关
                 method == "GET" && path == "/v1/chatstate" -> writeJson(out, 200, chatStateJson(c), reuse)
@@ -191,7 +169,7 @@ internal fun DebugServer.handle(s: Socket, c: Context) {
                 method == "GET" && path == "/v1/app/screenshot" -> appScreenshot(out)
                 method == "POST" && path == "/v1/js/run" -> jsRun(c, out, body)
                 method == "POST" && path == "/v1/sh/run" -> shRun(c, out, body)
-                method == "GET" && path == "/v1/status" -> writeJson(out, 200, statusJson(c))
+                method == "GET" && path == "/v1/status" -> writeJson(out, 200, statusJson())
                 method == "GET" && path == "/v1/file/read" -> writeJson(out, 200, fileRead(c, query), reuse)
                 else -> {
                     writeJson(out, 404, JSONObject().put("error", "not found"), false)

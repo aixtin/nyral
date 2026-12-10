@@ -1,13 +1,9 @@
 package io.github.aixtin.nyral
 
-import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.zip.GZIPInputStream
-import java.util.zip.ZipInputStream
 import com.github.junrar.Archive
-import com.github.junrar.rarfile.FileHeader
 import org.apache.commons.compress.archivers.sevenz.SevenZFile
-import org.apache.commons.compress.archivers.sevenz.SevenZArchiveEntry
 import java.io.File
 import java.io.FileInputStream
 

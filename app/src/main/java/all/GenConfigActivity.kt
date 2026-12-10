@@ -1,7 +1,6 @@
 package io.github.aixtin.nyral
 
 import android.app.Activity
-import android.app.Dialog
 import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
@@ -168,7 +167,7 @@ class GenConfigActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        row1.addView(Ui.iconBadgeRes(this, R.drawable.ic_settings_model, 0, 40))
+        row1.addView(Ui.iconBadgeRes(this, R.drawable.ic_settings_model))
         val nameCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
@@ -196,7 +195,7 @@ class GenConfigActivity : Activity() {
             })
         }
         nameCol.addView(nameRow)
-        val keyState = if (GenConfig.keyOf(this, e).isBlank()) getString(R.string.gen_key_unset) else getString(R.string.gen_key_set)
+        val keyState = if (GenConfig.keyOf(e).isBlank()) getString(R.string.gen_key_unset) else getString(R.string.gen_key_set)
         val metaText = getString(R.string.gen_meta,
             e.contract.modelId.ifBlank { getString(R.string.gen_no_model) },
             e.contract.provider.ifBlank { getString(R.string.gen_unknown_platform) },
@@ -222,14 +221,14 @@ class GenConfigActivity : Activity() {
                 .putExtra("entry_id", e.id))
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
         row3.addView(smallBtn(getString(R.string.gen_test), false) {
-            val k = GenConfig.keyOf(this@GenConfigActivity, e)
+            val k = GenConfig.keyOf(e)
             if (k.isBlank()) {
                 Toast.makeText(this@GenConfigActivity, getString(R.string.gen_test_need_key), Toast.LENGTH_SHORT).show()
                 return@smallBtn
             }
             Toast.makeText(this@GenConfigActivity, getString(R.string.gen_testing), Toast.LENGTH_SHORT).show()
             Thread {
-                val r = GenTools.testConnection(this@GenConfigActivity, e, k)
+                val r = GenTools.testConnection(e, k)
                 runOnUiThread {
                     Toast.makeText(this@GenConfigActivity, r.take(160), Toast.LENGTH_LONG).show()
                 }

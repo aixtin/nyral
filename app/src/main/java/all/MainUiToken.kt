@@ -1,5 +1,4 @@
 package io.github.aixtin.nyral
-import io.github.aixtin.nyral.R
 
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -9,7 +8,6 @@ import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import io.github.aixtin.nyral.animateDrawer
 /** Token 统计下拉面板: 标题栏下方, 向下展开 */
 internal fun MainActivity.buildTokenPanel(): LinearLayout {
     val panel = LinearLayout(this).apply {
@@ -237,5 +235,5 @@ internal fun MainActivity.refreshTokenPanel() {
 internal fun MainActivity.closeDrawer() {
     if (!drawerOpen) return
     drawerOpen = false
-    animateDrawer(false, 220)
+    animateDrawerTo(false)
 }

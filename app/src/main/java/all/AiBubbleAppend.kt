@@ -1,6 +1,5 @@
 package io.github.aixtin.nyral
 
-import android.widget.TextView
 internal fun AiBubbleHolder.appendContent(rawText: String) {
     // 最后一道 UI 兜底(2026-11-19): 引擎侧残余出口漏网时, 孤立工具标签行(如 "</tool_call>")
     // 曾被直接 append 进正文段并渲染成裸标签; 此处按"整行只有工具标签"剔除, 误伤面极小

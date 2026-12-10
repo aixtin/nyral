@@ -20,10 +20,6 @@ internal class KeyFieldState(
     var suppress: Boolean = false
 )
 
-private var pendingKeyField: EditText? = null
-private val keyStates = mutableMapOf<EditText, KeyFieldState>()
-
-
 internal fun SshConfigActivity.openKeyFilePicker(field: EditText) {
     pendingKeyField = field
     val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {

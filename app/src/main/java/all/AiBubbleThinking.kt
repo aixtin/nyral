@@ -10,8 +10,6 @@ import android.widget.TextView
 /** 思考段开始: 新建思考块(多轮思考按真实顺序进脉络时间线), 内联思考行切 💭 态实时刷新片段 */
 internal fun AiBubbleHolder.showThinking() {
     sealCurrentContent()   // 先冻结当前正文段, 后续正文新起气泡(思考/工具与正文交错时正文拆段)
-    // 原地换装(2026-12-02): 记下三点行槽位, 思考行原位顶替, 消除删行+插行的切换跳变
-    val slot = loadingRow?.let { lr -> (lr.parent as? ViewGroup)?.let { p -> p to p.indexOfChild(lr) } }
     stopLoading()
     var b = activeThinking
     if (b == null || b.collapsed) {
@@ -26,7 +24,7 @@ internal fun AiBubbleHolder.showThinking() {
     if (ModeConfig.actionTrack()) {
         appendTrackEvent(b)   // 行动轨道: 实时补思考珠子
     } else {
-        ensureThinkRow(b, slot)   // 内联思考行: 已存在则移到列末尾跟随最新活动; slot 非空时原位顶替三点行
+        ensureThinkRow(b)
         refreshThinkSnippet(b, force = true)   // 思考事件即时上屏, 不等节流
     }
 }

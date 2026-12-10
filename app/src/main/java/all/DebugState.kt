@@ -1,36 +1,15 @@
 package io.github.aixtin.nyral
 
 import android.content.Context
-import android.content.SharedPreferences
-import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.os.Build
 import android.os.Environment
-import android.os.PowerManager
-import android.os.SystemClock
 import android.provider.Settings
-import android.util.Base64
-import android.util.Log
-import android.view.KeyEvent
-import android.view.MotionEvent
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.BufferedReader
 import java.io.File
-import java.io.ByteArrayOutputStream
-import java.io.InputStreamReader
 import java.io.OutputStream
-import java.net.InetAddress
-import java.net.ServerSocket
-import java.net.Socket
-import java.security.MessageDigest
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
-import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 
 /** 会话/模型/记忆状态快照; 同时供 MCP Server(phone_status) 复用 */
 internal fun DebugServer.stateJson(c: Context): JSONObject {

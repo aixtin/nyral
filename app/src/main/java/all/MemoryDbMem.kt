@@ -199,6 +199,13 @@ internal fun MemoryDb.loadIndexPage(limit: Int = 30): List<MemoryDb.IndexRow> {
     }
 }
 
+/** 索引总条数(设置副标题/索引页用): 只统计已生成标题的行 */
+internal fun MemoryDb.indexCount(): Int = lock.withLock {
+    readableDatabase.rawQuery("SELECT COUNT(*) FROM mem_index WHERE title <> ''", null).use { c ->
+        if (c.moveToFirst()) c.getInt(0) else 0
+    }
+}
+
 /** 第一段回填: 本地截断占位标题(零模型成本)。只补缺口行, 已有索引不覆盖; 返回待精修条数 */
 internal fun MemoryDb.backfillTitlesLocal(): Int = lock.withLock {
     writableDatabase.execSQL(

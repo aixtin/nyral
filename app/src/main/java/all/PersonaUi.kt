@@ -84,39 +84,10 @@ internal fun PersonalityActivity.avatarBig(): TextView {
     }
 }
 
-// ==================== 列表项与编辑弹窗 ====================
-
-internal fun PersonalityActivity.settingsItem(title: String, subtitle: String, icon: String, seed: Int, onClick: () -> Unit, subRef: ((TextView) -> Unit)? = null): LinearLayout {
-    return LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(12), dp(14), dp(12), dp(14))
-        isClickable = true
-        setOnClickListener { onClick() }
-        Ui.press(this)
-        addView(Ui.iconBadge(this@settingsItem, icon, seed))
-        addView(LinearLayout(this@settingsItem).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                setMargins(dp(12), 0, dp(8), 0)
-            }
-            addView(Ui.itemTitle(this@settingsItem, title))
-            addView(TextView(this@settingsItem).apply {
-                text = subtitle
-                textSize = 12f
-                setTextColor(Ui.SUB)
-                setPadding(0, dp(3), 0, 0)
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                subRef?.invoke(this)
-            })
-        })
-        addView(Ui.arrow(this@settingsItem))
-    }
-}
+// ==================== 编辑弹窗 ====================
 
 internal fun PersonalityActivity.showTitleEdit(title: String, current: String, onSave: (String) -> Unit, hint: String = getString(R.string.persona_hint_edit, title), multiline: Boolean = false, maxLength: Int = 0) {
-    val (dlg, box) = Ui.dialog(this, getString(R.string.persona_dialog_edit, title), jellyOvershoot = 1.4f, animate = false)
+    val (dlg, box) = Ui.dialog(this, getString(R.string.persona_dialog_edit, title))
     val input = Ui.input(this, hint).apply {
         setText(current)
         setSelection(text.length)

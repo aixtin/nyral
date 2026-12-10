@@ -1,12 +1,10 @@
 package io.github.aixtin.nyral
 
 import android.graphics.Typeface
-import android.media.MediaPlayer
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
-import androidx.media3.exoplayer.ExoPlayer
 import android.widget.LinearLayout
 import android.widget.TextView
 

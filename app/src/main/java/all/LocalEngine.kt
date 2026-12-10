@@ -2,7 +2,6 @@ package io.github.aixtin.nyral
 
 
 import android.content.Context
-import android.util.Base64
 import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
@@ -217,7 +216,6 @@ object LocalEngine {
         messages: JSONArray,
         cb: Callback,
         answerGate: () -> String?,
-        injectedTools: MutableSet<String>,
         hotLoaded: Set<String>,
         forceNoTools: Boolean = false,
         taskId: Long = 0L

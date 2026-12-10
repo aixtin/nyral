@@ -1,6 +1,5 @@
 package io.github.aixtin.nyral
 
-import io.github.aixtin.nyral.R
 
 import android.app.Activity
 import android.os.Bundle
@@ -68,7 +67,7 @@ class McpConfigActivity : Activity() {
                 isClickable = true
                 setOnClickListener { showEditDialog(-1, p) }
                 Ui.press(this)
-                addView(Ui.iconBadge(this@McpConfigActivity, p.name, p.url.hashCode()))
+                addView(Ui.iconBadge(this@McpConfigActivity, p.name))
                 addView(LinearLayout(this@McpConfigActivity).apply {
                     orientation = LinearLayout.VERTICAL
                     layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
@@ -120,7 +119,7 @@ class McpConfigActivity : Activity() {
                 isClickable = true
                 setOnClickListener { showEditDialog(i) }
                 Ui.press(this)
-                addView(Ui.iconBadge(this@McpConfigActivity, s.name, s.url.hashCode()))
+                addView(Ui.iconBadge(this@McpConfigActivity, s.name))
                 addView(LinearLayout(this@McpConfigActivity).apply {
                     orientation = LinearLayout.VERTICAL
                     layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {

@@ -222,7 +222,7 @@ object SecurityConfig {
     }
 
     /** 用户允许后签发窗口期票据(5分钟有效, 绑定工具+参数) */
-    fun grantTicket(ctx: Context, name: String, arg: String) {
+    fun grantTicket(name: String, arg: String) {
         tickets[ticketKey(name, arg)] = System.currentTimeMillis() + TICKET_TTL_MS
     }
 

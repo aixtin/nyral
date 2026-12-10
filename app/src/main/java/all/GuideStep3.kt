@@ -1,36 +1,11 @@
 package io.github.aixtin.nyral
 
-import android.Manifest
-import android.app.Activity
-import android.app.Dialog
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.GradientDrawable
-import android.net.Uri
-import android.provider.Settings
-import android.os.Build
-import android.os.Bundle
-import android.os.Environment
 import android.view.Gravity
-import android.view.View
 import android.view.ViewGroup
-import android.widget.CheckBox
-import android.widget.EditText
-import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.Space
 import android.widget.TextView
-import android.widget.Toast
-import io.github.aixtin.nyral.R
-import java.net.URL
-import java.util.concurrent.TimeUnit
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import org.json.JSONObject
 
 // ===================== Step3：完成与设置（权限 + 模式二选一） =====================
 internal fun GuideActivity.buildStep3(c: LinearLayout, bottom: LinearLayout) {
@@ -93,7 +68,7 @@ internal fun GuideActivity.buildStep3(c: LinearLayout, bottom: LinearLayout) {
         addView(backBtn)
         addView(Space(this@buildStep3), LinearLayout.LayoutParams(dp(10), 1))
         val enterBtn = Ui.primaryBtn(this@buildStep3, getString(R.string.guide_perm_enter)) {
-            enterApp(skip = false)
+            enterApp()
         }
         enterBtn.layoutParams = LinearLayout.LayoutParams(0, dp(52), 2f)
         addView(enterBtn)
@@ -108,7 +83,7 @@ internal fun GuideActivity.buildStep3(c: LinearLayout, bottom: LinearLayout) {
         setPadding(0, dp(14), 0, 0)
         isClickable = true
         Ui.press(this)
-        setOnClickListener { enterApp(skip = true) }
+        setOnClickListener { enterApp() }
     })
 
     refreshPerms()
@@ -134,7 +109,7 @@ internal fun GuideActivity.probeRoot() {
     }.start()
 }
 
-internal fun GuideActivity.enterApp(skip: Boolean) {
+internal fun GuideActivity.enterApp() {
     // 无论是否跳过都标记 first_run_perms_done, 避免进主界面后 MainActivity 旧强制引导再轰炸权限;
     // 未授权的权限(通知/麦克风/悬浮窗/文件/未知来源)改走功能按需请求。
     prefs().edit().putBoolean("first_run_perms_done", true).apply()

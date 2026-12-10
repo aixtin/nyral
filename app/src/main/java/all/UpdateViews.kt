@@ -111,7 +111,6 @@ internal fun UpdateActivity.buildBody(r: UpdateChecker.Release) {
 
 /** 下载渠道卡：紧挨状态卡，三渠道横排一行，共用一句说明 */
 internal fun UpdateActivity.buildChannels(
-    snap: UpdateChecker.Snapshot,
     latestTag: String?,
     hasUpdate: Boolean
 ) {

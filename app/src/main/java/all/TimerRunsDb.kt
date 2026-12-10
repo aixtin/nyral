@@ -1,7 +1,6 @@
 package io.github.aixtin.nyral
 
 import android.database.sqlite.SQLiteDatabase
-import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 /** 定时岗位执行台账（timer_runs 表）读写（TimerTaskDb 扩展）。 */

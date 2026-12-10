@@ -1,18 +1,13 @@
 package io.github.aixtin.nyral
 
 import android.graphics.Rect
-import android.media.MediaPlayer
 import android.view.Gravity
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
-import androidx.media3.exoplayer.ExoPlayer
 import android.widget.Toast
 import android.widget.FrameLayout
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 internal fun MainActivity.setupBrowserControllers() {
     // 抽屉跟手拖拽: root 拦截水平边缘/遮罩手势, 1:1 跟随 + 抬手吸附(替代旧 fling 固定动画)
@@ -20,6 +15,10 @@ internal fun MainActivity.setupBrowserControllers() {
     // 右侧整屏浏览器页 + 右缘滑入控制器
     browserPage = BrowserPage(this)
     browserSlide = BrowserSlideController(this)
+    // 2026-12-09: 启动完成后预装载欢迎页, 双击打开浏览器直接见欢迎页, 不再白屏等待
+    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+        if (!browserPage.open) browserPage.ensureLoad()
+    }, 5000)
     // AI open_browser 工具桥接: 主线程打开全屏浏览器页
     LocalEngine.onOpenBrowser = { url ->
         if (browserPage.taken) {

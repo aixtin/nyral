@@ -1,11 +1,6 @@
 package io.github.aixtin.nyral
 
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
-import android.text.SpannableStringBuilder
 import android.view.ViewGroup
-import android.view.animation.AccelerateInterpolator
-import android.view.animation.DecelerateInterpolator
 import android.widget.LinearLayout
 import android.widget.TextView
 import io.github.aixtin.nyral.render.SegmentStreamApplier

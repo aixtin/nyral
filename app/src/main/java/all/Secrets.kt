@@ -1,6 +1,5 @@
 package io.github.aixtin.nyral
 
-import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -22,10 +21,10 @@ object Secrets {
     /** 解密结果缓存: 同一密文只解密一次 */
     private val decryptCache = java.util.concurrent.ConcurrentHashMap<String, String>()
 
-    fun encrypt(context: Context, plain: String): String {
+    fun encrypt(plain: String): String {
         try {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey(context))
+            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
             val ct = cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
             val iv = cipher.iv
             val out = ByteArray(4 + iv.size + ct.size)
@@ -40,7 +39,7 @@ object Secrets {
         }
     }
 
-    fun decrypt(context: Context, encoded: String): String? {
+    fun decrypt(encoded: String): String? {
         decryptCache[encoded]?.let { return it }
         return try {
             val data = Base64.decode(encoded, Base64.NO_WRAP)
@@ -49,13 +48,13 @@ object Secrets {
                     ((data[2].toInt() and 0xFF) shl 8) or (data[3].toInt() and 0xFF)
             if (ivLen <= 0 || 4 + ivLen > data.size) return null
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(context),
+            cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(),
                 javax.crypto.spec.GCMParameterSpec(128, data, 4, ivLen))
             String(cipher.doFinal(data, 4 + ivLen, data.size - 4 - ivLen), Charsets.UTF_8).also { decryptCache[encoded] = it }
         } catch (e: Exception) { null }
     }
 
-    private fun getOrCreateKey(context: Context): SecretKey {
+    private fun getOrCreateKey(): SecretKey {
         cachedKey?.let { return it }
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (ks.getEntry(KEY_ALIAS, null) as? KeyStore.SecretKeyEntry)?.let {

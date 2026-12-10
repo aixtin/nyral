@@ -84,7 +84,7 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
                 cb.onDone(scrubXmlLeak(full.toString()))
                 return
             }
-            val res = streamOnce(context, messages, cb, answerGate, injectedTools, hotLoaded, taskId = taskId)
+            val res = streamOnce(context, messages, cb, answerGate, hotLoaded, taskId = taskId)
             // 弱网续跑: 流中断但已有部分输出 -> 携带已输出内容让模型从断点续写, 不重来不静默
             if (res.interrupted && res.accumulated.isNotBlank()) {
                 attempt++
@@ -111,7 +111,7 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
                     android.util.Log.i("Nyral", "BudgetExhaustedSummary")
                     val finalMsg = "工具调用预算已耗尽(已达 $MAX_TOOL_CALLS 次上限)。请仅基于已获得的工具执行结果, 直接向用户输出最终答案总结。不要发起任何工具调用, 不要重复执行工具, 不要输出思考过程。"
                     messages.put(JSONObject().put("role", "user").put("content", finalMsg))
-                    val resFinal = streamOnce(context, messages, cb, answerGate, injectedTools, hotLoaded, forceNoTools = true, taskId = taskId)
+                    val resFinal = streamOnce(context, messages, cb, answerGate, hotLoaded, forceNoTools = true, taskId = taskId)
                     val finalText = resFinal.accumulated.trim()
                     if (finalText.isNotBlank()) {
                         full.append(capOut(finalText))

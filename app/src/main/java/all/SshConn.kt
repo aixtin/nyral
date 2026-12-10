@@ -4,7 +4,6 @@ import android.content.Context
 import android.util.Log
 import com.jcraft.jsch.Channel
 import com.jcraft.jsch.ChannelDirectTCPIP
-import com.jcraft.jsch.ChannelExec
 import com.jcraft.jsch.HostKey
 import com.jcraft.jsch.HostKeyRepository
 import com.jcraft.jsch.JSch
@@ -80,7 +79,7 @@ internal fun sshTrustHost(context: Context, nameOrHost: String): String {
 }
 
 /** H2: 未知主机密钥安全告警提示(含指纹) */
-internal fun unknownHostPrompt(context: Context, cfg: SshConfigStore.SshConfig, e: Exception): String {
+internal fun unknownHostPrompt(cfg: SshConfigStore.SshConfig, e: Exception): String {
     val fp = Regex("fingerprint is ([0-9a-f:]+)").find(e.message ?: "")?.groupValues?.get(1)
         ?: SshTools.pendingHostKey?.second?.getFingerPrint(JSch())
         ?: "未知"

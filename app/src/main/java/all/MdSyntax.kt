@@ -1,8 +1,4 @@
 package io.github.aixtin.nyral
-import android.text.Spanned
-import android.widget.TextView
-import android.util.Log
-import android.view.View
 import java.util.ArrayList
 
 /** Markdown 语法预判与历史渲染路径(MainActivity 扩展): 列表/表格语法、自研链回退、长文分片 —— 自 MainActivity 的 Markdown/状态解析区拆出 */

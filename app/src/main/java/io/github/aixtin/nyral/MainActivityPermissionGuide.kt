@@ -5,13 +5,11 @@ import android.content.Context
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Environment
 import android.provider.Settings
 import android.os.Build
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
-import androidx.media3.exoplayer.ExoPlayer
 // ========== 首启权限引导 ==========
 /** 首次进入时一次性收取该要的权限; 只触发一次, 已收齐后不再打扰 */
 internal fun MainActivity.runFirstRunPermissionGuide() {

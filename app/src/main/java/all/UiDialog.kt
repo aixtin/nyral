@@ -1,23 +1,14 @@
 package io.github.aixtin.nyral
 
-import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.Dialog
-import android.content.Context
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.OvershootInterpolator
-import android.view.animation.DecelerateInterpolator
 import android.widget.EditText
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -64,7 +55,7 @@ internal fun Ui.blurBehind(a: Activity, d: Dialog) {
  * @param maxHeightRatio 大于 0 时，弹窗整体高度限制为屏幕高度的该比例，内容超长可滚动，
  *                       避免长内容把按钮顶出屏幕（键盘弹出时窗口同步压缩，不会被遮挡）
  */
-internal fun Ui.dialog(a: Activity, title: String, maxHeightRatio: Double = 0.0, jellyOvershoot: Float = 2.2f, animate: Boolean = false): Pair<Dialog, LinearLayout> {
+internal fun Ui.dialog(a: Activity, title: String, maxHeightRatio: Double = 0.0): Pair<Dialog, LinearLayout> {
     val d = Dialog(a)
     d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
     d.setCanceledOnTouchOutside(true)
@@ -127,7 +118,7 @@ internal fun Ui.dialog(a: Activity, title: String, maxHeightRatio: Double = 0.0,
  * 内容区内的 EditText 获得焦点时自动滚动到底部，避免输入框被键盘遮挡。
  * @return (dialog, 内容容器, 底部按钮容器)
  */
-internal fun Ui.dialogFixed(a: Activity, title: String, maxHeightRatio: Double, jellyOvershoot: Float = 2.2f, animate: Boolean = false): Triple<Dialog, LinearLayout, LinearLayout> {
+internal fun Ui.dialogFixed(a: Activity, title: String, maxHeightRatio: Double): Triple<Dialog, LinearLayout, LinearLayout> {
     val d = Dialog(a)
     d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
     d.setCanceledOnTouchOutside(true)
@@ -247,7 +238,7 @@ internal fun Ui.check(a: Activity, checked: Boolean): TextView = TextView(a).app
 }
 
 /** 刷新勾选圆点样式（选中=绿色小实心点，未选中=浅灰小点，视觉同呼吸灯 6dp） */
-internal fun Ui.applyCheck(v: TextView, checked: Boolean, a: Activity) {
+internal fun Ui.applyCheck(v: TextView, checked: Boolean) {
     v.text = "●"
     v.setTextColor(if (checked) GREEN else SUB)
 }

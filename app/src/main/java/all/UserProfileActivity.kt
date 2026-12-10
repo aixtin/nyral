@@ -9,7 +9,6 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
-import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -281,7 +280,7 @@ class UserProfileActivity : Activity() {
     /** 更换用户头像对话框：相册选图（有自定义头像时附加恢复默认） */
     private fun showAvatarDialog() {
         val has = AvatarConfig.hasUserAvatar()
-        val (dlg, box) = Ui.dialog(this, getString(R.string.persona_change_user), jellyOvershoot = 1.4f, animate = false)
+        val (dlg, box) = Ui.dialog(this, getString(R.string.persona_change_user))
         box.addView(Ui.hint(this, if (has) getString(R.string.persona_current_custom) else getString(R.string.persona_current_default)))
         val vstack = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL

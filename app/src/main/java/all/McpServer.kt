@@ -102,7 +102,7 @@ object McpServer {
                 ok(id, okContent(textContent(r)))
             }
             "phone_screen" -> {
-                val s = DebugServer.screenJson(c)
+                val s = DebugServer.screenJson()
                 if (!s.optBoolean("ok", false)) {
                     return ok(id, errContent("截图失败: " + s.optString("error", "unknown")))
                 }

@@ -189,7 +189,7 @@ object McpClientManager {
     }
 
     /** 调用工具, 返回文本结果(供 executeTool 分发) */
-    fun callTool(context: Context, toolName: String, arg: String): String {
+    fun callTool(toolName: String, arg: String): String {
         val t = toolsByName[toolName]
             ?: return "MCP 工具未加载: $toolName (请检查设置→MCP 服务配置与连接)"
         return try {

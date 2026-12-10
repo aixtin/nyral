@@ -1,26 +1,15 @@
 package io.github.aixtin.nyral
 
-import io.github.aixtin.nyral.R
 
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.graphics.BitmapFactory
-import android.graphics.Color
-import android.graphics.drawable.BitmapDrawable
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
-import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.SeekBar
 import android.widget.TextView
-import android.content.res.ColorStateList
-import android.widget.Toast
-import java.io.File
-import java.io.FileOutputStream
 
 /**
  * 聊天背景设置页: 内置浅色预设 + 自定义图片(预模糊, 三档强度)
@@ -81,7 +70,6 @@ class ChatBackgroundActivity : Activity() {
         intArrayOf(0xFFF4F0FA.toInt(), 0xFFE4DCF0.toInt())
     )
 
-    internal lateinit var blurSeek: SeekBar
     internal lateinit var blurValText: TextView
     internal lateinit var presetCells: Array<TextView>
     internal lateinit var barCells: Array<TextView>

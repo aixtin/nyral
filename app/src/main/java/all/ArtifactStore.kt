@@ -19,7 +19,7 @@ object ArtifactStore {
      * 此前二进制通道共用文本产物的 512KB 常量, 导致 1MB 短视频/PDF/音频一律登记失败, 只能退回"给个下载路径"。
      * 文本产物仍保持 512KB(文本走 content 字符串, 大文本本就该拆分)。
      */
-    fun binMaxBytes(context: Context): Int {
+    fun binMaxBytes(): Int {
         val cfg = try { UploadConfig.maxMb().toLong() * 1024L * 1024L } catch (_: Throwable) { 20L * 1024 * 1024 }
         return cfg.coerceIn(1L * 1024 * 1024, 64L * 1024 * 1024).toInt()
     }
@@ -29,7 +29,7 @@ object ArtifactStore {
      * 场景: web download / file_export / sh_run 已把文件写到 /sdcard 后, 直接登记成可点击的产物卡片,
      * 不需要把整个文件 Base64 塞进模型上下文(binary 通道对大文件不现实)。
      */
-    fun saveFile(context: Context, name: String, src: File, maxBytes: Int = binMaxBytes(context)): String {
+    fun saveFile(context: Context, name: String, src: File, maxBytes: Int = binMaxBytes()): String {
         val artName = name.trim().replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { src.name.ifBlank { "artifact" } }
         if (!src.isFile) return "错误: 源文件不存在: ${src.absolutePath}"
         val size = src.length()

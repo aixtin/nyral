@@ -1,34 +1,16 @@
 package io.github.aixtin.nyral
 
-import android.content.Context
-import android.content.SharedPreferences
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.os.Build
-import android.os.Environment
-import android.os.PowerManager
 import android.os.SystemClock
-import android.provider.Settings
 import android.util.Base64
 import android.util.Log
 import android.view.KeyEvent
 import android.view.MotionEvent
-import org.json.JSONArray
 import org.json.JSONObject
-import java.io.BufferedReader
-import java.io.File
 import java.io.ByteArrayOutputStream
-import java.io.InputStreamReader
 import java.io.OutputStream
-import java.net.InetAddress
-import java.net.ServerSocket
-import java.net.Socket
-import java.security.MessageDigest
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
-import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -74,7 +56,7 @@ internal fun DebugServer.runOnMain(block: () -> Unit): Boolean {
 
 /** /v1/screen: 截当前 Activity DecorView 为 PNG(base64), 云端可直接看图 */
 /** 截取当前界面 PNG; 同时供 MCP Server(phone_screen) 复用 */
-internal fun DebugServer.screenJson(c: Context): JSONObject {
+internal fun DebugServer.screenJson(): JSONObject {
     val result = JSONObject()
     val act = main
     if (act == null) return result.put("error", "MainActivity not alive")
@@ -100,7 +82,7 @@ internal fun DebugServer.screenJson(c: Context): JSONObject {
 }
 
 /** /v1/touch: 模拟手势。tap: {type,x,y}; swipe: {type,x1,y1,x2,y2,duration}; longpress: {type,x,y,duration} */
-internal fun DebugServer.touch(c: Context, out: OutputStream, body: String) {
+internal fun DebugServer.touch(out: OutputStream, body: String) {
     val o = try { JSONObject(body) } catch (e: Exception) { null }
     if (o == null) { writeJson(out, 400, JSONObject().put("error", "bad json")); return }
     val act = main
@@ -218,7 +200,7 @@ internal fun DebugServer.touch(c: Context, out: OutputStream, body: String) {
 }
 
 /** /v1/key: 模拟按键。{action:"back"|"home"|"keycode", code:..} */
-internal fun DebugServer.key(c: Context, out: OutputStream, body: String) {
+internal fun DebugServer.key(out: OutputStream, body: String) {
     val o = try { JSONObject(body) } catch (e: Exception) { null }
     if (o == null) { writeJson(out, 400, JSONObject().put("error", "bad json")); return }
     val act = main
@@ -264,7 +246,7 @@ internal fun DebugServer.key(c: Context, out: OutputStream, body: String) {
 }
 
 /** /v1/input: 向当前焦点 EditText 追加文本 {text:".."} */
-internal fun DebugServer.inputText(c: Context, out: OutputStream, body: String) {
+internal fun DebugServer.inputText(out: OutputStream, body: String) {
     val o = try { JSONObject(body) } catch (e: Exception) { null }
     if (o == null) { writeJson(out, 400, JSONObject().put("error", "bad json")); return }
     val act = main

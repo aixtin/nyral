@@ -1,7 +1,6 @@
 package io.github.aixtin.nyral
 
 import android.graphics.Color
-import io.github.aixtin.nyral.R
 
 /**
  * 主题系统（Theme API）

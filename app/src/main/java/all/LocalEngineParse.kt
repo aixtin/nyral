@@ -2,8 +2,6 @@ package io.github.aixtin.nyral
 
 
 import android.util.Log
-import org.json.JSONArray
-import org.json.JSONObject
 /** 判断 4xx 响应是否疑似"不支持 tools" */
 internal fun LocalEngine.looksLikeToolsUnsupported(err: String): Boolean {
     val e = err.lowercase()

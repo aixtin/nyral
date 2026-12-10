@@ -1,17 +1,14 @@
 package io.github.aixtin.nyral
 
-import io.github.aixtin.nyral.R
 
 import android.app.Activity
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
-import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -174,7 +171,7 @@ class MemModelConfigActivity : Activity() {
     }
 
     private fun renderEnable() {
-        Ui.applyCheck(enableBox, enabled, this)
+        Ui.applyCheck(enableBox, enabled)
     }
 
     /** 连通性测试结果: canSave=true 表示可保存(通过或放行), message 为提示/警告 */
@@ -296,7 +293,7 @@ class MemModelConfigActivity : Activity() {
                 setPadding(dp(2), dp(10), dp(2), dp(10))
                 setOnClickListener {
                     checked[i] = !checked[i]
-                    Ui.applyCheck(cb, checked[i], this@MemModelConfigActivity)
+                    Ui.applyCheck(cb, checked[i])
                 }
                 Ui.press(this)
             }

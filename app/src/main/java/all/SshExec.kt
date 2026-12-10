@@ -109,7 +109,7 @@ internal fun runOn(context: Context, cfg: SshConfigStore.SshConfig, command: Str
         val cause = (e as? NotStartedException)?.cause ?: e
         val msg = cause.message ?: ""
         if (cause is JSchException && msg.contains("UnknownHostKey")) {
-            return ExecResult(unknownHostPrompt(context, cfg, cause), -1, 0, 0, 0, false, "hostkey")
+            return ExecResult(unknownHostPrompt(cfg, cause), -1, 0, 0, 0, false, "hostkey")
         }
         if (e !is NotStartedException) {
             Log.e(tag, "runOn FAILED(命令可能已开始执行, 不自动重试)", e)

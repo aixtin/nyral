@@ -1,18 +1,11 @@
 package io.github.aixtin.nyral
 
 import android.content.Intent
-import android.text.Editable
-import android.text.InputType
 import android.text.TextUtils
-import android.text.TextWatcher
 import android.view.Gravity
-import android.view.View
 import android.view.ViewGroup
-import android.view.inputmethod.EditorInfo
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 
 /** 知识库三级列表渲染：书 / 搜索 / 章节 / 条目（KnowledgeBaseActivity 扩展）。 */
 
@@ -142,7 +135,7 @@ internal fun KnowledgeBaseActivity.rowCard(
         setPadding(dp(14), dp(12), dp(12), dp(12))
         setOnClickListener { onClick() }
         Ui.press(this)
-        addView(Ui.iconBadge(this@rowCard, icon, seed = title.hashCode()))
+        addView(Ui.iconBadge(this@rowCard, icon))
         addView(LinearLayout(this@rowCard).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)

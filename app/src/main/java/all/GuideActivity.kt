@@ -1,37 +1,16 @@
 package io.github.aixtin.nyral
 
-import android.Manifest
 import android.app.Activity
-import android.app.Dialog
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.GradientDrawable
-import android.net.Uri
-import android.provider.Settings
 import android.os.Build
 import android.os.Bundle
-import android.os.Environment
-import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.CheckBox
 import android.widget.EditText
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Space
 import android.widget.TextView
 import android.widget.Toast
-import io.github.aixtin.nyral.R
-import java.net.URL
-import java.util.concurrent.TimeUnit
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import org.json.JSONObject
-import com.umeng.message.PushAgent
 
 /**
  * 首启引导页（配置向导版）：
@@ -64,9 +43,7 @@ class GuideActivity : Activity() {
     internal var connTv: TextView? = null
     internal var scrollView: ScrollView? = null
     internal var modelInput: TextView? = null      // 模型行：只读显示当前选中模型
-    internal val selectedGuideModels = mutableListOf<String>()
     // 顶部 Tab 栏引用
-    internal val tabViews = mutableListOf<TextView>()
     internal val tabBars = mutableListOf<View>()
 
     // Step3 完成与设置: 权限列表 + 模式选择引用

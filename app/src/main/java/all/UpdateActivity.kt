@@ -2,27 +2,13 @@ package io.github.aixtin.nyral
 
 import android.app.Activity
 import android.content.Intent
-import android.graphics.Color
-import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.TextPaint
-import android.text.method.LinkMovementMethod
-import android.text.style.BackgroundColorSpan
-import android.text.style.ClickableSpan
-import android.text.style.ForegroundColorSpan
-import android.text.style.RelativeSizeSpan
-import android.text.style.StyleSpan
-import android.text.style.TypefaceSpan
-import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.TextView
 import android.widget.Toast
 
 /**
@@ -153,7 +139,7 @@ class UpdateActivity : Activity() {
         val hasUpdate = latestTag != null && UpdateChecker.compareVersion(latestTag, current) > 0
 
         buildStatus(snap, latestTag, hasUpdate)
-        if (snap != null) buildChannels(snap, latestTag, hasUpdate)
+        if (snap != null) buildChannels(latestTag, hasUpdate)
         if (latest != null) buildBody(latest)
         if (snap != null && snap.releases.size > 1) buildHistory(snap, latestTag)
         buildFooter(snap)

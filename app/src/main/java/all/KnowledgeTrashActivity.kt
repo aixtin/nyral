@@ -1,13 +1,11 @@
 package io.github.aixtin.nyral
 
-import io.github.aixtin.nyral.R
 
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
-import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -121,7 +119,7 @@ class KnowledgeTrashActivity : Activity() {
         }
 
     private fun confirmPurge(e: KnowledgeBaseDb.Entry) {
-        val (dlg, box) = Ui.dialog(this, getString(R.string.kb_purge), animate = true)
+        val (dlg, box) = Ui.dialog(this, getString(R.string.kb_purge))
         box.addView(Ui.dialogText(this, getString(R.string.kb_confirm_purge, e.title)))
         val btnRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL

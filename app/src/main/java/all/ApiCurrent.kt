@@ -1,6 +1,5 @@
 package io.github.aixtin.nyral
 
-import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 

@@ -3,7 +3,6 @@ package io.github.aixtin.nyral
 import android.content.Context
 
 import android.graphics.Color
-import android.media.MediaPlayer
 import android.util.Log
 import android.graphics.drawable.GradientDrawable
 import android.text.Editable
@@ -18,7 +17,6 @@ import android.view.inputmethod.InputConnectionWrapper
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
-import androidx.media3.exoplayer.ExoPlayer
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout

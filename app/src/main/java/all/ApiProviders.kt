@@ -1,6 +1,5 @@
 package io.github.aixtin.nyral
 
-import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -18,7 +17,7 @@ internal fun apiConfigProviders(): List<ApiConfig.Provider> {
             var migrated = false
             val appCtx = ApiConfig.app
             if (appCtx != null) {
-                plain = Secrets.decrypt(appCtx, raw)
+                plain = Secrets.decrypt(raw)
                 if (plain == null) {
                     JSONArray(raw) // 旧明文仅校验格式
                     plain = raw
@@ -106,7 +105,7 @@ internal fun apiConfigSaveProviders(list: List<ApiConfig.Provider>) {
         })
     }
     try {
-        val encrypted = ApiConfig.app?.let { Secrets.encrypt(it, arr.toString()) } ?: arr.toString()
+        val encrypted = ApiConfig.app?.let { Secrets.encrypt(arr.toString()) } ?: arr.toString()
         ApiConfig.prefs()?.edit()?.putString(ApiConfig.K_PROVIDERS, encrypted)?.apply()
     } catch (e: Exception) {
         LogStore.e("SEC", "saveProviders encrypt failed, skip disk write: " + (e.message ?: e.javaClass.simpleName))

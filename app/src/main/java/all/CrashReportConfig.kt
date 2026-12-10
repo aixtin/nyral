@@ -1,7 +1,6 @@
 package io.github.aixtin.nyral
 
 import android.content.Context
-import android.content.SharedPreferences
 
 /**
  * 崩溃上报总开关配置(2026-10-21)。

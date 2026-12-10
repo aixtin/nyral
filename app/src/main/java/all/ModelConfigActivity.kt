@@ -1,6 +1,5 @@
 package io.github.aixtin.nyral
 
-import io.github.aixtin.nyral.R
 
 import android.app.Activity
 import android.content.Intent
@@ -113,7 +112,7 @@ class ModelConfigActivity : Activity() {
             Ui.press(this)
 
             // 左侧图标（圆角方块 + 首字）
-            addView(Ui.iconBadge(this@ModelConfigActivity, p.label, p.id.hashCode()))
+            addView(Ui.iconBadge(this@ModelConfigActivity, p.label))
 
             // 中间：名称 + 副标题
             addView(LinearLayout(this@ModelConfigActivity).apply {

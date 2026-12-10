@@ -1,6 +1,5 @@
 package io.github.aixtin.nyral
 
-import android.view.ViewGroup
 
 /** 轻量版思考摘要: 首行有效文字(去 MD 前缀)截断 22 字 + 全文字数, 形如 "用户坚持…（128字）" */
 internal fun thinkingSummaryLine(host: android.content.Context, text: String): String {
@@ -32,8 +31,6 @@ internal fun AiBubbleHolder.statusEvents(): List<Pair<StatusEvent, Any?>> = time
 internal fun AiBubbleHolder.showTool(name: String, arg: String) {
     clearToolPending()   // 参数生成完毕, 进入真实工具阶段
     sealCurrentContent()   // 工具调用同样先冻结当前正文段, 与恢复时间线一致
-    // 原地换装(2026-12-02): 记下三点行槽位, 工具行原位顶替, 消除删行+插行的切换跳变
-    val slot = loadingRow?.let { lr -> (lr.parent as? ViewGroup)?.let { p -> p to p.indexOfChild(lr) } }
     stopLoading()
     val b = AiBubbleHolder.ToolBlock(name, arg)
     b.startMs = System.currentTimeMillis()   // 工具卡耗时计算起点
@@ -42,7 +39,7 @@ internal fun AiBubbleHolder.showTool(name: String, arg: String) {
     if (ModeConfig.actionTrack()) {
         appendTrackEvent(b)   // 行动轨道: 实时补工具珠子
     } else {
-        ensureToolRow(b, slot)   // 内联工具行; slot 非空时原位顶替三点行
+        ensureToolRow(b)
     }
     host.chatRec.post { host.alignTurnToViewport() }
 }

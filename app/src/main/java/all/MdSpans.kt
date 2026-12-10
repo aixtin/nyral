@@ -65,7 +65,7 @@ object MdToSpans {
     fun convert(doc: Node): MdSpans {
         val sb = StringBuilder()
         val spans = ArrayList<MdSpan>()
-        walk(doc, sb, spans, blockStart = true, listPrefix = null)
+        walk(doc, sb, spans, listPrefix = null)
         val t = sb.toString().trimEnd('\n')
         // 越界/零长 span 在源头丢弃(2026-11-06 fuzz 发现: 单独一个 "```" 会产出
         // displayText="" 却带 [0,1) span)。渲染侧 MdSpannable 有兜底不崩, 但其它消费方
@@ -78,14 +78,13 @@ object MdToSpans {
         node: Node,
         sb: StringBuilder,
         spans: MutableList<MdSpan>,
-        blockStart: Boolean,
         listPrefix: String?,
         indentLevel: Int = 0
     ) {
         when (node) {
             is Document -> {
                 var c = node.firstChild
-                while (c != null) { walk(c, sb, spans, blockStart = true, listPrefix = null); c = c.next }
+                while (c != null) { walk(c, sb, spans, listPrefix = null); c = c.next }
             }
             is Heading -> {
                 val start = sb.length
@@ -102,12 +101,12 @@ object MdToSpans {
             }
             is BulletList -> {
                 var c = node.firstChild
-                while (c != null) { walk(c, sb, spans, blockStart = true, listPrefix = "- ", indentLevel = indentLevel); c = c.next }
+                while (c != null) { walk(c, sb, spans, listPrefix = "- ", indentLevel = indentLevel); c = c.next }
             }
             is OrderedList -> {
                 var c = node.firstChild
                 var idx = node.startNumber
-                while (c != null) { walk(c, sb, spans, blockStart = true, listPrefix = "$idx. ", indentLevel = indentLevel); c = c.next; idx++ }
+                while (c != null) { walk(c, sb, spans, listPrefix = "$idx. ", indentLevel = indentLevel); c = c.next; idx++ }
             }
             is ListItem -> {
                 if (sb.isNotEmpty() && !sb.endsWith("\n")) sb.append("\n")
@@ -134,7 +133,7 @@ object MdToSpans {
                         sb.append("\n")
                     } else {
                         if (cut < 0) cut = sb.length
-                        walk(c, sb, spans, blockStart = false, listPrefix = listPrefix, indentLevel = indentLevel + 1)
+                        walk(c, sb, spans, listPrefix = listPrefix, indentLevel = indentLevel + 1)
                     }
                     c = c.next
                 }

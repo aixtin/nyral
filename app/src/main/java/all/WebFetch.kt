@@ -136,7 +136,7 @@ private fun loadSiteAuth(context: Context): JSONObject? {
     if (bytes == null) return null
     // 安全加固: 内容加密落盘; 旧明文兼容(解密失败按明文解析, 并迁移为加密)
     val text = String(bytes, Charsets.UTF_8)
-    val plain = Secrets.decrypt(context, text) ?: text
+    val plain = Secrets.decrypt(text) ?: text
     val parsed = try { JSONObject(plain) } catch (e: Exception) { null } ?: return null
     if (plain != text) return parsed
     runCatching { saveSiteAuth(context, parsed) } // 明文 -> 加密迁移
@@ -170,7 +170,7 @@ private fun saveSiteAuth(context: Context, auth: JSONObject): Boolean {
     val f = siteAuthFile(context)
     return runCatching {
         f.parentFile?.mkdirs()
-        f.writeBytes(Secrets.encrypt(context, auth.toString()).toByteArray(Charsets.UTF_8))
+        f.writeBytes(Secrets.encrypt(auth.toString()).toByteArray(Charsets.UTF_8))
         true
     }.getOrElse { false }
 }

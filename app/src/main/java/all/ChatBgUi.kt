@@ -1,6 +1,5 @@
 package io.github.aixtin.nyral
 
-import io.github.aixtin.nyral.R
 
 import android.content.Context
 import android.content.Intent
@@ -21,7 +20,7 @@ import java.io.FileOutputStream
 /** 聊天背景设置页 UI 交互域(扩展): 自定义弹窗/预设格子/刷新回显/自定义图应用与状态保存 —— 自 ChatBackgroundActivity.kt 拆出 */
 /** 自定义入口弹窗: 从相册选择图片 / 恢复默认背景 */
 internal fun ChatBackgroundActivity.showCustomDialog() {
-    val (dlg, box) = Ui.dialog(this, getString(R.string.cb_custom_dialog_title), jellyOvershoot = 1.4f, animate = false)
+    val (dlg, box) = Ui.dialog(this, getString(R.string.cb_custom_dialog_title))
     val vstack = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(0, dp(10), 0, 0)

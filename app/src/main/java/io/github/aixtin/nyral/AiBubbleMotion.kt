@@ -11,7 +11,7 @@ internal const val ACT_PRESS_UP_MS = 130L
 internal const val ACT_PRESS_SCALE = 0.985f
 internal const val ACT_FLASH_ALPHA = 0.45f
 /** 新行进入: 原地淡入(只有 alpha, 不位移) — 进度槽三态换行位置恒定, 不再有 8dp 上浮造成的视觉跳动 */
-internal fun View.fadeUpIn(host: MainActivity) {
+internal fun View.fadeUpIn() {
     alpha = 0f
     animate().alpha(1f)
         .setDuration(ACT_IN_MS)

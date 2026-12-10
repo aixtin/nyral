@@ -1,5 +1,4 @@
 package io.github.aixtin.nyral
-import io.github.aixtin.nyral.R
 
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable

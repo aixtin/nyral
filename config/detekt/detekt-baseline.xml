@@ -11,7 +11,7 @@
     <ID>ComplexCondition:BrowserPageActions.kt$t.startsWith("http://") || t.startsWith("https://") || t.startsWith("about:") || t.startsWith("file:")</ID>
     <ID>ComplexCondition:BrowserPageClick.kt$t2 != null &amp;&amp; t2.occ.isBlank() &amp;&amp; vw2 &gt; 0 &amp;&amp; vh2 &gt; 0 &amp;&amp; t2.x in 0 until vw2 &amp;&amp; t2.y in 0 until vh2</ID>
     <ID>ComplexCondition:BrowserPageClick.kt$vw &gt; 0 &amp;&amp; vh &gt; 0 &amp;&amp; t.x in 0 until vw &amp;&amp; t.y in 0 until vh</ID>
-    <ID>ComplexCondition:BrowserSlideController.kt$BrowserSlideController$ev.rawX &gt;= sw - act.dp(EDGE_DP) &amp;&amp; act.tokenMask.visibility != View.VISIBLE &amp;&amp; !act.drawerOpen &amp;&amp; !act.browserPage.hamburgerOpen &amp;&amp; // 查看过程/门禁/询问等弹层打开时让位: 不拦双击, 让遮罩收到点击自然收起(2026-12-07 修双击叠层) act.securitySheetHost?.visibility != View.VISIBLE</ID>
+    <ID>ComplexCondition:BrowserSlideController.kt$BrowserSlideController$ev.rawX &gt;= sw - act.dp(EDGE_DP) &amp;&amp; act.tokenMask.visibility != View.VISIBLE &amp;&amp; !act.drawerOpen &amp;&amp; !act.browserPage.hamburgerOpen &amp;&amp; // 查看过程/门禁/询问等弹层打开时让位: 不拦双击, 让遮罩收到点击自然收起(2026-12-07 修双击叠层) act.securitySheetHost?.visibility != View.VISIBLE &amp;&amp; !inInputBar</ID>
     <ID>ComplexCondition:CropImageViewGeom.kt$x &gt;= r.left &amp;&amp; x &lt;= r.right &amp;&amp; y &gt;= r.bottom - t &amp;&amp; y &lt;= r.bottom + t</ID>
     <ID>ComplexCondition:CropImageViewGeom.kt$x &gt;= r.left &amp;&amp; x &lt;= r.right &amp;&amp; y &gt;= r.top - t &amp;&amp; y &lt;= r.top + t</ID>
     <ID>ComplexCondition:CropImageViewGeom.kt$x &gt;= r.left - t &amp;&amp; x &lt;= r.left + t &amp;&amp; y &gt;= r.bottom - t &amp;&amp; y &lt;= r.bottom + t</ID>
@@ -33,7 +33,6 @@
     <ID>ComplexCondition:FormatSniffer.kt$FormatSniffer$v == 9 || v == 10 || v == 13 || (v in 32..126)</ID>
     <ID>ComplexCondition:KnowledgeSinker.kt$KnowledgeSinker$bookTitle.isEmpty() || chapterTitle.isEmpty() || entryTitle.isEmpty() || entryContent.isEmpty()</ID>
     <ID>ComplexCondition:LocalEngine.kt$LocalEngine$noToolOutput &amp;&amp; accumulated.isBlank() &amp;&amp; (sanitizeDroppedLeak || sanitizeNeedRetry)</ID>
-    <ID>ComplexCondition:LocalEngineChat.kt$toolCalls.isEmpty() &amp;&amp; res.accumulated.isBlank() &amp;&amp; toolCount &gt; 0 &amp;&amp; !retriedEmpty</ID>
     <ID>ComplexCondition:LogStore.kt$LogStore$ln.length &gt;= 20 &amp;&amp; ln[13] == ']' &amp;&amp; ln[15] == '[' &amp;&amp; ln[17] == ']'</ID>
     <ID>ComplexCondition:MainActivityFloatingIme.kt$FloatingIme$x &gt;= loc[0] &amp;&amp; x &lt;= loc[0] + v.width &amp;&amp; y &gt;= loc[1] &amp;&amp; y &lt;= loc[1] + v.height</ID>
     <ID>ComplexCondition:MainActivityKeyboardInsets.kt$&lt;no name provided&gt;$curImeH &lt;= dp(80) || (!input.isFocused &amp;&amp; curImeH &lt;= dp(240)) || (closing &amp;&amp; curImeH &lt;= dp(240))</ID>
@@ -53,7 +52,6 @@
     <ID>ComplexCondition:UiControlService.kt$UiControlService$n.isClickable || n.isLongClickable || n.isCheckable || n.isEditable</ID>
     <ID>CyclomaticComplexMethod:AboutActivity.kt$AboutActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:AiBubbleAppend.kt$internal fun AiBubbleHolder.appendContent(rawText: String)</ID>
-    <ID>CyclomaticComplexMethod:AiBubbleStatus.kt$internal fun AiBubbleHolder.ensureStatusRow()</ID>
     <ID>CyclomaticComplexMethod:AiBubbleThinking.kt$internal fun AiBubbleHolder.appendTrackEvent(b: Any)</ID>
     <ID>CyclomaticComplexMethod:AiBubbleTypewriter.kt$internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: Long): Boolean</ID>
     <ID>CyclomaticComplexMethod:ApiCaps.kt$internal fun apiConfigGuessModelCaps(model: String): Set&lt;String&gt;</ID>
@@ -89,10 +87,10 @@
     <ID>CyclomaticComplexMethod:ChatFlowController.kt$ChatFlowController$private fun continueSend(text: String, dispList: List&lt;String&gt;, attachments: List&lt;LocalEngine.Attachment&gt;)</ID>
     <ID>CyclomaticComplexMethod:CropImageViewGeom.kt$internal fun CropImageView.hitHandle(x: Float, y: Float): Int</ID>
     <ID>CyclomaticComplexMethod:CropImageViewGeom.kt$internal fun CropImageView.resizeCrop(x: Float, y: Float)</ID>
-    <ID>CyclomaticComplexMethod:DebugChat.kt$internal fun DebugServer.chat(c: Context, out: OutputStream, body: String)</ID>
+    <ID>CyclomaticComplexMethod:DebugChat.kt$internal fun DebugServer.chat(out: OutputStream, body: String)</ID>
     <ID>CyclomaticComplexMethod:DebugHttp.kt$internal fun DebugServer.handle(s: Socket, c: Context)</ID>
-    <ID>CyclomaticComplexMethod:DebugInput.kt$internal fun DebugServer.key(c: Context, out: OutputStream, body: String)</ID>
-    <ID>CyclomaticComplexMethod:DebugInput.kt$internal fun DebugServer.touch(c: Context, out: OutputStream, body: String)</ID>
+    <ID>CyclomaticComplexMethod:DebugInput.kt$internal fun DebugServer.key(out: OutputStream, body: String)</ID>
+    <ID>CyclomaticComplexMethod:DebugInput.kt$internal fun DebugServer.touch(out: OutputStream, body: String)</ID>
     <ID>CyclomaticComplexMethod:DebugRoutes.kt$DebugRoutes$fun routeOf(method: String, path: String): String?</ID>
     <ID>CyclomaticComplexMethod:DocArchiveList.kt$private fun list7zFile(f: File): String?</ID>
     <ID>CyclomaticComplexMethod:DocArchiveList.kt$private fun listRarFile(f: File): String?</ID>
@@ -100,7 +98,6 @@
     <ID>CyclomaticComplexMethod:DocArchiveList.kt$private fun listZipFile(f: File): String?</ID>
     <ID>CyclomaticComplexMethod:DocTextExtract.kt$internal fun parseTarText(bytes: ByteArray): String?</ID>
     <ID>CyclomaticComplexMethod:DocTextExtractor.kt$DocTextExtractor$fun extract(name: String, data: ByteArray): String?</ID>
-    <ID>CyclomaticComplexMethod:DrawerDragController.kt$DrawerDragController$fun onIntercept(ev: MotionEvent): Boolean</ID>
     <ID>CyclomaticComplexMethod:FileAuditActivity.kt$FileAuditActivity$private fun card(e: JSONObject): View</ID>
     <ID>CyclomaticComplexMethod:FileListActivity.kt$FileListActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:FileListCards.kt$internal fun FileListActivity.fileCard(f: File): LinearLayout</ID>
@@ -109,7 +106,7 @@
     <ID>CyclomaticComplexMethod:GenConfigActivity.kt$GenConfigActivity$private fun buildEntryCard(e: GenConfig.Entry): View</ID>
     <ID>CyclomaticComplexMethod:GenConfigEditActivity.kt$GenConfigEditActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:GenTools.kt$GenTools$fun genImage(context: Context, arg: String): String</ID>
-    <ID>CyclomaticComplexMethod:GenTools.kt$GenTools$fun testConnection(context: Context, entry: GenConfig.Entry, key: String): String</ID>
+    <ID>CyclomaticComplexMethod:GenTools.kt$GenTools$fun testConnection(entry: GenConfig.Entry, key: String): String</ID>
     <ID>CyclomaticComplexMethod:GuideDialogs.kt$internal fun GuideActivity.showAgreementDialog(title: String, body: String, onAgree: () -&gt; Unit, onRefuse: (() -&gt; Unit)? = null)</ID>
     <ID>CyclomaticComplexMethod:GuidePerms.kt$internal fun GuideActivity.buildPermRow(item: PermSpec): LinearLayout</ID>
     <ID>CyclomaticComplexMethod:GuidePerms.kt$internal fun GuideActivity.refreshPerms()</ID>
@@ -118,7 +115,7 @@
     <ID>CyclomaticComplexMethod:GuideWidgets.kt$internal fun GuideActivity.modeCard( iconRes: Int, title: String, desc: String, points: List&lt;Triple&lt;Int, String, String&gt;&gt;, checked: Boolean = false, onPick: (() -&gt; Unit)? = null ): LinearLayout</ID>
     <ID>CyclomaticComplexMethod:KnowledgeBaseActivity.kt$KnowledgeBaseActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:KnowledgeSinker.kt$KnowledgeSinker$private fun sinkOnce(context: Context, sessionId: Long, sessionBaseSeq: Int, messages: List&lt;MemoryDb.SessionMsg&gt;, toolTrace: List&lt;Pair&lt;String, String&gt;&gt;)</ID>
-    <ID>CyclomaticComplexMethod:LocalEngine.kt$LocalEngine$internal fun streamOnce( context: Context, messages: JSONArray, cb: Callback, answerGate: () -&gt; String?, injectedTools: MutableSet&lt;String&gt;, hotLoaded: Set&lt;String&gt;, forceNoTools: Boolean = false, taskId: Long = 0L ): StreamResult</ID>
+    <ID>CyclomaticComplexMethod:LocalEngine.kt$LocalEngine$internal fun streamOnce( context: Context, messages: JSONArray, cb: Callback, answerGate: () -&gt; String?, hotLoaded: Set&lt;String&gt;, forceNoTools: Boolean = false, taskId: Long = 0L ): StreamResult</ID>
     <ID>CyclomaticComplexMethod:LocalEngineChat.kt$internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEngine.Callback, attachments: List&lt;LocalEngine.Attachment&gt; = emptyList(), silentMode: Boolean = false, allowTools: Set&lt;String&gt; = emptySet(), taskId: Long = 0L)</ID>
     <ID>CyclomaticComplexMethod:LocalEngineParse.kt$@Suppress("SameParameterValue") internal fun LocalEngine.processRow( row: String, mode: Int, cb: LocalEngine.Callback, setMode: (Int) -&gt; Unit, answerGate: () -&gt; String?, restartOut: MutableList&lt;String&gt;, sink: (String) -&gt; Unit ): Pair&lt;String, String&gt;?</ID>
     <ID>CyclomaticComplexMethod:LocalEngineTools.kt$internal fun LocalEngine.builtinSchema(name: String): JSONObject</ID>
@@ -131,6 +128,7 @@
     <ID>CyclomaticComplexMethod:MainActivitySecuritySheet.kt$private fun MainActivity.buildSecuritySheet(req: SecurityUi.PendingRequest): View</ID>
     <ID>CyclomaticComplexMethod:MainActivitySetupChat.kt$internal fun MainActivity.setupRootLayout()</ID>
     <ID>CyclomaticComplexMethod:MainActivitySetupInput.kt$internal fun MainActivity.setupBodyAndInputArea()</ID>
+    <ID>CyclomaticComplexMethod:MainActivitySetupPanels.kt$internal fun MainActivity.setupBrowserLayerAndCallbacks()</ID>
     <ID>CyclomaticComplexMethod:MainActivityStyles.kt$internal fun MainActivity.applyBarStyle()</ID>
     <ID>CyclomaticComplexMethod:MainActivityStyles.kt$internal fun MainActivity.refreshMsgAlphaOnBubbles()</ID>
     <ID>CyclomaticComplexMethod:MainActivityUserContent.kt$internal fun MainActivity.renderUserContent(content: String): CharSequence</ID>
@@ -144,7 +142,7 @@
     <ID>CyclomaticComplexMethod:MainUiToken.kt$internal fun shortModelLabel(model: String, pid: String = "", max: Int = 16): String</ID>
     <ID>CyclomaticComplexMethod:McpConfigActivity.kt$McpConfigActivity$private fun showEditDialog(index: Int, preset: McpConfigStore.McpPreset? = null)</ID>
     <ID>CyclomaticComplexMethod:MdSpannable.kt$MdSpannable$fun toSpannable(md: MdSpans): CharSequence</ID>
-    <ID>CyclomaticComplexMethod:MdSpans.kt$MdToSpans$internal fun walk( node: Node, sb: StringBuilder, spans: MutableList&lt;MdSpan&gt;, blockStart: Boolean, listPrefix: String?, indentLevel: Int = 0 )</ID>
+    <ID>CyclomaticComplexMethod:MdSpans.kt$MdToSpans$internal fun walk( node: Node, sb: StringBuilder, spans: MutableList&lt;MdSpan&gt;, listPrefix: String?, indentLevel: Int = 0 )</ID>
     <ID>CyclomaticComplexMethod:MediaFileUtils.kt$MediaFileUtils$fun motionVideoUriOf(cr: ContentResolver, imgUri: Uri): Uri?</ID>
     <ID>CyclomaticComplexMethod:MediaFileUtils.kt$MediaFileUtils$fun readAll(cr: ContentResolver, uri: Uri, maxBytes: Int = Int.MAX_VALUE): ByteArray</ID>
     <ID>CyclomaticComplexMethod:MediaPreviewGallery.kt$@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class) private fun Activity.createMediaPreviewContent(media: List&lt;String&gt;, startIndex: Int, d: Dialog, adaptH: Boolean = false): View</ID>
@@ -158,6 +156,7 @@
     <ID>CyclomaticComplexMethod:MemoryKeeper.kt$MemoryKeeper$fun refineIndexes(limit: Int = REFRESH_PER_RUN): Int</ID>
     <ID>CyclomaticComplexMethod:MemoryKeeper.kt$MemoryKeeper$private fun parseIdx(raw: String): IdxOut?</ID>
     <ID>CyclomaticComplexMethod:MemoryListActivity.kt$MemoryListActivity$private fun memItem(mem: MemoryDb.Mem): LinearLayout</ID>
+    <ID>CyclomaticComplexMethod:MemorySummaryActivity.kt$MemorySummaryActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:ModelConfigActivity.kt$ModelConfigActivity$private fun providerItem(p: ApiConfig.Provider, isCurrent: Boolean): LinearLayout</ID>
     <ID>CyclomaticComplexMethod:ModelDownload.kt$internal fun downloadResume( urlStr: String, target: File, md5: String, size: Long, onProgress: (Long) -&gt; Unit ): Boolean</ID>
     <ID>CyclomaticComplexMethod:ModelEditActivity.kt$ModelEditActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
@@ -572,8 +571,6 @@
     <ID>InvalidPackageDeclaration:WorkDirWrite.kt$package io.github.aixtin.nyral</ID>
     <ID>InvalidPackageDeclaration:WorkTools.kt$package io.github.aixtin.nyral</ID>
     <ID>LongMethod:AboutActivity.kt$AboutActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
-    <ID>LongMethod:AiBubbleStatus.kt$internal fun AiBubbleHolder.ensureStatusRow()</ID>
-    <ID>LongMethod:AiBubbleStatus.kt$internal fun AiBubbleHolder.toggleStatusExpand()</ID>
     <ID>LongMethod:AiBubbleThinking.kt$internal fun AiBubbleHolder.appendTrackEvent(b: Any)</ID>
     <ID>LongMethod:AiBubbleTypewriter.kt$internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: Long): Boolean</ID>
     <ID>LongMethod:ApiProviders.kt$internal fun apiConfigProviders(): List&lt;ApiConfig.Provider&gt;</ID>
@@ -586,13 +583,14 @@
     <ID>LongMethod:BrowserPageEngines.kt$internal fun BrowserPage.refreshDataView()</ID>
     <ID>LongMethod:BrowserPageHamburger.kt$internal fun BrowserPage.buildHamburger(): LinearLayout</ID>
     <ID>LongMethod:BrowserPageScan.kt$internal fun BrowserPage.injectScanner()</ID>
+    <ID>LongMethod:BrowserSlideController.kt$BrowserSlideController$fun onIntercept(ev: MotionEvent): Boolean</ID>
     <ID>LongMethod:ChatBackgroundActivity.kt$ChatBackgroundActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:ChatBgCards.kt$internal fun ChatBackgroundActivity.addEffectsCard(content: LinearLayout)</ID>
     <ID>LongMethod:ChatFlowController.kt$ChatFlowController$internal fun doSend(attachments: List&lt;LocalEngine.Attachment&gt;)</ID>
     <ID>LongMethod:CropImageViewGeom.kt$internal fun CropImageView.resizeCrop(x: Float, y: Float)</ID>
-    <ID>LongMethod:DebugChat.kt$internal fun DebugServer.chat(c: Context, out: OutputStream, body: String)</ID>
+    <ID>LongMethod:DebugChat.kt$internal fun DebugServer.chat(out: OutputStream, body: String)</ID>
     <ID>LongMethod:DebugHttp.kt$internal fun DebugServer.handle(s: Socket, c: Context)</ID>
-    <ID>LongMethod:DebugInput.kt$internal fun DebugServer.touch(c: Context, out: OutputStream, body: String)</ID>
+    <ID>LongMethod:DebugInput.kt$internal fun DebugServer.touch(out: OutputStream, body: String)</ID>
     <ID>LongMethod:DebugState.kt$internal fun DebugServer.stateJson(c: Context): JSONObject</ID>
     <ID>LongMethod:DeepSeekTts.kt$DeepSeekTts$private fun run(ctx: Context, key: String, voice: String, text: String)</ID>
     <ID>LongMethod:FileListActivity.kt$FileListActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
@@ -609,7 +607,7 @@
     <ID>LongMethod:GuideWidgets.kt$internal fun GuideActivity.modeCard( iconRes: Int, title: String, desc: String, points: List&lt;Triple&lt;Int, String, String&gt;&gt;, checked: Boolean = false, onPick: (() -&gt; Unit)? = null ): LinearLayout</ID>
     <ID>LongMethod:KnowledgeBaseActivity.kt$KnowledgeBaseActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:KnowledgeSinker.kt$KnowledgeSinker$private fun sinkOnce(context: Context, sessionId: Long, sessionBaseSeq: Int, messages: List&lt;MemoryDb.SessionMsg&gt;, toolTrace: List&lt;Pair&lt;String, String&gt;&gt;)</ID>
-    <ID>LongMethod:LocalEngine.kt$LocalEngine$internal fun streamOnce( context: Context, messages: JSONArray, cb: Callback, answerGate: () -&gt; String?, injectedTools: MutableSet&lt;String&gt;, hotLoaded: Set&lt;String&gt;, forceNoTools: Boolean = false, taskId: Long = 0L ): StreamResult</ID>
+    <ID>LongMethod:LocalEngine.kt$LocalEngine$internal fun streamOnce( context: Context, messages: JSONArray, cb: Callback, answerGate: () -&gt; String?, hotLoaded: Set&lt;String&gt;, forceNoTools: Boolean = false, taskId: Long = 0L ): StreamResult</ID>
     <ID>LongMethod:LocalEngineChat.kt$internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEngine.Callback, attachments: List&lt;LocalEngine.Attachment&gt; = emptyList(), silentMode: Boolean = false, allowTools: Set&lt;String&gt; = emptySet(), taskId: Long = 0L)</ID>
     <ID>LongMethod:LocalEngineParse.kt$@Suppress("SameParameterValue") internal fun LocalEngine.processRow( row: String, mode: Int, cb: LocalEngine.Callback, setMode: (Int) -&gt; Unit, answerGate: () -&gt; String?, restartOut: MutableList&lt;String&gt;, sink: (String) -&gt; Unit ): Pair&lt;String, String&gt;?</ID>
     <ID>LongMethod:LocalEngineTools.kt$internal fun LocalEngine.builtinSchema(name: String): JSONObject</ID>
@@ -632,7 +630,7 @@
     <ID>LongMethod:McpConfigActivity.kt$McpConfigActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:McpConfigActivity.kt$McpConfigActivity$private fun showEditDialog(index: Int, preset: McpConfigStore.McpPreset? = null)</ID>
     <ID>LongMethod:MdSpannable.kt$MdSpannable$fun toSpannable(md: MdSpans): CharSequence</ID>
-    <ID>LongMethod:MdSpans.kt$MdToSpans$internal fun walk( node: Node, sb: StringBuilder, spans: MutableList&lt;MdSpan&gt;, blockStart: Boolean, listPrefix: String?, indentLevel: Int = 0 )</ID>
+    <ID>LongMethod:MdSpans.kt$MdToSpans$internal fun walk( node: Node, sb: StringBuilder, spans: MutableList&lt;MdSpan&gt;, listPrefix: String?, indentLevel: Int = 0 )</ID>
     <ID>LongMethod:MediaPreviewGallery.kt$@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class) private fun Activity.createMediaPreviewContent(media: List&lt;String&gt;, startIndex: Int, d: Dialog, adaptH: Boolean = false): View</ID>
     <ID>LongMethod:MediaPreviewPdf.kt$internal fun Activity.showPdfPreviewDialog(fileName: String)</ID>
     <ID>LongMethod:MediaPreviewTextAudio.kt$internal fun Activity.showAudioPreviewDialog(fileName: String)</ID>
@@ -641,6 +639,7 @@
     <ID>LongMethod:MemoryDbInit.kt$internal fun MemoryDb.createAll(db: SQLiteDatabase)</ID>
     <ID>LongMethod:MemoryDbInit.kt$internal fun MemoryDb.openInit(db: SQLiteDatabase)</ID>
     <ID>LongMethod:MemoryDbMigrate.kt$internal fun MemoryDb.upgradeAll(db: SQLiteDatabase, oldVersion: Int)</ID>
+    <ID>LongMethod:MemorySummaryActivity.kt$MemorySummaryActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:ModelDownload.kt$internal fun downloadResume( urlStr: String, target: File, md5: String, size: Long, onProgress: (Long) -&gt; Unit ): Boolean</ID>
     <ID>LongMethod:ModelEditActivity.kt$ModelEditActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:ModelEditFetch.kt$internal fun ModelEditActivity.showModelPicker(models: List&lt;String&gt;)</ID>
@@ -677,12 +676,12 @@
     <ID>LongParameterList:BrowserScanRules.kt$BrowserScanRules$(x: Int, y: Int, w: Int, h: Int, viewportW: Int, viewportH: Int)</ID>
     <ID>LongParameterList:DocArchiveList.kt$( kind: String, f: File, total: Int, names: List&lt;String&gt;, large: List&lt;Pair&lt;String, Long&gt;&gt;, inner: StringBuilder )</ID>
     <ID>LongParameterList:GuideWidgets.kt$( iconRes: Int, title: String, desc: String, points: List&lt;Triple&lt;Int, String, String&gt;&gt;, checked: Boolean = false, onPick: (() -&gt; Unit)? = null )</ID>
-    <ID>LongParameterList:LocalEngine.kt$LocalEngine$( context: Context, messages: JSONArray, cb: Callback, answerGate: () -&gt; String?, injectedTools: MutableSet&lt;String&gt;, hotLoaded: Set&lt;String&gt;, forceNoTools: Boolean = false, taskId: Long = 0L )</ID>
+    <ID>LongParameterList:LocalEngine.kt$LocalEngine$( context: Context, messages: JSONArray, cb: Callback, answerGate: () -&gt; String?, hotLoaded: Set&lt;String&gt;, forceNoTools: Boolean = false, taskId: Long = 0L )</ID>
     <ID>LongParameterList:LocalEngineChat.kt$(context: Context, history: String, cb: LocalEngine.Callback, attachments: List&lt;LocalEngine.Attachment&gt; = emptyList(), silentMode: Boolean = false, allowTools: Set&lt;String&gt; = emptySet(), taskId: Long = 0L)</ID>
     <ID>LongParameterList:LocalEngineParse.kt$( row: String, mode: Int, cb: LocalEngine.Callback, setMode: (Int) -&gt; Unit, answerGate: () -&gt; String?, restartOut: MutableList&lt;String&gt;, sink: (String) -&gt; Unit )</ID>
     <ID>LongParameterList:LocalEngineProbe.kt$( elapsedTotalMs: Long, idleMs: Long, gotProgress: Boolean, firstContentMs: Long = FIRST_CONTENT_TIMEOUT_MS, stallMs: Long = STALL_TIMEOUT_MS, maxStreamMs: Long = MAX_STREAM_DURATION_MS )</ID>
     <ID>LongParameterList:MainActivityRichBubble.kt$(container: LinearLayout, thinking: String, content: String, toolsJson: String, timelineJson: String, rowSeq: Long = -1L)</ID>
-    <ID>LongParameterList:MdSpans.kt$MdToSpans$( node: Node, sb: StringBuilder, spans: MutableList&lt;MdSpan&gt;, blockStart: Boolean, listPrefix: String?, indentLevel: Int = 0 )</ID>
+    <ID>LongParameterList:MdSpans.kt$MdToSpans$( node: Node, sb: StringBuilder, spans: MutableList&lt;MdSpan&gt;, listPrefix: String?, indentLevel: Int = 0 )</ID>
     <ID>LongParameterList:MemoryDbMem.kt$( memId: Long, title: String?, status: Int?, ts: Long, anchor: String? = null, triggers: String? = null )</ID>
     <ID>LongParameterList:PermCatalog.kt$PermSpec$( val iconRes: Int, val name: String, val desc: String, /** 展示分组: 基础 / 定时任务保障 / 高级与扩展 */ val group: Int, /** 当前系统是否需要该权限(false 表示本机无需, 展示 perm_17) */ val required: () -&gt; Boolean, /** 是否已授权 */ val granted: () -&gt; Boolean, /** 发起授权(运行时弹窗或跳系统设置页) */ val request: (Activity) -&gt; Unit, /** 是否为 Root 权限项(特殊三态渲染 + 后台探测, 不跳转任何授权软件) */ val isRoot: Boolean = false, /** 厂商私有开关(自启动 / 后台运行 / 锁屏 / 弹窗): 无任何标准 API 能读到真实状态, * 故不计入"已授权"统计, 只作为可点击的跳转入口, 状态固定显示"手动确认" */ val manual: Boolean = false )</ID>
     <ID>LongParameterList:PersonaUi.kt$(title: String, current: String, onSave: (String) -&gt; Unit, hint: String = getString(R.string.persona_hint_edit, title), multiline: Boolean = false, maxLength: Int = 0)</ID>
@@ -798,7 +797,6 @@
     <ID>MagicNumber:AiBubbleInline.kt$12</ID>
     <ID>MagicNumber:AiBubbleInline.kt$120</ID>
     <ID>MagicNumber:AiBubbleInline.kt$180L</ID>
-    <ID>MagicNumber:AiBubbleInline.kt$180f</ID>
     <ID>MagicNumber:AiBubbleInline.kt$200</ID>
     <ID>MagicNumber:AiBubbleInline.kt$200L</ID>
     <ID>MagicNumber:AiBubbleInline.kt$24</ID>
@@ -813,7 +811,6 @@
     <ID>MagicNumber:AiBubbleLoading.kt$1000L</ID>
     <ID>MagicNumber:AiBubbleLoading.kt$11f</ID>
     <ID>MagicNumber:AiBubbleLoading.kt$12</ID>
-    <ID>MagicNumber:AiBubbleLoading.kt$16</ID>
     <ID>MagicNumber:AiBubbleLoading.kt$20</ID>
     <ID>MagicNumber:AiBubbleLoading.kt$2400L</ID>
     <ID>MagicNumber:AiBubbleLoading.kt$26</ID>
@@ -823,18 +820,10 @@
     <ID>MagicNumber:AiBubbleLoading.kt$60L</ID>
     <ID>MagicNumber:AiBubbleLoading.kt$&lt;no name provided&gt;$160L</ID>
     <ID>MagicNumber:AiBubbleLoading.kt$&lt;no name provided&gt;$2400L</ID>
-    <ID>MagicNumber:AiBubbleStatus.kt$1000</ID>
+    <ID>MagicNumber:AiBubbleProgress.kt$2000</ID>
     <ID>MagicNumber:AiBubbleStatus.kt$14</ID>
-    <ID>MagicNumber:AiBubbleStatus.kt$180L</ID>
-    <ID>MagicNumber:AiBubbleStatus.kt$200</ID>
-    <ID>MagicNumber:AiBubbleStatus.kt$200_000_000L</ID>
     <ID>MagicNumber:AiBubbleStatus.kt$22</ID>
-    <ID>MagicNumber:AiBubbleStatus.kt$220L</ID>
     <ID>MagicNumber:AiBubbleStatus.kt$3</ID>
-    <ID>MagicNumber:AiBubbleStatus.kt$6</ID>
-    <ID>MagicNumber:AiBubbleStatus.kt$64</ID>
-    <ID>MagicNumber:AiBubbleStatus.kt$90f</ID>
-    <ID>MagicNumber:AiBubbleStatus.kt$96</ID>
     <ID>MagicNumber:AiBubbleThinking.kt$20</ID>
     <ID>MagicNumber:AiBubbleThinking.kt$3</ID>
     <ID>MagicNumber:AiBubbleTypewriter.kt$0.2</ID>
@@ -878,17 +867,13 @@
     <ID>MagicNumber:AiStatusTimeline.kt$0x00FFFFFF</ID>
     <ID>MagicNumber:AiStatusTimeline.kt$0x55</ID>
     <ID>MagicNumber:AiStatusTimeline.kt$10</ID>
-    <ID>MagicNumber:AiStatusTimeline.kt$11</ID>
-    <ID>MagicNumber:AiStatusTimeline.kt$12</ID>
     <ID>MagicNumber:AiStatusTimeline.kt$13f</ID>
-    <ID>MagicNumber:AiStatusTimeline.kt$14f</ID>
     <ID>MagicNumber:AiStatusTimeline.kt$16</ID>
     <ID>MagicNumber:AiStatusTimeline.kt$18</ID>
     <ID>MagicNumber:AiStatusTimeline.kt$20</ID>
     <ID>MagicNumber:AiStatusTimeline.kt$2000</ID>
     <ID>MagicNumber:AiStatusTimeline.kt$24</ID>
     <ID>MagicNumber:AiStatusTimeline.kt$4</ID>
-    <ID>MagicNumber:AiStatusTimeline.kt$42</ID>
     <ID>MagicNumber:AiStatusTimeline.kt$6</ID>
     <ID>MagicNumber:AiStatusTimeline.kt$8</ID>
     <ID>MagicNumber:ApiClient.kt$ApiClient$10</ID>
@@ -1316,12 +1301,6 @@
     <ID>MagicNumber:DocTextExtract.kt$8</ID>
     <ID>MagicNumber:DocTextExtract.kt$8192</ID>
     <ID>MagicNumber:Drawables.kt$BlurBarDrawable$8</ID>
-    <ID>MagicNumber:DrawerDragController.kt$DrawerDragController$0.7</ID>
-    <ID>MagicNumber:DrawerDragController.kt$DrawerDragController$1000</ID>
-    <ID>MagicNumber:DrawerDragController.kt$DrawerDragController$130</ID>
-    <ID>MagicNumber:DrawerDragController.kt$DrawerDragController$150</ID>
-    <ID>MagicNumber:DrawerDragController.kt$DrawerDragController$170</ID>
-    <ID>MagicNumber:DrawerDragController.kt$DrawerDragController$300</ID>
     <ID>MagicNumber:ErrorText.kt$ErrorText$0x4E00</ID>
     <ID>MagicNumber:ErrorText.kt$ErrorText$0x9FFF</ID>
     <ID>MagicNumber:FileAuditActivity.kt$FileAuditActivity$0x00FFFFFF</ID>
@@ -1808,14 +1787,6 @@
     <ID>MagicNumber:MainActivityChatAppend.kt$&lt;no name provided&gt;$96</ID>
     <ID>MagicNumber:MainActivityChatHistory.kt$3</ID>
     <ID>MagicNumber:MainActivityChatHistory.kt$4</ID>
-    <ID>MagicNumber:MainActivityDrawerAnim.kt$0.05f</ID>
-    <ID>MagicNumber:MainActivityDrawerAnim.kt$0.12f</ID>
-    <ID>MagicNumber:MainActivityDrawerAnim.kt$0.95f</ID>
-    <ID>MagicNumber:MainActivityDrawerAnim.kt$1.2f</ID>
-    <ID>MagicNumber:MainActivityDrawerAnim.kt$1.3f</ID>
-    <ID>MagicNumber:MainActivityDrawerAnim.kt$16</ID>
-    <ID>MagicNumber:MainActivityDrawerAnim.kt$24</ID>
-    <ID>MagicNumber:MainActivityDrawerAnim.kt$240</ID>
     <ID>MagicNumber:MainActivityHistory.kt$1000L</ID>
     <ID>MagicNumber:MainActivityHistory.kt$300</ID>
     <ID>MagicNumber:MainActivityHistory.kt$30L</ID>
@@ -1933,6 +1904,7 @@
     <ID>MagicNumber:MainActivitySetupGestures.kt$10_000</ID>
     <ID>MagicNumber:MainActivitySetupGestures.kt$3</ID>
     <ID>MagicNumber:MainActivitySetupGestures.kt$4000</ID>
+    <ID>MagicNumber:MainActivitySetupGestures.kt$5000</ID>
     <ID>MagicNumber:MainActivitySetupGestures.kt$&lt;no name provided&gt;$1.5f</ID>
     <ID>MagicNumber:MainActivitySetupGestures.kt$&lt;no name provided&gt;$36</ID>
     <ID>MagicNumber:MainActivitySetupGestures.kt$&lt;no name provided&gt;$500f</ID>
@@ -1963,11 +1935,13 @@
     <ID>MagicNumber:MainActivitySetupPanels.kt$0.12f</ID>
     <ID>MagicNumber:MainActivitySetupPanels.kt$0x00FFFFFF</ID>
     <ID>MagicNumber:MainActivitySetupPanels.kt$0x33</ID>
+    <ID>MagicNumber:MainActivitySetupPanels.kt$1.2f</ID>
     <ID>MagicNumber:MainActivitySetupPanels.kt$100</ID>
     <ID>MagicNumber:MainActivitySetupPanels.kt$11</ID>
     <ID>MagicNumber:MainActivitySetupPanels.kt$11f</ID>
     <ID>MagicNumber:MainActivitySetupPanels.kt$16</ID>
     <ID>MagicNumber:MainActivitySetupPanels.kt$24</ID>
+    <ID>MagicNumber:MainActivitySetupPanels.kt$280</ID>
     <ID>MagicNumber:MainActivitySetupPanels.kt$300</ID>
     <ID>MagicNumber:MainActivitySetupPanels.kt$32</ID>
     <ID>MagicNumber:MainActivitySetupPanels.kt$40</ID>
@@ -1975,7 +1949,6 @@
     <ID>MagicNumber:MainActivitySetupPanels.kt$7</ID>
     <ID>MagicNumber:MainActivitySetupPanels.kt$72</ID>
     <ID>MagicNumber:MainActivitySetupPanels.kt$78</ID>
-    <ID>MagicNumber:MainActivitySetupPanels.kt$8</ID>
     <ID>MagicNumber:MainActivityStatusDrop.kt$180L</ID>
     <ID>MagicNumber:MainActivityStyles.kt$0x00FFFFFF</ID>
     <ID>MagicNumber:MainActivityStyles.kt$0xB8</ID>
@@ -2032,14 +2005,12 @@
     <ID>MagicNumber:MainUiDrawer.kt$18</ID>
     <ID>MagicNumber:MainUiDrawer.kt$20</ID>
     <ID>MagicNumber:MainUiDrawer.kt$20f</ID>
-    <ID>MagicNumber:MainUiDrawer.kt$220</ID>
     <ID>MagicNumber:MainUiDrawer.kt$28</ID>
     <ID>MagicNumber:MainUiDrawer.kt$30</ID>
     <ID>MagicNumber:MainUiDrawer.kt$32</ID>
     <ID>MagicNumber:MainUiDrawer.kt$34</ID>
     <ID>MagicNumber:MainUiDrawer.kt$6</ID>
     <ID>MagicNumber:MainUiDrawer.kt$7</ID>
-    <ID>MagicNumber:MainUiDrawer.kt$8</ID>
     <ID>MagicNumber:MainUiGate.kt$0.45f</ID>
     <ID>MagicNumber:MainUiGate.kt$0.7f</ID>
     <ID>MagicNumber:MainUiGate.kt$0.8f</ID>
@@ -2056,6 +2027,7 @@
     <ID>MagicNumber:MainUiModelPopup.kt$0.8f</ID>
     <ID>MagicNumber:MainUiModelPopup.kt$10</ID>
     <ID>MagicNumber:MainUiModelPopup.kt$11f</ID>
+    <ID>MagicNumber:MainUiModelPopup.kt$120</ID>
     <ID>MagicNumber:MainUiModelPopup.kt$12f</ID>
     <ID>MagicNumber:MainUiModelPopup.kt$13f</ID>
     <ID>MagicNumber:MainUiModelPopup.kt$14f</ID>
@@ -2063,10 +2035,12 @@
     <ID>MagicNumber:MainUiModelPopup.kt$16</ID>
     <ID>MagicNumber:MainUiModelPopup.kt$160</ID>
     <ID>MagicNumber:MainUiModelPopup.kt$16f</ID>
+    <ID>MagicNumber:MainUiModelPopup.kt$24</ID>
     <ID>MagicNumber:MainUiModelPopup.kt$260</ID>
     <ID>MagicNumber:MainUiModelPopup.kt$40</ID>
     <ID>MagicNumber:MainUiModelPopup.kt$420</ID>
     <ID>MagicNumber:MainUiModelPopup.kt$6</ID>
+    <ID>MagicNumber:MainUiModelPopup.kt$8</ID>
     <ID>MagicNumber:MainUiSearch.kt$0.78</ID>
     <ID>MagicNumber:MainUiSearch.kt$0.94</ID>
     <ID>MagicNumber:MainUiSearch.kt$1.2f</ID>
@@ -2088,7 +2062,6 @@
     <ID>MagicNumber:MainUiToken.kt$16</ID>
     <ID>MagicNumber:MainUiToken.kt$160</ID>
     <ID>MagicNumber:MainUiToken.kt$20f</ID>
-    <ID>MagicNumber:MainUiToken.kt$220</ID>
     <ID>MagicNumber:MainUiToken.kt$260</ID>
     <ID>MagicNumber:MainUiToken.kt$3</ID>
     <ID>MagicNumber:MainUiToken.kt$4</ID>
@@ -2281,14 +2254,18 @@
     <ID>MagicNumber:MemoryMulti.kt$6</ID>
     <ID>MagicNumber:MemoryMulti.kt$8</ID>
     <ID>MagicNumber:MemorySummaryActivity.kt$MemorySummaryActivity$1.6f</ID>
+    <ID>MagicNumber:MemorySummaryActivity.kt$MemorySummaryActivity$10</ID>
     <ID>MagicNumber:MemorySummaryActivity.kt$MemorySummaryActivity$11</ID>
     <ID>MagicNumber:MemorySummaryActivity.kt$MemorySummaryActivity$12</ID>
+    <ID>MagicNumber:MemorySummaryActivity.kt$MemorySummaryActivity$12f</ID>
     <ID>MagicNumber:MemorySummaryActivity.kt$MemorySummaryActivity$14f</ID>
     <ID>MagicNumber:MemorySummaryActivity.kt$MemorySummaryActivity$16</ID>
     <ID>MagicNumber:MemorySummaryActivity.kt$MemorySummaryActivity$20</ID>
+    <ID>MagicNumber:MemorySummaryActivity.kt$MemorySummaryActivity$200</ID>
+    <ID>MagicNumber:MemorySummaryActivity.kt$MemorySummaryActivity$3</ID>
     <ID>MagicNumber:MemorySummaryActivity.kt$MemorySummaryActivity$4</ID>
-    <ID>MagicNumber:MemorySummaryActivity.kt$MemorySummaryActivity$6</ID>
     <ID>MagicNumber:MemorySummaryActivity.kt$MemorySummaryActivity$70</ID>
+    <ID>MagicNumber:MemorySummaryActivity.kt$MemorySummaryActivity$8</ID>
     <ID>MagicNumber:MemoryTools.kt$MemoryTools$10</ID>
     <ID>MagicNumber:MemoryTools.kt$MemoryTools$24</ID>
     <ID>MagicNumber:MemoryTools.kt$MemoryTools$3</ID>
@@ -2339,13 +2316,13 @@
     <ID>MagicNumber:ModelEditActivity.kt$ModelEditActivity$4</ID>
     <ID>MagicNumber:ModelEditActivity.kt$ModelEditActivity$6</ID>
     <ID>MagicNumber:ModelEditActivity.kt$ModelEditActivity$8</ID>
+    <ID>MagicNumber:ModelEditFetch.kt$0.85</ID>
     <ID>MagicNumber:ModelEditFetch.kt$10</ID>
     <ID>MagicNumber:ModelEditFetch.kt$11f</ID>
     <ID>MagicNumber:ModelEditFetch.kt$12</ID>
     <ID>MagicNumber:ModelEditFetch.kt$14</ID>
     <ID>MagicNumber:ModelEditFetch.kt$14f</ID>
     <ID>MagicNumber:ModelEditFetch.kt$3</ID>
-    <ID>MagicNumber:ModelEditFetch.kt$360</ID>
     <ID>MagicNumber:ModelEditFetch.kt$6</ID>
     <ID>MagicNumber:ModelEditFetch.kt$8</ID>
     <ID>MagicNumber:ModelEditRender.kt$10</ID>
@@ -3343,7 +3320,7 @@
     <ID>MaxLineLength:GenConfig.kt$GenConfig$sb.append("· ${e.displayName}$flag: ${e.contract.modelId.ifBlank { "模型未填" }}, $price, 本月 $used/$max 张, $keyState\n")</ID>
     <ID>MaxLineLength:GenConfig.kt$GenConfig$val model = Regex("""["']?model["']?\s*[:=]\s*["']([A-Za-z0-9._-]+)["']""").find(example)?.groupValues?.get(1) ?: ""</ID>
     <ID>MaxLineLength:GenConfig.kt$GenConfig.GenContract$val imageUrlPath: String = "data[0].url"</ID>
-    <ID>MaxLineLength:GenConfigActivity.kt$GenConfigActivity$val keyState = if (GenConfig.keyOf(this, e).isBlank()) getString(R.string.gen_key_unset) else getString(R.string.gen_key_set)</ID>
+    <ID>MaxLineLength:GenConfigActivity.kt$GenConfigActivity$val keyState = if (GenConfig.keyOf(e).isBlank()) getString(R.string.gen_key_unset) else getString(R.string.gen_key_set)</ID>
     <ID>MaxLineLength:GenConfigEditActivity.kt$GenConfigEditActivity$col.addView(field(getString(R.string.gen_async_endpoint), getString(R.string.gen_async_hint)) { etSubmit = it })</ID>
     <ID>MaxLineLength:GenConfigEditActivity.kt$GenConfigEditActivity$col.addView(field(getString(R.string.gen_f_display), getString(R.string.gen_f_display_hint)) { etName = it })</ID>
     <ID>MaxLineLength:GenConfigEditActivity.kt$GenConfigEditActivity$col.addView(field(getString(R.string.gen_f_endpoint), getString(R.string.gen_f_endpoint_hint)) { etEndpoint = it })</ID>
@@ -3413,8 +3390,8 @@
     <ID>MaxLineLength:KnowledgeEntryActivity.kt$KnowledgeEntryActivity$box.addView(btnRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(14) })</ID>
     <ID>MaxLineLength:KnowledgeEntryActivity.kt$KnowledgeEntryActivity$box.addView(contentEt, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(150)).apply { topMargin = dp(10) })</ID>
     <ID>MaxLineLength:KnowledgeEntryActivity.kt$KnowledgeEntryActivity$box.addView(titleEt, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })</ID>
-    <ID>MaxLineLength:KnowledgeEntryActivity.kt$KnowledgeEntryActivity$container.addView(Ui.primaryBtn(this, getString(R.string.kb_restore)) { restore(e) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)))</ID>
-    <ID>MaxLineLength:KnowledgeEntryActivity.kt$KnowledgeEntryActivity$ops.addView(Ui.dangerBtn(this, getString(R.string.kb_delete)) { confirmDelete(e) }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(8) })</ID>
+    <ID>MaxLineLength:KnowledgeEntryActivity.kt$KnowledgeEntryActivity$container.addView(Ui.primaryBtn(this, getString(R.string.kb_restore)) { restore() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)))</ID>
+    <ID>MaxLineLength:KnowledgeEntryActivity.kt$KnowledgeEntryActivity$ops.addView(Ui.dangerBtn(this, getString(R.string.kb_delete)) { confirmDelete() }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(8) })</ID>
     <ID>MaxLineLength:KnowledgeEntryActivity.kt$KnowledgeEntryActivity$ops.addView(Ui.primaryBtn(this, getString(R.string.kb_edit)) { showEdit(e) }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(8) })</ID>
     <ID>MaxLineLength:KnowledgeSinker.kt$KnowledgeSinker$append("- 书 = 话题容器(长期存在): 判断这段内容属于哪个话题。若与已有书是同一话题, 则 book 填该书书名(保持一致)且 is_new_book=false; 全新话题则起简洁新书名且 is_new_book=true。\n")</ID>
     <ID>MaxLineLength:KnowledgeSinker.kt$KnowledgeSinker$append("{\"has_content\":true,\"book\":\"书名\",\"is_new_book\":true,\"chapter\":\"章名\",\"chapter_keywords\":\"关键词,逗号分隔\",\"chapter_summary\":\"本章一句话摘要\",\"entry_title\":\"条目标题\",\"entry_content\":\"MD正文\"}\n")</ID>
@@ -3470,7 +3447,7 @@
     <ID>MaxLineLength:LocalEngineChat.kt$mime.startsWith("audio/wav") || mime.startsWith("audio/x-wav") || mime.startsWith("audio/wave") -&gt; "audio/wav" to "wav"</ID>
     <ID>MaxLineLength:LocalEngineChat.kt$val</ID>
     <ID>MaxLineLength:LocalEngineChat.kt$val finalMsg = "工具调用预算已耗尽(已达 $MAX_TOOL_CALLS 次上限)。请仅基于已获得的工具执行结果, 直接向用户输出最终答案总结。不要发起任何工具调用, 不要重复执行工具, 不要输出思考过程。"</ID>
-    <ID>MaxLineLength:LocalEngineChat.kt$val resFinal = streamOnce(context, messages, cb, answerGate, injectedTools, hotLoaded, forceNoTools = true, taskId = taskId)</ID>
+    <ID>MaxLineLength:LocalEngineChat.kt$val resFinal = streamOnce(context, messages, cb, answerGate, hotLoaded, forceNoTools = true, taskId = taskId)</ID>
     <ID>MaxLineLength:LocalEngineProbe.kt$p.put("text", "[视频附件 $name | 已落私有附件库 $name | 原视频字节本轮已移除, 需看画面调 file_export(name=\"$name\", dstDir=\"./exports\") 导出后自行处理]")</ID>
     <ID>MaxLineLength:LocalEngineProbe.kt$return if (gotProgress) LocalEngine.ProbeVerdict.NO_PROGRESS_TIMEOUT else LocalEngine.ProbeVerdict.FIRST_CONTENT_TIMEOUT</ID>
     <ID>MaxLineLength:LocalEngineRoute.kt$.</ID>
@@ -3526,7 +3503,6 @@
     <ID>MaxLineLength:MainActivityVoice.kt$speakBar.text = if (speakCancel) getString(R.string.voice_cancel_hint) else getString(R.string.ma_release_send)</ID>
     <ID>MaxLineLength:MainUiDrawer.kt$layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)</ID>
     <ID>MaxLineLength:MainUiGate.kt$gatePopup</ID>
-    <ID>MaxLineLength:MainUiModelPopup.kt$modelPopup</ID>
     <ID>MaxLineLength:MainUiModelPopup.kt$sb.setSpan(Ui.centerDot(act, Ui.GREEN, 6), s, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)</ID>
     <ID>MaxLineLength:MainUiModelPopup.kt$val allCaps = listOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_IMAGE, ApiConfig.CAP_VIDEO, ApiConfig.CAP_AUDIO, ApiConfig.CAP_TOOL)</ID>
     <ID>MaxLineLength:MainUiSessionMenu.kt$Toast.makeText(this, if (s.pinned) getString(R.string.mui_toast_unpinned) else getString(R.string.mui_toast_pinned), Toast.LENGTH_SHORT).show()</ID>
@@ -3543,8 +3519,7 @@
     <ID>MaxLineLength:MdSpannable.kt$MdSpannable$sb.setSpan(QuoteBarSpan(quoteBarColor, (4f * density).toInt(), (12f * density).toInt()), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)</ID>
     <ID>MaxLineLength:MdSpannable.kt$MdSpannable$sb.setSpan(RoundedCodeSpan(inlineCodeBg, (4f * density).toInt()), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)</ID>
     <ID>MaxLineLength:MdSpans.kt$MdSpanType$enum</ID>
-    <ID>MaxLineLength:MdSpans.kt$MdToSpans$while (c != null) { walk(c, sb, spans, blockStart = true, listPrefix = "$idx. ", indentLevel = indentLevel); c = c.next; idx++ }</ID>
-    <ID>MaxLineLength:MdSpans.kt$MdToSpans$while (c != null) { walk(c, sb, spans, blockStart = true, listPrefix = "- ", indentLevel = indentLevel); c = c.next }</ID>
+    <ID>MaxLineLength:MdSpans.kt$MdToSpans$while (c != null) { walk(c, sb, spans, listPrefix = "$idx. ", indentLevel = indentLevel); c = c.next; idx++ }</ID>
     <ID>MaxLineLength:MediaFileUtils.kt$MediaFileUtils$Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt(), (bmp.height * scale).toInt(), true).also { if (it != bmp) bmp.recycle() }</ID>
     <ID>MaxLineLength:MediaPreviewGallery.kt$addView(barBtn(R.drawable.ic_media_share, getString(R.string.mp_share)) { shareAttachment(act, media[currentPage()]) })</ID>
     <ID>MaxLineLength:MediaPreviewGallery.kt$if (media.isEmpty()) 0 else (hsv.scrollX.toFloat() / contentW).let { Math.round(it).coerceIn(0, media.size - 1) }</ID>
@@ -3596,6 +3571,7 @@
     <ID>MaxLineLength:MemoryDbSessionMsgs.kt$internal</ID>
     <ID>MaxLineLength:MemoryKeeper.kt$MemoryKeeper$val line = if (MemoryDb.fmtTs(p.ts).isEmpty()) "${p.role}: ${p.content}" else "${p.role}[${MemoryDb.fmtTs(p.ts)}]: ${p.content}"</ID>
     <ID>MaxLineLength:MemoryMulti.kt$Toast.makeText(this, getString(R.string.memory_toast_deleted_selected, selectedIds.size), Toast.LENGTH_SHORT).show()</ID>
+    <ID>MaxLineLength:MemorySummaryActivity.kt$MemorySummaryActivity$val head = listOf(indexStatusLabel(r.status), MemoryDb.fmtTs(r.ts)).filter { it.isNotEmpty() }.joinToString(" ")</ID>
     <ID>MaxLineLength:MemoryTools.kt$MemoryTools$LogStore</ID>
     <ID>MaxLineLength:ModeConfig.kt$ModeConfig$while (headEnd &lt; name.length &amp;&amp; acc + artNameW(name[headEnd]) &lt;= headBudget) { acc += artNameW(name[headEnd]); headEnd++ }</ID>
     <ID>MaxLineLength:ModeConfig.kt$ModeConfig$while (tailStart &gt; headEnd &amp;&amp; acc + artNameW(name[tailStart - 1]) &lt;= tailBudget) { acc += artNameW(name[tailStart - 1]); tailStart-- }</ID>
@@ -3605,7 +3581,7 @@
     <ID>MaxLineLength:ModelEditActivity.kt$ModelEditActivity$card</ID>
     <ID>MaxLineLength:ModelEditActivity.kt$ModelEditActivity$root</ID>
     <ID>MaxLineLength:ModelEditActivity.kt$ModelEditActivity$selectedCaps.addAll(if (p.capabilities.isEmpty()) ApiConfig.modelCapabilities(p.id, p.defaultModel) else p.capabilities)</ID>
-    <ID>MaxLineLength:ModelEditFetch.kt$box</ID>
+    <ID>MaxLineLength:ModelEditFetch.kt$bottomBox</ID>
     <ID>MaxLineLength:ModelEditFetch.kt$models == null -&gt; Toast.makeText(this@fetchModels, getString(R.string.toast_fetch_fail), Toast.LENGTH_SHORT).show()</ID>
     <ID>MaxLineLength:ModelEditFetch.kt$models.isEmpty() -&gt; Toast.makeText(this@fetchModels, getString(R.string.toast_empty_models), Toast.LENGTH_SHORT).show()</ID>
     <ID>MaxLineLength:ModelEditFetch.kt$val allCaps = listOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_IMAGE, ApiConfig.CAP_VIDEO, ApiConfig.CAP_AUDIO, ApiConfig.CAP_TOOL)</ID>
@@ -3674,7 +3650,6 @@
     <ID>MaxLineLength:SettingsStatus.kt$else</ID>
     <ID>MaxLineLength:SettingsStatus.kt$internal</ID>
     <ID>MaxLineLength:SettingsStatus.kt$return if (missing == 0) getString(R.string.settings_perm_all) else getString(R.string.settings_perm_missing, missing)</ID>
-    <ID>MaxLineLength:SettingsStatus.kt$return if (s.isNullOrEmpty()) getString(R.string.settings_summary_none) else getString(R.string.settings_summary_count, s.count { it == '\n' } + 1)</ID>
     <ID>MaxLineLength:SshConfigActivity.kt$SshConfigActivity$bottom</ID>
     <ID>MaxLineLength:SshConfigActivity.kt$SshConfigActivity$content</ID>
     <ID>MaxLineLength:SshConfigActivity.kt$SshConfigActivity$fun</ID>
@@ -3811,11 +3786,10 @@
     <ID>MayBeConst:MainActivityHistory.kt$/** 阶段4 时间标签分组阈值: 消息间隔 &gt;=30 分钟视为新时间段, 插入时间标签 */ internal val TIME_TAG_GAP = 30L * 60L * 1000L</ID>
     <ID>MayBeConst:WebTools.kt$WebTools$// Bing 搜索用桌面 UA: 移动 UA 下 cn.bing.com 返回非标准结构, 无法解析 internal val SEARCH_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"</ID>
     <ID>MayBeConst:WebTools.kt$WebTools$internal val UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36"</ID>
-    <ID>NestedBlockDepth:AiBubbleStatus.kt$internal fun AiBubbleHolder.refreshExpandedTimeline()</ID>
     <ID>NestedBlockDepth:ApiClientTest.kt$MockServer$private fun handle(sock: Socket)</ID>
     <ID>NestedBlockDepth:ApiProviders.kt$internal fun apiConfigProviders(): List&lt;ApiConfig.Provider&gt;</ID>
     <ID>NestedBlockDepth:ArtifactStore.kt$ArtifactStore$fun saveBytes(context: Context, name: String, bytes: ByteArray, maxBytes: Int = MAX_BYTES): String</ID>
-    <ID>NestedBlockDepth:ArtifactStore.kt$ArtifactStore$fun saveFile(context: Context, name: String, src: File, maxBytes: Int = binMaxBytes(context)): String</ID>
+    <ID>NestedBlockDepth:ArtifactStore.kt$ArtifactStore$fun saveFile(context: Context, name: String, src: File, maxBytes: Int = binMaxBytes()): String</ID>
     <ID>NestedBlockDepth:ArtifactStore.kt$ArtifactStore$private fun findExisting(context: Context, artName: String): String?</ID>
     <ID>NestedBlockDepth:ArtifactViewerActivity.kt$ArtifactViewerActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>NestedBlockDepth:AttachmentRoute.kt$internal fun AttachmentSender.fileOrStore(uri: Uri, name: String, claimedMime: String, real: String, isPdf: Boolean): List&lt;LocalEngine.Attachment&gt;</ID>
@@ -3828,9 +3802,9 @@
     <ID>NestedBlockDepth:BrowserSlideController.kt$BrowserSlideController$fun onIntercept(ev: MotionEvent): Boolean</ID>
     <ID>NestedBlockDepth:BrowserSlideController.kt$BrowserSlideController$fun onTouch(ev: MotionEvent): Boolean</ID>
     <ID>NestedBlockDepth:ChatBackgroundActivity.kt$ChatBackgroundActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
-    <ID>NestedBlockDepth:DebugChat.kt$internal fun DebugServer.chat(c: Context, out: OutputStream, body: String)</ID>
+    <ID>NestedBlockDepth:DebugChat.kt$internal fun DebugServer.chat(out: OutputStream, body: String)</ID>
     <ID>NestedBlockDepth:DebugHttp.kt$internal fun DebugServer.handle(s: Socket, c: Context)</ID>
-    <ID>NestedBlockDepth:DebugInput.kt$internal fun DebugServer.touch(c: Context, out: OutputStream, body: String)</ID>
+    <ID>NestedBlockDepth:DebugInput.kt$internal fun DebugServer.touch(out: OutputStream, body: String)</ID>
     <ID>NestedBlockDepth:DocArchiveList.kt$private fun list7zFile(f: File): String?</ID>
     <ID>NestedBlockDepth:DocArchiveList.kt$private fun listRarFile(f: File): String?</ID>
     <ID>NestedBlockDepth:DocArchiveList.kt$private fun listTarFile(f: File): String?</ID>
@@ -3841,7 +3815,7 @@
     <ID>NestedBlockDepth:DocTextExtract.kt$internal fun extractZip(data: ByteArray): String?</ID>
     <ID>NestedBlockDepth:DocTextExtractBoundsTest.kt$DocTextExtractBoundsTest$private fun makeZip(entries: List&lt;Pair&lt;String, ByteArray&gt;&gt;, stored: Boolean = false): ByteArray</ID>
     <ID>NestedBlockDepth:GenTools.kt$GenTools$private fun persistGenImage(context: Context, bytes: ByteArray): String?</ID>
-    <ID>NestedBlockDepth:LocalEngine.kt$LocalEngine$internal fun streamOnce( context: Context, messages: JSONArray, cb: Callback, answerGate: () -&gt; String?, injectedTools: MutableSet&lt;String&gt;, hotLoaded: Set&lt;String&gt;, forceNoTools: Boolean = false, taskId: Long = 0L ): StreamResult</ID>
+    <ID>NestedBlockDepth:LocalEngine.kt$LocalEngine$internal fun streamOnce( context: Context, messages: JSONArray, cb: Callback, answerGate: () -&gt; String?, hotLoaded: Set&lt;String&gt;, forceNoTools: Boolean = false, taskId: Long = 0L ): StreamResult</ID>
     <ID>NestedBlockDepth:LocalEngineChat.kt$internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEngine.Callback, attachments: List&lt;LocalEngine.Attachment&gt; = emptyList(), silentMode: Boolean = false, allowTools: Set&lt;String&gt; = emptySet(), taskId: Long = 0L)</ID>
     <ID>NestedBlockDepth:LocalEngineParse.kt$@Suppress("SameParameterValue") internal fun LocalEngine.processRow( row: String, mode: Int, cb: LocalEngine.Callback, setMode: (Int) -&gt; Unit, answerGate: () -&gt; String?, restartOut: MutableList&lt;String&gt;, sink: (String) -&gt; Unit ): Pair&lt;String, String&gt;?</ID>
     <ID>NestedBlockDepth:LocalEngineProbe.kt$internal fun LocalEngine.stripVideoParts(messages: JSONArray): Int</ID>
@@ -3855,7 +3829,7 @@
     <ID>NestedBlockDepth:McpClientManager.kt$McpClientManager$fun reload(context: Context)</ID>
     <ID>NestedBlockDepth:MdSpanText.kt$internal fun mdSpanWalkChildrenSkip(node: Node, sb: StringBuilder, spans: MutableList&lt;MdSpan&gt;, skipChars: Int)</ID>
     <ID>NestedBlockDepth:MdSpannable.kt$MdSpannable$fun toSpannable(md: MdSpans): CharSequence</ID>
-    <ID>NestedBlockDepth:MdSpans.kt$MdToSpans$internal fun walk( node: Node, sb: StringBuilder, spans: MutableList&lt;MdSpan&gt;, blockStart: Boolean, listPrefix: String?, indentLevel: Int = 0 )</ID>
+    <ID>NestedBlockDepth:MdSpans.kt$MdToSpans$internal fun walk( node: Node, sb: StringBuilder, spans: MutableList&lt;MdSpan&gt;, listPrefix: String?, indentLevel: Int = 0 )</ID>
     <ID>NestedBlockDepth:MdSyntax.kt$internal fun splitLongContent(raw: String): List&lt;String&gt;</ID>
     <ID>NestedBlockDepth:MediaFileUtils.kt$MediaFileUtils$fun motionVideoUriOf(cr: ContentResolver, imgUri: Uri): Uri?</ID>
     <ID>NestedBlockDepth:MediaFileUtils.kt$MediaFileUtils$fun readAll(cr: ContentResolver, uri: Uri, maxBytes: Int = Int.MAX_VALUE): ByteArray</ID>
@@ -3914,8 +3888,6 @@
     <ID>ReturnCount:AiBubbleLoading.kt$internal fun AiBubbleHolder.ensureBodyDots()</ID>
     <ID>ReturnCount:AiBubbleSeal.kt$internal fun AiBubbleHolder.inTableTail(buf: StringBuilder): Boolean</ID>
     <ID>ReturnCount:AiBubbleSeal.kt$internal fun AiBubbleHolder.stripPureToolTagLines(text: String): String</ID>
-    <ID>ReturnCount:AiBubbleStatus.kt$internal fun AiBubbleHolder.currentSnippet(): String?</ID>
-    <ID>ReturnCount:AiBubbleStatus.kt$internal fun AiBubbleHolder.showSnippet()</ID>
     <ID>ReturnCount:AiBubbleTypewriter.kt$internal fun AiBubbleHolder.segApply(b: AiBubbleHolder.ContentBlock, frameNs: Long, force: Boolean): Boolean</ID>
     <ID>ReturnCount:AiBubbleTypewriter.kt$internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: Long): Boolean</ID>
     <ID>ReturnCount:ApiCaps.kt$internal fun apiConfigModelCapabilities(id: String, model: String): Set&lt;String&gt;</ID>
@@ -3925,7 +3897,7 @@
     <ID>ReturnCount:ApiProviders.kt$internal fun apiConfigProviders(): List&lt;ApiConfig.Provider&gt;</ID>
     <ID>ReturnCount:ArtifactStore.kt$ArtifactStore$fun save(context: Context, name: String, content: String): String</ID>
     <ID>ReturnCount:ArtifactStore.kt$ArtifactStore$fun saveBytes(context: Context, name: String, bytes: ByteArray, maxBytes: Int = MAX_BYTES): String</ID>
-    <ID>ReturnCount:ArtifactStore.kt$ArtifactStore$fun saveFile(context: Context, name: String, src: File, maxBytes: Int = binMaxBytes(context)): String</ID>
+    <ID>ReturnCount:ArtifactStore.kt$ArtifactStore$fun saveFile(context: Context, name: String, src: File, maxBytes: Int = binMaxBytes()): String</ID>
     <ID>ReturnCount:ArtifactStore.kt$ArtifactStore$private fun findExisting(context: Context, artName: String): String?</ID>
     <ID>ReturnCount:ArtifactViewerActivity.kt$ArtifactViewerActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>ReturnCount:ArtifactViewerActivity.kt$ArtifactViewerActivity.&lt;no name provided&gt;$override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean</ID>
@@ -3960,10 +3932,10 @@
     <ID>ReturnCount:CropImageViewGeom.kt$internal fun CropImageView.cropBitmap(): Bitmap?</ID>
     <ID>ReturnCount:DebugApp.kt$internal fun DebugServer.jsRun(c: Context, out: OutputStream, body: String)</ID>
     <ID>ReturnCount:DebugBrowser.kt$internal fun DebugServer.browserEval(c: Context, out: OutputStream, body: String)</ID>
-    <ID>ReturnCount:DebugChat.kt$internal fun DebugServer.chat(c: Context, out: OutputStream, body: String)</ID>
+    <ID>ReturnCount:DebugChat.kt$internal fun DebugServer.chat(out: OutputStream, body: String)</ID>
     <ID>ReturnCount:DebugHttp.kt$internal fun DebugServer.fileRead(c: Context, query: String): JSONObject</ID>
-    <ID>ReturnCount:DebugInput.kt$internal fun DebugServer.inputText(c: Context, out: OutputStream, body: String)</ID>
-    <ID>ReturnCount:DebugInput.kt$internal fun DebugServer.key(c: Context, out: OutputStream, body: String)</ID>
+    <ID>ReturnCount:DebugInput.kt$internal fun DebugServer.inputText(out: OutputStream, body: String)</ID>
+    <ID>ReturnCount:DebugInput.kt$internal fun DebugServer.key(out: OutputStream, body: String)</ID>
     <ID>ReturnCount:DebugState.kt$internal fun DebugServer.traceJson(): JSONObject</ID>
     <ID>ReturnCount:DeepSeekTts.kt$DeepSeekTts$private fun ensureTrack(): AudioTrack?</ID>
     <ID>ReturnCount:DeepSeekTts.kt$DeepSeekTts$private fun run(ctx: Context, key: String, voice: String, text: String)</ID>
@@ -3976,7 +3948,7 @@
     <ID>ReturnCount:FormatSniffer.kt$FormatSniffer$fun sniff(head: ByteArray, lowName: String): String</ID>
     <ID>ReturnCount:GenTools.kt$GenTools$fun extractPath(root: JSONObject, path: String): String</ID>
     <ID>ReturnCount:GenTools.kt$GenTools$fun genImage(context: Context, arg: String): String</ID>
-    <ID>ReturnCount:GenTools.kt$GenTools$fun testConnection(context: Context, entry: GenConfig.Entry, key: String): String</ID>
+    <ID>ReturnCount:GenTools.kt$GenTools$fun testConnection(entry: GenConfig.Entry, key: String): String</ID>
     <ID>ReturnCount:GenTools.kt$GenTools$private fun asyncGenerate(entry: GenConfig.Entry, key: String, prompt: String, size: String, n: Int): String?</ID>
     <ID>ReturnCount:GenTools.kt$GenTools$private fun persistGenImage(context: Context, bytes: ByteArray): String?</ID>
     <ID>ReturnCount:GenTools.kt$GenTools$private fun pollOnce(c: GenConfig.GenContract, key: String, taskId: String): String?</ID>
@@ -4057,8 +4029,8 @@
     <ID>ReturnCount:ScriptEngine.kt$ScriptEngine$private fun blockReason(script: String): String?</ID>
     <ID>ReturnCount:ScriptEngine.kt$ScriptEngine$private fun blockReasonSemantic(script: String): String?</ID>
     <ID>ReturnCount:SearchConfig.kt$SearchConfig$fun tavilyKey(): String</ID>
-    <ID>ReturnCount:Secrets.kt$Secrets$fun decrypt(context: Context, encoded: String): String?</ID>
-    <ID>ReturnCount:Secrets.kt$Secrets$private fun getOrCreateKey(context: Context): SecretKey</ID>
+    <ID>ReturnCount:Secrets.kt$Secrets$fun decrypt(encoded: String): String?</ID>
+    <ID>ReturnCount:Secrets.kt$Secrets$private fun getOrCreateKey(): SecretKey</ID>
     <ID>ReturnCount:SecurityConfig.kt$SecurityConfig$fun hasTicket(ctx: Context, name: String, arg: String): Boolean</ID>
     <ID>ReturnCount:SecurityConfig.kt$SecurityConfig$fun validateTicket(ctx: Context, name: String, arg: String): Boolean</ID>
     <ID>ReturnCount:SegmentStreamApplier.kt$SegmentStreamApplier$fun apply(fullText: String, streaming: Boolean): Boolean</ID>
@@ -4212,6 +4184,7 @@
     <ID>SwallowedException:MediaPreviewGallery.kt$e: Exception</ID>
     <ID>SwallowedException:MediaPreviewPdf.kt$e: Exception</ID>
     <ID>SwallowedException:MediaPreviews.kt$e: Exception</ID>
+    <ID>SwallowedException:MemorySummaryActivity.kt$MemorySummaryActivity$e: Exception</ID>
     <ID>SwallowedException:MemoryTools.kt$MemoryTools$ex: Exception</ID>
     <ID>SwallowedException:ModelUpdater.kt$ModelUpdater$ex: Exception</ID>
     <ID>SwallowedException:NyralApp.kt$NyralApp$e: Exception</ID>
@@ -4230,6 +4203,7 @@
     <ID>SwallowedException:Secrets.kt$Secrets$e: Exception</ID>
     <ID>SwallowedException:SecurityConfig.kt$SecurityConfig$e: Exception</ID>
     <ID>SwallowedException:SettingsRows.kt$e: Exception</ID>
+    <ID>SwallowedException:SettingsStatus.kt$e: Exception</ID>
     <ID>SwallowedException:SlowBall.kt$SlowBall$e: Exception</ID>
     <ID>SwallowedException:SshConfigStore.kt$SshConfigStore$e: Exception</ID>
     <ID>SwallowedException:SshConn.kt$JschProxyJump$e: Exception</ID>
@@ -4268,7 +4242,7 @@
     <ID>SwallowedException:WorkDirWrite.kt$e: Exception</ID>
     <ID>SwallowedException:WorkTools.kt$WorkTools$e: Exception</ID>
     <ID>ThrowsCount:AttachmentStore.kt$internal fun writeAttachmentAtomically( target: File, metaTarget: File, metaText: String, writeTo: (OutputStream) -&gt; Unit )</ID>
-    <ID>ThrowsCount:LocalEngine.kt$LocalEngine$internal fun streamOnce( context: Context, messages: JSONArray, cb: Callback, answerGate: () -&gt; String?, injectedTools: MutableSet&lt;String&gt;, hotLoaded: Set&lt;String&gt;, forceNoTools: Boolean = false, taskId: Long = 0L ): StreamResult</ID>
+    <ID>ThrowsCount:LocalEngine.kt$LocalEngine$internal fun streamOnce( context: Context, messages: JSONArray, cb: Callback, answerGate: () -&gt; String?, hotLoaded: Set&lt;String&gt;, forceNoTools: Boolean = false, taskId: Long = 0L ): StreamResult</ID>
     <ID>ThrowsCount:MediaFileUtils.kt$MediaFileUtils$fun readAll(cr: ContentResolver, uri: Uri, maxBytes: Int = Int.MAX_VALUE): ByteArray</ID>
     <ID>ThrowsCount:ModelDownload.kt$internal fun downloadResume( urlStr: String, target: File, md5: String, size: Long, onProgress: (Long) -&gt; Unit ): Boolean</ID>
     <ID>ThrowsCount:ModelDownload.kt$internal fun fetchChunk(url: String, dest: File, expected: Long): Long</ID>
@@ -4352,6 +4326,7 @@
     <ID>TooGenericExceptionCaught:MemoryGate.kt$MemoryGate$e: Exception</ID>
     <ID>TooGenericExceptionCaught:MemoryKeeper.kt$MemoryKeeper$e: Exception</ID>
     <ID>TooGenericExceptionCaught:MemoryListDialogs.kt$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:MemorySummaryActivity.kt$MemorySummaryActivity$e: Exception</ID>
     <ID>TooGenericExceptionCaught:MemoryTools.kt$MemoryTools$e: Exception</ID>
     <ID>TooGenericExceptionCaught:MemoryTools.kt$MemoryTools$ex: Exception</ID>
     <ID>TooGenericExceptionCaught:ModelDownload.kt$e: Exception</ID>
@@ -4375,6 +4350,7 @@
     <ID>TooGenericExceptionCaught:SecurityConfig.kt$SecurityConfig$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SettingsBackup.kt$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SettingsRows.kt$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SettingsStatus.kt$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SlowBall.kt$SlowBall$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SshConfigActivity.kt$SshConfigActivity$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SshConfigStore.kt$SshConfigStore$e: Exception</ID>
@@ -4448,7 +4424,6 @@
     <ID>TooManyFunctions:AiBubbleFinish.kt$io.github.aixtin.nyral.AiBubbleFinish.kt</ID>
     <ID>TooManyFunctions:AiBubbleInline.kt$io.github.aixtin.nyral.AiBubbleInline.kt</ID>
     <ID>TooManyFunctions:AiBubbleLoading.kt$io.github.aixtin.nyral.AiBubbleLoading.kt</ID>
-    <ID>TooManyFunctions:AiBubbleStatus.kt$io.github.aixtin.nyral.AiBubbleStatus.kt</ID>
     <ID>TooManyFunctions:AiBubbleTypewriter.kt$io.github.aixtin.nyral.AiBubbleTypewriter.kt</ID>
     <ID>TooManyFunctions:ApiConfig.kt$ApiConfig</ID>
     <ID>TooManyFunctions:ApiCurrent.kt$io.github.aixtin.nyral.ApiCurrent.kt</ID>

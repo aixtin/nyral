@@ -1,17 +1,14 @@
 package io.github.aixtin.nyral
 
-import android.media.MediaPlayer
 import android.util.Log
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
-import androidx.media3.exoplayer.ExoPlayer
 import android.widget.LinearLayout
 import android.widget.ImageView
 import android.widget.TextView
-import io.noties.markwon.Markwon
 import io.github.aixtin.nyral.render.MarkdownContentRenderer
 internal fun MainActivity.aiBubbleWithThinking(thinking: String, content: String, toolsJson: String = "", timelineJson: String = "", rowSeq: Long = -1L): LinearLayout { // RECALLSRC_FIX
     val container = LinearLayout(this@aiBubbleWithThinking).apply {
@@ -278,7 +275,7 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
             shell.addView(arrow, LinearLayout.LayoutParams(dp(12), dp(12)).apply {
                 marginStart = dp(3)
             })
-            shell.setOnClickListener {
+            shell.clickYieldingBrowserEdge(this@fillAiRich) {
                 val opened = toggleInlineDrawer(this@fillAiRich, shell, listOf(e), null)
                 arrow.animate()?.rotation(if (opened) 180f else 90f)?.setDuration(200)?.start()
             }
@@ -325,7 +322,7 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 marginStart = dp(8)
             })
-            card.setOnClickListener {
+            card.clickYieldingBrowserEdge(this@fillAiRich) {
                 toggleInlineDrawer(this@fillAiRich, card, listOf(e), null)
             }
             addSegFirst(card)

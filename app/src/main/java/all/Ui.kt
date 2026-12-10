@@ -2,26 +2,13 @@ package io.github.aixtin.nyral
 
 import android.animation.ValueAnimator
 import android.app.Activity
-import android.app.Dialog
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Typeface
-import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.GradientDrawable
-import android.os.Build
-import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
-import android.view.animation.OvershootInterpolator
 import android.view.animation.DecelerateInterpolator
-import android.widget.EditText
-import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.TextView
 
 /**
  * 全局 UI 规范（主页与设置系页面共用，消除割裂感）

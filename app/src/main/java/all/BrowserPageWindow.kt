@@ -2,7 +2,6 @@ package io.github.aixtin.nyral
 
 import android.view.View
 import android.view.animation.DecelerateInterpolator
-import android.webkit.WebView
 import android.widget.FrameLayout
 import java.util.concurrent.CountDownLatch
 import android.widget.Toast
@@ -66,6 +65,7 @@ internal fun BrowserPage.ensureLoad() {
 /** 打开/关闭 整页平移动画 */
 internal fun BrowserPage.slideIn() {
     open = true
+    slideAnimating = true
     // 动画开始前先让宿主收缩窗口(标题栏下~输入框上), 滑入的即中间尺寸, 避免先全屏再跳变
     onPreOpen?.invoke()
     root.post {
@@ -73,6 +73,7 @@ internal fun BrowserPage.slideIn() {
         root.animate().translationX(0f).setDuration(280).setInterpolator(DecelerateInterpolator(1.2f))
             .withEndAction {
                 root.setLayerType(android.view.View.LAYER_TYPE_NONE, null)
+                slideAnimating = false
                 onOpenChange?.invoke(true)
             }.start()
         root.animate().alpha(1f).setDuration(280).start()
@@ -87,16 +88,24 @@ internal fun BrowserPage.resetTakeoverState() {
     }
 }
 
-internal fun BrowserPage.slideOut() {
+internal fun BrowserPage.slideOut(onDone: (() -> Unit)? = null) {
     open = false
+    slideAnimating = true
     resetTakeoverState()
     if (hamburgerOpen) collapseHamburger()
     highlight.clearTarget()
+    // 2026-12-09: 滑出起跑前通知宿主淡入消息列表——浏览器打开期间 chatRec 隐藏,
+    // 若等动画结束才恢复, 内容在最后一帧整块出现, 视觉上是闪烁; 与滑出做交叉淡入
+    onPreClose?.invoke()
     root.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
     root.animate().translationX(act.resources.displayMetrics.widthPixels.toFloat())
         .setDuration(280).setInterpolator(DecelerateInterpolator(1.2f))
         .withEndAction {
             root.setLayerType(android.view.View.LAYER_TYPE_NONE, null)
+            slideAnimating = false
+            // 2026-12-09: 回调移到动画结束——原先在动画起跑时就恢复聊天层, 聊天层立刻盖住
+            // 正在滑出的浏览器, 关闭看起来无动画; 与 slideIn 的 onOpenChange(true) 同样收尾
+            onOpenChange?.invoke(false)
+            onDone?.invoke()
         }.start()
-    onOpenChange?.invoke(false)
 }

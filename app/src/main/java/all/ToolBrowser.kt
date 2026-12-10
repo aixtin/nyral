@@ -1,10 +1,6 @@
 package io.github.aixtin.nyral
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.util.Base64
-import java.io.ByteArrayOutputStream
 import org.json.JSONObject
 
 /** open_browser 工具: 解析 url/搜索词参数并回调 MainActivity 打开全屏浏览器页 */

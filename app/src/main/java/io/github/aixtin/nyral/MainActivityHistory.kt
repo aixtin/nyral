@@ -1,9 +1,6 @@
 package io.github.aixtin.nyral
 
-import android.media.MediaPlayer
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.recyclerview.widget.RecyclerView
 /** 按当前 messages 重建 chatRows 并整体提交给 RecyclerView(会话打开/头像刷新/窗口外回退共用) */
 internal fun MainActivity.buildRowsFromMessages(onCommitted: (() -> Unit)? = null) {
     chatRows.clear()

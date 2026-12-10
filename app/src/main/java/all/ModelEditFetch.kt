@@ -1,25 +1,10 @@
 package io.github.aixtin.nyral
 
-import android.app.Activity
-import android.graphics.drawable.GradientDrawable
-import android.os.Bundle
-import android.view.MotionEvent
-import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.PopupWindow
 import android.widget.TextView
 import android.widget.Toast
-import org.json.JSONArray
-import io.github.aixtin.nyral.R
-import org.json.JSONObject
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import kotlin.math.ceil
 
 /** 点击「拉取」：子线程请求 {baseUrl}/models，成功后弹列表选择 */
 internal fun ModelEditActivity.fetchModels() {
@@ -78,7 +63,7 @@ internal fun ModelEditActivity.showModelPicker(models: List<String>) {
             row.background = Ui.roundedBorder(if (checked[i]) Ui.PRIMARY else Ui.DIVIDER, 12, 1, this@showModelPicker)
         }
         fun updateCb() {
-            Ui.applyCheck(cb, checked[i], this@showModelPicker)
+            Ui.applyCheck(cb, checked[i])
             styleRow()
         }
         // 模型名行（独立圆角描边框卡片，整卡可点切换选中）

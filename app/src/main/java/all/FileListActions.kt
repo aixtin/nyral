@@ -1,6 +1,5 @@
 package io.github.aixtin.nyral
 
-import io.github.aixtin.nyral.R
 
 import android.content.Intent
 import android.net.Uri

@@ -2,7 +2,6 @@ package io.github.aixtin.nyral
 
 import android.content.Context
 import android.util.AttributeSet
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 
 // v8.4 插桩取证版已清版(2026-09-18 全面扫描): scrollBy/fling/scrollTo 等入口的

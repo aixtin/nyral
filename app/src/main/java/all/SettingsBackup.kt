@@ -1,31 +1,17 @@
 package io.github.aixtin.nyral
 
-import io.github.aixtin.nyral.R
-import android.Manifest
-import android.app.Activity
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
-import android.os.Build
-import android.os.Bundle
 import android.os.Handler
-import android.os.Looper
-import android.os.Environment
-import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.text.Editable
-import android.text.TextWatcher
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import java.io.File
-import java.io.FileOutputStream
-import java.util.concurrent.TimeUnit
 
 internal fun SettingsActivity.startBackupFlow() {
     val ctx = this@startBackupFlow

@@ -60,8 +60,6 @@ object VoiceSpeaker {
     /** 引擎还在初始化时先攒着，ready 后一次性补播（否则第一句必丢） */
     private val pending = ArrayList<Pair<String, Long>>()
 
-    internal fun appContextForCloud(): Context? = appCtx
-
     /** Application 启动时调用一次，只存 Context，不建引擎 */
     fun attach(ctx: Context) {
         appCtx = ctx.applicationContext

@@ -1,6 +1,5 @@
 package io.github.aixtin.nyral
 
-import android.app.AlertDialog
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
@@ -8,7 +7,6 @@ import android.view.ViewGroup
 import android.view.animation.AlphaAnimation
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextSwitcher
 import android.widget.TextView
 
@@ -17,6 +15,17 @@ import android.widget.TextView
 // 思考行/工具行点击打开底部「查看过程」面板(2026-12-09 统一入口, 不再原地展开抽屉);
 // 行样式对齐青春版(2026-12-01 二次调整): 扁平通栏行(无胶囊壳), 文字占满一行,
 // 字数右对齐(minWidth 40dp 稳宽), 箭头 12dp 图标(收起指右/展开指下)
+
+/**
+ * 右缘 32dp 让位双击开浏览器: 点击落在双击触发区时不响应(2026-12-09 修 7bf6fd7 回归——
+ * 思考行/工具行点击改弹底部「查看过程」面板后, 面板属 BrowserSlideController 双击让位判断里的弹层,
+ * 第一击开面板、第二击让位, 右缘双击永远开不出浏览器; 按用户 2026-12-07 提出的方案, 触发区留给双击手势)
+ */
+internal fun View.clickYieldingBrowserEdge(host: MainActivity, onClick: () -> Unit) {
+    val edgePx = host.dp(BrowserSlideController.EDGE_DP)
+    setOnTouchListener { v, ev -> v.width > 0 && ev.x > v.width - edgePx }
+    setOnClickListener { onClick() }
+}
 
 /** 思考行视图组: 扁平通栏行(整行点击) = label(片段/摘要 TextSwitcher, weight=1) + count(N字, 右对齐) + arrow(图标) */
 internal fun buildThinkRowViews(host: MainActivity): List<View> {
@@ -185,8 +194,7 @@ internal fun toggleInlineDrawer(
 // ==== 流式侧: 内联思考行 ====
 
 /** 确保思考行存在并移到列末尾(跟随最新活动) */
-@Suppress("UnusedParameter")
-internal fun AiBubbleHolder.ensureThinkRow(b: AiBubbleHolder.ThinkingBlock, slot: Pair<ViewGroup, Int>? = null) {
+internal fun AiBubbleHolder.ensureThinkRow(b: AiBubbleHolder.ThinkingBlock) {
     val shell = b.rowShell
     if (shell != null) {
         // 已存在: 被顶进历史的话重新上槽(高度不变, 只换内容)
@@ -202,7 +210,7 @@ internal fun AiBubbleHolder.ensureThinkRow(b: AiBubbleHolder.ThinkingBlock, slot
     b.arrow = views[3] as ImageView
     b.lastSnippet = null
     b.lastSnippetNs = 0L
-    b.rowShell?.setOnClickListener { it.tapFeel(); toggleThinkDrawer(b) }
+    b.rowShell?.let { row -> row.clickYieldingBrowserEdge(host) { row.tapFeel(); toggleThinkDrawer(b) } }
     val row = b.rowShell ?: return
     intoProgressSlot(row)   // 12-05: 统一进固定动作槽(高度恒定), 三点行换装退役
     // 挂载前先填充首帧内容(setCurrentText 无动画): 避免空壳先上屏、内容随后淡入
@@ -266,8 +274,7 @@ internal fun AiBubbleHolder.toggleThinkDrawer(b: AiBubbleHolder.ThinkingBlock) {
 // ==== 流式侧: 内联工具行 ====
 
 /** 确保工具行存在并移到列末尾(跟随最新活动) */
-@Suppress("UnusedParameter")
-internal fun AiBubbleHolder.ensureToolRow(b: AiBubbleHolder.ToolBlock, slot: Pair<ViewGroup, Int>? = null) {
+internal fun AiBubbleHolder.ensureToolRow(b: AiBubbleHolder.ToolBlock) {
     val shell = b.rowShell
     if (shell != null) {
         if (shell.parent == null) intoProgressSlot(shell)
@@ -277,7 +284,7 @@ internal fun AiBubbleHolder.ensureToolRow(b: AiBubbleHolder.ToolBlock, slot: Pai
     b.rowShell = views[0] as LinearLayout
     b.label = views[1] as TextView
     b.statusView = views[2] as TextView
-    b.rowShell?.setOnClickListener { it.tapFeel(); toggleToolDrawer(b) }
+    b.rowShell?.let { row -> row.clickYieldingBrowserEdge(host) { row.tapFeel(); toggleToolDrawer(b) } }
     val row = b.rowShell ?: return
     intoProgressSlot(row)   // 12-05: 统一进固定动作槽(高度恒定), 三点行换装退役
     b.label?.text = host.getString(R.string.tool_title, b.name)

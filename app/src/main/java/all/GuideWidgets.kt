@@ -10,7 +10,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Space
 import android.widget.TextView
-import io.github.aixtin.nyral.R
 
 /**
  * 模式双卡（2026-12-01 二次改版）：

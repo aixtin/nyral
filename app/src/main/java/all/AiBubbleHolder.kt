@@ -125,19 +125,13 @@ internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTicka
     internal var trackWrap: View? = null          // 轨道整条挂到 bubbleBox 的实际 view(chatWrap 外层)
     // 12-05: 正文开始输出后, 前面的思考行/工具行收成一条摘要(点击展开还原)
     internal var progressSummary: TextView? = null
-    internal val progressRows = ArrayList<View>()
     internal var progressBox: LinearLayout? = null
     internal var progressAction: LinearLayout? = null
     internal val progressHistory = ArrayList<View>()
-    internal var progressOpen = false
 
     // 输出中暗色态(解决闪感): AI 流式输出期间气泡背景+文字亮度压低(暗色降低逐字刷新感知),
     // 输出完成(finishTypeRender)后渐亮回原始色, 视觉上"安静打字 -> 完成后亮起";
     // 参数随模型速率动态: 快模型轻暗+短过渡(避免"闪一下"), 慢模型重暗+长缓出(避免"突亮")
-    internal val TYPE_DIM_FACTOR_SLOW = 0.40f   // 慢模型(<=10字/s): 重暗
-    internal val TYPE_DIM_FACTOR_FAST = 0.60f   // 快模型(>=40字/s): 轻暗
-    internal val TYPE_BRIGHTEN_MS_SLOW = 1400L  // 慢模型: 长缓出
-    internal val TYPE_BRIGHTEN_MS_FAST = 500L   // 快模型: 短过渡
 
     /** 一段思考: 全文进脉络时间线, 字数供计数与收尾摘要 */
     internal class ThinkingBlock {

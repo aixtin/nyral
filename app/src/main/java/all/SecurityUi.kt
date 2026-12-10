@@ -6,7 +6,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.Looper
 import androidx.core.app.NotificationCompat
 import java.util.concurrent.ConcurrentHashMap
@@ -162,7 +161,7 @@ object SecurityUi {
         if (req.decision != null) {
             req.decision.invoke(allowed)
         } else if (allowed) {
-            SecurityConfig.grantTicket(ctx, req.tool, req.arg)
+            SecurityConfig.grantTicket(req.tool, req.arg)
         }
         SecurityConfig.audit(ctx, req.tool, req.arg, if (allowed) "user" else "rejected", req.channel)
         req.result.set(allowed)
@@ -233,7 +232,7 @@ object SecurityUi {
     /** 放行档二次确认(2026-10-04): 安全中心与欢迎卡片共用, Ui.dialog 主题弹窗替代原始 AlertDialog */
     @JvmStatic
     fun confirmDisableGate(a: Activity, onConfirm: () -> Unit, onCancel: () -> Unit = {}) {
-        val (dlg, box) = Ui.dialog(a, a.getString(R.string.sec_gate_off_title), jellyOvershoot = 1.4f)
+        val (dlg, box) = Ui.dialog(a, a.getString(R.string.sec_gate_off_title))
         dlg.setCancelable(false)
         dlg.setCanceledOnTouchOutside(false)
         box.addView(Ui.dialogText(a,

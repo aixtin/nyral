@@ -1,15 +1,6 @@
 package io.github.aixtin.nyral
 
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import java.util.zip.GZIPInputStream
-import java.util.zip.ZipInputStream
-import com.github.junrar.Archive
-import com.github.junrar.rarfile.FileHeader
-import org.apache.commons.compress.archivers.sevenz.SevenZFile
-import org.apache.commons.compress.archivers.sevenz.SevenZArchiveEntry
 import java.io.File
-import java.io.FileInputStream
 
 /**
  * 通用文档文本提取器(零依赖, 本地解析, 不接第三方服务):

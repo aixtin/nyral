@@ -1,20 +1,8 @@
 package io.github.aixtin.nyral
 
 import android.content.Context
-import android.util.Log
-import com.jcraft.jsch.Channel
-import com.jcraft.jsch.ChannelDirectTCPIP
-import com.jcraft.jsch.ChannelExec
-import com.jcraft.jsch.ChannelSftp
 import com.jcraft.jsch.HostKey
-import com.jcraft.jsch.HostKeyRepository
 import com.jcraft.jsch.JSch
-import com.jcraft.jsch.JSchException
-import com.jcraft.jsch.Proxy
-import com.jcraft.jsch.Session
-import com.jcraft.jsch.UserInfo
-import org.json.JSONObject
-import java.util.Vector
 
 object SshTools {
 

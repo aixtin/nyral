@@ -1,46 +1,15 @@
 package io.github.aixtin.nyral
 
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.ColorFilter
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.PixelFormat
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
-import android.graphics.RectF
-import android.graphics.drawable.Drawable
-import android.graphics.drawable.GradientDrawable
-import android.media.MediaCodec
-import android.media.MediaExtractor
-import android.media.MediaFormat
-import android.media.MediaMetadataRetriever
-import android.media.MediaMuxer
 import android.net.Uri
 import android.os.Handler
-import android.os.HandlerThread
 import android.util.Log
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.BackgroundColorSpan
-import android.text.TextPaint
-import android.widget.Toast
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.PlayerView
-import android.graphics.SurfaceTexture
-import android.view.Surface
-import android.view.TextureView
 import android.view.ViewGroup
 import android.app.Activity
-import java.io.ByteArrayOutputStream
 import java.io.File
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 // ---- 视频缩略图后台解码(治主线程 MMR 取帧卡顿): 绑定路径只查缓存, 未命中后台串行解码完回调刷新 ----
@@ -148,7 +117,7 @@ internal fun pumpThumb() {
     }
 }
 
-internal fun thumbJobDone(job: ThumbJob) {
+internal fun thumbJobDone() {
     synchronized(sThumbQueue) { sThumbRunning = false }
     pumpThumb()
 }
@@ -165,7 +134,7 @@ internal fun thumbJobSuccess(job: ThumbJob, bmp: Bitmap) {
     Log.i("UiKit", "exo thumb PixelCopy 取帧成功: " + job.key)
     val cbs = synchronized(sThumbCallbacks) { sThumbCallbacks.remove(job.key) }
     if (cbs != null) for (cb in cbs) { try { cb() } catch (_: Throwable) {} }
-    thumbJobDone(job)
+    thumbJobDone()
 }
 
 /** 取帧失败: 有限轮次延迟重试(覆盖重启首屏窗口未稳), 到顶后永久放弃并刷稳定文件卡片 */
@@ -174,7 +143,7 @@ internal fun thumbJobFail(job: ThumbJob) {
         sThumbInFlight.add(job.key)
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ enqueueThumb(ThumbJob(job.ctx, job.f, job.key, job.round + 1)) }, 2500L)
         Log.w("UiKit", "exo thumb 取帧失败 调度重试${job.round + 1}: " + job.key)
-        thumbJobDone(job)
+        thumbJobDone()
     } else {
         sThumbFailed[job.key] = android.os.SystemClock.uptimeMillis()   // 记录到顶失败时刻, 进入冷却期(冷却后自动再试自愈)
         sThumbInFlight.remove(job.key)
@@ -182,7 +151,7 @@ internal fun thumbJobFail(job: ThumbJob) {
         // 通知已登记的气泡重渲染为稳定文件卡片, 避免一直挂在异步等待状态
         val cbs = synchronized(sThumbCallbacks) { sThumbCallbacks.remove(job.key) }
         if (cbs != null) for (cb in cbs) { try { cb() } catch (_: Throwable) {} }
-        thumbJobDone(job)
+        thumbJobDone()
     }
 }
 
@@ -204,7 +173,7 @@ internal fun startThumbJob(job: ThumbJob) {
         sThumbFailed[job.key] = android.os.SystemClock.uptimeMillis()
         sThumbInFlight.remove(job.key)
         Log.w("UiKit", "exo thumb 放弃: 解码器名额已满 " + job.key)
-        thumbJobDone(job)
+        thumbJobDone()
         return
     }
     val ctx = job.ctx; val f = job.f; val key = job.key

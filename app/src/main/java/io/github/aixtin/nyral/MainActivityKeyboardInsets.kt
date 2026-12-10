@@ -1,12 +1,9 @@
 package io.github.aixtin.nyral
 
-import android.media.MediaPlayer
-import android.util.Log
 import android.animation.ValueAnimator
 import android.view.animation.DecelerateInterpolator
 import android.view.View
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
-import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.cancel
 import android.widget.LinearLayout
 import androidx.recyclerview.widget.RecyclerView

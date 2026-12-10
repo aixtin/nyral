@@ -1,9 +1,6 @@
 package io.github.aixtin.nyral
 
-import android.media.MediaPlayer
-import android.view.View
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.recyclerview.widget.LinearLayoutManager
 
 /** 视口变化贴底跟随(09-24 建立, 2026-12-07 抄底统一): 键盘/抽屉压缩或恢复视口后,

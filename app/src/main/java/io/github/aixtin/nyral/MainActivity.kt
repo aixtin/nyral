@@ -1,99 +1,33 @@
 package io.github.aixtin.nyral
 
-import android.graphics.Outline
 import android.app.Activity
-import android.app.Application
-import android.app.Dialog
-import android.Manifest
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.ContentValues
-import android.content.Context
-import android.content.ContentUris
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.ColorFilter
 import android.text.style.ForegroundColorSpan
-import android.graphics.Paint
-import android.graphics.PixelFormat
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
-import android.graphics.Rect
 import android.graphics.Typeface
-import android.media.AudioFormat
-import android.media.AudioManager
 import android.media.AudioRecord
-import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
-import android.media.MediaRecorder
 import android.net.Uri
-import android.os.Environment
-import android.provider.MediaStore
-import android.provider.Settings
-import android.util.Base64
 import android.util.Log
-import android.util.LruCache
 import android.animation.ValueAnimator
-import android.view.animation.OvershootInterpolator
-import android.view.animation.DecelerateInterpolator
-import android.graphics.drawable.BitmapDrawable
-import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
-import android.os.Build
 import android.os.Bundle
-import android.graphics.Matrix
-import android.graphics.SurfaceTexture
-import android.view.TextureView
 import android.os.Handler
-import android.view.LayoutInflater
 import android.os.Looper
-import android.text.Editable
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.TextPaint
-import android.text.TextUtils
-import android.text.TextWatcher
-import android.text.method.LinkMovementMethod
-import android.text.style.ClickableSpan
-import android.view.Gravity
 import android.view.GestureDetector
-import android.view.KeyEvent
-import android.view.MotionEvent
 import android.view.View
-import android.view.ViewOutlineProvider
-import android.view.ViewGroup
-import android.view.Window
-import android.view.inputmethod.EditorInfo
-import android.view.inputmethod.InputConnection
-import android.view.inputmethod.InputConnectionWrapper
-import android.view.inputmethod.InputMethodManager
 import android.widget.Button
-import android.widget.MediaController
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
-import androidx.media3.common.MediaItem
-import androidx.media3.common.Player
-import androidx.media3.common.VideoSize
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.PlayerView
-import android.widget.SeekBar
-import android.widget.VideoView
 import android.widget.Toast
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.PopupWindow
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.HorizontalScrollView
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -102,13 +36,8 @@ import android.widget.ImageView
 import android.widget.TextView
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.InputStream
 import java.lang.ref.WeakReference
-import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.math.abs
 import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.Markwon
 import io.noties.markwon.MarkwonSpansFactory
@@ -124,7 +53,6 @@ import io.noties.markwon.SpanFactory
 import io.noties.markwon.RenderProps
 import io.noties.markwon.MarkwonConfiguration
 import org.commonmark.node.Code
-import android.text.style.TypefaceSpan
 
 /** 帧驱动打字机回调接口与全局打字机中心已抽离至 Typewriter.kt */
 
@@ -384,7 +312,6 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal fun browserPageOrNull(): BrowserPage? = if (::browserPage.isInitialized) browserPage else null
     internal fun inputBarOrNull(): LinearLayout? = if (::inputBar.isInitialized) inputBar else null
     internal fun attachRowIsInit(): Boolean = ::attachRow.isInitialized
-    internal fun browserBarSegIsInit(): Boolean = ::browserBarSeg.isInitialized
     internal fun chatAdapterIsInit(): Boolean = ::chatAdapter.isInitialized
     internal fun inputIsInit(): Boolean = ::input.isInitialized
     internal fun inputBarIsInit(): Boolean = ::inputBar.isInitialized
@@ -471,6 +398,8 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal var memDotState = MemDotState.HIDDEN
     internal var memDotAnim: ValueAnimator? = null
     lateinit var drawerPanel: LinearLayout
+    /** 侧栏内容视差 wrapper(buildDrawer 挂入, DrawerMotion.renderDrawer 驱动) */
+    internal var drawerBody: LinearLayout? = null
     internal lateinit var drawerMask: View
     internal lateinit var sessionList: LinearLayout
     internal lateinit var main: LinearLayout
@@ -478,9 +407,10 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal var imeShown = false  // 键盘弹起状态(提升为成员, 供抽屉联动冻结判断)
     // 抽屉联动: 主界面下沉进度(0=全尺寸 1=完全下沉), 由跟手/动画统一驱动
     internal var mainSinkP = 0f
+    /** 左抽屉进度: 0=贴合 1=全让位。唯一状态量, 只由 DrawerMotion / DrawerDragController 写 */
+    internal var drawerP = 0f
     internal var hamburgerSinkBase = 0f
     internal var hamburgerSinkAnimator: android.animation.ValueAnimator? = null
-    internal var drawerAnimator: ValueAnimator? = null
     // 顶栏/底栏对侧圆角背景(常驻内侧两角圆角, 抽屉联动时外侧两角随进度圆角化)
     lateinit var titleBarBg: GradientDrawable
     /** 状态带胶囊背景: 跟随标题栏透明(外观设置滑条 alpha) */

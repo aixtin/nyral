@@ -248,7 +248,7 @@ object ScriptEngine {
     }
 
     /** root 可用性探测: su -c id 输出含 uid=0 即 root; 结果进程级缓存(幂等, 多线程重复探测无害) */
-    fun isRootAvailable(context: android.content.Context): Boolean {
+    fun isRootAvailable(): Boolean {
         if (rootChecked) return rootOk
         val r = try {
             val p = ProcessBuilder("su", "-c", "id").redirectErrorStream(true).start()

@@ -1,8 +1,4 @@
 package io.github.aixtin.nyral
-import android.text.Spanned
-import android.widget.TextView
-import android.util.Log
-import android.view.View
 import java.util.ArrayList
 
 /** 状态时间线/工具 JSON 解析(顶层): 历史消息还原 think/tool 事件 —— 自 MainActivity 的 Markdown/状态解析区拆出 */

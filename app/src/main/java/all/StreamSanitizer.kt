@@ -2,7 +2,6 @@
 
 package io.github.aixtin.nyral
 
-import org.json.JSONObject
 
 /**
  * 流式正文唯一出口(2026-11-19, 根治批次 A)。

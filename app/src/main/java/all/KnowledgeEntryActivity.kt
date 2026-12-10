@@ -1,6 +1,5 @@
 package io.github.aixtin.nyral
 
-import io.github.aixtin.nyral.R
 
 import android.app.Activity
 import android.graphics.BitmapFactory
@@ -107,11 +106,11 @@ class KnowledgeEntryActivity : Activity() {
                 gravity = Gravity.CENTER_HORIZONTAL
             }
             ops.addView(Ui.primaryBtn(this, getString(R.string.kb_edit)) { showEdit(e) }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(8) })
-            ops.addView(Ui.dangerBtn(this, getString(R.string.kb_delete)) { confirmDelete(e) }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(8) })
+            ops.addView(Ui.dangerBtn(this, getString(R.string.kb_delete)) { confirmDelete() }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(8) })
             container.addView(ops)
         } else {
             container.addView(View(this), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(14)))
-            container.addView(Ui.primaryBtn(this, getString(R.string.kb_restore)) { restore(e) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)))
+            container.addView(Ui.primaryBtn(this, getString(R.string.kb_restore)) { restore() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)))
         }
     }
 
@@ -147,7 +146,7 @@ class KnowledgeEntryActivity : Activity() {
     // ===================== 编辑(门禁: 弹窗确认后落库) =====================
 
     private fun showEdit(e: KnowledgeBaseDb.Entry) {
-        val (dlg, box) = Ui.dialog(this, getString(R.string.kb_edit), animate = true)
+        val (dlg, box) = Ui.dialog(this, getString(R.string.kb_edit))
         val titleEt = EditText(this).apply {
             setText(e.title)
             textSize = 15f
@@ -195,8 +194,8 @@ class KnowledgeEntryActivity : Activity() {
 
     // ===================== 删除/恢复(门禁) =====================
 
-    private fun confirmDelete(e: KnowledgeBaseDb.Entry) {
-        val (dlg, box) = Ui.dialog(this, getString(R.string.kb_delete), animate = true)
+    private fun confirmDelete() {
+        val (dlg, box) = Ui.dialog(this, getString(R.string.kb_delete))
         box.addView(Ui.dialogText(this, getString(R.string.kb_confirm_delete)))
         val btnRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -214,7 +213,7 @@ class KnowledgeEntryActivity : Activity() {
         dlg.show()
     }
 
-    private fun restore(e: KnowledgeBaseDb.Entry) {
+    private fun restore() {
         db.restoreEntry(entryId)
         Toast.makeText(this, getString(R.string.kb_restored), Toast.LENGTH_SHORT).show()
         finish()
@@ -224,7 +223,7 @@ class KnowledgeEntryActivity : Activity() {
 
     private fun showHistory() {
         val audits = db.audits("entry", entryId, 200)
-        val (dlg, box) = Ui.dialog(this, getString(R.string.kb_history), maxHeightRatio = 0.6, animate = true)
+        val (dlg, box) = Ui.dialog(this, getString(R.string.kb_history), maxHeightRatio = 0.6)
         if (audits.isEmpty()) {
             box.addView(Ui.dialogText(this, getString(R.string.kb_audit_empty)))
         } else {

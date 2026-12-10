@@ -11,7 +11,7 @@ import org.commonmark.node.Text
 
 internal fun mdSpanWalkChildren(node: Node, sb: StringBuilder, spans: MutableList<MdSpan>) {
     var c = node.firstChild
-    while (c != null) { MdToSpans.walk(c, sb, spans, blockStart = false, listPrefix = null); c = c.next }
+    while (c != null) { MdToSpans.walk(c, sb, spans, listPrefix = null); c = c.next }
 }
 
 /** 任务列表标记检测: 段落文本以 [x] / [X] / [ ] + 空格开头则返回对应 checkbox 字符 */
@@ -45,7 +45,7 @@ internal fun mdSpanWalkChildrenSkip(node: Node, sb: StringBuilder, spans: Mutabl
                 sb.append(lit)
             }
         } else {
-            MdToSpans.walk(c, sb, spans, blockStart = false, listPrefix = null)
+            MdToSpans.walk(c, sb, spans, listPrefix = null)
         }
         c = c.next
     }

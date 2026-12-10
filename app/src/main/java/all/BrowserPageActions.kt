@@ -1,40 +1,11 @@
 package io.github.aixtin.nyral
 
-import android.annotation.SuppressLint
-import android.app.Dialog
 import android.content.Context
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
-import android.os.Build
-import android.os.SystemClock
-import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
-import android.view.animation.DecelerateInterpolator
-import android.webkit.JavascriptInterface
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceRequest
-import android.webkit.WebSettings
 import android.webkit.CookieManager
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import android.webkit.ValueCallback
-import android.webkit.WebChromeClient.FileChooserParams
 import android.net.Uri
-import android.widget.EditText
-import android.widget.FrameLayout
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
 import java.util.concurrent.CountDownLatch
-import android.widget.Toast
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 internal fun BrowserPage.typeIndex(i: Int, text: String): String {
     val e = elements.getOrNull(i) ?: return "索引越界(共 ${elements.size} 个)"
@@ -196,8 +167,8 @@ internal fun BrowserPage.toLoadableUrl(u: String): String {
 }
 internal fun BrowserPage.close() {
     // 2026-12-05: 关页同时清 DOM/历史, 否则 WebView 仍活着, text/scan 还能读到"幽灵页面"
-    wipeDom()
-    slideOut()
+    // 2026-12-09: 清理挪到滑出动画结束后——起跑前清会让 WebView 闪成白板, 滑出的是空卡
+    slideOut { wipeDom() }
 }
 /** 网页后退一步; 无历史可退时返回 false(由调用方决定是否收起浏览器页) */
 /** browser_upload 工具: 把工作目录(Download/Nyral_work)文件注入页面第 N 个 file input;

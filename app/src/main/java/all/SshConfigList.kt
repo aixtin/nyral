@@ -28,7 +28,7 @@ internal fun SshConfigActivity.refreshList() {
             isClickable = true
             setOnClickListener { showEditDialog(i) }
             Ui.press(this)
-            addView(Ui.iconBadge(this@refreshList, cfg.name, cfg.host.hashCode()))
+            addView(Ui.iconBadge(this@refreshList, cfg.name))
             addView(LinearLayout(this@refreshList).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {

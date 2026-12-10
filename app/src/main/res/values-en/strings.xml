@@ -1148,9 +1148,6 @@
     <string name="think_summary_fallback">Thinking process</string>
     <string name="think_summary_chars">(%1$d chars)</string>
     <string name="count_chars">%1$d chars</string>
-    <string name="count_tools">Tools %1$d</string>
-    <string name="stage_think">Thinking</string>
-    <string name="stage_tool">Tool</string>
     <string name="tool_status_ok">Success</string>
     <string name="tool_status_err">Failed</string>
     <string name="hist_today">"Today "</string>
@@ -1158,7 +1155,6 @@
     <string name="row_me">Me</string>
     <string name="voice_auto_on">Read-aloud on</string>
     <string name="voice_auto_off">Read-aloud off</string>
-    <string name="picker_file_title">Select file</string>
     <string name="sheet_no_args">(no args)</string>
     <string name="risk_low">Low risk</string>
     <string name="risk_medium">Medium risk</string>

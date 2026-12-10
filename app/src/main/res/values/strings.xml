@@ -1153,7 +1153,6 @@
     <string name="row_me">我</string>
     <string name="voice_auto_on">回复会自动朗读</string>
     <string name="voice_auto_off">已关闭自动朗读</string>
-    <string name="picker_file_title">选择文件</string>
     <string name="sheet_no_args">(无参数)</string>
     <string name="risk_low">低风险</string>
     <string name="risk_medium">中风险</string>

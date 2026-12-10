@@ -1,34 +1,14 @@
 package io.github.aixtin.nyral
 
 import android.annotation.SuppressLint
-import android.app.Dialog
-import android.content.Context
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
-import android.os.Build
-import android.os.SystemClock
-import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
-import android.view.animation.DecelerateInterpolator
-import android.webkit.JavascriptInterface
 import android.net.Uri
-import android.webkit.CookieManager
 import android.webkit.WebView
-import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import java.util.concurrent.CountDownLatch
-import android.widget.Toast
-import kotlin.math.abs
-import kotlin.math.roundToInt
 import android.os.Looper
 import java.util.concurrent.TimeUnit
 
@@ -60,12 +40,12 @@ internal class BrowserPage(internal val act: MainActivity) {
             return made ?: throw IllegalStateException("WebView 创建超时")
         }
 
-    /** WebView 是否已创建(未创建时读取 web 会触发懒创建) */
-    internal fun webReady(): Boolean = webImpl != null
-
     /** 关页时清空心里的 DOM(2026-12-05): 懒创建语义下只在已创建时执行, 避免 close 后仍能读文本/扫元素 */
     internal fun wipeDom() {
         if (webImpl == null) return
+        // 2026-12-09: 欢迎页无隐私, 不清空——收回再开直接见欢迎页, 免白屏重装
+        val u = runCatching { webImpl!!.url }.getOrNull()
+        if (u?.startsWith("file:///android_asset/home.html") == true) return
         runCatching { web.loadUrl("about:blank") }
         // 2026-12-07 白屏修复: DOM 已清空, loaded 必须复位——否则重开时 ensureLoad
         // 认为"已加载过"什么都不装, WebView 停在 about:blank 上全白(重装进程重启才恢复)
@@ -120,6 +100,8 @@ internal class BrowserPage(internal val act: MainActivity) {
     internal val gray = Ui.SUB
 
     internal var open = false
+    // 滑入/滑出动画进行中: 期间布局变化不重贴屏外位移, 防止动画被跳变(2026-12-09)
+    @Volatile internal var slideAnimating = false
     internal val engineListInitialized: Boolean get() = ::engineList.isInitialized
     internal val dataBoxInitialized: Boolean get() = ::dataBox.isInitialized
     internal val drawerStatusInitialized: Boolean get() = ::drawerStatus.isInitialized
@@ -149,6 +131,9 @@ internal class BrowserPage(internal val act: MainActivity) {
     /** 浏览器即将打开(窗口化收缩前回调): 宿主在此先锁定窗口尺寸, 避免动画期间"全屏->中间"跳变 */
     var onPreOpen: (() -> Unit)? = null
 
+    /** 浏览器即将关闭(滑出动画起跑前回调): 宿主在此淡入消息列表, 与滑出交叉, 消除结尾内容突跳 */
+    var onPreClose: (() -> Unit)? = null
+
     /** 浏览器打开/关闭回调(悬浮聊天模式切换): true=已打开 slideIn, false=已关闭 slideOut */
     var onOpenChange: ((Boolean) -> Unit)? = null
 
@@ -163,7 +148,6 @@ internal class BrowserPage(internal val act: MainActivity) {
         webImpl?.let { runCatching { it.destroy() } }
         webImpl = null
     }
-    internal fun hideHighlight() { highlight.clearTarget() }
 
     init {
         initHighlightView()

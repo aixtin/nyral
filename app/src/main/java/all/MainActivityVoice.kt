@@ -17,10 +17,8 @@ import android.view.MotionEvent
 import android.view.animation.OvershootInterpolator
 import android.view.inputmethod.InputMethodManager
 import android.view.View
-import android.widget.TextView
 import android.widget.Toast
 import java.io.ByteArrayOutputStream
-import java.lang.ref.WeakReference
 import kotlinx.coroutines.launch
 
 /** 语音模块(MainActivity 扩展): 按住说话录音/语音气泡播放/声波动画 —— 自 MainActivity.kt 拆出 */

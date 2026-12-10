@@ -1,6 +1,5 @@
 package io.github.aixtin.nyral
 
-import io.github.aixtin.nyral.R
 
 import android.app.Activity
 import android.content.Intent
@@ -99,14 +98,12 @@ class SecurityCenterActivity : Activity() {
                         SecurityConfig.setDangerMode(this@SecurityCenterActivity, "off")
                         SecurityConfig.audit(this@SecurityCenterActivity, "security_mode", "off", "ui_user", "security_center")
                         mode = "off"
-                        modeChanged("off")
                     },
                     onCancel = { group.check(currentId()) })
             } else {
                 SecurityConfig.setDangerMode(this@SecurityCenterActivity, newMode)
                 SecurityConfig.audit(this@SecurityCenterActivity, "security_mode", newMode, "ui_user", "security_center")
                 mode = newMode
-                modeChanged(newMode)
             }
         }
         rbStrict.setOnClickListener { trySwitch("strict") }
@@ -128,7 +125,7 @@ class SecurityCenterActivity : Activity() {
                 startActivity(Intent(this@SecurityCenterActivity, AuditActivity::class.java))
             }
             Ui.press(this)
-            addView(Ui.iconBadgeRes(this@SecurityCenterActivity, R.drawable.ic_settings_log, 5))
+            addView(Ui.iconBadgeRes(this@SecurityCenterActivity, R.drawable.ic_settings_log))
             addView(LinearLayout(this@SecurityCenterActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
@@ -154,9 +151,5 @@ class SecurityCenterActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
         setContentView(root)
-    }
-
-    private fun modeChanged(m: String) {
-        // 更新说明区/后续扩展; 目前切档即生效并已审计
     }
 }

@@ -8,8 +8,6 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.Typeface
-import android.media.MediaPlayer
-import android.util.Log
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.view.Gravity
@@ -19,10 +17,8 @@ import android.view.ViewOutlineProvider
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
-import androidx.media3.exoplayer.ExoPlayer
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import androidx.recyclerview.widget.RecyclerView
 import android.widget.ImageView
 import android.widget.TextView
@@ -65,8 +61,14 @@ internal fun MainActivity.setupRootLayout() {
                     val loc = IntArray(2)
                     inputBar.getLocationInWindow(loc)
                     val inInputBar = ev.rawY.toInt() >= loc[1] - dp(8)
+                    // 抽屉搜索有自己的输入框, 不能被主聊天页的“点外部收键盘”逻辑误伤
+                    val searchRect = Rect()
+                    val inDrawerSearch = searchWrap.getGlobalVisibleRect(searchRect) &&
+                        searchRect.contains(ev.rawX.toInt(), ev.rawY.toInt())
                     // 浮层(安全面板等)自带输入框: 触点在浮层内容上时不代收键盘, 由浮层自管
-                    if (!inInputBar && !FloatingIme.isInsideVisibleContent(ev.rawX.toInt(), ev.rawY.toInt())) {
+                    val touchX = ev.rawX.toInt()
+                    val touchY = ev.rawY.toInt()
+                    if (!inInputBar && !inDrawerSearch && !FloatingIme.isInsideVisibleContent(touchX, touchY)) {
                         post {
                             i3.hideSoftInputFromWindow(input.windowToken, 0)
                             if (input.isFocused) input.clearFocus()
@@ -92,10 +94,19 @@ internal fun MainActivity.setupRootLayout() {
         setBackgroundColor(Color.TRANSPARENT)
     }
     // 抽屉展开联动: 主界面整体作为"下沉卡片", 圆角 0→20dp 由 outline 驱动(进度 0 时直角不裁剪)
+    // bgLayer 是"卡片表面"(壁纸/底色都画在它上面), 抽屉推挤时它才是被看见的那张卡:
+    // 圆角与裁剪必须给它, main 只是透明的内容层, 裁 main 什么也裁不到(同级视图不受影响)
+    bgLayer.clipToOutline = true
+    bgLayer.outlineProvider = object : ViewOutlineProvider() {
+        override fun getOutline(view: View, outline: Outline) {
+            outline.setRoundRect(0, 0, view.width, view.height, drawerRadiusPx())
+        }
+    }
     main.clipToOutline = true
     main.outlineProvider = object : ViewOutlineProvider() {
         override fun getOutline(view: View, outline: Outline) {
-            outline.setRoundRect(0, 0, view.width, view.height, mainSinkP * dp(20))
+            outline.setRoundRect(0, 0, view.width, view.height,
+                maxOf(drawerRadiusPx(), mainSinkP * dp(20)))
         }
     }
 

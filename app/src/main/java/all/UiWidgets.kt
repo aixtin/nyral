@@ -1,26 +1,16 @@
 package io.github.aixtin.nyral
 
-import android.animation.ValueAnimator
 import android.app.Activity
-import android.app.Dialog
-import android.content.Context
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
 import android.graphics.Typeface
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.OvershootInterpolator
-import android.view.animation.DecelerateInterpolator
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 
 internal fun Ui.rounded(color: Int, radiusDp: Int, a: Activity): GradientDrawable =
@@ -119,7 +109,7 @@ internal fun Ui.card(a: Activity, radiusDp: Int = 16): LinearLayout = LinearLayo
 }
 
 /** 列表项左侧图标：纯字母（无底） */
-internal fun Ui.iconBadge(a: Activity, ch: String, seed: Int = 0, sizeDp: Int = 40): TextView =
+internal fun Ui.iconBadge(a: Activity, ch: String): TextView =
     TextView(a).apply {
         text = if (ch.isEmpty()) "" else String(Character.toChars(ch.codePointAt(0)))
         textSize = 16f
@@ -130,7 +120,7 @@ internal fun Ui.iconBadge(a: Activity, ch: String, seed: Int = 0, sizeDp: Int = 
 
 
 /** 列表项左侧图标：纯线条 22dp（无底） */
-internal fun Ui.iconBadgeRes(a: Activity, iconRes: Int, seed: Int = 0, sizeDp: Int = 40): ImageView =
+internal fun Ui.iconBadgeRes(a: Activity, iconRes: Int): ImageView =
     ImageView(a).apply {
         setImageResource(iconRes)
         scaleType = ImageView.ScaleType.CENTER_INSIDE

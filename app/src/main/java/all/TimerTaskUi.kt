@@ -4,8 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
-import android.os.Build
-import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.CheckBox
 import android.widget.LinearLayout

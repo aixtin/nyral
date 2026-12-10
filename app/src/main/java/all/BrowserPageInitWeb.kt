@@ -2,7 +2,6 @@ package io.github.aixtin.nyral
 
 import android.graphics.Color
 import android.net.Uri
-import android.os.Build
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebChromeClient.FileChooserParams

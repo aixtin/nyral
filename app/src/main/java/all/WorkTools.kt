@@ -13,7 +13,7 @@ object WorkTools {
     private const val MAX_READ_CHARS = 200000  // 单次最多返回 20 万字符, 防刷屏
 
     /** 列工作目录文件 */
-    fun list(context: Context, arg: String): String = WorkDir.list(context)
+    fun list(context: Context): String = WorkDir.list(context)
 
     /**
      * 读取工作目录文本文件内容
@@ -164,7 +164,7 @@ object WorkTools {
      * 工作目录统计概览(文件数/总大小/按扩展名分布), 扫描前先看全貌
      * 参数: 无
      */
-    fun stats(context: Context, arg: String): String {
+    fun stats(context: Context): String {
         val files = WorkDir.entries(context)
         if (files.isEmpty()) return "(工作目录为空)"
         val totalBytes = files.sumOf { it.size }

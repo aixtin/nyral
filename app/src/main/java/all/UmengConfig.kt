@@ -1,7 +1,6 @@
 package io.github.aixtin.nyral
 
 import android.content.Context
-import android.content.SharedPreferences
 
 /**
  * 友盟 SDK 总开关配置(2026-12-01)。

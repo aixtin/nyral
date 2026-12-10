@@ -1,17 +1,13 @@
 package io.github.aixtin.nyral
 
-import io.github.aixtin.nyral.R
 
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
-import android.net.Uri
 import android.os.Bundle
-import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
-import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.ImageView
@@ -152,7 +148,7 @@ class AppearanceActivity : Activity() {
             rowRefreshers.forEach { it() }
             return
         }
-        val (dlg, box) = Ui.dialog(this, getString(R.string.appr_kb_dialog_title), jellyOvershoot = 1.4f)
+        val (dlg, box) = Ui.dialog(this, getString(R.string.appr_kb_dialog_title))
         box.addView(Ui.dialogText(this, getString(R.string.appr_kb_dialog_msg)))
         val btnRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL

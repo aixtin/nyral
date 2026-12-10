@@ -3,7 +3,6 @@ package io.github.aixtin.nyral
 import android.app.Activity
 import android.app.Dialog
 import android.content.Context
-import io.github.aixtin.nyral.R
 import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
 import android.view.ViewGroup

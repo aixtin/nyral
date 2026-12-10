@@ -1,20 +1,13 @@
 package io.github.aixtin.nyral
 
-import io.github.aixtin.nyral.R
 
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
-import android.view.Gravity
-import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -108,7 +101,7 @@ class PersonalityActivity : Activity() {
 
     internal fun showAvatarDialog() {
         val has = AvatarConfig.hasAiAvatar()
-        val (dlg, box) = Ui.dialog(this, getString(R.string.persona_change_ai), jellyOvershoot = 1.4f, animate = false)
+        val (dlg, box) = Ui.dialog(this, getString(R.string.persona_change_ai))
         box.addView(Ui.hint(this, if (has) getString(R.string.persona_current_custom) else getString(R.string.persona_current_default)))
         val vstack = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL

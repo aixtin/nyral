@@ -16,8 +16,8 @@ object KnowledgeUi {
         val then = Calendar.getInstance().apply { timeInMillis = ts }
         val days = daysBetween(now, then)
         return when {
-            days == 0L -> ctx.getString(R.string.kb_time_today, shortTime(ctx, ts))
-            days == 1L -> ctx.getString(R.string.kb_time_yesterday, shortTime(ctx, ts))
+            days == 0L -> ctx.getString(R.string.kb_time_today, shortTime(ts))
+            days == 1L -> ctx.getString(R.string.kb_time_yesterday, shortTime(ts))
             days in 2L..6L -> ctx.getString(R.string.kb_time_days_ago, days)
             else -> DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.getDefault()).format(Date(ts))
         }
@@ -33,7 +33,7 @@ object KnowledgeUi {
         else -> action
     }
 
-    private fun shortTime(ctx: Context, ts: Long): String =
+    private fun shortTime(ts: Long): String =
         DateFormat.getTimeInstance(DateFormat.SHORT, Locale.getDefault()).format(Date(ts))
 
     /** 两个时间相差的自然日(今天=0, 昨天=1); 用零点比较, 避免 23:59 → 00:01 被算成同一天 */

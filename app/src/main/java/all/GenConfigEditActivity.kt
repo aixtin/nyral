@@ -198,7 +198,7 @@ class GenConfigEditActivity : Activity() {
                 etAuth.setText(e.contract.authType)
                 etImagePath.setText(e.contract.imageUrlPath)
                 etSep.setText(e.contract.sizeSeparator)
-                etKey.setText(GenConfig.keyOf(this, e))
+                etKey.setText(GenConfig.keyOf(e))
                 swEnable.isChecked = e.enabled
                 swDefault.isChecked = e.isDefault
             }
@@ -277,7 +277,7 @@ class GenConfigEditActivity : Activity() {
         }
         tvTestResult.text = getString(R.string.gen_testing_long)
         Thread {
-            val r = GenTools.testConnection(this, entry, keyText)
+            val r = GenTools.testConnection(entry, keyText)
             runOnUiThread { tvTestResult.text = r }
         }.start()
     }
@@ -317,7 +317,7 @@ class GenConfigEditActivity : Activity() {
             isDefault = swDefault.isChecked,
             contract = contract2
         )
-        return GenConfig.entryWithKey(this, base, etKey.text.toString().trim())
+        return GenConfig.entryWithKey(base, etKey.text.toString().trim())
     }
 
     private fun save() {

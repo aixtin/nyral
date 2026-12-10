@@ -4,33 +4,12 @@ package io.github.aixtin.nyral
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.os.Build
-import android.os.Environment
 import android.os.PowerManager
 import android.os.SystemClock
-import android.provider.Settings
-import android.util.Base64
 import android.util.Log
-import android.view.KeyEvent
-import android.view.MotionEvent
-import org.json.JSONArray
-import org.json.JSONObject
-import java.io.BufferedReader
-import java.io.File
-import java.io.ByteArrayOutputStream
-import java.io.InputStreamReader
-import java.io.OutputStream
 import java.net.InetAddress
 import java.net.ServerSocket
-import java.net.Socket
-import java.security.MessageDigest
-import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
-import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal const val HTTP_OK = 200
@@ -77,7 +56,6 @@ object DebugServer {
     internal val running = AtomicBoolean(false)
     /** /v1/chat 并发互斥: 同一时刻仅允许一个客户端持有 SSE sink/回调, 防止 debugSseSink 单引用被并发覆盖导致串话/丢事件(2026-09-13 压测发现) */
     internal val chatLock = AtomicBoolean(false)
-    internal val acceptThread = LinkedBlockingQueue<Thread>()
 
     @Volatile internal var app: Context? = null
     @Volatile internal var wakeLock: PowerManager.WakeLock? = null

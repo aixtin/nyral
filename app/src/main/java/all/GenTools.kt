@@ -4,8 +4,6 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
-import java.io.InputStream
-import java.net.URL
 import java.util.concurrent.TimeUnit
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -47,7 +45,7 @@ object GenTools {
             GenConfig.defaultEntry(context)
                 ?: return "错误: 未配置任何生图厂商。请到 设置 → AI 生成 粘贴官方示例添加厂商。"
         }
-        val key = GenConfig.keyOf(context, entry)
+        val key = GenConfig.keyOf(entry)
         if (key.isBlank()) {
             return "错误: 厂商 [${entry.displayName}] 未填 API Key。请到 设置 → AI 生成 补填。"
         }
@@ -75,7 +73,7 @@ object GenTools {
     }
 
     /** 测试连接(设置页用): 发最小请求, 返回可读诊断。成功不计数、不落盘 */
-    fun testConnection(context: Context, entry: GenConfig.Entry, key: String): String {
+    fun testConnection(entry: GenConfig.Entry, key: String): String {
         val c = entry.contract
         if (c.endpoint.isBlank() && c.submitEndpoint.isBlank()) return "错误: 端点为空"
         if (c.mode == "async" && c.submitEndpoint.isBlank()) return "错误: 异步模式缺少提交端点"

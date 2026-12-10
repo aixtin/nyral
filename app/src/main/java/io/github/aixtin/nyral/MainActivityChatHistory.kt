@@ -1,8 +1,6 @@
 package io.github.aixtin.nyral
 
-import android.media.MediaPlayer
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
-import androidx.media3.exoplayer.ExoPlayer
 /** 记忆索引页(每次实时读库, 辅助AI后台可能已更新) + 短期最近 KEEP 条; 每条消息携带时间戳(如 user[23:05]: ...)让模型建立时间观念 */
 internal fun MainActivity.buildHistory(): String {
     summary = db.loadSummary() ?: summary

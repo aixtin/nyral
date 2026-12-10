@@ -1,31 +1,23 @@
 package io.github.aixtin.nyral
 
-import io.github.aixtin.nyral.R
 
 import android.app.Activity
-import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.OvershootInterpolator
 // 保留 import（主页/其他逻辑可能复用），本页弹窗已无果冻动画
 import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import android.app.Dialog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
 
 
 /**
@@ -153,7 +145,7 @@ class MemoryListActivity : Activity() {
             row.background = if (sel) Ui.rounded(Ui.PRIMARY_LIGHT, 10, this@MemoryListActivity)
                             else Ui.rounded(Ui.SURFACE, 10, this@MemoryListActivity)
             checkView?.let {
-                Ui.applyCheck(it, sel, this@MemoryListActivity)
+                Ui.applyCheck(it, sel)
             }
         }
         fun toggleSelect() {

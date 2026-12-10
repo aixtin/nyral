@@ -1,32 +1,15 @@
 package io.github.aixtin.nyral
 
-import io.github.aixtin.nyral.R
 import android.Manifest
-import android.app.Activity
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
-import android.net.Uri
 import android.os.Build
-import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.os.Environment
 import android.provider.Settings
 import android.view.Gravity
-import android.view.View
 import android.view.ViewGroup
-import android.text.Editable
-import android.text.TextWatcher
-import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
-import java.io.File
-import java.io.FileOutputStream
-import java.util.concurrent.TimeUnit
 
 /** 搜索设置副标题: Tavily 是否已配置 */
 internal fun SettingsActivity.searchStatus(): String =
@@ -39,10 +22,10 @@ internal fun SettingsActivity.mcpStatus(): String {
     else getString(R.string.settings_mcp_count, servers.size, servers.joinToString(getString(R.string.comma_sep)) { it.name })
 }
 
-/** 整理记忆索引副标题：AI 整理的主题索引摘要条数 */
+/** 整理记忆索引副标题：AI 整理的主题索引条数(2026-12-09 换 mem_index 数据源, 旧 summary 表已废弃) */
 internal fun SettingsActivity.summaryStatus(): String {
-    val s = MemoryDb(this).loadSummary()?.trim()
-    return if (s.isNullOrEmpty()) getString(R.string.settings_summary_none) else getString(R.string.settings_summary_count, s.count { it == '\n' } + 1)
+    val n = try { MemoryDb(this).indexCount() } catch (e: Exception) { 0 }
+    return if (n <= 0) getString(R.string.settings_summary_none) else getString(R.string.settings_summary_count, n)
 }
 
 /** 权限管理入口副标题: 汇总当前未授权项(与本机适配后按需统计) */
@@ -65,7 +48,7 @@ internal fun SettingsActivity.refreshMemModelSubtitle() {
         " · " + ModelUpdater.statusText()
 }
 
-internal fun SettingsActivity.settingsItem(title: String, subtitle: String, iconRes: Int, seed: Int, onClick: () -> Unit, subRef: ((TextView) -> Unit)? = null): LinearLayout {
+internal fun SettingsActivity.settingsItem(title: String, subtitle: String, iconRes: Int, onClick: () -> Unit, subRef: ((TextView) -> Unit)? = null): LinearLayout {
     return LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL

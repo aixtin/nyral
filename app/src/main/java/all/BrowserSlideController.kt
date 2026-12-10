@@ -3,8 +3,6 @@ package io.github.aixtin.nyral
 import android.view.MotionEvent
 import android.view.View
 import kotlin.math.abs
-import io.github.aixtin.nyral.hamburgerDragBase
-import io.github.aixtin.nyral.setMainSink
 
 
 /**
@@ -14,11 +12,11 @@ import io.github.aixtin.nyral.setMainSink
  * 与左抽屉(开态左滑收回)区域/方向互补, 互不冲突
  */
 internal class BrowserSlideController(private val act: MainActivity) {
-    private companion object {
-        const val EDGE_DP = 32          // 双击触发区宽度(dp; 96dp近1/3屏易误触, 收回48dp)
-        const val FLING_VX = 500f       // 吸附速度阈值(px/s)
-        const val SNAP_FRAC = 0.5f      // 吸附位置阈值
-        const val TAP_MS = 420L         // 双击判定时间窗(ms; 300过严手慢就超时, 放宽到420)
+    companion object {
+        internal const val EDGE_DP = 32          // 双击触发区宽度(dp; 96dp近1/3屏易误触, 收回48dp)
+        private const val FLING_VX = 500f       // 吸附速度阈值(px/s)
+        private const val SNAP_FRAC = 0.5f      // 吸附位置阈值
+        private const val TAP_MS = 420L         // 双击判定时间窗(ms; 300过严手慢就超时, 放宽到420)
     }
     private val slop = android.view.ViewConfiguration.get(act).scaledTouchSlop
     private var tracker: android.view.VelocityTracker? = null
@@ -57,10 +55,18 @@ internal class BrowserSlideController(private val act: MainActivity) {
                     else -> 0
                 }
                 // 双击屏幕右缘: 关闭态=展开浏览器, 展开态=关闭浏览器; 汉堡展开时不触发
+                // 输入栏让位(2026-12-09): 关闭态双击发送按钮/输入框不再误开浏览器;
+                // 打开态保留全高竖带, 双击右缘任意位置(含字幕条)仍可关闭浏览器
+                val inInputBar = !openNow && act.inputBarIsInit() && run {
+                    val loc = IntArray(2)
+                    act.inputBar.getLocationInWindow(loc)
+                    ev.rawY >= loc[1] && ev.rawY < loc[1] + act.inputBar.height
+                }
                 if (ev.rawX >= sw - act.dp(EDGE_DP) &&
                     act.tokenMask.visibility != View.VISIBLE && !act.drawerOpen && !act.browserPage.hamburgerOpen &&
                     // 查看过程/门禁/询问等弹层打开时让位: 不拦双击, 让遮罩收到点击自然收起(2026-12-07 修双击叠层)
-                    act.securitySheetHost?.visibility != View.VISIBLE) {
+                    act.securitySheetHost?.visibility != View.VISIBLE &&
+                    !inInputBar) {
                     val now = android.os.SystemClock.uptimeMillis()
                     val tapSlop = act.dp(30).toFloat()
                     if (now - lastTapTime in 1..TAP_MS &&

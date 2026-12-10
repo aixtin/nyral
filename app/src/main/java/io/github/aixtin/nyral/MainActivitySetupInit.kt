@@ -1,13 +1,9 @@
 package io.github.aixtin.nyral
 
 import android.graphics.Color
-import android.media.MediaPlayer
-import android.provider.MediaStore
 import android.util.Log
 import android.view.View
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
-import androidx.media3.exoplayer.ExoPlayer
-import android.widget.Toast
 internal fun MainActivity.initThemeAndWindow() {
     // 应用当前主题（默认=现有视觉零变化）：全局语义色 + 气泡色
     val theme = ThemeManager.current(this)

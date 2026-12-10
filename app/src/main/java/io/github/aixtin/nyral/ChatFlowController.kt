@@ -3,7 +3,6 @@ package io.github.aixtin.nyral
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
-import android.text.Spanned
 import android.util.Base64
 import android.view.View
 import android.view.inputmethod.InputMethodManager

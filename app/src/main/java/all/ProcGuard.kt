@@ -54,7 +54,7 @@ object ProcGuard {
 
     private fun runShInner(context: Context, script: String, timeoutMsRaw: Long): String {
         if (LocalEngine.cancelRequested) return "[已停止] 收到停止指令, 脚本未执行"
-        val root = try { ScriptEngine.isRootAvailable(context) } catch (e: Throwable) { false }
+        val root = try { ScriptEngine.isRootAvailable() } catch (e: Throwable) { false }
         val timeoutMs = timeoutMsRaw.coerceIn(1000L, 120_000L)
         val d = dirOf(context)
         val id = "t" + System.currentTimeMillis().toString(36) + Integer.toHexString((Math.random() * 0xffff).toInt())

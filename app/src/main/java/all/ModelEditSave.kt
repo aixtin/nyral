@@ -1,24 +1,14 @@
 package io.github.aixtin.nyral
 
-import android.app.Activity
 import android.graphics.drawable.GradientDrawable
-import android.os.Bundle
 import android.view.MotionEvent
-import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.PopupWindow
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import org.json.JSONArray
-import io.github.aixtin.nyral.R
 import org.json.JSONObject
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlin.math.ceil
 

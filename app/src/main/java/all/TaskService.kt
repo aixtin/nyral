@@ -1,13 +1,10 @@
 package io.github.aixtin.nyral
 
-import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.SystemClock
 import android.os.IBinder
@@ -112,7 +109,7 @@ class TaskService : Service() {
          * 导致上一轮对话在服务未前台化时登记的补停标记残留, 下一次真实闹钟被 onStartCommand 直接自停吞掉
          * (任务不执行、last_run 不变、且因不进 onDone 而不续期, 任务从此静默死亡)。
          */
-        fun startTimerTask(context: Context, taskId: Long, catchUp: Boolean = false, manual: Boolean = false) {
+        fun startTimerTask(context: Context, taskId: Long, catchUp: Boolean = false) {
             markStarting()
             val intent = Intent(context, TaskService::class.java)
                 .setAction(ACTION_TIMER_TASK)

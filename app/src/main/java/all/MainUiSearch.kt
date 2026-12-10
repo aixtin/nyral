@@ -1,5 +1,4 @@
 package io.github.aixtin.nyral
-import io.github.aixtin.nyral.R
 
 import android.animation.ValueAnimator
 import android.app.Dialog
@@ -16,16 +15,14 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 /** 点击放大镜 toggle: 折叠->展开, 展开->收起 */
 internal fun MainActivity.toggleSearchBox() {
     if (searchExpanded) collapseSearchBox() else expandSearchBox()
 }
 
-/** 汉堡页右上角搜索框: 折叠态(仅放大镜) -> 点击放大镜向左展开成可输入态(果冻), 再点放大镜收起 */
+/** 标题行右侧搜索框: 点击放大镜向左展开, 动画结束后聚焦并弹出键盘 */
 internal fun MainActivity.expandSearchBox() {
     if (searchExpanded) {
-        // 已展开: 聚焦输入框等待输入
         searchEdit.requestFocus()
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
         imm?.showSoftInput(searchEdit, InputMethodManager.SHOW_IMPLICIT)
@@ -33,7 +30,6 @@ internal fun MainActivity.expandSearchBox() {
     }
     searchExpanded = true
     searchEdit.visibility = View.VISIBLE
-    // 展开态: 补回圆角浅灰背景(仅展开时), 宽度再缩短避免挤压左侧标题
     searchWrap.background = rounded(dp(16), Ui.INPUT_BG)
     searchWrap.setPadding(dp(Ui.SP3), 0, dp(Ui.SP2), 0)
     val targetW = dp(130)
@@ -56,7 +52,7 @@ internal fun MainActivity.expandSearchBox() {
     }
 }
 
-/** 收起搜索框: 动画缩回放大镜态, 清空输入 */
+/** 收起搜索框: 动画缩回纯放大镜, 清空输入并收起键盘 */
 internal fun MainActivity.collapseSearchBox() {
     if (!searchExpanded) return
     searchExpanded = false
@@ -75,7 +71,6 @@ internal fun MainActivity.collapseSearchBox() {
         addListener(object : android.animation.AnimatorListenerAdapter() {
             override fun onAnimationEnd(a: android.animation.Animator) {
                 searchEdit.visibility = View.GONE
-                // 折叠态: 移除展开时的背景与内边距, 恢复纯放大镜无背景
                 searchWrap.background = null
                 searchWrap.setPadding(0, 0, 0, 0)
             }

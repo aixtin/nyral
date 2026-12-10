@@ -1,34 +1,17 @@
 package io.github.aixtin.nyral
 
-import io.github.aixtin.nyral.R
-import android.Manifest
-import android.app.Activity
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Color
-import android.net.Uri
-import android.os.Build
-import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.os.Environment
-import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.text.Editable
 import android.text.TextWatcher
-import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import java.io.File
-import java.io.FileOutputStream
-import java.util.concurrent.TimeUnit
 
 internal fun SettingsActivity.showDebugDialog() {
-    val (dlg, box) = Ui.dialog(this, getString(R.string.settings_debug), maxHeightRatio = 0.8, jellyOvershoot = 1.4f)
+    val (dlg, box) = Ui.dialog(this, getString(R.string.settings_debug), maxHeightRatio = 0.8)
     val ctx = this@showDebugDialog
     val debuggable = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
@@ -176,7 +159,7 @@ internal fun SettingsActivity.showDebugDialog() {
 internal fun SettingsActivity.showTokenStats() {
     val s = TokenStore.stats(this)
     val a = TokenStore.auxStats(this)
-    val (dlg, box) = Ui.dialog(this, getString(R.string.settings_token), maxHeightRatio = 0.8, jellyOvershoot = 1.4f)
+    val (dlg, box) = Ui.dialog(this, getString(R.string.settings_token), maxHeightRatio = 0.8)
     // 标题上移: 弹窗顶部 padding 18dp -> 10dp
     box.setPadding(box.paddingLeft, dp(10), box.paddingRight, box.paddingBottom)
     var isMain = true   // 当前 tab: true=主 AI, false=辅助 AI
@@ -260,7 +243,7 @@ internal fun SettingsActivity.showTokenStats() {
         gravity = Gravity.CENTER
         setPadding(0, dp(14), 0, 0)
         addView(Ui.dangerBtn(this@showTokenStats, getString(R.string.settings_btn_clear), {
-            val (dlg2, box2) = Ui.dialog(this@showTokenStats, getString(R.string.settings_dialog_clear_token), jellyOvershoot = 1.4f)
+            val (dlg2, box2) = Ui.dialog(this@showTokenStats, getString(R.string.settings_dialog_clear_token))
             box2.addView(LinearLayout(this@showTokenStats).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
@@ -307,7 +290,7 @@ internal fun SettingsActivity.updateTokenTab(tv: TextView, selected: Boolean) {
 }
 
 internal fun SettingsActivity.showUploadSizeEdit() {
-    val (dlg, box) = Ui.dialog(this, getString(R.string.settings_dialog_upload_title), jellyOvershoot = 1.4f, animate = false)
+    val (dlg, box) = Ui.dialog(this, getString(R.string.settings_dialog_upload_title))
     val input = Ui.input(this, getString(R.string.settings_hint_upload_example)).apply {
         inputType = android.text.InputType.TYPE_CLASS_NUMBER
         setText(UploadConfig.maxMb().toString())

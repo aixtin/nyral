@@ -7,7 +7,6 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
@@ -73,7 +72,7 @@ internal fun BrowserPage.initRootUi() {
         // 关闭态永远贴在当前宽度右侧外, 不依赖 onConfigurationChanged 记得叫谁。
         addOnLayoutChangeListener { _, _, _, r, _, _, _, _, _ ->
             val w = r.toFloat()
-            if (!open && translationX != w) translationX = w
+            if (!open && !slideAnimating && translationX != w) translationX = w
             if (!hamburgerOpen && hamburgerPanel.translationX != burgerHideX) {
                 hamburgerPanel.translationX = burgerHideX
             }

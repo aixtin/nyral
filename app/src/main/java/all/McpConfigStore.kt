@@ -40,7 +40,7 @@ object McpConfigStore {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val raw = prefs.getString("servers_json", null) ?: return emptyList()
         // 安全加固: Token 含 MCP 服务密钥, 加密落盘; 旧明文兼容(解密失败按明文解析, 并迁移为加密)
-        val plain = Secrets.decrypt(context, raw) ?: raw
+        val plain = Secrets.decrypt(raw) ?: raw
         if (plain == raw && !raw.trimStart().startsWith("[")) return emptyList()
         return try {
             val arr = JSONArray(plain)
@@ -70,7 +70,7 @@ object McpConfigStore {
         }
         runCatching {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .edit().putString("servers_json", Secrets.encrypt(context, arr.toString())).apply()
+                .edit().putString("servers_json", Secrets.encrypt(arr.toString())).apply()
         }.onFailure { e ->
             LogStore.e("SEC", "McpConfigStore save failed, skip disk write: " + (e.message ?: e.javaClass.simpleName))
         }

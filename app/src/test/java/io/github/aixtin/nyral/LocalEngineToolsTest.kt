@@ -1,7 +1,6 @@
 package io.github.aixtin.nyral
 
 import org.json.JSONArray
-import org.json.JSONObject
 import org.junit.Test
 
 /**

@@ -1,7 +1,6 @@
 package io.github.aixtin.nyral
 
 import android.content.Context
-import android.content.SharedPreferences
 
 /**
  * 输入澄清(ask_user)总开关配置
