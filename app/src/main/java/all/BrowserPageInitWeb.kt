@@ -59,7 +59,17 @@ internal fun BrowserPage.createWeb(): WebView {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 if (url?.startsWith("file:///android_asset/home.html") == true) {
+                    // 欢迎页即根: 清掉它之前的所有历史(上一次 wipeDom 留下的
+                    // about:blank、旧欢迎页), 让欢迎页成为唯一历史项, 下次返回
+                    // 直接收起, 不会先退到空白页。clearHistory 只清前后项, 当前页保留。
+                    view?.clearHistory()
                     paintStatus(act.getString(R.string.br_welcome_page))
+                    loadDoneLatch?.countDown(); loadDoneLatch = null
+                    return
+                }
+                if (url == "about:blank") {
+                    // wipeDom 的 about:blank 同样只留自身, 不给下次欢迎页垫空白历史。
+                    view?.clearHistory()
                     loadDoneLatch?.countDown(); loadDoneLatch = null
                     return
                 }

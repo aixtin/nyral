@@ -191,9 +191,22 @@ internal fun BrowserPage.uploadIndex(i: Int, localName: String): String {
     return "已发起上传 $localName 到文件选择框[$i](观察页面是否出现文件)"
 }
 
+@Suppress("ReturnCount") // 不可后退/欢迎页/空白页/正常后退 四种结局, 早退即语义
 internal fun BrowserPage.goBack(): Boolean {
-    if (web.canGoBack()) { web.goBack(); return true }
-    return false
+    // 欢迎页即浏览器根: 从欢迎页返回应由调用方收起浏览器, 不要退到历史里的
+    // about:blank/旧欢迎页(上一次 wipeDom 留下的 about:blank 会让欢迎页->
+    // 空白页->旧欢迎页->收起, 连退三次才收回, 见 backups_browser_back_20261211_0030)。
+    // 上一条是 about:blank 时同样不退, 直接收起, 绝不展示空白页。
+    if (!web.canGoBack()) return false
+    val currentUrl = runCatching { web.url }.getOrNull()
+    if (isBrowserWelcomeUrl(currentUrl) || isBrowserBlankUrl(currentUrl)) return false
+    val history = runCatching { web.copyBackForwardList() }.getOrNull()
+    val previousUrl = history?.let {
+        if (it.currentIndex > 0) it.getItemAtIndex(it.currentIndex - 1)?.url else null
+    }
+    if (!shouldGoBackToPrevious(currentUrl, previousUrl, true)) return false
+    web.goBack()
+    return true
 }
 internal fun BrowserPage.setStatus(s: String) { paintStatus(s) }
 internal fun BrowserPage.setThink(s: String) {

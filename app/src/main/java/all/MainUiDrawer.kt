@@ -52,7 +52,8 @@ internal fun MainActivity.buildDrawer() {
         })
         searchWrap = LinearLayout(this@buildDrawer).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            // 贴右: 输入框 GONE 时(收起动画/搜索后)图标仍钉在右端, 不会瞬间跳到左边
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
         }
         searchEdit = EditText(this@buildDrawer).apply {

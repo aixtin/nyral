@@ -64,7 +64,9 @@ internal fun MainActivity.initConfigs() {
 }
 internal fun MainActivity.finishCreate() {
     TypewriterCenter.initFromSystem(this)   // 气泡打字机慢放倍数跟随系统动画缩放(09-24)
-    if (SlowBall.isEnabled(this)) SlowBall.show(this)   // 重启后恢复悬浮慢放球(09-24)
+    // ANR 修复(2026-12-11): 旧代码这里同步 isEnabled(), 首次读 SharedPreferences
+    // 在主线程等磁盘加载, 12-10 上报 ANR 卡了 5078ms。改走后台读开关+主线程显示, 球晚出现可接受。
+    SlowBall.restoreAsync(this)   // 重启后恢复悬浮慢放球(09-24)
     summary?.let { appendSys(getString(R.string.ma_sys_loaded_summary)) }
     appendWelcomeIntro()
     // 恢复最近一次会话，避免杀后台后聊天记录与列表丢失

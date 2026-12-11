@@ -10,11 +10,15 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
-import android.view.animation.OvershootInterpolator
 import android.view.inputmethod.InputMethodManager
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+
+/** 搜索框宽度动画: 连点切换时取消上一轮, 防两轮同时写宽度 */
+private var searchWidthAnim: ValueAnimator? = null
+/** 收起动画中, 宽度缩到这个值以下才隐藏输入框(避免文字被挤压变形) */
+private const val SEARCH_EDIT_HIDE_W_DP = 64
 /** 点击放大镜 toggle: 折叠->展开, 展开->收起 */
 internal fun MainActivity.toggleSearchBox() {
     if (searchExpanded) collapseSearchBox() else expandSearchBox()
@@ -29,20 +33,28 @@ internal fun MainActivity.expandSearchBox() {
         return
     }
     searchExpanded = true
-    searchEdit.visibility = View.VISIBLE
+    // 展开同理(2026-12-11): 先不显示输入框, 宽度超过 64dp(padding 20 + 图标 28 + 余量)
+    // 再显示, 避免首帧内容区只有 14dp 时压扁放大镜; 结束时再兜底显示一次。
+    searchEdit.visibility = View.GONE
     searchWrap.background = rounded(dp(16), Ui.INPUT_BG)
     searchWrap.setPadding(dp(Ui.SP3), 0, dp(Ui.SP2), 0)
     val targetW = dp(130)
-    ValueAnimator.ofInt(searchCollapsedW, targetW).apply {
-        duration = 300
-        interpolator = OvershootInterpolator(2.2f)
+    searchWidthAnim?.cancel()
+    searchWidthAnim = ValueAnimator.ofInt(searchCollapsedW, targetW).apply {
+        duration = UiMotion.DURATION_SEARCH_IN
+        interpolator = UiMotion.easeOut()
         addUpdateListener {
             val w = it.animatedValue as Int
             searchWrap.layoutParams = searchWrap.layoutParams.apply { width = w }
             searchWrap.requestLayout()
+            if (w >= dp(SEARCH_EDIT_HIDE_W_DP) && searchEdit.visibility != View.VISIBLE) {
+                searchEdit.visibility = View.VISIBLE
+            }
         }
         addListener(object : android.animation.AnimatorListenerAdapter() {
             override fun onAnimationEnd(a: android.animation.Animator) {
+                if (!searchExpanded) return
+                searchEdit.visibility = View.VISIBLE
                 searchEdit.requestFocus()
                 val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
                 imm?.showSoftInput(searchEdit, InputMethodManager.SHOW_IMPLICIT)
@@ -60,9 +72,16 @@ internal fun MainActivity.collapseSearchBox() {
     imm?.hideSoftInputFromWindow(searchEdit.windowToken, 0)
     searchEdit.clearFocus()
     searchEdit.setText("")
-    ValueAnimator.ofInt(searchWrap.width.coerceAtLeast(searchCollapsedW), searchCollapsedW).apply {
-        duration = 220
-        interpolator = OvershootInterpolator(1.2f)
+    // 收起先行处理(2026-12-11): 先把输入框 GONE 并清掉左右 padding, 再启动宽度动画。
+    // 之前 padding(SP3=12 + SP2=8, 共 20dp)要到动画结束才清, 宽度缩到 34dp 时内容区只剩
+    // 14dp, 28dp 放大镜被 LinearLayout 压扁, 结束清 padding 后又弹回, 看起来像果冻挤压。
+    // 先清后, 全程内容区 = 整个宽度, 放大镜 28dp 固定不被挤压, 宽度动画只收空白区。
+    searchEdit.visibility = View.GONE
+    searchWrap.setPadding(0, 0, 0, 0)
+    searchWidthAnim?.cancel()
+    searchWidthAnim = ValueAnimator.ofInt(searchWrap.width.coerceAtLeast(searchCollapsedW), searchCollapsedW).apply {
+        duration = UiMotion.DURATION_SEARCH_OUT
+        interpolator = UiMotion.searchOut()
         addUpdateListener {
             val w = it.animatedValue as Int
             searchWrap.layoutParams = searchWrap.layoutParams.apply { width = w }
@@ -70,6 +89,7 @@ internal fun MainActivity.collapseSearchBox() {
         }
         addListener(object : android.animation.AnimatorListenerAdapter() {
             override fun onAnimationEnd(a: android.animation.Animator) {
+                if (searchExpanded) return
                 searchEdit.visibility = View.GONE
                 searchWrap.background = null
                 searchWrap.setPadding(0, 0, 0, 0)
@@ -188,10 +208,8 @@ internal fun MainActivity.showSearchResults(kw: String, hits: List<MemoryDb.Sear
     d.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
     d.window?.setLayout(w, maxH)
     d.window?.setGravity(Gravity.CENTER)
-    // 搜索结果弹窗: 无动画即开即显
-    root.scaleX = 1f
-    root.scaleY = 1f
-    root.alpha = 1f
+    // 搜索结果弹窗: 与全局弹窗一致的淡入+微缩放入场
+    Ui.fadeScaleShow(root)
     Ui.blurBehind(this, d)
     d.show()
 }

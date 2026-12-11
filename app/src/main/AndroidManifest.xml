@@ -43,8 +43,10 @@
 
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 
+    <!-- 预测性返回: targetSdk 35+ / Android 17 起系统改走 OnBackInvokedCallback, onBackPressed 不再被调用; 显式开启, 与 MainActivity/TimerTaskEditActivity 的回调配套 -->
     <application
         android:extractNativeLibs="true" android:name=".NyralApp"
+        android:enableOnBackInvokedCallback="true"
         android:label="Nyral"
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/Theme.Nyral"

@@ -39,21 +39,77 @@ object SlowBall {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, on).apply()
     }
 
+    /** ANR 修复(2026-12-11): 后台预热 slow_ball 偏好, 触发首次磁盘加载, 之后主线程再读不再等盘。
+     *  只在后台线程调用, 切勿在主线程同步调 isEnabled() 之前依赖它。 */
+    fun prewarm(ctx: Context) {
+        val app = ctx.applicationContext
+        Thread { runCatching { isEnabled(app) } }.start()
+    }
+
+    /** ANR 修复(2026-12-11): 启动恢复悬浮球的异步入口。
+     *  旧代码在 MainActivity.onCreate 里同步 isEnabled(), 首次读 SharedPreferences
+     *  要在主线程等磁盘加载(awaitLoadedLocked), 12-10 上报 ANR 主线程卡了 5078ms。
+     *  这里后台线程读开关, 读到 true 再切回主线程 show(); 球晚几百毫秒出现可接受,
+     *  默认 false 时大多数用户无任何变化。 */
+    fun restoreAsync(ctx: Context) {
+        val app = ctx.applicationContext
+        Thread {
+            val enabled = runCatching { isEnabled(app) }.getOrDefault(false)
+            if (!enabled) return@Thread
+            Handler(Looper.getMainLooper()).post { show(app) }
+        }.start()
+    }
+
     /** 当前是否处于慢放(系统 animator_duration_scale >= 2 视为已开) */
     private fun animScaleOn(ctx: Context): Boolean =
         Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) >= 2f
 
-    /** 显示悬浮球(右上角默认位, 位置记忆)。无悬浮窗权限时 root 补齐, 仍失败返回 false */
+    /** 显示悬浮球(右上角默认位, 位置记忆)。无悬浮窗权限时 root 补齐, 仍失败返回 false。
+     *  ANR 修复(2026-12-11): 旧代码在主线程 SystemClock.sleep(600) 等授权生效。
+     *  现在主线程调用且需补授权时, 授权+等待改走后台线程, 生效后再 post 回主线程加 View,
+     *  并经 onDone 回传最终结果; 同步返回值只表示"已立即显示", 为 false 时不代表最终失败。
+     *  非主线程调用保持旧的同步行为。onDone 始终在主线程回调。 */
     @SuppressLint("ClickableViewAccessibility")
-    fun show(ctx: Context): Boolean {
-        hide()
+    @Suppress("ReturnCount") // 已授权/无 root/主线程异步/补授权失败 各一条出口, 嵌套反而更绕
+    fun show(ctx: Context, onDone: ((Boolean) -> Unit)? = null): Boolean {
         val app = ctx.applicationContext
-        if (!Settings.canDrawOverlays(app)) {
-            if (!RootCheck.isGranted()) return false
-            RootCheck.grantSelf(app)   // appops set SYSTEM_ALERT_WINDOW allow
-            SystemClock.sleep(600)
-            if (!Settings.canDrawOverlays(app)) return false
+        if (Settings.canDrawOverlays(app)) {
+            val ok = doShow(app)
+            onDone?.invoke(ok)
+            return ok
         }
+        if (!RootCheck.isGranted()) {
+            onDone?.invoke(false)
+            return false
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            Thread {
+                RootCheck.grantSelf(app)   // appops set SYSTEM_ALERT_WINDOW allow
+                SystemClock.sleep(600)
+                Handler(Looper.getMainLooper()).post {
+                    val ok = if (Settings.canDrawOverlays(app)) doShow(app) else false
+                    onDone?.invoke(ok)
+                }
+            }.start()
+            return false
+        }
+        RootCheck.grantSelf(app)
+        SystemClock.sleep(600)
+        if (!Settings.canDrawOverlays(app)) {
+            onDone?.invoke(false)
+            return false
+        }
+        val ok = doShow(app)
+        onDone?.invoke(ok)
+        return ok
+    }
+
+    /** 真正把球加到 WindowManager(调用方保证已在主线程且有悬浮窗权限)。
+     *  读 x/y 位置的 SharedPreferences 与 isEnabled() 同一文件, 恢复路径上
+     *  restoreAsync 已在后台线程先读过一次(磁盘已加载), 这里不再等盘。 */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun doShow(app: Context): Boolean {
+        hide()
         val w = app.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         val tv = TextView(app).apply {
             text = if (animScaleOn(app)) app.getString(R.string.slow_ball_on)

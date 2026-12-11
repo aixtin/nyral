@@ -4,7 +4,6 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
-import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -74,8 +73,8 @@ internal fun MainActivity.toggleTokenPanel() {
             p.pivotX = p.width.toFloat()
             p.animate()
                 .scaleX(1f).scaleY(1f).alpha(1f)
-                .setDuration(260)
-                .setInterpolator(OvershootInterpolator(0.8f))
+                .setDuration(UiMotion.DURATION_JELLY_IN)
+                .setInterpolator(UiMotion.jelly())
                 .start()
         }
     } else {
@@ -91,8 +90,9 @@ internal fun MainActivity.hideTokenPanel() {
     if (p.visibility != View.VISIBLE) return
     p.animate().cancel()
     p.animate()
-        .scaleX(0.45f).scaleY(0.45f).alpha(0f)
-        .setDuration(160)
+        .scaleX(UiMotion.JELLY_HIDE_SCALE).scaleY(UiMotion.JELLY_HIDE_SCALE).alpha(0f)
+        .setDuration(UiMotion.DURATION_JELLY_OUT)
+        .setInterpolator(UiMotion.easeOut())
         .withEndAction {
             p.visibility = View.GONE
         }
@@ -234,6 +234,8 @@ internal fun MainActivity.refreshTokenPanel() {
 
 internal fun MainActivity.closeDrawer() {
     if (!drawerOpen) return
+    // 关闭汉堡页时搜索框一并收回: 否则下次打开仍停在展开态, 挤压标题并保留上次的搜索词
+    if (searchExpanded) collapseSearchBox()
     drawerOpen = false
     animateDrawerTo(false)
 }

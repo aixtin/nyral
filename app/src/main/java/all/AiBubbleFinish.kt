@@ -71,6 +71,9 @@ internal fun AiBubbleHolder.stripMarkdownForChat(raw: String): String {
 internal fun AiBubbleHolder.finishContent() {
     VoiceSpeaker.finishTurn(rowSeq)
     done = true
+    // 收尾不允许再被"触摸冻结"拦住: 冻结只在输出期生效, 否则正文要等松手才追平,
+    // 松手事件被子视图吃掉时正文会永远停在不可见态(重启才恢复)
+    userTakeover = false
     stopLoading()
     if (contentBlocks.isEmpty() && toolBlocks.isEmpty() && thinkingBlocks.isEmpty()) {
         addLine("(无内容)", BUBBLE_AI_TEXT, italic = false)
@@ -90,6 +93,8 @@ internal fun AiBubbleHolder.finishContent() {
         }
     }
     activeContent = null
+    // 兜底: 帧循环可能已退出(冻结期间被 unregister/异常), 收尾追平必须跑完, 否则正文停在不可见态
+    if (contentBlocks.any { it.typeActive && !it.typeFinishedRender }) TypewriterCenter.register(this)
     // 弱机防 ANR(2026-10-27): 收尾显现不再单帧循环全部块——每帧最多 2 段、间隔 40ms 错开;
     // 第四批: 段式段已在屏(segFinal 上屏)直接跳过, 未上屏段现场建容器段式收尾
     var idx = 0

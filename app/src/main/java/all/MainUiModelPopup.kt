@@ -6,12 +6,12 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.OvershootInterpolator
 import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.ScrollView
 import android.widget.TextView
 /** 模型选择弹窗(思维链式): 点击供应商行向下展开子模型列表, 点击子模型切换 */
+private const val SUB_INDENT_DP = 28  // 子模型块相对供应商行的左缩进
 internal fun MainActivity.showModelList() {
     // 未配置(API 且未填 Key)的供应商不展示; 本地模型无 Key, 始终展示
     val providers = ApiConfig.providers().filter { p -> p.type == "local" || p.key.isNotBlank() }
@@ -85,15 +85,28 @@ internal fun MainActivity.showModelList() {
             val curModel = ApiConfig.currentModelOf(p.id)
             val hasSub = p.models.isNotEmpty()
             val expanded = p.id == expandedId
-            // 供应商行: 点击展开/收起子模型
+            // 供应商行: 整行可点(有子模型=展开/收起, 无子模型=直接选中); 仅当前供应商带卡片底色
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(2), dp(2), dp(2), dp(2))
-                setOnClickListener {
-                    expandedId = if (expanded) null else p.id
-                    rebuild()
+                isClickable = true
+                background = if (isCur) rounded(dp(10), Ui.INPUT_BG) else null
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    setMargins(0, dp(2), 0, dp(2))
                 }
+                setOnClickListener {
+                    if (!hasSub) {
+                        ApiConfig.setCurrent(p.id)
+                        dismissModelPopup()
+                        refreshVoiceButton()
+                        refreshStatusStrip()
+                    } else {
+                        expandedId = if (expanded) null else p.id
+                        rebuild()
+                    }
+                }
+                Ui.press(this)
             }
             row.addView(TextView(this).apply {
                 text = run {
@@ -132,10 +145,16 @@ internal fun MainActivity.showModelList() {
                     // 仅当前生效供应商且为该供应商当前模型时高亮勾选（避免未选供应商的模型也显示●）
                     val isCurModel = isCur && m == curModel
                     val caps = ApiConfig.modelCapabilities(p.id, m)
-                    val subRow = LinearLayout(this).apply {
-                        orientation = LinearLayout.HORIZONTAL
-                        gravity = Gravity.CENTER_VERTICAL
-                        setPadding(dp(40), dp(Ui.SP2), dp(Ui.SP5), dp(2))
+                    // 整块(模型名+能力 chips)作为可点区域: 点任意位置即切换, 不要求精确点中文字;
+                    // 仅当前模型带卡片底色(与汉堡页会话卡片一致), 其余保持原样无底色
+                    val item = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        isClickable = true
+                        background = if (isCurModel) rounded(dp(10), Ui.INPUT_BG) else null
+                        layoutParams = LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                            setMargins(dp(Ui.SP3), dp(2), dp(Ui.SP3), dp(2))
+                        }
                         setOnClickListener {
                             ApiConfig.setSelectedModel(p.id, m)
                             ApiConfig.setCurrent(p.id)
@@ -143,6 +162,12 @@ internal fun MainActivity.showModelList() {
                             refreshVoiceButton()
                             refreshStatusStrip()
                         }
+                        Ui.press(this)
+                    }
+                    val subRow = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(dp(SUB_INDENT_DP), dp(Ui.SP2), dp(Ui.SP4), dp(2))
                     }
                     subRow.addView(TextView(this).apply {
                         text = run {
@@ -160,11 +185,11 @@ internal fun MainActivity.showModelList() {
                         setTextColor(if (isCurModel) Ui.PRIMARY else Ui.TEXT)
                         layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                     })
-                    list.addView(subRow)
+                    item.addView(subRow)
                     // 能力 chips 行：文本固定展示，其余按实际能力渲染（参考 ModelEditActivity.renderSelectedModels）
                     val capsRow = LinearLayout(this).apply {
                         orientation = LinearLayout.HORIZONTAL
-                        setPadding(dp(40), dp(2), dp(Ui.SP5), dp(Ui.SP2))
+                        setPadding(dp(SUB_INDENT_DP), dp(2), dp(Ui.SP4), dp(Ui.SP2))
                     }
                     val allCaps = listOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_IMAGE, ApiConfig.CAP_VIDEO, ApiConfig.CAP_AUDIO, ApiConfig.CAP_TOOL)
                     allCaps.forEach { cap ->
@@ -175,7 +200,7 @@ internal fun MainActivity.showModelList() {
                                 textSize = 11f
                                 isAllCaps = false
                                 setTextColor(Ui.TEXT)
-                                background = rounded(dp(10), Ui.INPUT_BG)
+                                background = rounded(dp(10), Ui.SURFACE)
                                 setPadding(dp(Ui.SP2), dp(2), dp(Ui.SP2), dp(2))
                                 layoutParams = LinearLayout.LayoutParams(
                                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -184,7 +209,8 @@ internal fun MainActivity.showModelList() {
                             })
                         }
                     }
-                    list.addView(capsRow)
+                    item.addView(capsRow)
+                    list.addView(item)
                 }
             }
         }
@@ -246,8 +272,8 @@ internal fun MainActivity.showModelList() {
                 wrap.pivotY = wrap.height.toFloat()
                 wrap.animate()
                     .scaleX(1f).scaleY(1f).alpha(1f)
-                    .setDuration(260)
-                .setInterpolator(OvershootInterpolator(0.8f))
+                    .setDuration(UiMotion.DURATION_JELLY_IN)
+                .setInterpolator(UiMotion.jelly())
                     .start()
             }
         } else {
@@ -269,8 +295,9 @@ internal fun MainActivity.dismissModelPopup() {
     val v = p.contentView
     v.animate().cancel()
     v.animate()
-        .scaleX(0.45f).scaleY(0.45f).alpha(0f)
-        .setDuration(160)
+        .scaleX(UiMotion.JELLY_HIDE_SCALE).scaleY(UiMotion.JELLY_HIDE_SCALE).alpha(0f)
+        .setDuration(UiMotion.DURATION_JELLY_OUT)
+        .setInterpolator(UiMotion.easeOut())
         .withEndAction {
             modelClosing = false
             if (modelPopup === p) {

@@ -228,6 +228,7 @@ import android.widget.Toast
             orientation = LinearLayout.VERTICAL
             setPadding(dp(if (indent) 28 else 12), dp(10), dp(12), dp(10))
             if (s.id == currentSessionId) {
+                // 当前会话高亮: 只留浅底, 标题用主题色(发送按钮同色), 不加描边(2026-12-11)
                 background = rounded(dp(10), Ui.INPUT_BG)
             }
             layoutParams = LinearLayout.LayoutParams(
@@ -246,7 +247,8 @@ import android.widget.Toast
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 textSize = 14f
-                setTextColor(Ui.TEXT)
+                // 当前会话标题用主题色高亮(与发送按钮同色 Ui.PRIMARY)
+                setTextColor(if (s.id == currentSessionId) Ui.PRIMARY else Ui.TEXT)
             })
             addView(TextView(act).apply {
                 text = (if (s.pinned) getString(R.string.ma_pinned_prefix) else "") + fmtTime(s.updatedAt)

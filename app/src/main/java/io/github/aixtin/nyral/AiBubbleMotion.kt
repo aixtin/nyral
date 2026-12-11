@@ -24,7 +24,8 @@ private fun View.tapPress() {
     animate().scaleX(ACT_PRESS_SCALE).scaleY(ACT_PRESS_SCALE)
         .setDuration(ACT_PRESS_DOWN_MS)
         .withEndAction {
-            animate().scaleX(1f).scaleY(1f).setDuration(ACT_PRESS_UP_MS).start()
+            animate().scaleX(1f).scaleY(1f).setDuration(ACT_PRESS_UP_MS)
+                .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
         }.start()
 }
 

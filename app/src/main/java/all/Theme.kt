@@ -347,13 +347,13 @@ object DiscordTheme : BaseTheme(
     id = 7,
     nameRes = R.string.theme_discord,
     bg = Color.parseColor("#FFFFFF"),          // Discord 浅色聊天区
-    surface = Color.parseColor("#F2F3F5"),     // 浅灰卡片/面板
+    surface = Color.parseColor("#F7F7F7"),     // 浅灰卡片/面板
     primary = Color.parseColor("#5865F2"),     // blurple
     primaryLight = Color.parseColor("#E0E2FD"),
     text = Color.parseColor("#060607"),        // 近黑正文
     sub = Color.parseColor("#5C5E66"),         // 次级灰
     divider = Color.parseColor("#E3E5E8"),
-    inputBg = Color.parseColor("#EBEDEF"),     // 浅色输入框底
+    inputBg = Color.parseColor("#FCFCFC"),     // 浅色输入框底
     stroke = Color.parseColor("#E3E5E8"),
     danger = Color.parseColor("#ED4245"),      // Discord 红
     dangerLight = Color.parseColor("#FDEBEC"),

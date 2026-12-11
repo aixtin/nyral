@@ -70,13 +70,12 @@ internal fun BrowserPage.slideIn() {
     onPreOpen?.invoke()
     root.post {
         root.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
-        root.animate().translationX(0f).setDuration(280).setInterpolator(DecelerateInterpolator(1.2f))
+        root.animate().translationX(0f).alpha(1f).setDuration(280).setInterpolator(DecelerateInterpolator(1.2f))
             .withEndAction {
                 root.setLayerType(android.view.View.LAYER_TYPE_NONE, null)
                 slideAnimating = false
                 onOpenChange?.invoke(true)
             }.start()
-        root.animate().alpha(1f).setDuration(280).start()
     }
 }
 /** 关闭浏览器时复位接管态: 手势/动画/工具关闭统一入口, 防止重开后按钮文字/聊天区与 taken 不一致 */

@@ -24,11 +24,14 @@ internal fun SettingsActivity.buildSlowBallRow(): View {
                         sw.isChecked = false
                         return@runOnUiThread
                     }
-                    val ok = SlowBall.show(ctx)
-                    if (ok) SlowBall.setEnabled(ctx, true)
-                    else {
-                        sw.isChecked = false
-                        Toast.makeText(ctx, getString(R.string.settings_slow_ball_fail), Toast.LENGTH_SHORT).show()
+                    // ANR 修复(2026-12-11): show() 在主线程需补授权时改走后台等待, 同步返回
+                    // false 不代表最终失败, 最终结果经 onDone 回传, 这里按 onDone 处理开关状态。
+                    SlowBall.show(ctx) { ok ->
+                        if (ok) SlowBall.setEnabled(ctx, true)
+                        else {
+                            sw.isChecked = false
+                            Toast.makeText(ctx, getString(R.string.settings_slow_ball_fail), Toast.LENGTH_SHORT).show()
+                        }
                     }
                 }
             }.start()

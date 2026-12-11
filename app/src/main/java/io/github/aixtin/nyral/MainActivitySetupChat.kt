@@ -268,15 +268,20 @@ internal fun MainActivity.setupChatList() {
                 MotionEvent.ACTION_DOWN -> {
                     touchDownX = ev.x
                     touchDownY = ev.y
-                    // 2026-12-08 无状态化: DOWN 不再置接管标记——轻按(擦碰/点按)不该冻结
-                    // 跟随; 打字机已冻结使布局稳定, 内容不增长, 对齐帧自然无动作。
-                    // 接管只由 MOVE(真实拖动)置位
-                    activeAiHolder?.freezeTypewriter()
+                    // 2026-12-08 无状态化: DOWN 不置接管标记——轻按(擦碰/点按)不该冻结跟随。
+                    // 冻结必须由 MOVE 确认是真拖动: DOWN 置位后若本次触摸被子视图(气泡/工具卡/
+                    // 链接)消费, UP 回不到列表, 接管标记永远清不掉, 收尾正文就再也打不出来
+                    // (2026-12-11 用户取证: 只思考+工具, 正文空白, 重启才显示)
                 }
                 MotionEvent.ACTION_MOVE -> {
                     // D28(2026-11-30): 气泡可点击时 DOWN 被子 view 消费, RV 只在拦截滚动后
                     // 收到 MOVE——收到 MOVE 即用户正在滑动, 补置上翻标记(与 DOWN 置位等价)
                     scrollUserScrolled = true
+                    val mdx = ev.x - touchDownX
+                    val mdy = ev.y - touchDownY
+                    if (mdx * mdx + mdy * mdy > touchSlopPx * touchSlopPx) {
+                        activeAiHolder?.freezeTypewriter()
+                    }
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     // 轻按(位移 <= touchSlop)视为"暂停一下想看", 松手恢复慢打;

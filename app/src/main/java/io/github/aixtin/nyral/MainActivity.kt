@@ -1,6 +1,10 @@
 package io.github.aixtin.nyral
 
+import android.annotation.SuppressLint
 import android.app.Activity
+import android.os.Build
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -203,6 +207,9 @@ class MainActivity : Activity() {
     internal lateinit var root: FrameLayout
     /** 返回退出二次确认: 上一次触发"再滑动一次退出"提示的时间戳(2秒窗口) */
     private var lastExitPressTime = 0L
+    // 返回键: targetSdk 35+ 起系统改走 OnBackInvokedCallback, onBackPressed 不再被调用
+    // 与 TimerTaskEditActivity 同款, onCreate 里注册, onDestroy 里注销
+    private var backCallback: OnBackInvokedCallback? = null
     // 独立固定全屏背景层: 壁纸/渐变背景挂此层(不随键盘压缩上移), root 为透明壳
     internal lateinit var bgLayer: FrameLayout
     internal lateinit var bodyWrap: LinearLayout
@@ -534,6 +541,16 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 返回键: targetSdk 35+ 起系统改走 OnBackInvokedCallback, onBackPressed 不再被调用
+        // (Android 17 上主页滑动返回直接回桌面, 就是因为这里没注册回调)。
+        // 与 TimerTaskEditActivity 同款: PRIORITY_DEFAULT, onDestroy 里注销。
+        // 回调里真正退出时直接 finish(), 不调 super.onBackPressed(), 避免回调循环。
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val cb = OnBackInvokedCallback { if (!handleBackPress()) finish() }
+            backCallback = cb
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb)
+        }
         initThemeAndWindow()
         // 全程流式: 尽早注入表格主题/密度, 流式渲染器与 markwon 收尾共用同一视觉(避免 markwon lazy 未触发时表格退化)
         MdSpannable.tableTheme = mdTableTheme
@@ -714,32 +731,53 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
 
 
 
-    override fun onBackPressed() {
+    /**
+     * 返回处理(抽自 onBackPressed, OnBackInvokedCallback 与低版本兜底共用):
+     * 返回 true = 已消费(关面板/弹提示), false = 未消费, 调用方应真正退出。
+     * 优先级与双击 2 秒窗口、Toast 文案与旧版完全一致。
+     */
+    @Suppress("ReturnCount") // 面板/弹窗/浏览器/退出确认 逐级判断, 早退即优先级
+    private fun handleBackPress(): Boolean {
         if (browserPage.hamburgerOpen) {
             browserPage.collapseHamburger()
-            return
+            return true
         }
         if (browserPage.open) {
             if (!browserPage.goBack()) browserPage.close()
-            return
+            return true
         }
         if (drawerOpen) {
             closeDrawer()
-            return
+            return true
         }
         if (tokenMask.visibility == View.VISIBLE) {
             hideTokenPanel()
-            return
+            return true
         }
         // 二次确认退出: 第一次返回弹提示, 2秒内再返回才真正退到桌面(防误触)
         val now = System.currentTimeMillis()
         if (now - lastExitPressTime > 2000) {
             lastExitPressTime = now
             android.widget.Toast.makeText(this, getString(R.string.toast_exit_again), android.widget.Toast.LENGTH_SHORT).show()
-            return
+            return true
         }
         lastExitPressTime = 0
-        super.onBackPressed()
+        return false
+    }
+
+    // API 33 以下仍由系统回调此方法; 33+ 已注册 OnBackInvokedCallback, 这里只作低版本兜底,
+    // 与 TimerTaskEditActivity 同款。33+ 时系统不调这里, 只有 DebugInput 等直接调用时才会进;
+    // 此时若 handle 返回 false, 直接 finish(), 不调 super.onBackPressed(),
+    // 否则 super 会再次触发已注册的回调造成循环。
+    @SuppressLint("GestureBackNavigation")
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (handleBackPress()) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            finish()
+        } else {
+            super.onBackPressed()
+        }
     }
 
     // ===================== 发送与引擎 =====================
@@ -822,6 +860,10 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     }
 
     override fun onDestroy() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            backCallback?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
+            backCallback = null
+        }
         super.onDestroy()
         gateModeListener?.let { SecurityConfig.removeModeListener(it) }
         gateModeListener = null

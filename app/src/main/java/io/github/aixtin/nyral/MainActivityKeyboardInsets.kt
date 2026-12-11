@@ -86,7 +86,9 @@ internal fun MainActivity.setupKeyboardInsets() {
         // insets 回调里读到的 height 是"上一次布局"的旧值(main 底部导航 padding 尚未生效),
         // 会采到偏大的窗口高; 曾导致键盘弹起后多压一截/少压一截(表现为键盘上方"隐形抽屉")。
         val lp = bodyWrap.layoutParams as LinearLayout.LayoutParams
-        if (imeH > dp(80)) {
+        // 抽屉搜索框与聊天输入框共用窗口 insets: 抽屉打开时键盘属于搜索框, 不能压缩主聊天区,
+        // 否则聊天输入栏会跟着抬起来(用户反馈"开汉堡页搜东西, 下面输入框也在动")
+        if (imeH > dp(80) && !drawerOpen) {
             // 补完动画在跑(键盘收回补尾中): 尊重动画不重新压缩, 防"掉下去又上来又下去"震荡
             if (imeAnimator?.isRunning == true) return@setOnApplyWindowInsetsListener insets
             if (!imeShown) {
@@ -135,6 +137,9 @@ internal fun MainActivity.setupKeyboardInsets() {
                 else ((root.height - kotlin.math.max(bottomOccupy, sb.bottom)) - titleBottom)
                 val targetH = (fullH - kotlin.math.max(imeH - sb.bottom, 0)).coerceAtLeast(dp(60))
                 val lpp = bodyWrap.layoutParams as LinearLayout.LayoutParams
+                if (lpp.weight != 0f) {
+                    lpp.weight = 0f
+                }
                 prevCompressH = targetH
                 if (lpp.height != targetH) {
                     lpp.height = targetH
@@ -194,7 +199,7 @@ internal fun MainActivity.setupKeyboardInsets() {
             // fix(09-22) 悬空根因: 转头/打断时 imeShown 可能残留 true, 旧逻辑 !imeShown 分支
             // 不执行 -> weight 保持 1f -> onProgress 设 height 无效(weight 主导分配)
             // -> bodyWrap 全高 + 键盘弹满 = 键盘比输入框低、输入框悬空可上下滑
-            if (animStartImeH <= dp(80)) {
+            if (animStartImeH <= dp(80) && !drawerOpen) {
                 // fix9: onPrepare 先于 onApplyWindowInsets 执行, 只改 insets 侧会被这里绕过
                 // (悬浮挂起 bh 不压缩、惯性停后输入框才被拉起又掉下 = 用户"分家"现场);
                 // 此处同样 stopScroll + 禁用悬浮, 与 insets 侧两处同步拦截
@@ -230,6 +235,8 @@ internal fun MainActivity.setupKeyboardInsets() {
             // 浮层键盘避让统一驱动: 动画逐帧跟随, 与键盘同帧
             FloatingIme.applyAll(imeH, sb.bottom)
             lastProgressImeH = imeH
+            // 恢复(收起键盘)必须跟动画逐帧走, 即使抽屉正在打开: 否则键盘先回去, 输入栏要等
+            // onEnd 的 220ms 补间再落下, 视觉上"键盘先收、输入框后收"
             if (imeShown) {
                 // 压缩顶起/恢复: 高度随键盘动画进度逐帧同步, 锚定末条保留底部留白
                 val tb = IntArray(2)
@@ -239,6 +246,9 @@ internal fun MainActivity.setupKeyboardInsets() {
                 // 随 bodyWrap 底部贴键盘顶; 表情抽屉已随键盘动画收起让位)
                 val targetH = (bodyWrapFullH - (imeH - animSbBottom).coerceAtLeast(0)).coerceAtLeast(dp(60))
                 val lpp = bodyWrap.layoutParams as LinearLayout.LayoutParams
+                if (lpp.weight != 0f) {
+                    lpp.weight = 0f
+                }
                 prevCompressH = targetH
                 if (lpp.height != targetH) {
                     lpp.height = targetH

@@ -334,6 +334,7 @@
     <ID>InvalidPackageDeclaration:BrowserPageSync.kt$package io.github.aixtin.nyral</ID>
     <ID>InvalidPackageDeclaration:BrowserPageThinkUi.kt$package io.github.aixtin.nyral</ID>
     <ID>InvalidPackageDeclaration:BrowserPageWindow.kt$package io.github.aixtin.nyral</ID>
+    <ID>InvalidPackageDeclaration:BrowserBackHistory.kt$package io.github.aixtin.nyral</ID>
     <ID>InvalidPackageDeclaration:BrowserScanRules.kt$package io.github.aixtin.nyral</ID>
     <ID>InvalidPackageDeclaration:BrowserSlideController.kt$package io.github.aixtin.nyral</ID>
     <ID>InvalidPackageDeclaration:BubbleSpans.kt$package io.github.aixtin.nyral</ID>
@@ -555,6 +556,7 @@
     <ID>InvalidPackageDeclaration:UpdateMd.kt$package io.github.aixtin.nyral</ID>
     <ID>InvalidPackageDeclaration:UpdateViews.kt$package io.github.aixtin.nyral</ID>
     <ID>InvalidPackageDeclaration:UploadConfig.kt$package io.github.aixtin.nyral</ID>
+    <ID>InvalidPackageDeclaration:UiMotion.kt$package io.github.aixtin.nyral</ID>
     <ID>InvalidPackageDeclaration:UserConfig.kt$package io.github.aixtin.nyral</ID>
     <ID>InvalidPackageDeclaration:UserProfileActivity.kt$package io.github.aixtin.nyral</ID>
     <ID>InvalidPackageDeclaration:VoiceConfig.kt$package io.github.aixtin.nyral</ID>

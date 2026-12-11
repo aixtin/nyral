@@ -6,7 +6,6 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.OvershootInterpolator
 import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.TextView
@@ -119,8 +118,8 @@ internal fun MainActivity.showGateMenu(anchor: View) {
         col.pivotY = col.height.toFloat()
         col.animate()
             .scaleX(1f).scaleY(1f).alpha(1f)
-            .setDuration(260)
-            .setInterpolator(OvershootInterpolator(0.8f))
+            .setDuration(UiMotion.DURATION_JELLY_IN)
+            .setInterpolator(UiMotion.jelly())
             .start()
     }
 }
@@ -133,8 +132,9 @@ internal fun MainActivity.dismissGatePopup() {
     val v = p.contentView
     v.animate().cancel()
     v.animate()
-        .scaleX(0.45f).scaleY(0.45f).alpha(0f)
-        .setDuration(160)
+        .scaleX(UiMotion.JELLY_HIDE_SCALE).scaleY(UiMotion.JELLY_HIDE_SCALE).alpha(0f)
+        .setDuration(UiMotion.DURATION_JELLY_OUT)
+        .setInterpolator(UiMotion.easeOut())
         .withEndAction {
             gateClosing = false
             if (gatePopup === p) {
