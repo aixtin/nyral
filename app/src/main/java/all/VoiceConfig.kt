@@ -1,7 +1,7 @@
 package io.github.aixtin.nyral
 
 import android.content.Context
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 
 /**
  * 语音朗读配置：是否朗读 / 语速。
@@ -30,6 +30,13 @@ object VoiceConfig {
 
     fun setReadLimit(ctx: Context, v: Int) {
         sp(ctx).edit().putInt("read_limit", v).apply()
+    }
+
+    // ---- 流式朗读(阶段1): 默认关, 灰度用; 只在自动朗读开启 + DeepSeek 音色 + 有 key 时生效 ----
+    fun streamTts(ctx: Context): Boolean = sp(ctx).getBoolean("stream_tts", false)
+
+    fun setStreamTts(ctx: Context, on: Boolean) {
+        sp(ctx).edit().putBoolean("stream_tts", on).apply()
     }
 
 

@@ -38,6 +38,29 @@ internal fun SettingsActivity.buildVoiceCard(): View {
         addView(sw)
     })
 
+    // 边生成边朗读(DeepSeek WebSocket 流式 TTS)
+    card.addView(Ui.divider(ctx, 12))
+    val streamSw = Ui.switch(ctx)
+    streamSw.isChecked = VoiceConfig.streamTts(ctx)
+    streamSw.setOnCheckedChangeListener { on ->
+        if (on == VoiceConfig.streamTts(ctx)) return@setOnCheckedChangeListener
+        VoiceConfig.setStreamTts(ctx, on)
+        if (!on) VoiceSpeaker.stop()
+        sub.text = voiceSubText()
+    }
+    card.addView(LinearLayout(ctx).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(Ui.dp(ctx, 12), Ui.dp(ctx, 8), Ui.dp(ctx, 12), Ui.dp(ctx, 8))
+        addView(LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            addView(Ui.itemTitle(ctx, getString(R.string.settings_voice_stream)))
+            addView(Ui.itemSub(ctx, getString(R.string.settings_voice_stream_sub)))
+        })
+        addView(streamSw)
+    })
+
     // 语速
     card.addView(Ui.divider(ctx, 12))
     val rates = floatArrayOf(0.8f, 1.0f, 1.2f)
@@ -116,5 +139,6 @@ internal fun SettingsActivity.buildVoiceCard(): View {
 private fun SettingsActivity.voiceSubText(): String {
     val rate = VoiceConfig.rate(this)
     val prefix = if (VoiceConfig.enabled(this)) getString(R.string.settings_voice_on) else getString(R.string.settings_voice_off)
-    return "$prefix · " + String.format("%.1fx", rate)
+    val stream = if (VoiceConfig.streamTts(this)) " · " + getString(R.string.settings_voice_stream_on) else ""
+    return "$prefix · " + String.format("%.1fx", rate) + stream
 }

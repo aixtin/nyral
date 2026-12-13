@@ -1127,6 +1127,9 @@
     <string name="settings_voice_limit_short">Short</string>
     <string name="settings_voice_limit_para">Paragraph</string>
     <string name="settings_voice_limit_full">Full</string>
+    <string name="settings_voice_stream">Stream while generating</string>
+    <string name="settings_voice_stream_sub">Start playback while the reply is still generated (DeepSeek voice only)</string>
+    <string name="settings_voice_stream_on">Streaming</string>
     <string name="appr_voice_title">Reading voice</string>
     <string name="appr_voice_pick">Choose reading voice</string>
     <string name="appr_voice_system">System TTS</string>

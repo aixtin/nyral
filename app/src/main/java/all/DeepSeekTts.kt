@@ -4,14 +4,17 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
+private const val STREAM_TAG = "NyralDS"
+
 /**
- * DeepSeek 官方 TTS（POST /v1/tools/tts，format=pcm）。
- * 返回 24kHz / 16bit / 单声道裸 PCM，边合成边下发，直接流式写入 AudioTrack。
+ * DeepSeek 官方 TTS 整段入口（POST /v1/tools/tts，format=pcm）。
+ * 返回 24kHz / 16bit / 单声道裸 PCM；HTTP 响应本身即流式音频，这里边收边写入 AudioTrack。
+ * 「LLM 边生成边播」走 [DeepSeekTtsStream]（WebSocket 增量文本），本类只负责整段文本的一次合成。
  */
 object DeepSeekTts {
 
@@ -29,10 +32,17 @@ object DeepSeekTts {
 
     fun available(ctx: Context): Boolean = VoiceConfig.deepseekKey(ctx).isNotEmpty()
 
-    fun speak(ctx: Context, text: String, rowId: Long = 0L) {
+    /**
+     * 整段合成并播放。[onEnd] 在播放结束（读完 / 出错 / 被新的合成打断）时于后台线程回调一次，
+     * 且只回调一次，用于交还音频焦点等收尾。
+     */
+    fun speak(ctx: Context, text: String, rowId: Long = 0L, onEnd: (() -> Unit)? = null) {
         stop()
         val key = VoiceConfig.deepseekKey(ctx)
-        if (key.isEmpty()) return
+        if (key.isEmpty()) {
+            onEnd?.invoke()
+            return
+        }
         val voice = VoiceConfig.deepseekVoice(ctx)
         cancelled = false
         VoiceState.claim(rowId)
@@ -46,6 +56,8 @@ object DeepSeekTts {
                     track?.pause()
                     track?.flush()
                 } catch (_: Exception) {}
+                // 用形参而不是字段：被新的合成打断时，旧线程回调的是旧的那一次，不会重复触发新的
+                onEnd?.invoke()
             }
         }.also { it.start() }
     }
@@ -126,50 +138,42 @@ object DeepSeekTts {
         }
         val body = "{\"text\":" + quote(text) +
             ",\"voice_id\":\"" + voice + "\",\"format\":\"pcm\",\"filter_markdown\":true}"
+        // 2026-12-13 阶段0：官方响应本来就是「边合成边流式返回」的 PCM，
+        // 不再全量收进内存再播；边读边写 AudioTrack，首个音频帧到就出声。
+        // 缓存写临时文件，只有正常收完且未取消才原子改名，避免半截文件被当成成功缓存。
+        val tmp = java.io.File(cached.absolutePath + ".tmp")
+        var completed = false
         try {
             conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             val code = conn.responseCode
             Log.i(TAG, "http=" + code + " chars=" + text.length)
             if (code != 200) {
-                val err = try {
-                    (conn.errorStream ?: conn.inputStream).bufferedReader().readText()
-                } catch (_: Exception) {
-                    ""
-                }
-                Log.w(TAG, "error: " + err.take(200))
+                Log.w(TAG, "error: " + httpErrorBody(conn).take(200))
                 return
             }
+            val t = ensureTrack() ?: return
+            try {
+                if (t.playState != AudioTrack.PLAYSTATE_PLAYING) t.play()
+            } catch (e: IllegalStateException) {
+                Log.w(TAG, "play: " + e.message)
+            }
             val input: InputStream = conn.inputStream
-            // 先把整段 PCM 收完再播：接口秒回，流式写入反而容易被 AudioTrack 阻塞卡死
-            val buf = ByteArray(8192)
-            val acc = java.io.ByteArrayOutputStream()
-            while (!cancelled) {
-                val n = input.read(buf)
-                if (n <= 0) break
-                acc.write(buf, 0, n)
-            }
+            val total = streamHttpPcm(t, input, tmp) { cancelled }
             input.close()
-            val pcm = acc.toByteArray()
-            Log.i(TAG, "downloaded bytes=" + pcm.size + " sec=" + (pcm.size / 48000.0))
-            if (pcm.isEmpty() || cancelled) return
-            try {
-                cached.writeBytes(pcm)
+            if (cancelled || total == 0L) return
+            completed = true
+            Log.i(TAG, "streamed bytes=" + total + " sec=" + (total / 48000.0))
+            if (tmp.renameTo(cached)) {
                 trimCache(ctx)
-            } catch (e: Exception) {
-                Log.w(TAG, "cache write: " + e.message)
-            }
-            VoiceState.set(true) // 网络分支也要点亮气泡喇叭，否则自动朗读一直不亮
-            try {
-                playPcm(pcm)
-            } finally {
-                VoiceState.set(false)
+            } else {
+                Log.w(TAG, "cache rename failed")
+                tmp.delete()
             }
             Thread.sleep(400)
         } finally {
-            conn.disconnect()
+            finishRequest(conn, tmp, completed)
         }
     }
-
 
     /** 把一段完整 PCM 写进 AudioTrack */
     private fun playPcm(pcm: ByteArray) {
@@ -232,7 +236,8 @@ object DeepSeekTts {
         }
     }
 
-    private fun quote(s: String): String {
+    /** JSON 字符串转义：流式 WS 会话也复用同一份实现 */
+    internal fun quote(s: String): String {
         val sb = StringBuilder("\"")
         for (c in s) {
             when (c) {
@@ -246,4 +251,59 @@ object DeepSeekTts {
         }
         return sb.append("\"").toString()
     }
+}
+
+/** 非 200 时读取错误体，避免把异常分支留在主流程里抬高圈复杂度 */
+private fun httpErrorBody(conn: HttpURLConnection): String {
+    return try {
+        (conn.errorStream ?: conn.inputStream).bufferedReader().readText()
+    } catch (_: Exception) {
+        ""
+    }
+}
+
+/** 收尾：未完成的临时缓存不保留，熄灯并断开连接 */
+private fun finishRequest(conn: HttpURLConnection, tmp: java.io.File, completed: Boolean) {
+    if (!completed) {
+        try { tmp.delete() } catch (_: Exception) {}
+    }
+    try { VoiceState.set(false) } catch (_: Exception) {}
+    conn.disconnect()
+}
+
+/**
+ * 把 HTTP 响应的 PCM 边读边写 AudioTrack，同时落临时缓存文件。
+ * 返回实际写入字节数，0 表示被取消或写入失败（此时临时文件会被调用方删掉）。
+ * 抽成顶层函数，让 [DeepSeekTts.run] 的圈复杂度与嵌套深度保持在阈值内。
+ */
+private fun streamHttpPcm(
+    t: AudioTrack,
+    input: InputStream,
+    tmp: java.io.File,
+    cancelled: () -> Boolean,
+): Long {
+    val buf = ByteArray(PcmTrackWriter.CHUNK)
+    var total = 0L
+    var ok = true
+    var started = false
+    java.io.FileOutputStream(tmp).use { out ->
+        while (!cancelled() && ok) {
+            val n = try {
+                input.read(buf)
+            } catch (e: java.io.IOException) {
+                Log.w(STREAM_TAG, "read: " + e.message)
+                ok = false
+                0
+            }
+            if (n <= 0) break
+            if (!started) {
+                started = true
+                VoiceState.set(true) // 首个音频帧到才点亮气泡喇叭
+            }
+            out.write(buf, 0, n)
+            ok = PcmTrackWriter.write(t, buf, n, cancelled)
+            total += n
+        }
+    }
+    return if (ok && !cancelled()) total else 0L
 }

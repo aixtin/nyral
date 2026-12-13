@@ -4,7 +4,7 @@ internal fun AiBubbleHolder.appendContent(rawText: String) {
     // 最后一道 UI 兜底(2026-11-19): 引擎侧残余出口漏网时, 孤立工具标签行(如 "</tool_call>")
     // 曾被直接 append 进正文段并渲染成裸标签; 此处按"整行只有工具标签"剔除, 误伤面极小
     val text = stripPureToolTagLines(rawText)
-    VoiceSpeaker.feed(text)
+    VoiceSpeaker.feed(text, rowSeq)
     if (text.isEmpty()) return
     clearToolPending()   // 正文开始输出: 参数生成提示让位
     // 静默分层(阶段4): 正文输出期不停止三点占位——内容静默累积后台排版,

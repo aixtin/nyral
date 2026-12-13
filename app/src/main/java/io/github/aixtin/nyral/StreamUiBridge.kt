@@ -164,7 +164,7 @@ internal class StreamUiBridge(
             override fun onDelta(text: String) {
                 // 2026-10-31: 停止后连接虽已断, 但已排队的 token 仍会到达; 取消态一律丢弃, 不渲染
                 if (LocalEngine.cancelRequested) return
-                android.util.Log.i("Nyral", "onDelta len=${text.length} (M6 脱敏)")
+                Diag.i("Nyral", "onDelta len=${text.length} (M6 脱敏)")
                 activity.debugSseSink?.invoke("delta", text)
                 synchronized(bufLock) { pendingContent.append(text) }
                 // 2026-12-05: 同步喂给浏览器字幕条(非激活态内部直接丢弃)
@@ -172,7 +172,7 @@ internal class StreamUiBridge(
                 scheduleFlush(epoch, holder)
             }
             override fun onDone(reply: String) {
-                android.util.Log.i("Nyral", "onDone len=${reply.length}")
+                Diag.i("Nyral", "onDone len=${reply.length}")
                 ChatProbe.onFinish("", LocalEngine.cancelRequested, reply)
                 // 取消原因分型(2026-11-15): 用户手点停止/切会话/上游超时此前共用"用户停止输出",
                 // 排障时无法区分"用户点的"还是"上游卡死后自动收的"
@@ -241,7 +241,7 @@ internal class StreamUiBridge(
                             // 前缀对不上(被表情掩码/换行归一化过)则放弃, 宁缺不错。
                             val visible = holder.contentSnapshot().trim()
                             missingTail(keep, visible)?.let { tail ->
-                                android.util.Log.i("Nyral", "收口补写未渲染尾巴 len=${tail.length}")
+                                Diag.i("Nyral", "收口补写未渲染尾巴 len=${tail.length}")
                                 holder.appendContent(tail)
                             }
                             holder.appendContent(mark)
@@ -315,6 +315,9 @@ internal class StreamUiBridge(
                         // 3s 兜底防触摸冻结/异常挂起导致流式行僵住
                         fun swapDoneRow() {
                             activity.setAiTitleStage(null)   // 整理中结束: 追平/兜底超时后复位阶段标题
+                            // 兜底追平(2026-12-12): 转正前把未追平的段一次推到全文并注销帧循环,
+                            // 否则冻结/异常时 holder 会变成无人认领的孤儿继续空转(取证: 7594 次)
+                            holder.forceFinishTypewriter()
                             if (activity.activeAiHolder === holder) activity.activeAiHolder = null
                             // 原地转正: 同 id 换成静态 AiRich 行, DiffUtil 判定同 id 变更不拆建,
                             // 屏上气泡盒(打字机已追平、状态已定格)原样保留, 视口零动作
@@ -362,6 +365,7 @@ internal class StreamUiBridge(
                 val human = ErrorText.humanize(activity, msg)
                 uiScope.launch {
                     if (!session.isCurrent(epoch)) return@launch
+                    VoiceSpeaker.abortTurn() // 出错收尾: 掐掉流式 TTS, 错误标记不进朗读
                     drain(holder, epoch)   // 出错前排空缓冲, 已收到的增量不悬空
                     activity.setAiTitleStage(null)   // 阶段标题复位(置于 drain 后, 同 onDone)
                     activity.discardStreamingDraft()   // 2026-11-06: 出错不保留草稿, 避免半截 AI 行

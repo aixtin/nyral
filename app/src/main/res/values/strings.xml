@@ -1125,6 +1125,9 @@
     <string name="settings_voice_limit_short">简短</string>
     <string name="settings_voice_limit_para">一段</string>
     <string name="settings_voice_limit_full">全文</string>
+    <string name="settings_voice_stream">边生成边朗读</string>
+    <string name="settings_voice_stream_sub">DeepSeek 音色可用时，回复生成过程中就开始播放</string>
+    <string name="settings_voice_stream_on">流式</string>
     <string name="appr_voice_title">朗读声音</string>
     <string name="appr_voice_pick">选择朗读声音</string>
     <string name="appr_voice_system">系统 TTS</string>

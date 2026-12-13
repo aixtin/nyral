@@ -3,7 +3,7 @@ package io.github.aixtin.nyral
 import android.content.Context
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 import java.util.Locale
 
 /**
@@ -24,6 +24,8 @@ object VoiceSpeaker {
 
     private const val TAG = "NyralVoice"
     private const val MAX_BUFFER = 6000
+    /** 一轮回复里最多续念几次：正常停顿续念不花额外代价，上限只用于兜住极端的反复断线 */
+    private const val MAX_STREAM_RESUMES = 8
 
     private var appCtx: Context? = null
     private var tts: TextToSpeech? = null
@@ -57,6 +59,79 @@ object VoiceSpeaker {
     private val buf = StringBuilder()
     private var inCode = false
 
+    // ===== 流式朗读（阶段1）=====
+    /** 当前活跃的 WS 会话；finishText 后仍保留引用，直到结束回调才能取消尾段播放 */
+    @Volatile private var stream: DeepSeekTtsStream? = null
+    /** 本轮流式已终止（读完 / 被打断 / 不可续念的失败），不再起新会话、也不再批量补念 */
+    private var streamAborted = false
+    /** 本轮累积器：从 newTurn 活到本轮结束，跨多个会话累计字数并保留表格/代码块的行状态 */
+    private var streamText = TtsStreamText()
+
+    /** 流式会话代际：每开新会话或停止时 +1；旧会话迟到的收尾回调据此作废，不会误清新会话的状态 */
+    private var streamGen = 0
+
+    /** 本轮是否走流式引擎：首个正文增量时确定，之后不再回头（避免中途改设置导致两条链路各拿半截文本） */
+    private var streamMode = false
+
+    /** 本轮是否已经开过流式会话：开过之后会话若提前结束，要等攒出完整句子再续开，不为一帧空白去连 */
+    private var streamOpened = false
+
+    /** 本轮已经续念（额外开会话）的次数 */
+    private var streamResumes = 0
+
+    /** 本轮正文是否已经全部送完（finish_text 已发）：之后连接再断也没有文字可续念，按本轮结束处理 */
+    private var finishTextSent = false
+
+    /** 整段朗读的代际：每次发起合成时 +1，旧合成迟到的结束回调据此作废，不会误还新一次合成的音频焦点 */
+    private var speakGen = 0
+
+    /** 不实现 Listener 接口，避免改变本 object 的静态检查签名 */
+    private fun streamListener(gen: Int): DeepSeekTtsStream.Listener =
+        object : DeepSeekTtsStream.Listener {
+            override fun onStreamFinished() {
+                ui.post { settleStream(gen, resumable = false) }
+            }
+
+            override fun onStreamEndedEarly() {
+                ui.post {
+                    // 官方 60 秒没收到文字会结束会话（典型场景：回复中途调用工具）。这一轮还没读完，
+                    // 后面的文字到了另开会话接着念；已经念过的不重念，不会重复出声和计费
+                    settleStream(gen, resumable = !finishTextSent && canResume())
+                }
+            }
+
+            override fun onStreamFailed(reason: String, audioStarted: Boolean) {
+                ui.post {
+                    Log.w(TAG, "tts stream failed: " + reason + " audioStarted=" + audioStarted)
+                    // 出过声说明合成链路本身是通的，中途断开多为偶发，值得续念；
+                    // 从未出声多半是鉴权、限流或断网，续念只会反复失败，交给气泡上的重听按钮
+                    settleStream(gen, resumable = !finishTextSent && audioStarted && canResume())
+                }
+            }
+        }
+
+    private fun canResume(): Boolean = streamResumes < MAX_STREAM_RESUMES
+
+    /**
+     * 流式会话收尾（读完 / 提前结束 / 失败），只处理仍属于当前代际的会话。
+     * 无论哪种结束都要交还音频焦点：否则被朗读暂停的音乐在朗读结束后不会自己恢复。
+     * [resumable] 为 true 表示本轮正文还没读完：保留累积器，等后续文字到了另开会话续念。
+     * 不可续念的失败不自动重合成（避免重复计费/重复出声），气泡上的重听按钮走整段链路。
+     */
+    private fun settleStream(gen: Int, resumable: Boolean) {
+        if (gen != streamGen) return
+        stream = null
+        VoiceState.set(false)
+        abandonFocus()
+        if (resumable) {
+            Log.i(TAG, "stream ended early, will resume when more text arrives")
+            return
+        }
+        streamAborted = true
+        streamText.reset()
+        buf.setLength(0)
+    }
+
     /** 引擎还在初始化时先攒着，ready 后一次性补播（否则第一句必丢） */
     private val pending = ArrayList<Pair<String, Long>>()
 
@@ -70,31 +145,89 @@ object VoiceSpeaker {
         tableAnnounced = false
         noticePending = false
         stop()
+        streamAborted = false
+        streamMode = false
+        streamOpened = false
+        streamResumes = 0
+        finishTextSent = false
+        streamText = TtsStreamText(maxChars = spokenLimit())
     }
 
-    /** 流式正文增量：缓冲并按整句投喂 */
-    fun feed(delta: String) {
+    /** 流式正文增量：走流式引擎时边生成边送 TTS；否则只缓冲到收尾批量合成 */
+    fun feed(delta: String, rowId: Long = 0L) {
         val ctx = appCtx ?: return
-        if (delta.isEmpty()) return
-        if (!VoiceConfig.enabled(ctx)) return
+        if (delta.isEmpty() || streamAborted || !VoiceConfig.enabled(ctx)) return
+        if (streamMode || shouldUseStream(ctx)) {
+            streamMode = true
+            feedStream(delta, rowId, ctx)
+        } else {
+            feedBatch(delta)
+        }
+    }
 
+    /**
+     * 流式链路。本轮首个正文增量就开会话（握手约 0.3s，和攒首句并行）；
+     * 会话被提前结束之后，要等攒出完整句子才续开，不为一帧空白去连。
+     */
+    private fun feedStream(delta: String, rowId: Long, ctx: Context) {
+        // 表格行与代码块由累积器按整行状态跳过；逐帧过滤会把不含竖线的单元格漏进朗读
+        val piece = streamText.onDelta(sanitizeDelta(delta))
+        val active = when {
+            stream != null -> stream
+            piece == null && streamOpened -> null
+            else -> startStream(ctx, rowId)
+        }
+        if (piece != null) active?.pushText(piece)
+    }
+
+    /** 批量链路：只缓冲，整篇收完再合成，表格/标题之间的模型生成时间不变成朗读空档 */
+    private fun feedBatch(delta: String) {
+        val clean = batchDelta(delta) ?: return
+        buf.append(clean)
+        if (buf.length > MAX_BUFFER) buf.delete(0, buf.length - MAX_BUFFER)
+    }
+
+    /** 批量引擎的逐帧过滤：去掉表格行与协议标签，返回可朗读文本 */
+    private fun batchDelta(delta: String): String? {
         // 表格在流式里会被切成半行（前一块是「| 维度 | A.」，后一块是「设备端离线 | B.」），
         // 光靠整行匹配拦不住。含竖线的行一律不念：正常中文正文几乎不会出现 |。
         val noTable = if (delta.contains('|')) {
             delta.split("\n").filter { !it.contains('|') }.joinToString("\n")
         } else delta
-        if (noTable.isBlank()) return
-        buf.append(sanitizeDelta(noTable))
-        if (buf.length > MAX_BUFFER) buf.delete(0, buf.length - MAX_BUFFER)
-        // 不在流式过程中切片：表格、标题这类内容之间隔着模型的生成时间，
-        // 提前切出去就会变成“读一半干等三四秒”。整篇收完再一次性合成。
+        val clean = if (noTable.isBlank()) "" else sanitizeDelta(noTable)
+        return clean.takeIf { it.isNotEmpty() }
     }
 
-    /** 本回合正文结束：把剩余半句也念掉 */
+    /** 本回合正文结束：流式链路把尾巴送出去并通知服务端收尾；批量引擎把剩余半句念掉 */
     fun finishTurn(rowId: Long = 0L) {
-        val ctx = appCtx ?: return
-        if (!VoiceConfig.enabled(ctx)) return
-        drain(force = true, rowId = rowId)
+        if (streamMode) {
+            finishStream(stream, rowId)
+        } else if (!streamAborted && appCtx?.let { VoiceConfig.enabled(it) } == true) {
+            drain(force = true, rowId = rowId)
+        }
+    }
+
+    private fun finishStream(active: DeepSeekTtsStream?, rowId: Long) {
+        val ctx = appCtx
+        if (streamAborted || ctx == null) return
+        val tail = streamText.finish()
+        val s = when {
+            active != null -> active
+            tail.isNullOrEmpty() -> null
+            // 上一个会话已被服务端提前结束，正文还有尾巴：补开一个会话念完
+            else -> startStream(ctx, rowId)
+        }
+        if (!tail.isNullOrEmpty()) s?.pushText(tail)
+        // 已送字数 + 是否触顶 + 续念次数：排查「读一半就停」时，先分清是朗读长度上限还是会话异常
+        val sentLen = streamText.sentText().length
+        Log.i(
+            TAG, "stream text done sent=" + sentLen + " limitHit=" + streamText.reachedLimit() +
+                " resumes=" + streamResumes
+        )
+        s?.finishText()
+        if (s != null) finishTextSent = true
+        buf.setLength(0)
+        inCode = false
     }
 
     /** 停止朗读并清空状态（用户打断 / 切会话 / 关闭开关） */
@@ -108,10 +241,70 @@ object VoiceSpeaker {
             DeepSeekTts.stop()
         } catch (_: Exception) {
         }
+        try {
+            stream?.cancel()
+        } catch (_: Exception) {
+        }
+        stream = null
+        streamGen++
+        streamAborted = true
+        streamText.reset()
         buf.setLength(0)
         inCode = false
         inflight.set(0)
         VoiceState.set(false)
+        abandonFocus()
+    }
+
+    /** 本轮异常收尾（onError）：掐掉流式 TTS，错误标记不进朗读，气泡重听按钮仍可用 */
+    fun abortTurn() {
+        try {
+            stream?.cancel()
+        } catch (_: Exception) {
+        }
+        stream = null
+        streamGen++
+        streamAborted = true
+        streamText.reset()
+        buf.setLength(0)
+        inCode = false
+        VoiceState.set(false)
+        abandonFocus()
+    }
+
+    // ===== 流式内部 =====
+
+    private fun shouldUseStream(ctx: Context): Boolean =
+        VoiceConfig.streamTts(ctx) &&
+            VoiceConfig.ttsEngine(ctx) == "deepseek" &&
+            DeepSeekTts.available(ctx)
+
+    /**
+     * 开一条新的 WS 会话。本轮首个正文增量时调用；之后只在会话被服务端提前结束、又有新句子时调用（续念）。
+     * 续念沿用同一个累积器：字数额度跨会话累计，表格/代码块的行状态也不会断。
+     */
+    private fun startStream(ctx: Context, rowId: Long): DeepSeekTtsStream {
+        if (streamOpened) streamResumes++
+        streamOpened = true
+        requestFocus()
+        val s = DeepSeekTtsStream(
+            rowId, VoiceConfig.deepseekVoice(ctx), VoiceConfig.deepseekKey(ctx), streamListener(++streamGen)
+        )
+        stream = s
+        s.start()
+        Log.i(TAG, "stream start rowId=" + rowId + " resumes=" + streamResumes)
+        return s
+    }
+
+    /** 朗读长度：设置里的 0 表示全文，受官方单次额度限制，兜底 [TTS_FULL_TEXT_CHARS] */
+    private fun spokenLimit(): Int {
+        val limit = appCtx?.let { VoiceConfig.readLimit(it) } ?: 0
+        return if (limit <= 0) TTS_FULL_TEXT_CHARS else limit
+    }
+
+    /** 整段朗读结束（读完 / 出错 / 被打断）：交还音频焦点。只处理仍是当前代际的那一次 */
+    private fun settleSpeak(gen: Int) {
+        if (gen != speakGen) return
         abandonFocus()
     }
 
@@ -200,11 +393,10 @@ object VoiceSpeaker {
         // 表格不念；流式分块会把同一张表切成很多段，所以每轮只提醒一次，
         // 且不单独念——单独成句会在标题和正文之间硬插一刀，听着就是断掉
         if (t.isEmpty()) return
-        // 长文只读开头：聊长文时全念完要几分钟，听的人早跑了
-        // 0 = 全文；接口单次输入有上限，兜底 1500 字
-        var limit = VoiceConfig.readLimit(appCtx ?: return)
-        if (limit <= 0) limit = 1500
-        if (limit > 0 && t.length > limit) {
+        // 朗读长度：选「简短 / 一段」时长文只读开头（聊长文时全念完要几分钟，听的人早跑了）；
+        // 选「全文」时受官方单次额度限制，兜底 TTS_FULL_TEXT_CHARS
+        val limit = spokenLimit()
+        if (t.length > limit) {
             var cut = t.substring(0, limit)
             val stop = cut.lastIndexOfAny(charArrayOf('。', '，', '！', '？', '\n'))
             if (stop > limit / 2) cut = cut.substring(0, stop)
@@ -216,7 +408,9 @@ object VoiceSpeaker {
         val dsCtx = appCtx
         if (dsCtx != null && VoiceConfig.ttsEngine(dsCtx) == "deepseek" && DeepSeekTts.available(dsCtx)) {
             Log.i(TAG, "deepseek speak len=" + t.length)
-            DeepSeekTts.speak(dsCtx, t, rowId)
+            // 播完交还音频焦点：整段链路此前一直占着，被朗读暂停的音乐在朗读结束后不会自己恢复
+            val gen = ++speakGen
+            DeepSeekTts.speak(dsCtx, t, rowId) { ui.post { settleSpeak(gen) } }
             return
         }
         val engine = ensureEngine() ?: return
@@ -284,6 +478,13 @@ object VoiceSpeaker {
     /** 重听：不受自动朗读开关约束，整篇重播（有缓存则零成本） */
     fun replay(raw: String, rowId: Long = 0L) {
         if (raw.isBlank()) return
+        try {
+            stream?.cancel()
+        } catch (_: Exception) {
+        }
+        stream = null
+        streamGen++
+        streamAborted = true
         speakText(raw, rowId)
     }
 
