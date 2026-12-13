@@ -26,7 +26,9 @@ internal fun MainActivity.buildHistory(): String {
         summary?.let { sb.append("[历史摘要]\n$it\n\n") }
     }
     val recent = recentWithinTokenBudget(messages, KEEP, keepTokens, MAX_MSG_HISTORY)
-    val outsideCount = messages.size - recent.size
+    val outsideCount = (sessionMessageTotal() - recent.size).coerceAtLeast(0)
+    // seq 从 0 起连续编号, 故"窗口外"即 seq < outsideCount; 供 memory_search 灰区召回过滤
+    outsideSeqLimit = outsideCount
     val boundaryNote = windowBoundaryNote(outsideCount)
     if (boundaryNote.isNotEmpty()) sb.append(boundaryNote).append("\n")
     sb.append(recent.joinToString("\n") { m ->
@@ -74,6 +76,17 @@ internal fun recentWithinTokenBudget(
         }
     }
     return picked.asReversed()
+}
+
+/** 当前会话消息总数: 取库内真实计数; messages 只是内存窗口(≤MEM_WINDOW), 不能代表全量 */
+private fun MainActivity.sessionMessageTotal(): Int {
+    val sid = currentSessionId ?: 0L
+    if (sid <= 0) return messages.size
+    return try {
+        db.countSessionMessages(sid)
+    } catch (e: Exception) {
+        messages.size
+    }
 }
 
 /** 窗口边界提示: 确有消息被挤出时才输出, N 由调用方按真实数量计算 */

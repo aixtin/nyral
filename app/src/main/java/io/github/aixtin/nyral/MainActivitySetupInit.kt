@@ -62,6 +62,8 @@ internal fun MainActivity.initConfigs() {
     MemoryTools.sessionTitleProvider = { currentSessionTitle }
     // 会话内历史兜底召回: memory_search 取回掉出上下文窗口但尚未归档的消息
     MemoryTools.currentSessionIdProvider = { currentSessionId }
+    // 窗口外 seq 上界: 只有 seq < 本值的消息才算"移出窗口", 避免把仍在上下文里的消息误标
+    MemoryTools.outsideSeqLimitProvider = { outsideSeqLimit }
 
 }
 internal fun MainActivity.finishCreate() {

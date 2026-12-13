@@ -31,6 +31,10 @@ object MemoryTools {
     @Volatile
     var currentSessionIdProvider: (() -> Long?)? = null
 
+    /** 由 MainActivity 注册: 确定移出上下文窗口的消息 seq 上界(不含), 用于过滤仍在窗口内的消息 */
+    @Volatile
+    var outsideSeqLimitProvider: (() -> Int?)? = null
+
     private fun ensureInit(context: android.content.Context) {
         if (db == null) {
             synchronized(this) {
@@ -188,6 +192,7 @@ object MemoryTools {
 }
 
 /** 语义召回: top3 写入 merged。模型未就绪 / 异常时只触发下载, 不阻塞关键词召回 */
+@Suppress("TooGenericExceptionCaught")
 private fun appendSemanticHits(
     merged: LinkedHashMap<Long, Triple<MemoryDb.Mem, Float, Boolean>>,
     e: MemoryEmbedder,
@@ -213,6 +218,10 @@ private fun appendSemanticHits(
     } catch (ex: IllegalArgumentException) {
         LogStore.w(LogStore.MEM, "[recall] semantic arg failed: " + ex.message)
         ModelUpdater.ensureDownloaded()
+    } catch (ex: RuntimeException) {
+        // native/解释器侧的其它运行时异常: 同样只降级, 不能让整个 memory_search 失败
+        LogStore.w(LogStore.MEM, "[recall] semantic runtime failed: " + ex.message)
+        ModelUpdater.ensureDownloaded()
     }
 }
 
@@ -226,29 +235,35 @@ private fun collectSessionFallback(
     memoryContents: List<String>,
 ): String {
     val sessionId = MemoryTools.currentSessionIdProvider?.invoke()
+    val maxSeqExclusive = MemoryTools.outsideSeqLimitProvider?.invoke() ?: 0
     val kw = query.trim().take(SESSION_KW_CHARS)
-    val eligible = sessionId != null && kw.length >= 2
+    // maxSeqExclusive <= 0 表示没有窗口外消息, 直接跳过, 避免把仍在上下文里的消息误标为"窗口外"
+    val eligible = sessionId != null && kw.length >= 2 && maxSeqExclusive > 0
     val hits = if (eligible) {
         try {
-            d.searchChatMessages(kw, SESSION_SEARCH_LIMIT)
+            d.searchChatMessages(kw, SESSION_SEARCH_LIMIT, sessionId)
         } catch (e: android.database.SQLException) {
             LogStore.w(LogStore.MEM, "[recall] session fallback failed: " + e.message)
             emptyList()
         }
     } else emptyList()
-    return if (sessionId == null) "" else formatSessionFallback(hits, sessionId, memoryContents)
+    return if (sessionId == null) "" else formatSessionFallback(hits, sessionId, memoryContents, maxSeqExclusive)
 }
 
-/** 会话内灰区召回的纯格式化: 只留当前会话、最多 3 条、每条 300 字, 与 memory 主表结果去重 */
+/**
+ * 会话内灰区召回的纯格式化: 只留当前会话、seq 在窗口外、最多 3 条、每条 300 字,
+ * 并与 memory 主表结果去重。
+ */
 internal fun formatSessionFallback(
     hits: List<MemoryDb.SearchHit>,
     sessionId: Long?,
     memoryContents: List<String>,
+    maxSeqExclusive: Int,
 ): String {
     if (sessionId == null) return ""
     val df = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault())
     val sb = StringBuilder()
-    val lines = hits.mapNotNull { formatSessionHit(it, sessionId, memoryContents, df) }
+    val lines = hits.mapNotNull { formatSessionHit(it, sessionId, maxSeqExclusive, memoryContents, df) }
         .take(SESSION_FALLBACK_MAX)
     if (lines.isNotEmpty()) {
         sb.append("本会话较早消息(窗口外, 按关键词匹配):\n")
@@ -257,10 +272,11 @@ internal fun formatSessionFallback(
     return sb.toString().trim()
 }
 
-/** 单条会话消息的格式化; 不属于当前会话 / 与记忆主表重复 / 正文为空时返回 null */
+/** 单条会话消息的格式化; 不属于当前会话 / 仍在窗口内 / 与记忆主表重复 / 正文为空时返回 null */
 private fun formatSessionHit(
     h: MemoryDb.SearchHit,
     sessionId: Long,
+    maxSeqExclusive: Int,
     memoryContents: List<String>,
     df: SimpleDateFormat,
 ): String? {
@@ -269,7 +285,8 @@ private fun formatSessionHit(
     // 同一段内容若已在 memory 主表命中过, 不重复输出
     val duplicate = memoryContents.any { it.contains(text.take(DEDUP_HEAD_CHARS)) }
     return when {
-        h.sessionId != sessionId || text.isBlank() || duplicate -> null
+        // seq 从 0 起连续编号: 只有 seq < 上界才算真的在上下文窗口外
+        h.sessionId != sessionId || h.seq >= maxSeqExclusive || text.isBlank() || duplicate -> null
         else -> {
             val shown = if (text.length > SESSION_FALLBACK_CHARS) {
                 text.take(SESSION_FALLBACK_CHARS) + "…"

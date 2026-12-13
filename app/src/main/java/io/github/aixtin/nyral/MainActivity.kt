@@ -530,6 +530,8 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal val KEEP = 20
     /** 历史原文 token 预算: 估算 字符数/3, 从最新往回累加, 同时不超过 KEEP 条 */
     internal val keepTokens = DEFAULT_KEEP_TOKENS
+    /** 上下文窗口外消息的 seq 上界(不含): seq < 本值即"已移出窗口", 供 memory_search 灰区召回过滤 */
+    internal var outsideSeqLimit = 0
     internal val INDEX_PAGE_LIMIT = 30      // 记忆索引页注入条数(约 1.2k token)
 
     // 气泡配色: AI 侧 4 色(BUBBLE_AI/BUBBLE_AI_TEXT/THINK_TEXT/THINK_BG)已随 AiBubbleHolder 提取至文件级共享

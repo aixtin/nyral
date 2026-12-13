@@ -6,64 +6,60 @@ import kotlin.concurrent.withLock
  * 会话全文搜索：content 与 thinking 分别 LIKE 匹配（大小写不敏感），JOIN sessions 取标题/时间。
  * 相关性打分在 Java 侧完成（命中位置/次数/连续命中），结果按得分降序为主、时间降序兜底。
  */
-internal fun MemoryDb.searchChatMessages(keyword: String, limit: Int = 60): List<MemoryDb.SearchHit> {
+internal fun MemoryDb.searchChatMessages(
+    keyword: String,
+    limit: Int = 60,
+    sessionId: Long? = null,
+): List<MemoryDb.SearchHit> {
     lock.withLock {
-        val db = readableDatabase
-        val out = mutableListOf<MemoryDb.SearchHit>()
         val kw = keyword.trim()
-        if (kw.isEmpty()) return out
-        // 正文(content) 命中
-        db.rawQuery(
-            "SELECT m.session_id, s.title, s.updated_at, m.role, m.seq, m.content, m.thinking " +
-                "FROM session_msgs m JOIN sessions s ON s.id = m.session_id " +
-                "WHERE m.content LIKE ? ESCAPE '\\'",
-            arrayOf("%" + escapeLike(kw) + "%")
-        ).use { c ->
-            while (c.moveToNext()) {
-                val content = c.getString(5)
-                val sc = scoreOf(content, kw)
-                if (sc <= 0) continue
-                out.add(MemoryDb.SearchHit(
-                    sessionId = c.getLong(0),
-                    title = c.getString(1),
-                    updatedAt = c.getLong(2),
-                    role = c.getString(3),
-                    seq = c.getInt(4),
-                    content = content,
-                    thinking = if (c.isNull(6)) "" else c.getString(6),
-                    matchedField = 0,
-                    score = sc
-                ))
-            }
-        }
-        // AI思考(thinking) 命中
-        db.rawQuery(
-            "SELECT m.session_id, s.title, s.updated_at, m.role, m.seq, m.content, m.thinking " +
-                "FROM session_msgs m JOIN sessions s ON s.id = m.session_id " +
-                "WHERE m.thinking LIKE ? ESCAPE '\\'",
-            arrayOf("%" + escapeLike(kw) + "%")
-        ).use { c ->
-            while (c.moveToNext()) {
-                val thinking = if (c.isNull(6)) "" else c.getString(6)
-                val sc = scoreOf(thinking, kw)
-                if (sc <= 0) continue
-                out.add(MemoryDb.SearchHit(
-                    sessionId = c.getLong(0),
-                    title = c.getString(1),
-                    updatedAt = c.getLong(2),
-                    role = c.getString(3),
-                    seq = c.getInt(4),
-                    content = if (c.isNull(5)) "" else c.getString(5),
-                    thinking = thinking,
-                    matchedField = 1,
-                    score = sc
-                ))
-            }
-        }
+        if (kw.isEmpty()) return emptyList()
+        val like = "%" + escapeLike(kw) + "%"
+        val out = queryMsgHits("content", kw, like, sessionId, 0) +
+            queryMsgHits("thinking", kw, like, sessionId, 1)
         // 排序: 得分降序为主, 时间降序兜底
-        out.sortWith(compareByDescending<MemoryDb.SearchHit> { it.score }.thenByDescending { it.updatedAt })
-        return out.take(limit)
+        return out.sortedWith(compareByDescending<MemoryDb.SearchHit> { it.score }.thenByDescending { it.updatedAt })
+            .take(limit)
     }
+}
+
+/** 单字段 LIKE 查询: [field] 为 content / thinking, [matchedField] 标记命中字段, 得分为 0 的命中被丢弃 */
+private fun MemoryDb.queryMsgHits(
+    field: String,
+    kw: String,
+    like: String,
+    sessionId: Long?,
+    matchedField: Int,
+): List<MemoryDb.SearchHit> {
+    val out = mutableListOf<MemoryDb.SearchHit>()
+    // sessionId 非空时只查指定会话: 灰区召回是会话内的, 全库搜索会让别的会话挤占 limit 名额
+    val scope = if (sessionId != null) " AND m.session_id = ?" else ""
+    val args = if (sessionId != null) arrayOf(like, sessionId.toString()) else arrayOf(like)
+    readableDatabase.rawQuery(
+        "SELECT m.session_id, s.title, s.updated_at, m.role, m.seq, m.content, m.thinking " +
+            "FROM session_msgs m JOIN sessions s ON s.id = m.session_id " +
+            "WHERE m.$field LIKE ? ESCAPE '\\'" + scope,
+        args
+    ).use { c ->
+        while (c.moveToNext()) {
+            val content = if (c.isNull(5)) "" else c.getString(5)
+            val thinking = if (c.isNull(6)) "" else c.getString(6)
+            val sc = scoreOf(if (matchedField == 0) content else thinking, kw)
+            if (sc <= 0) continue
+            out.add(MemoryDb.SearchHit(
+                sessionId = c.getLong(0),
+                title = c.getString(1),
+                updatedAt = c.getLong(2),
+                role = c.getString(3),
+                seq = c.getInt(4),
+                content = content,
+                thinking = thinking,
+                matchedField = matchedField,
+                score = sc
+            ))
+        }
+    }
+    return out
 }
 
 /** 相关性打分: 命中位置越靠前分越高 + 命中次数 + 连续命中 + 关键词越长权重越高 */
