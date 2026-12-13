@@ -16,19 +16,19 @@
 
 ## 工程结构
 
-源码分两处：主包 `app/src/main/java/io/github/aixtin/nyral/` 放入口、会话、渲染；功能域集中在 `app/src/main/java/all/`。合计 352 个 Kotlin 文件、61,341 行（非空非注释 49,790 行），Manifest 注册 36 个 Activity。
+源码分两处：主包 `app/src/main/java/io/github/aixtin/nyral/` 放入口、会话、渲染；功能域集中在 `app/src/main/java/all/`。合计 362 个 Kotlin 文件、61,564 行，Manifest 注册 36 个 Activity。
 
 ### 引擎与对话
 
 | 载体 | 职责 |
 |---|---|
-| `all/LocalEngine.kt`（870 行） | 工具注册表（25 个 `ToolSpec`）、请求组装、SSE 解析、工具循环（上限 40）、超时与重试、MCP 工具合并 |
+| `all/LocalEngine.kt`（895 行） | 工具注册表（26 个 `ToolSpec`）、请求组装、SSE 解析、工具循环（上限 40）、超时与重试、MCP 工具合并 |
 | `all/LocalEngineChat.kt`（361 行） | 对话主流程、请求体与上下文构建 |
 | `all/StreamPipeline.kt`、`StreamSanitizer*.kt`、`StreamTail.kt` | 流式行解析、正文清洗、收尾补尾 |
 | `all/ToolExecutor.kt`（613 行） | 工具分发、参数归一、browser 系列、ask_user |
-| `MainActivity.kt`（1,036 行） | 主界面装配：视图树、侧栏、标题栏、输入栏、发送入口 |
+| `MainActivity.kt`（987 行） | 主界面装配：视图树、侧栏、标题栏、输入栏、发送入口 |
 | `MainActivitySetupInit.kt` / `SetupChat` / `SetupInput` / `SetupPanels` / `SetupGestures` | 启动装配：基础状态、会话与气泡容器、输入栏、面板、手势 |
-| `MainActivityChatAppend.kt` / `RichBubble` / `VideoBubbles` / `Rows` / `Scroll` / `Ime` | 消息上屏、富文本与视频气泡、行构建、滚动、键盘 |
+| `MainActivityChatAppend.kt` / `RichBubble` / `VideoBubbles` / `Rows` / `Scroll` / `RotationFollow` / `Ime` | 消息上屏、富文本与视频气泡、行构建、滚动、旋转逐帧补底、键盘 |
 | `ChatFlowController.kt` | 一次发送的编排：落库 → 建流式行 → 调引擎 → 回调 → 收尾 |
 | `StreamUiBridge.kt`（415 行） | 引擎回调到 UI：思考、工具、正文、收尾、错误全分支 |
 | `ChatSessionState.kt` | 会话状态机：收编流式字段 |
@@ -94,10 +94,11 @@
 
 | 载体 | 职责 |
 |---|---|
-| `all/VoiceSpeaker.kt` | 朗读编排：整轮收完再合成、按句入队、系统引擎逐个回退、缓存回收 |
-| `all/DeepSeekTts.kt` | 官方语音：24k PCM 边收边写入 AudioTrack、磁盘缓存与上限清理 |
+| `all/VoiceSpeaker.kt` | 朗读编排：整轮收完再合成 / 流式边生成边读、按句入队、代际计数器作废过期回调、音频焦点统一释放、系统引擎逐个回退、缓存回收 |
+| `all/DeepSeekTts.kt`、`DeepSeekTtsStream.kt` | 官方语音：流式 HTTP / WebSocket PCM 边收边写入 AudioTrack、磁盘缓存与上限清理 |
+| `TtsStreamText.kt`、`TtsStreamWatchdog.kt`、`PcmTrackWriter.kt` | 流式 TTS：流式文本切句、超时看门狗、PCM 实时写轨道 |
 | `all/VoiceState.kt` | 全局播放态（是否出声 + 正在念哪一行），顶栏与气泡据此点亮 |
-| `all/VoiceConfig.kt`、`all/VoiceUi.kt` | 引擎 / 音色 / 语速 / 朗读长度配置与设置卡片 |
+| `all/VoiceConfig.kt`、`all/VoiceUi.kt` | 引擎 / 音色 / 语速 / 朗读长度 / 流式 TTS 开关配置与设置卡片 |
 
 ### 附件与产物
 
@@ -124,8 +125,10 @@
 
 | 载体 | 职责 |
 |---|---|
+| `Diag.kt` | 全局诊断日志：logcat 与自有文件双写（`/sdcard/Nyral/logs/app/diag.log`，6MB×4 滚动）、按 tag 限流、崩溃前 flushSync 保证现场落盘 |
 | `all/DebugServer.kt`、`DebugHttp.kt`、`DebugRoutes.kt` | 仅 debug 的 HTTP 服务，41 个 `/v1/*` 端点（其中 36 个有 DebugRoutes 对照表），`X-Auth-Token`（兼容 Bearer） |
-| `all/McpClientManager.kt`、`McpConfigStore.kt` | MCP 客户端（Streamable HTTP）与配置加密 |
+| `all/McpClientManager.kt`、`McpConfigStore.kt` | MCP 客户端（Streamable HTTP）与配置加密；`loaded` 表成功加载、全失败 30s 退避重试、服务名强制 ASCII |
+| `all/McpTools.kt` | `mcp_config` 工具：MCP 服务自助接入（add/list/test/del），add/del 弹原生对话框二次确认，静默任务不可调 |
 | `all/McpServer.kt` | 手机端只读 MCP Server（`/mcp`，3 个工具） |
 
 ### 其他页面
