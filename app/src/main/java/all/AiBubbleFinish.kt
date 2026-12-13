@@ -71,9 +71,6 @@ internal fun AiBubbleHolder.stripMarkdownForChat(raw: String): String {
 internal fun AiBubbleHolder.finishContent() {
     VoiceSpeaker.finishTurn(rowSeq)
     done = true
-    // 收尾不允许再被"触摸冻结"拦住: 冻结只在输出期生效, 否则正文要等松手才追平,
-    // 松手事件被子视图吃掉时正文会永远停在不可见态(重启才恢复)
-    userTakeover = false
     stopLoading()
     if (contentBlocks.isEmpty() && toolBlocks.isEmpty() && thinkingBlocks.isEmpty()) {
         addLine("(无内容)", BUBBLE_AI_TEXT, italic = false)
@@ -123,6 +120,24 @@ internal fun AiBubbleHolder.finishContent() {
     }
     revealStep.run()
     attachReplayRow()
+}
+
+/** 强制收尾(2026-12-12 抄底): 流式行转正前把还没追平的段一次性推到全文并注销帧循环。
+ *  旧版转正只置空 activeAiHolder, holder 仍挂在 TypewriterCenter 里继续空转——被冻结时
+ *  永远等不到解冻, 它就成了无人认领的孤儿(真机取证: 单例空转 7594 次, 跨近两小时)。 */
+internal fun AiBubbleHolder.forceFinishTypewriter() {
+    for (b in contentBlocks) {
+        if (b.typeFinishedRender) continue
+        b.shownLen = b.text.length
+        b.done = true
+        if (b.segApplier != null && !ModeConfig.chatPlainText() && b.text.isNotBlank()) {
+            segFinal(b)
+        } else {
+            finishTypeRender(b)
+            b.revealed = true
+        }
+    }
+    TypewriterCenter.unregister(this)
 }
 
 /** 出错清理(2026-10-29 温和化): 停活动指示/停逐字, 不再气泡内红字——错误卡由 MainActivity 成行展示 */

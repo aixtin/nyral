@@ -24,7 +24,7 @@ internal class ChatFlowController(
 ) {
     internal fun doSend(attachments: List<LocalEngine.Attachment>) {
         val text = activity.input.text.toString().trim()
-        android.util.Log.i("Nyral", "onSend textLen=${text.length} aiBusy=${session.aiBusy} attachments=${attachments.size} (M6 脱敏)")
+        Diag.i("Nyral", "onSend textLen=${text.length} aiBusy=${session.aiBusy} attachments=${attachments.size} (M6 脱敏)")
         MemoryTools.beginRound() // RECALLSRC_V1
         if (text.isEmpty() && attachments.isEmpty()) return
         VoiceSpeaker.newTurn()
@@ -118,7 +118,7 @@ internal class ChatFlowController(
         // 09-24 追底回填: 发送即重置用户接管——上翻阅读旧消息的状态不带入新回复, 本轮流式恢复追底;
         // 发送后用户再上滑, RV onTouch(ACTION_DOWN)重新置位, 守卫即恢复生效
         activity.scrollUserScrolled = false
-        activity.activeAiHolder?.resumeTypewriter()   // 发送: 恢复慢打(09-25)
+        activity.activeAiHolder?.catchUpTypewriter()   // 发送: 追平上一轮积压(2026-12-12)
         for (d in dispList) {
             activity.appendUser(d)
             activity.messages.add(MemoryDb.SessionMsg("user", d, "", "", "", System.currentTimeMillis()))

@@ -261,44 +261,11 @@ internal fun MainActivity.setupChatList() {
         // 修复1: 关闭 item 变化动画(流式中气泡高度增长触发重排动画=跳动) + 加大离屏缓存
         itemAnimator = null
         setItemViewCacheSize(20)
-        // 用户一旦手动滑动(上翻阅读), 标记后不再被自动滚动打断
-        // 触摸即冻结(09-25 方案2.1): DOWN 立即冻结打字机渲染使布局稳定, 上滑实时跟手
-        setOnTouchListener { _, ev ->
-            when (ev.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    touchDownX = ev.x
-                    touchDownY = ev.y
-                    // 2026-12-08 无状态化: DOWN 不置接管标记——轻按(擦碰/点按)不该冻结跟随。
-                    // 冻结必须由 MOVE 确认是真拖动: DOWN 置位后若本次触摸被子视图(气泡/工具卡/
-                    // 链接)消费, UP 回不到列表, 接管标记永远清不掉, 收尾正文就再也打不出来
-                    // (2026-12-11 用户取证: 只思考+工具, 正文空白, 重启才显示)
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    // D28(2026-11-30): 气泡可点击时 DOWN 被子 view 消费, RV 只在拦截滚动后
-                    // 收到 MOVE——收到 MOVE 即用户正在滑动, 补置上翻标记(与 DOWN 置位等价)
-                    scrollUserScrolled = true
-                    val mdx = ev.x - touchDownX
-                    val mdy = ev.y - touchDownY
-                    if (mdx * mdx + mdy * mdy > touchSlopPx * touchSlopPx) {
-                        activeAiHolder?.freezeTypewriter()
-                    }
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    // 轻按(位移 <= touchSlop)视为"暂停一下想看", 松手恢复慢打;
-                    // 滑动(>= touchSlop)视为上翻阅读, 保持冻结布局稳定
-                    val dx = ev.x - touchDownX
-                    val dy = ev.y - touchDownY
-                    val dbgLight = dx * dx + dy * dy <= touchSlopPx * touchSlopPx
-                    if (dbgLight) {
-                        // 轻按非阅读接管(2026-12-08 无状态化): MOVE 误置的接管标记在贴底态
-                        // 松手即还原, 恢复锚底跟随; 上翻阅读态(不在底)保持接管, 不拽阅读位
-                        if (!chatRec.canScrollVertically(1)) scrollUserScrolled = false
-                        activeAiHolder?.resumeTypewriter()
-                    }
-                }
-            }
-            false
-        }
+        // 触摸状态(2026-12-12 抄底): 不再用 OnTouchListener 维护"冻结/上翻"标记。气泡、工具卡、
+        // 折叠头都是可点击子视图, 会吃掉 DOWN 与 UP, 列表只偶尔收到 MOVE, 粘性标记一旦置真就再也
+        // 清不掉——打字机停半截、收尾揭示与自动滚动全部挂死(真机取证 12-12 16:58 卡 797/811 近两小时)。
+        // 冻结改由 NyralRecyclerView.dispatchTouchEvent 记录的 fingerDown 驱动(松手自动恢复),
+        // 上翻阅读标记由下方 onScrollStateChanged 的 DRAGGING 置位(只有真拖动才进入该状态)。
         // 用户滚回底部附近时恢复自动追底(上翻阅读仅在离开底部期间让位, 复活旧 ScrollView 版 scrollUserScrolled 语义)
         addOnScrollListener(object : RecyclerView.OnScrollListener() {
             // fix6: Telegram 式拖动列表时收起键盘(用户翻阅历史意图明确), 文字保留不清空
@@ -319,6 +286,10 @@ internal fun MainActivity.setupChatList() {
                     rv.post { reconcileVideoBubbles(rv) }
                 }
                 if (newState == RecyclerView.SCROLL_STATE_DRAGGING) {
+                    // 上翻阅读标记(2026-12-12): 只有真的拖动列表才进入 DRAGGING, 比 OnTouchListener
+                    // 的 MOVE 判据可靠——后者会在气泡消费按下时收到"无 DOWN 的 MOVE", 拿陈旧坐标误判
+                    scrollUserScrolled = true
+                    scrollLog("DRAGGING -> scrollUserScrolled=true(用户拖动, 自动跟随让位)")
                     // 静态上滑时刷新一键到底显隐(09-24): 输出中按钮隐藏后, 显隐刷新只剩
                     // 输出中的高频调用点, 静态滚动后无人调 -> 按钮永远不出现
                     updateJumpFab()
@@ -373,7 +344,8 @@ internal fun MainActivity.setupChatList() {
                     rv.postOnAnimation {
                         if (!rv.canScrollVertically(1)) {
                             scrollUserScrolled = false
-                            activeAiHolder?.resumeTypewriter()   // 滚回底部: 恢复慢打(09-25)
+                            scrollLog("稳定贴底 -> scrollUserScrolled=false(恢复自动跟随)")
+                            activeAiHolder?.catchUpTypewriter()   // 滚回底部: 追平积压(2026-12-12)
                             updateJumpFab()   // 贴底恢复追底: 按需隐藏按钮(09-24)
                         }
                     }

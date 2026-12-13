@@ -3,7 +3,7 @@ package io.github.aixtin.nyral
 import android.content.Context
 
 import android.graphics.Color
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 import android.graphics.drawable.GradientDrawable
 import android.text.Editable
 import android.text.TextWatcher
@@ -57,7 +57,7 @@ internal fun MainActivity.setupBodyAndInputArea() {
         setOnClickListener {
             // 一键到底(09-24 定稿): 仅静态出现(输出中隐藏), 点击=一次性回最新消息,
             // 无跟随语义(跟随=看打字动画非阅读); 输出中想看进度直接手动滚到底即可
-            activeAiHolder?.resumeTypewriter()   // 一键到底: 恢复慢打(09-25)
+            activeAiHolder?.catchUpTypewriter()   // 一键到底: 追平积压(2026-12-12)
             jumpToBottom()
             updateJumpFab()
         }
@@ -355,11 +355,11 @@ internal fun MainActivity.setupBodyAndInputArea() {
             if (!LocalEngine.cancelRequested) {
                 LocalEngine.requestCancel()
                 stopBtn.alpha = 0.45f
-                android.util.Log.i("Nyral", "stop clicked(soft)")
+                Log.i("Nyral", "stop clicked(soft)")
             } else {
                 LocalEngine.requestCancelHard()
                 stopBtn.alpha = 0.25f
-                android.util.Log.i("Nyral", "stop clicked(hard, repeat)")
+                Log.i("Nyral", "stop clicked(hard, repeat)")
             }
         }
         Ui.press(this)

@@ -29,6 +29,12 @@ internal const val NO_FLOAT_TAG = "nyral_no_float_alpha"
  *  避免超长回复单行超大 TextView 一次性全量 markdown 渲染卡顿(阶段2 content 分片) */
 internal const val SPLIT_CONTENT_LEN = 4000
 
+/** 触摸冻结看门狗(2026-12-12): 按住超过 2s 仍未收到 UP/脱离事件, 视为被吞, 强制解冻 */
+private const val TOUCH_WATCHDOG_NS = 2_000_000_000L
+
+/** 打字机帧状态日志节流: 1s 一行, 常驻(经 Diag 落盘, 供事后追查"吐一半停住") */
+private const val TICK_LOG_INTERVAL_MS = 1000L
+
 /** 块级增量上屏(2026-10-31): 单块字数上限, 满即切块排版上屏——已上屏块是最终形态, 永不重排 */
 /** 单块字数下限: 不足不切(避免碎成豆腐块) */
 /** 闲置兜底: 模型停顿超此时长, 不足下限也切出上屏(防调工具/卡顿期屏幕僵住) */
@@ -168,11 +174,23 @@ internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTicka
         }
     }
 
-    // 触摸冻结(09-25 方案2.1): 用户触摸列表(ACTION_DOWN)即冻结打字机渲染/推进,
-    // 布局立即稳定, 上滑滚动实时跟手(不再"延迟一下"——原方案1 flush 追平让用户
-    // 感觉"摁了没反应", 本版冻结保留当前半截文字, 布局完全静止; 静态(输出完成)
-    // 后才允许长按复制窗, 打字中长按不弹窗避免抢占触摸)
-    @Volatile var userTakeover = false
+    // 触摸冻结(2026-12-12 抄底): 判据改为"手指此刻是否按在列表上", 不再维护粘性接管标记。
+    // 旧版冻结靠 ACTION_UP 复位, 而气泡等可点击子视图会吃掉抬起事件, 标记一旦置真就永久为真,
+    // 打字机停在半截、收尾揭示与自动滚动全部挂死(真机取证 12-12 16:58 卡 797/811 近两小时,
+    // 孤儿 holder 持续空转 7594 次)。现由 NyralRecyclerView 在 dispatchTouchEvent 层记录手指状态。
+    private var frozenAtNs = 0L
+
+    /** 冻结只在手指按住期间生效; 2s 看门狗防漏事件(行替换/窗口脱离)造成永久停滞 */
+    internal fun touchFrozen(frameNs: Long): Boolean {
+        val down = host.chatRec.fingerDown
+        if (!down) {
+            frozenAtNs = 0L
+        } else {
+            if (frozenAtNs == 0L) frozenAtNs = frameNs
+            if (frameNs - frozenAtNs > TOUCH_WATCHDOG_NS) frozenAtNs = 0L   // 看门狗: 强制解冻
+        }
+        return down && frozenAtNs != 0L
+    }
 
     /** 帧回调(Choreographer): 依次推进各正文段打字机, 全部段完成收尾后停止驱动 */
     override fun tickFrame(frameNs: Long): Boolean {
@@ -192,8 +210,22 @@ internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTicka
         // scrollBy 补偿增长量, 视口锚底 = 内容原地生长, 不再依赖 delta 事件事后追滚;
         // 收尾帧(09-24): finished 一并上报, 允许 preDraw 在 typing 已结束时仍补偿最后一次排版增长
         if (!running) {
+            Diag.w("NyralType", "tick exit: no active block, blocks=${contentBlocks.size}")
             TypewriterCenter.unregister(this)   // 无活跃打字段: 退出帧循环
             return false
+        }
+        // 打字机帧状态(2026-12-12 常驻): 1s 节流, 记录每段 len/shown/done/active/fin/revealed,
+        // 吐字停住时回看即可知道是 frozen、无活跃段还是 revealed 未推进
+        val diagNow = System.currentTimeMillis()
+        if (diagNow - TypewriterCenter.diagLastMs > TICK_LOG_INTERVAL_MS) {
+            TypewriterCenter.diagLastMs = diagNow
+            val sb = StringBuilder("tick frozen=${host.chatRec.fingerDown} blocks=")
+            for (b in contentBlocks) {
+                sb.append("[len=").append(b.text.length).append(" shown=").append(b.shownLen)
+                    .append(" done=").append(b.done).append(" act=").append(b.typeActive)
+                    .append(" fin=").append(b.typeFinishedRender).append(" rev=").append(b.revealed).append("]")
+            }
+            Diag.w("NyralType", sb.toString())
         }
         // 本轮对齐(2026-12-06 抄底): 本帧文字真实增长过 -> 布局后按唯一不变量对齐视口
         if (advanced) host.chatRec.post { host.alignTurnToViewport() }
@@ -230,7 +262,7 @@ internal val liveTick = object : Runnable {
         // D26: chunked 活尾巴改由打字机帧循环逐字驱动(stepBlock), 200ms 整段糊出退役
         val tv = b.view
         // 触摸冻结(同旧打字机): 用户拖动列表时不改布局, 松手后下一 tick 自动追平
-        if (tv != null && b.segApplier == null && !userTakeover) {
+        if (tv != null && b.segApplier == null && !chatTouchHold) {
             val raw = suppressCards(ModeConfig.stripChatProtocolPrefix(b.text.toString()))
             if (tv.text?.toString() != raw) {
                 tv.text = raw

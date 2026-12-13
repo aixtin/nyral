@@ -139,5 +139,5 @@ internal fun AiBubbleHolder.freezeProgress() {
     refreshProgressSummary()
     // 动作槽 GONE + 摘要槽 26dp 上屏, 过程区高度变化: 补一次对齐, 收尾态与历史重建后同间距
     host.chatRec.post { host.alignTurnToViewport() }
-    android.util.Log.i("NyralFold", "freeze hist=${progressHistory.size} sum=${progressSummary?.text}")
+    Diag.i("NyralFold", "freeze hist=${progressHistory.size} sum=${progressSummary?.text}")
 }

@@ -8,14 +8,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import android.widget.TextView
-/** 触摸冻结: 置接管标志, stepBlock 直接跳过渲染/推进(布局零变化, 可立即拖动) */
-internal fun AiBubbleHolder.freezeTypewriter() {
-    userTakeover = true
-}
-
-/** 恢复打字: 先一次性追平冻结期间积压的已收文本(布局追上模型), 再继续逐字慢打 */
-internal fun AiBubbleHolder.resumeTypewriter() {
-    userTakeover = false
+/** 追平积压: 发射/切会话/一键到底/滚回底部时, 把冻结期间积压的已收文本一次性补齐, 再继续逐字慢打。
+ *  2026-12-12 起不再承担"解冻"职责——冻结判据是手指是否按住列表, 松手即自动恢复 */
+internal fun AiBubbleHolder.catchUpTypewriter() {
     for (b in contentBlocks) {
         if (b.typeFinishedRender || !b.typeActive) continue
         if (b.shownLen >= b.text.length) continue
@@ -144,9 +139,9 @@ internal fun AiBubbleHolder.blendColor(a: Int, b: Int, t: Float): Int {
 internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: Long): Boolean {
     val total = b.text.length
     val segLive = b.segApplier != null && !b.isTable && !ModeConfig.chatPlainText()
-    // 触摸冻结(09-25): 用户正在拖动列表, 本帧不渲染不推进, 布局零变化;
-    // 块级段松手后由 resumeTypewriter 继续逐字追, 此处只管"停"
-    if (userTakeover) {
+    // 触摸冻结(2026-12-12 抄底): 手指按住列表期间本帧不渲染不推进, 布局零变化, 拖动实时跟手;
+    // 松手(fingerDown 复位)下一帧自动继续, 不存在"解冻事件丢失"导致的永久停滞
+    if (touchFrozen(frameNs)) {
         b.lastFrameNs = frameNs
         return true
     }

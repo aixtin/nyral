@@ -16,6 +16,7 @@ interface TypewriterTickable {
 object TypewriterCenter {
     private val holders = java.util.Collections.newSetFromMap(java.util.WeakHashMap<TypewriterTickable, Boolean>())
     private var callbackPosted = false
+    var diagLastMs = 0L   // 打字机帧日志节流锚点(2026-12-12 常驻): 全 holder 共用, 1s 一行
     private var slowMul = 1.0
     private var lastRealNs = 0L
     private var virtNs = 0L
@@ -58,14 +59,17 @@ object TypewriterCenter {
                 if (h.tickFrame(virtNs)) any = true
             }
             if (any) post()
+            else if (snapshot.isNotEmpty()) Diag.w("NyralType", "tick loop idle-stop holders=${snapshot.size}")
         }
     }
     fun register(h: TypewriterTickable) {
-        holders.add(h)
+        val added = holders.add(h)
+        Diag.w("NyralType", "register new=$added holders=${holders.size} posted=$callbackPosted")
         post()
     }
     fun unregister(h: TypewriterTickable) {
-        holders.remove(h)
+        val removed = holders.remove(h)
+        Diag.w("NyralType", "unregister removed=$removed holders=${holders.size}")
     }
     private fun post() {
         if (!callbackPosted && holders.isNotEmpty()) {
