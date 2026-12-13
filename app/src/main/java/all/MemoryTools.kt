@@ -5,6 +5,16 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** 会话内灰区召回的额度: 关键词取前 10 字, 全库搜索限 20 条, 输出最多 3 条每条 300 字 */
+private const val SESSION_KW_CHARS = 10
+private const val SESSION_SEARCH_LIMIT = 20
+private const val SESSION_FALLBACK_MAX = 3
+private const val SESSION_FALLBACK_CHARS = 300
+private const val DEDUP_HEAD_CHARS = 40
+/** 语义召回固定取 top3(原有行为, 抽函数后改为具名常量) */
+private const val SEMANTIC_TOP_N = 3
+private val SESSION_WS = Regex("\\s+")
+
 object MemoryTools {
 
     @Volatile
@@ -16,6 +26,10 @@ object MemoryTools {
     /** 由 MainActivity 注册: 返回当前会话标题, 记忆落库时快照会话名 */
     @Volatile
     var sessionTitleProvider: (() -> String?)? = null
+
+    /** 由 MainActivity 注册: 返回当前会话 id, 用于会话内历史兜底召回(上下文窗口外的灰区消息) */
+    @Volatile
+    var currentSessionIdProvider: (() -> Long?)? = null
 
     private fun ensureInit(context: android.content.Context) {
         if (db == null) {
@@ -110,27 +124,15 @@ object MemoryTools {
             // id -> (记忆, 相关度, 是否语义命中)
             val merged = LinkedHashMap<Long, Triple<MemoryDb.Mem, Float, Boolean>>()
             // 语义召回仅当本地模型就绪; 未就绪自动降级为关键词召回(不阻塞记忆检索)
-            if (e.isReady()) {
-                try {
-                    val qv = e.embed(query)
-                    val scored = d.allCached().map { mem ->
-                        mem to e.cosine(qv, mem.embedding)
-                    }.sortedWith(
-                        compareByDescending<Pair<MemoryDb.Mem, Float>> { it.second }
-                            .thenByDescending { it.first.ts }
-                    )
-                    for ((mem, score) in scored.take(3)) {
-                        merged[mem.id] = Triple(mem, score, true)
-                    }
-                } catch (ex: Exception) {
-                    ModelUpdater.ensureDownloaded()
-                }
-            }
+            appendSemanticHits(merged, e, d, query)
             for (mem in kwHits) {
                 if (!merged.containsKey(mem.id)) merged[mem.id] = Triple(mem, KEYWORD_ONLY_SCORE, false)
             }
 
-            if (merged.isEmpty()) return "记忆中暂无相关内容。"
+            // 第三路召回(灰区兜底): 当前会话里掉出上下文窗口、又还没归档进 memory 主表的消息
+            val sessionFallback = collectSessionFallback(d, query, merged.values.map { it.first.content })
+
+            if (merged.isEmpty() && sessionFallback.isEmpty()) return "记忆中暂无相关内容。"
             // 相关度主序: 语义命中在前, 关键词兜底在后; 同分再按时间新->旧
             val ordered = merged.values.sortedWith(
                 compareByDescending<Triple<MemoryDb.Mem, Float, Boolean>> { it.second }
@@ -159,6 +161,7 @@ object MemoryTools {
                 if (item.third) sb.append("(相关度 ").append(String.format(Locale.US, "%.2f", item.second)).append(") ")
                 sb.append(mem.content).append("\n")
             }
+            if (sessionFallback.isNotEmpty()) sb.append("\n").append(sessionFallback)
             sb.toString().trim()
         } catch (e: Exception) {
             "记忆检索失败: ${e.message}"
@@ -180,6 +183,98 @@ object MemoryTools {
             "已保存到记忆 (共${d.count()}条): $content"
         } catch (e: Exception) {
             "记忆保存失败: ${e.message}"
+        }
+    }
+}
+
+/** 语义召回: top3 写入 merged。模型未就绪 / 异常时只触发下载, 不阻塞关键词召回 */
+private fun appendSemanticHits(
+    merged: LinkedHashMap<Long, Triple<MemoryDb.Mem, Float, Boolean>>,
+    e: MemoryEmbedder,
+    d: MemoryDb,
+    query: String,
+) {
+    if (!e.isReady()) return
+    try {
+        val qv = e.embed(query)
+        val scored = d.allCached().map { mem ->
+            mem to e.cosine(qv, mem.embedding)
+        }.sortedWith(
+            compareByDescending<Pair<MemoryDb.Mem, Float>> { it.second }
+                .thenByDescending { it.first.ts }
+        )
+        for ((mem, score) in scored.take(SEMANTIC_TOP_N)) {
+            merged[mem.id] = Triple(mem, score, true)
+        }
+    } catch (ex: IllegalStateException) {
+        // 语义召回失败时只触发模型下载, 关键词召回仍然可用
+        LogStore.w(LogStore.MEM, "[recall] semantic failed: " + ex.message)
+        ModelUpdater.ensureDownloaded()
+    } catch (ex: IllegalArgumentException) {
+        LogStore.w(LogStore.MEM, "[recall] semantic arg failed: " + ex.message)
+        ModelUpdater.ensureDownloaded()
+    }
+}
+
+/**
+ * 第三路召回取数: 只查当前会话, 关键词过短 / 提供者未注册 / 搜索异常时都静默跳过,
+ * 绝不能让 memory_search 整体失败。
+ */
+private fun collectSessionFallback(
+    d: MemoryDb,
+    query: String,
+    memoryContents: List<String>,
+): String {
+    val sessionId = MemoryTools.currentSessionIdProvider?.invoke()
+    val kw = query.trim().take(SESSION_KW_CHARS)
+    val eligible = sessionId != null && kw.length >= 2
+    val hits = if (eligible) {
+        try {
+            d.searchChatMessages(kw, SESSION_SEARCH_LIMIT)
+        } catch (e: android.database.SQLException) {
+            LogStore.w(LogStore.MEM, "[recall] session fallback failed: " + e.message)
+            emptyList()
+        }
+    } else emptyList()
+    return if (sessionId == null) "" else formatSessionFallback(hits, sessionId, memoryContents)
+}
+
+/** 会话内灰区召回的纯格式化: 只留当前会话、最多 3 条、每条 300 字, 与 memory 主表结果去重 */
+internal fun formatSessionFallback(
+    hits: List<MemoryDb.SearchHit>,
+    sessionId: Long?,
+    memoryContents: List<String>,
+): String {
+    if (sessionId == null) return ""
+    val df = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault())
+    val sb = StringBuilder()
+    val lines = hits.mapNotNull { formatSessionHit(it, sessionId, memoryContents, df) }
+        .take(SESSION_FALLBACK_MAX)
+    if (lines.isNotEmpty()) {
+        sb.append("本会话较早消息(窗口外, 按关键词匹配):\n")
+        lines.forEach { sb.append(it).append("\n") }
+    }
+    return sb.toString().trim()
+}
+
+/** 单条会话消息的格式化; 不属于当前会话 / 与记忆主表重复 / 正文为空时返回 null */
+private fun formatSessionHit(
+    h: MemoryDb.SearchHit,
+    sessionId: Long,
+    memoryContents: List<String>,
+    df: SimpleDateFormat,
+): String? {
+    val raw = if (h.matchedField == 1 && h.content.isBlank()) h.thinking else h.content
+    val text = SESSION_WS.replace(raw.trim(), " ")
+    // 同一段内容若已在 memory 主表命中过, 不重复输出
+    val duplicate = memoryContents.any { it.contains(text.take(DEDUP_HEAD_CHARS)) }
+    return when {
+        h.sessionId != sessionId || text.isBlank() || duplicate -> null
+        else -> {
+            val shown = if (text.length > SESSION_FALLBACK_CHARS) {
+                text.take(SESSION_FALLBACK_CHARS) + "…"
+            } else text
+            "[" + h.role + " " + df.format(Date(h.updatedAt)) + "] " + shown
         }
     }
 }

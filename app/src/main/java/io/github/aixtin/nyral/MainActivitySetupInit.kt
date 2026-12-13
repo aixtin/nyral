@@ -60,6 +60,8 @@ internal fun MainActivity.initConfigs() {
     lastModeValue = ModeConfig.modeValue()
     // 记忆落库时快照当前会话标题, 长期记忆卡片按会话名分组展示
     MemoryTools.sessionTitleProvider = { currentSessionTitle }
+    // 会话内历史兜底召回: memory_search 取回掉出上下文窗口但尚未归档的消息
+    MemoryTools.currentSessionIdProvider = { currentSessionId }
 
 }
 internal fun MainActivity.finishCreate() {
