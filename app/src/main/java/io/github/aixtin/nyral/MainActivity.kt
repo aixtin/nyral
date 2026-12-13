@@ -13,7 +13,7 @@ import android.graphics.Typeface
 import android.media.AudioRecord
 import android.media.MediaPlayer
 import android.net.Uri
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 import android.animation.ValueAnimator
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -59,6 +59,9 @@ import io.noties.markwon.MarkwonConfiguration
 import org.commonmark.node.Code
 
 /** 帧驱动打字机回调接口与全局打字机中心已抽离至 Typewriter.kt */
+
+/** 最小屏宽阈值(单位 dp): 低于此值视为手机, 锁竖屏; 达到或超过视为平板/折叠展开, 放开旋转 */
+private const val PHONE_SMALLEST_WIDTH_DP = 600
 
 class MainActivity : Activity() {
     companion object {
@@ -166,16 +169,12 @@ class MainActivity : Activity() {
     internal var lastAvatarStamp = 0L
     internal val chatRows = ArrayList<ChatRow>()
     internal lateinit var chatAdapter: ChatAdapter
-    lateinit var chatRec: RecyclerView
+    lateinit var chatRec: NyralRecyclerView
     // 流式状态机(代际/阶段/跟随/流式行/表情掩码/AI忙)已抽离至 ChatSessionState
     internal var scrollUserScrolled = false   // 用户手动上翻/交互接管后不再自动拉底(不打扰阅读)
     // 文档式阅读(2026-12-06): 本轮已翻页钉住 = 一切自动贴底让位(收尾/键盘/insets/追加系统行都不许
     // 把视口拽回底部)。发送时置位, 用户触摸列表/一键到底/切会话时解除 —— 钉住状态只有一个真相位,
     // 不再靠在每个贴底入口各写一次 if, 这就是"发送翻页又被下一帧拉回底部"的根因。
-    // 触摸即冻结(09-25): 记录 DOWN 坐标, UP 按位移区分轻按(恢复慢打)/滑动(保持接管)
-    internal var touchDownX = 0f
-    internal var touchDownY = 0f
-    internal val touchSlopPx by lazy { android.view.ViewConfiguration.get(this).scaledTouchSlop }
     // AI 输出阶段/正文跟随模式已抽离至 ChatSessionState
     internal var jumpFab: android.widget.TextView? = null
     // 一键到底按钮自动消失(2026-12-07): 显示即定时 1.5s, 到点只藏按钮不动滚动状态;
@@ -541,6 +540,11 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 手机锁竖屏(2026-12-12): 横屏聊天布局有遗留问题, 而手机几乎没人用横屏聊天;
+        // 平板/折叠屏展开(sw>=600dp)则放开, 跟随系统旋转。在首帧布局前设定, 不会触发重建。
+        if (resources.configuration.smallestScreenWidthDp < PHONE_SMALLEST_WIDTH_DP) {
+            requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
         // 返回键: targetSdk 35+ 起系统改走 OnBackInvokedCallback, onBackPressed 不再被调用
         // (Android 17 上主页滑动返回直接回桌面, 就是因为这里没注册回调)。
         // 与 TimerTaskEditActivity 同款: PRIORITY_DEFAULT, onDestroy 里注销。
@@ -857,6 +861,13 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
             if (browserPage.open) adjustBrowserWindow()
         }
         updateJumpFab()
+        // 旋转后逐帧补底(2026-12-12 用户复现: 输出/思考中旋转再转回, 之后不再自动滚)。
+        // 旋转不重建 Activity, 视口宽高与 IME 全变了, 但思考静默期没有打字机 tick,
+        // alignTurnToViewport 根本不会被调用; 一次性 preDraw 也无效——实测首帧拿到的
+        // 还是旧视口(viewH=1132), 而键盘随后重新弹起又压一次视口。故在过渡窗口内逐帧补。
+        Log.i("NyralScroll", "rotation: ${newConfig.screenWidthDp}x${newConfig.screenHeightDp} " +
+            "userScrolled=$scrollUserScrolled")
+        rotationFollowBottom()
     }
 
     override fun onDestroy() {

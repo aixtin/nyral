@@ -7,6 +7,11 @@ import android.view.View
 import kotlinx.coroutines.cancel
 import android.widget.LinearLayout
 import androidx.recyclerview.widget.RecyclerView
+
+/** 键盘动画进度日志采样: 每 200px 一桶, 只在桶内前 40px 打一行, 避免逐帧刷屏 */
+private const val IME_LOG_BUCKET_PX = 200
+private const val IME_LOG_BUCKET_EDGE_PX = 40
+
 internal fun MainActivity.setupKeyboardInsets() {
     // 键盘检测: WindowInsets.ime()(API30+) 精确报告键盘高度(adjustNothing 下不被窗口吸收)。
     // setDecorFitsSystemWindows(false) 让系统不自动消化 insets, 完整派发到内容层(含 IME), 我们统一处理:
@@ -89,6 +94,12 @@ internal fun MainActivity.setupKeyboardInsets() {
         // 抽屉搜索框与聊天输入框共用窗口 insets: 抽屉打开时键盘属于搜索框, 不能压缩主聊天区,
         // 否则聊天输入栏会跟着抬起来(用户反馈"开汉堡页搜东西, 下面输入框也在动")
         if (imeH > dp(80) && !drawerOpen) {
+            // 诊断(2026-12-12): 键盘态一次性快照, 用于定位"键盘起来了输入栏没起来"
+            (bodyWrap.layoutParams as? LinearLayout.LayoutParams)?.let {
+                Diag.d("NyralIme", "apply ime=$imeH shown=$imeShown anim=$inImeAnim " +
+                    "weight=${it.weight} h=${it.height} fullH=$bodyWrapFullH " +
+                    "fullClean=$bodyWrapFullClean rootH=${root.height} sb=${sb.bottom}")
+            }
             // 补完动画在跑(键盘收回补尾中): 尊重动画不重新压缩, 防"掉下去又上来又下去"震荡
             if (imeAnimator?.isRunning == true) return@setOnApplyWindowInsetsListener insets
             if (!imeShown) {
@@ -182,6 +193,8 @@ internal fun MainActivity.setupKeyboardInsets() {
         override fun onPrepare(animation: android.view.WindowInsetsAnimation) {
             if ((animation.typeMask and android.view.WindowInsets.Type.ime()) == 0) return
             inImeAnim = true
+            Diag.d("NyralIme", "prepare startIme=$animStartImeH shown=$imeShown " +
+                "drawer=$drawerOpen focus=${input.isFocused}")
             animSbBottom = try {
                 window.decorView.rootWindowInsets?.getInsets(android.view.WindowInsets.Type.systemBars())?.bottom ?: 0
             } catch (e: Exception) { 0 }
@@ -235,6 +248,9 @@ internal fun MainActivity.setupKeyboardInsets() {
             // 浮层键盘避让统一驱动: 动画逐帧跟随, 与键盘同帧
             FloatingIme.applyAll(imeH, sb.bottom)
             lastProgressImeH = imeH
+            if (imeH % IME_LOG_BUCKET_PX < IME_LOG_BUCKET_EDGE_PX) {
+                Diag.d("NyralIme", "progress ime=$imeH shown=$imeShown")
+            }
             // 恢复(收起键盘)必须跟动画逐帧走, 即使抽屉正在打开: 否则键盘先回去, 输入栏要等
             // onEnd 的 220ms 补间再落下, 视觉上"键盘先收、输入框后收"
             if (imeShown) {
@@ -262,6 +278,7 @@ internal fun MainActivity.setupKeyboardInsets() {
         override fun onEnd(animation: android.view.WindowInsetsAnimation) {
             if ((animation.typeMask and android.view.WindowInsets.Type.ime()) == 0) return
             inImeAnim = false
+            Diag.d("NyralIme", "end lastProgress=$lastProgressImeH shown=$imeShown startIme=$animStartImeH")
             imeFollowBottom = false  // 动画结束, 跟随判定回归位置规则(采样见 onPrepare)
             // 反悔打断保护: 系统取消本动画并启动反向新动画(键盘收回中切回抽屉/抽屉下滑中切回键盘),
             // 旧 onEnd 的收尾若按过时状态执行(恢复权重/收抽屉)会与反向动画打架,

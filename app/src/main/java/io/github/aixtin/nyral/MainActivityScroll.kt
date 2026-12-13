@@ -2,6 +2,23 @@ package io.github.aixtin.nyral
 
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+
+/** 滚动决策日志(2026-12-12 常驻): 对齐入口有多个提前返回分支, 不滚动时必须能事后看出是哪一条挡的 */
+private var alignLogMs = 0L
+private const val ALIGN_LOG_INTERVAL_MS = 300L
+
+/** 旋转后的贴底过渡窗口: 布局换向 + 键盘重新弹起需要几个帧才稳定(2026-12-12) */
+internal const val ROTATION_FOLLOW_MS = 900L
+
+internal fun scrollLog(s: String) {
+    val now = System.currentTimeMillis()
+    if (now - alignLogMs < ALIGN_LOG_INTERVAL_MS) return
+    alignLogMs = now
+    Diag.d("NyralScroll", s)
+}
+
+private fun alignLog(s: String) = scrollLog(s)
 
 /** 视口变化贴底跟随(09-24 建立, 2026-12-07 抄底统一): 键盘/抽屉压缩或恢复视口后,
  *  以真实滚动位置决定是否跟随——内容底距视口底在容差内(贴底/惯性落点差之毫厘)则
@@ -88,28 +105,61 @@ internal fun MainActivity.revealClippedShortReply() {
  *  - 本轮高度 <= 视口: 贴底对齐, 新内容每帧增量上翻, gap<=0 不滚(delta≤0 自关)。
  * 转折点连续: 高度恰好满屏时用户行顶正好在 paddingTop, 钉顶位移为 0, 无跳变。
  */
+/** 接管标记的派生解除(2026-12-12 死锁修复): 原实现的唯一解除点在 onScrolled 里——
+ *  标记置真后 align 直接返回、程序不再滚动, 于是 onScrolled 根本不会再被调用,
+ *  标记永久为真直到用户亲手把列表拖到底。真机取证: 12-12 21:42:21 拖动一次后
+ *  每帧 "skip: userScrolled=true" 直到流结束; 旋转屏幕必然踩中。
+ *  改为每帧按真实几何派生: 已贴底即恢复跟随。返回 true 表示本次已解除。 */
+private fun MainActivity.resolveUserScrolled(): Boolean {
+    val atBottom = scrollUserScrolled &&
+        chatRec.scrollState == RecyclerView.SCROLL_STATE_IDLE &&
+        !chatRec.canScrollVertically(1)
+    if (atBottom) {
+        scrollUserScrolled = false
+        scrollLog("已贴底 -> scrollUserScrolled=false(派生解除, 恢复自动跟随)")
+    }
+    return atBottom
+}
+
+/** 无用户行(欢迎页/纯系统行)或末行尚未布局时的贴底兜底 */
+private fun MainActivity.alignBottomFallback(count: Int, last: android.view.View?) {
+    if (last == null) {
+        alignLog("bottom: 末行未布局 -> scrollToPosition(${count - 1})")
+        (chatRec.layoutManager as? LinearLayoutManager)?.scrollToPosition(count - 1)
+        return
+    }
+    val gap = last.bottom - (chatRec.height - chatRec.paddingBottom)
+    alignLog("bottom: 无用户行 gap=$gap")
+    if (gap > 0) chatRec.scrollBy(0, gap)
+}
+
 internal fun MainActivity.alignTurnToViewport() {
-    if (scrollUserScrolled) return
-    if (chatAdapter.itemCount == 0) return
+    val n = chatAdapter.itemCount
+    if (n == 0) return
+    if (scrollUserScrolled && !resolveUserScrolled()) {
+        alignLog("skip: userScrolled=true(用户拖动/上翻接管中) items=$n")
+        return
+    }
     // 用户滚动中(拖动/惯性/程序平滑滚动)让位当帧, 不叠加不fighting
-    if (chatRec.scrollState != androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_IDLE) return
+    if (chatRec.scrollState != androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_IDLE) {
+        alignLog("skip: scrollState=${chatRec.scrollState}(非 IDLE 让位) items=$n")
+        return
+    }
     val lm = chatRec.layoutManager as? LinearLayoutManager ?: return
     val target = chatRows.indexOfLast { it is ChatRow.User }
-    val last = lm.findViewByPosition(chatAdapter.itemCount - 1)
+    val last = lm.findViewByPosition(n - 1)
+    val viewBottom = chatRec.height - chatRec.paddingBottom
     if (target < 0 || last == null) {
-        // 无用户行(欢迎页/纯系统行)或末行尚未布局: 贴底兜底
-        if (last == null) {
-            lm.scrollToPosition(chatAdapter.itemCount - 1)
-        }
-        else {
-            val gap = last.bottom - (chatRec.height - chatRec.paddingBottom)
-            if (gap > 0) chatRec.scrollBy(0, gap)
-        }
+        alignBottomFallback(n, last)
         return
     }
     val row = lm.findViewByPosition(target)
     if (row == null) {
-        // 用户行已被挤出布局(本轮远超视口, 用户正在中段阅读): 不动, 交还用户
+        // 用户行已被挤出布局(本轮远超视口)。自动跟随态下这说明视口本来就在末尾附近,
+        // 应贴底而不是不动——横屏视口矮时尤其明显(用户行必然挤出, 旧逻辑直接"不动"
+        // 让流式内容完全不再上翻)。真上翻阅读的接管态已在上方 return, 到不了这里。
+        alignLog("用户行 pos=$target 不在布局内(自动跟随态) -> 贴底")
+        alignBottomFallback(n, last)
         return
     }
     val avail = chatRec.height - chatRec.paddingTop - chatRec.paddingBottom
@@ -118,11 +168,14 @@ internal fun MainActivity.alignTurnToViewport() {
         // 本轮超过一屏: 用户消息顶到标题栏下沿。每帧派生: 行顶低于该线(初始落位/
         // 转折点/状态行收起回退)才平移, 已在线上不动——无需粘性标记
         val dy = row.top - chatRec.paddingTop
+        alignLog("pin: 本轮高超一屏(turnH=${last.bottom - row.top} avail=$avail) " +
+            "rowTop=${row.top} padTop=${chatRec.paddingTop} dy=$dy")
         if (dy != 0) chatRec.smoothScrollBy(0, dy)
         return
     }
     // 本轮不足一屏: 贴底对齐, 增量跟随; gap<=0 不滚
-    val gap = last.bottom - (chatRec.height - chatRec.paddingBottom)
+    val gap = last.bottom - viewBottom
+    alignLog("follow: gap=$gap lastBottom=${last.bottom} viewBottom=$viewBottom")
     if (gap > 0) chatRec.scrollBy(0, gap)
 }
 
