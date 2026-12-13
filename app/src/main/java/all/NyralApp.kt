@@ -12,7 +12,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
-import android.util.Log
+import io.github.aixtin.nyral.Diag
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
@@ -56,6 +56,8 @@ class NyralApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // 全局诊断日志(2026-12-12): 必须在所有初始化之前, 才能把启动阶段的行也落盘
+        try { Diag.install(this) } catch (_: Throwable) {}
         VoiceSpeaker.attach(this)
 
         // 友盟统计SDK初始化
@@ -73,7 +75,7 @@ class NyralApp : Application() {
             initUmengAfterConsent()
         }
         } catch (t: Throwable) {
-            Log.w("NyralApp", "umeng preinit skipped: " + t.javaClass.simpleName)
+            Diag.w("NyralApp", "umeng preinit skipped: " + t.javaClass.simpleName)
         }
         LogStore.init(this)
         // 语义模型状态全局初始化(2026-11-05): 此前仅配置页 init, 设置页等入口未经配置页时读到 app==null,
@@ -113,6 +115,8 @@ class NyralApp : Application() {
             if (e is OutOfMemoryError) {
                 try { MemGuard.trimAll() } catch (_: Throwable) {}
             }
+            // 2026-12-12: 先把诊断日志队列同步落盘, 保证崩溃文件里的 recent log 是最新现场
+            try { Diag.flushSync() } catch (_: Throwable) {}
             try {
                 val sw = StringWriter()
                 e.printStackTrace(PrintWriter(sw))
@@ -195,16 +199,16 @@ class NyralApp : Application() {
             val mPushAgent = PushAgent.getInstance(this)
             mPushAgent.register(object : UPushRegisterCallback {
                 override fun onSuccess(deviceToken: String) {
-                    Log.i("UmengPush", "deviceToken: " + deviceToken)
+                    Diag.i("UmengPush", "deviceToken: " + deviceToken)
                 }
                 override fun onFailure(errCode: String, errDesc: String) {
-                    Log.e("UmengPush", "register failed: " + errCode + " " + errDesc)
+                    Diag.e("UmengPush", "register failed: " + errCode + " " + errDesc)
                 }
             })
             PushAgent.getInstance(this).onAppStart()
         } catch (t: Throwable) {
             umengInited = false
-            Log.w("NyralApp", "umeng init skipped: " + t.javaClass.simpleName)
+            Diag.w("NyralApp", "umeng init skipped: " + t.javaClass.simpleName)
         }
     }
 

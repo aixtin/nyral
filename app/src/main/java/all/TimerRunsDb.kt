@@ -59,7 +59,7 @@ internal fun TimerTaskDb.recordRun(taskId: Long, slotTs: Long, startTs: Long, ok
                 "DELETE FROM timer_runs WHERE id NOT IN (SELECT id FROM timer_runs ORDER BY id DESC LIMIT 200)"
             )
         } catch (e: Exception) {
-            android.util.Log.w("TimerTaskDb", "写执行台账失败: " + e.message)
+            Diag.w("TimerTaskDb", "写执行台账失败: " + e.message)
         }
     }
 }
@@ -90,7 +90,7 @@ internal fun TimerTaskDb.beginRun(taskId: Long, slotTs: Long, startTs: Long, cat
             }
             writableDatabase.insert("timer_runs", null, cv)
         } catch (e: Exception) {
-            android.util.Log.w("TimerTaskDb", "写运行占位失败: " + e.message)
+            Diag.w("TimerTaskDb", "写运行占位失败: " + e.message)
             -1L
         }
     }
@@ -119,7 +119,7 @@ internal fun TimerTaskDb.finishRun(
                 "DELETE FROM timer_runs WHERE id NOT IN (SELECT id FROM timer_runs ORDER BY id DESC LIMIT 200)"
             )
         } catch (e: Exception) {
-            android.util.Log.w("TimerTaskDb", "收尾台账失败: " + e.message)
+            Diag.w("TimerTaskDb", "收尾台账失败: " + e.message)
         }
     }
 }
@@ -159,7 +159,7 @@ internal fun TimerTaskDb.reclaimSlot(id: Long, slotTs: Long): Boolean {
             )
             rows > 0
         } catch (e: Exception) {
-            android.util.Log.e("TimerTaskDb", "重认领失败 id=" + id + ": " + e.message)
+            Diag.e("TimerTaskDb", "重认领失败 id=" + id + ": " + e.message)
             false
         }
     }

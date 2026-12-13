@@ -30,7 +30,7 @@ internal fun TaskService.notifyTimerSkipped(ctx: Context, msg: String) {
             .build()
         nm.notify(TaskService.NOTIF_SKIP_ID, notif)
     } catch (e: Exception) {
-        android.util.Log.w("TimerTask", "跳过提示失败: " + e.message)
+        Diag.w("TimerTask", "跳过提示失败: " + e.message)
     }
 }
 
@@ -52,7 +52,7 @@ internal fun TaskService.notifyTaskDone(ctx: Context, task: TimerTaskDb.Task, re
             .build()
         nm.notify(TaskService.NOTIF_DONE_ID, notif)
     } catch (e: Exception) {
-        android.util.Log.w("TimerTask", "完成通知失败: " + e.message)
+        Diag.w("TimerTask", "完成通知失败: " + e.message)
     }
 }
 
@@ -83,7 +83,7 @@ internal fun TaskService.notifyTaskFailed(ctx: Context, task: TimerTaskDb.Task, 
             .build()
         nm.notify(TaskService.NOTIF_FAIL_ID, notif)
     } catch (e: Exception) {
-        android.util.Log.w("TimerTask", "失败告警通知发送失败: " + e.message)
+        Diag.w("TimerTask", "失败告警通知发送失败: " + e.message)
     }
 }
 
@@ -125,7 +125,7 @@ internal fun TaskService.writeToSession(sessionId: Long, task: TimerTaskDb.Task,
         TimerTrace.write(this, "writeToSession append sid=" + sid + " n=" + written +
             " userLen=" + userMsg.length + " replyLen=" + reply.length)
     } catch (e: Exception) {
-        android.util.Log.w("TimerTask", "写绑定会话失败: ${e.message}")
+        Diag.w("TimerTask", "写绑定会话失败: ${e.message}")
     }
 }
 

@@ -25,7 +25,7 @@ internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, ma
         try {
             TimerReconciler.sweepAsync(this@runTimerTask, "after_run")
         } catch (e: Exception) {
-            android.util.Log.w("TimerTask", "收尾对账失败: " + e.message)
+            Diag.w("TimerTask", "收尾对账失败: " + e.message)
         }
     }
 
@@ -65,7 +65,7 @@ internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, ma
         "任务名: " + task.name + "\n" +
         "目标: " + task.goal + "\n" +
         "请作为 Nyral 后台静默执行该定时任务, 完成后输出简洁结果摘要, 不需要请示确认。"
-    android.util.Log.i("TimerTask", "定时岗位执行开始: ${task.name}" + (if (manual) " (手动)" else if (catchUp) " (补跑)" else ""))
+    Diag.i("TimerTask", "定时岗位执行开始: ${task.name}" + (if (manual) " (手动)" else if (catchUp) " (补跑)" else ""))
     // fix(2026-11-13): 起看门狗, 超时主动收摊, 避免前台服务被定岗线程拖住直到配额到期杀进程
     val terminalGate = TimerRunTerminalGate()
     val watchdog = Runnable {
@@ -74,9 +74,9 @@ internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, ma
         try {
             LocalEngine.requestCancel(LocalEngine.CancelReason.STALL_TIMEOUT)
         } catch (e: Throwable) {
-            android.util.Log.w("TimerTask", "超时取消引擎失败: ${e.message}")
+            Diag.w("TimerTask", "超时取消引擎失败: ${e.message}")
         }
-        android.util.Log.w("TimerTask", "定时岗位执行超时(30min), 强制停止前台服务: ${task.name}")
+        Diag.w("TimerTask", "定时岗位执行超时(30min), 强制停止前台服务: ${task.name}")
         // fix(2026-11-15): 超时是新的一条"跑过但没跑完"路径, 也必须留终态, 否则台账停在 ok=-1 无从判断
         try {
             db.setLastRun(taskId, System.currentTimeMillis(), "失败: 超时(30min)未返回")
@@ -114,7 +114,7 @@ internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, ma
                 writeToSession(sessionId, task, history, "执行失败: 上游超时未返回内容(设备休眠期间网络受限或上游无响应)。可在定时任务里点「立即执行」补跑一次。")
                 SecurityConfig.audit(this@runTimerTask, "timer_task_run",
                     "${task.name} -> 失败: 空回复(上游超时未返回内容)", "alarm", "timer_task")
-                android.util.Log.w("TimerTask", "定时岗位空回复按失败收口: ${task.name}")
+                Diag.w("TimerTask", "定时岗位空回复按失败收口: ${task.name}")
                 notifyTaskFailed(this@runTimerTask, task, "上游超时未返回内容", catchUp)
                 TimerRecovery.sweepCatchUpAsync(this@runTimerTask, "定时任务收尾")
                 TaskService.stop(this@runTimerTask)
@@ -128,7 +128,7 @@ internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, ma
             writeToSession(sessionId, task, history, reply)
             SecurityConfig.audit(this@runTimerTask, "timer_task_run",
                 "${task.name} -> ${reply.take(120)}", "alarm", "timer_task")
-            android.util.Log.i("TimerTask", "定时岗位执行完成: ${task.name}")
+            Diag.i("TimerTask", "定时岗位执行完成: ${task.name}")
             notifyTaskDone(this@runTimerTask, task, reply, catchUp, manual)
             // fix(2026-11-15): 收尾时顺手巡检——别让其它任务因"认领后没跑完"永久失调度
             TimerRecovery.sweepCatchUpAsync(this@runTimerTask, "定时任务收尾")
@@ -144,7 +144,7 @@ internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, ma
             writeToSession(sessionId, task, history, "执行失败: $msg")
             SecurityConfig.audit(this@runTimerTask, "timer_task_run",
                 "${task.name} -> 失败: $msg", "alarm", "timer_task")
-            android.util.Log.w("TimerTask", "定时岗位执行失败: ${task.name}: $msg")
+            Diag.w("TimerTask", "定时岗位执行失败: ${task.name}: $msg")
             // 第五批(2026-11-14): 失败原先只写进 timer_runs 台账, 用户在通知栏一无所知,
             // 表现就是"这个任务好像从来没跑过"。失败必须有可见通道。
             notifyTaskFailed(this@runTimerTask, task, msg, catchUp)

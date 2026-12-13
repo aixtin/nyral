@@ -6,7 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.MediaStore
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 

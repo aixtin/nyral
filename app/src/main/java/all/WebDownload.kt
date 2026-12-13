@@ -33,7 +33,7 @@ internal fun webSave(context: Context, arg: String): String {
         if (r.success) return r.msg
         lastErr = r.msg
         if (r.retryable && attempt == 1) {
-            android.util.Log.w("Nyral", "web_download interrupted, retry #1")
+            Diag.w("Nyral", "web_download interrupted, retry #1")
             try { Thread.sleep(800) } catch (_: InterruptedException) {}
             continue
         }
@@ -209,7 +209,7 @@ private fun saveOnce(context: Context, url: String, givenName: String, headers: 
                 }
             } else if (resume > 0) {
                 // 服务端忽略 Range 回了 200: 只能从头写, 旧断点作废
-                android.util.Log.i("Nyral", "server ignored Range (http=$HTTP_CODE_OK), restart download from 0")
+                Diag.i("Nyral", "server ignored Range (http=$HTTP_CODE_OK), restart download from 0")
                 runCatching { mFile.delete() }
                 resume = 0L
                 got = 0L

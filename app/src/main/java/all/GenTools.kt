@@ -67,7 +67,7 @@ object GenTools {
             val max = GenConfig.quotaMax(context)
             "生图成功(${bytes.size / 1024}KB, ${entry.displayName}, 本月第 $used/$max 张)。请立即在回复正文中单独一行原样输出 [产物:AI生成图片.png](att://$fn) 向用户展示图片卡片。若用户想要更多图或调整画面, 可直接再次调用。"
         } catch (e: Exception) {
-            android.util.Log.e(TAG, "genImage fail", e)
+            Diag.e(TAG, "genImage fail", e)
             "错误: 生图失败: ${e.message ?: e.javaClass.simpleName}"
         }
     }
@@ -112,7 +112,7 @@ object GenTools {
         val body = buildBody(c, prompt, size, n)
         val resp = request("POST", c.endpoint, c, key, body.toString())
         if (resp == null || resp.first !in 200..299) {
-            android.util.Log.w(TAG, "sync ${resp?.first} : ${resp?.second?.take(300)}")
+            Diag.w(TAG, "sync ${resp?.first} : ${resp?.second?.take(300)}")
             return null
         }
         return extractPath(JSONObject(resp.second), c.imageUrlPath)
@@ -141,7 +141,7 @@ object GenTools {
         val url = c.submitEndpoint.ifBlank { c.endpoint }
         val resp = request("POST", url, c, key, body.toString()) ?: return null
         if (resp.first !in 200..299) {
-            android.util.Log.w(TAG, "submit ${resp.first}: ${resp.second.take(300)}")
+            Diag.w(TAG, "submit ${resp.first}: ${resp.second.take(300)}")
             return null
         }
         return extractPath(JSONObject(resp.second), c.taskIdPath).takeIf { it.isNotBlank() }
@@ -152,7 +152,7 @@ object GenTools {
         val url = c.pollEndpoint.replace("{task_id}", taskId)
         val resp = request("GET", url, c, key, null) ?: return null
         if (resp.first !in 200..299) {
-            android.util.Log.w(TAG, "poll ${resp.first}: ${resp.second.take(200)}")
+            Diag.w(TAG, "poll ${resp.first}: ${resp.second.take(200)}")
             return null
         }
         val jo = JSONObject(resp.second)
@@ -254,7 +254,7 @@ object GenTools {
                 }
             }
         } catch (e: Exception) {
-            android.util.Log.e(TAG, "persistGenImage compress fail", e)
+            Diag.e(TAG, "persistGenImage compress fail", e)
         }
         return null
     }

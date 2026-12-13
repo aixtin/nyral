@@ -164,7 +164,7 @@ class TimerTaskDb(context: Context) : SQLiteOpenHelper(context, "timer.db", null
                 )
                 rows > 0
             } catch (e: Exception) {
-                android.util.Log.e("TimerTaskDb", "占位失败 id=" + id + " slot=" + slotTs + ": " + e.message)
+                Diag.e("TimerTaskDb", "占位失败 id=" + id + " slot=" + slotTs + ": " + e.message)
                 false
             }
         }

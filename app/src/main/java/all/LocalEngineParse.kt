@@ -1,7 +1,7 @@
 package io.github.aixtin.nyral
 
 
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 /** 判断 4xx 响应是否疑似"不支持 tools" */
 internal fun LocalEngine.looksLikeToolsUnsupported(err: String): Boolean {
     val e = err.lowercase()
@@ -135,7 +135,7 @@ internal fun LocalEngine.scrubXmlLeak(s: String): String {
         val f = line.trimStart()
         if (f.startsWith("```") && Regex("```").findAll(f).count() == 1) inFence = !inFence
         if (!inFence && isXmlLeakRow(line)) {
-            android.util.Log.w("Nyral", "落库前剔除泄漏行: " + line.trim().take(80))
+            Log.w("Nyral", "落库前剔除泄漏行: " + line.trim().take(80))
             continue
         }
         sb.append(line).append('\n')

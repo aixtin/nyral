@@ -3,7 +3,7 @@ package io.github.aixtin.nyral
 import android.app.Activity
 import android.content.Context
 import android.os.Build
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.Toast

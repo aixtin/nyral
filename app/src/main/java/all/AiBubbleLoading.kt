@@ -1,6 +1,6 @@
 package io.github.aixtin.nyral
 
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 import android.graphics.drawable.GradientDrawable
 import android.os.SystemClock
 import android.view.Gravity
@@ -151,7 +151,7 @@ internal fun AiBubbleHolder.showLoading() {
     // 消息到达后由 stopLoading 移除, 不再循环明暗
     loadingAnim = null
     loadingRow = addChatBubble(makeDotsRow())
-    android.util.Log.i("Nyral", "startLoading blocks=" + contentBlocks.size)
+    Log.i("Nyral", "startLoading blocks=" + contentBlocks.size)
 }
 
 /** 三点占位行(等待/正文静默共用): 请求期由 showLoading 挂 loadingRow;

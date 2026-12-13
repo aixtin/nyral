@@ -3,7 +3,7 @@ package io.github.aixtin.nyral
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 
 /**
  * Live Updates 胶囊交互卡动作接收器:

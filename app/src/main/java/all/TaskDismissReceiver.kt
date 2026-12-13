@@ -11,6 +11,6 @@ import android.content.Intent
  */
 class TaskDismissReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        android.util.Log.i("TaskService", "Live Updates 通知被用户划走, 清理胶囊态")
+        Diag.i("TaskService", "Live Updates 通知被用户划走, 清理胶囊态")
     }
 }

@@ -3,7 +3,7 @@
 package io.github.aixtin.nyral
 
 import android.content.Context
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 import com.jcraft.jsch.ChannelExec
 import com.jcraft.jsch.JSchException
 

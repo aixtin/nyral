@@ -3,7 +3,7 @@ package io.github.aixtin.nyral
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 
 /**
  * 定时岗位重排广播入口(2026-10-11, 2026-11-10 扩至多触发源):

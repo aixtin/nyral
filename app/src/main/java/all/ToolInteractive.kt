@@ -113,7 +113,7 @@ internal fun ToolExecutor.timerTaskCreate(context: Context, argRaw: String, sile
                     TimerKeepAliveService.ensure(context)
                     created.set(true)
                 } catch (e: Exception) {
-                    android.util.Log.e("TimerTaskCreate", "创建失败: ${e.message}")
+                    Diag.e("TimerTaskCreate", "创建失败: ${e.message}")
                 }
             }
         }

@@ -2,7 +2,7 @@ package io.github.aixtin.nyral
 
 
 import android.content.Context
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 import org.json.JSONArray
 import org.json.JSONObject
 /**
@@ -17,7 +17,7 @@ internal fun LocalEngine.chat(context: Context, history: String, cb: LocalEngine
         cancelRequested = false
         cancelReason = LocalEngine.CancelReason.NONE
         // 再往下钻 Nyral tag 的细粒度日志(此前只能靠 trace 文件反推)
-        android.util.Log.i("LocalEngine", "chat 开始 taskId=" + taskId + " silent=" + silentMode +
+        Log.i("LocalEngine", "chat 开始 taskId=" + taskId + " silent=" + silentMode +
             " tools=" + allowTools.size + " attachments=" + attachments.size + " history=" + history.length + " 字符")
         chatImpl(context, history, cb, attachments, silentMode, allowTools, taskId)
     }
@@ -108,7 +108,7 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
                 full.appendSanitizedStreamRound(capOut(res.accumulated))
                 if (toolCount >= MAX_TOOL_CALLS) {
                     // 收尾轮(2026-10-10): 预算耗尽不再硬断报错, 注入强制总结指令 + 无工具请求, 兜底交付已有输出
-                    android.util.Log.i("Nyral", "BudgetExhaustedSummary")
+                    Log.i("Nyral", "BudgetExhaustedSummary")
                     val finalMsg = "工具调用预算已耗尽(已达 $MAX_TOOL_CALLS 次上限)。请仅基于已获得的工具执行结果, 直接向用户输出最终答案总结。不要发起任何工具调用, 不要重复执行工具, 不要输出思考过程。"
                     messages.put(JSONObject().put("role", "user").put("content", finalMsg))
                     val resFinal = streamOnce(context, messages, cb, answerGate, hotLoaded, forceNoTools = true, taskId = taskId)
@@ -227,7 +227,7 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
                 val schemaBlock = if (schemaBlocks.isEmpty()) "" else "本工具参数说明:\n$schemaBlocks"
                 // 视频直发只保留首轮: 后续工具轮次剥离 video_url(保留索引卡), 避免原视频被重复上传计费
                 val stripped = stripVideoParts(messages)
-                if (stripped > 0) android.util.Log.i("Nyral", "strip $stripped video_url part(s) after first round, follow-up via file_export")
+                if (stripped > 0) Log.i("Nyral", "strip $stripped video_url part(s) after first round, follow-up via file_export")
                 messages.put(JSONObject().put("role", "user").put("content",
                     schemaBlock +
                     "已执行上述工具调用并返回结果。请根据结果继续: 若还需调用工具请继续发起 tool_calls; 若已能回答用户直接输出最终答案。"))
@@ -262,29 +262,29 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
         }
     } catch (e: LocalEngine.NoToolsException) {
         // 当前 provider 不支持 tools: 已置降级标志, 立即重跑请求(不计入网络重试额度), 文本协议兜底接管
-        android.util.Log.w("Nyral", "no-tools fallback retry (attempt=${attempt})")
+        Log.w("Nyral", "no-tools fallback retry (attempt=${attempt})")
         continue
     } catch (e: LocalEngine.VideoDirectRejectedException) {
         // 模型会按索引卡指引调 file_export 导出后自行处理
-        android.util.Log.w("Nyral", "video direct rejected, fallback to file_export (attempt=${attempt})")
+        Log.w("Nyral", "video direct rejected, fallback to file_export (attempt=${attempt})")
         continue
     } catch (e: LocalEngine.RetryableException) {
         // 取消优先于自动重试: 取消引发的断线若被吞成重试, 会先污染 UI("[网络波动]")再空 onDone 丢整轮内容
         if (cancelRequested) {
-            android.util.Log.i("Nyral", "chat cancelled during net-retry (skip retry)")
+            Log.i("Nyral", "chat cancelled during net-retry (skip retry)")
             cb.onDone(scrubXmlLeak(full.toString()))
             return
         }
         // 请求级断线: 自动重连一次, 全程无输出, 无需用户手动"继续"
         attempt++
         if (attempt >= MAX_NET_RETRY) {
-            android.util.Log.e("Nyral", "chat network retry exhausted", e)
+            Log.e("Nyral", "chat network retry exhausted", e)
             PatternStore.record(context, patSig, toolSeqUsed.toList(), ok = false)
             InterruptMemo.record(context, "connect", full.length, "retry_exhausted")
             cb.onError(e.message ?: "网络连接中断，请检查网络后重试")
             return
         }
-        android.util.Log.w("Nyral", "chat network interrupted, auto-retry #$attempt: ${e.message}")
+        Log.w("Nyral", "chat network interrupted, auto-retry #$attempt: ${e.message}")
         emitDelta(cb, "\n\n[网络波动，已自动重连一次]")
         // 指数退避: 1s/2s/4s, 给弱网恢复窗口
         sleepCancellable(1000L shl (attempt - 1))
@@ -293,7 +293,7 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
         // UI 据此在气泡尾部提示"上游超时未响应", 不再借用"用户停止输出"文案
         LogStore.w(LogStore.MAIN, "chat 收到超时 stage=${e.stage} partial=${e.partial.length}")
         val body = scrubXmlLeak(LocalEngine.CancelWithPartial.merge(full.toString(), e.partial))
-        android.util.Log.w("Nyral", "上游超时收口 stage=${e.stage} partial=${e.partial.length} body=${body.length}")
+        Log.w("Nyral", "上游超时收口 stage=${e.stage} partial=${e.partial.length} body=${body.length}")
         InterruptMemo.record(context, "stall", body.length, e.stage)
         cancelReason = LocalEngine.CancelReason.STALL_TIMEOUT
         cb.onDone(body)
@@ -301,18 +301,18 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
     } catch (e: LocalEngine.CancelWithPartial) {
         // 由 StreamUiBridge 落库并追加〔已中断〕标记(空内容时仍按"不落库"处理)
         val body = scrubXmlLeak(LocalEngine.CancelWithPartial.merge(full.toString(), e.partial))
-        android.util.Log.i("Nyral", "cancel body hasLeak=" + body.contains("</tool_call>") + " partialHasLeak=" + e.partial.contains("</tool_call>"))
-        android.util.Log.i("Nyral", "chat cancelled by user, keep partial len=${body.length}")
+        Log.i("Nyral", "cancel body hasLeak=" + body.contains("</tool_call>") + " partialHasLeak=" + e.partial.contains("</tool_call>"))
+        Log.i("Nyral", "chat cancelled by user, keep partial len=${body.length}")
         cb.onDone(body)
         return
     } catch (e: Exception) {
         if (cancelRequested) {
             // 用户主动停止: 不视为错误; 方案B 带上已累计正文, 不再空 onDone 丢弃现场
-            android.util.Log.i("Nyral", "chat cancelled by user, keep len=${full.length}")
+            Log.i("Nyral", "chat cancelled by user, keep len=${full.length}")
             cb.onDone(scrubXmlLeak(full.toString()))
             return
         }
-        android.util.Log.e("Nyral", "chat error", e)
+        Log.e("Nyral", "chat error", e)
         PatternStore.record(context, patSig, toolSeqUsed.toList(), ok = false)
         if (InterruptMemo.looksLikeNet(e)) InterruptMemo.record(context, "network", full.length, "exception")
         cb.onError(e.message ?: "未知错误")
@@ -327,14 +327,14 @@ internal fun LocalEngine.salvageOnCancel(context: Context, remaining: List<Pair<
     if (silentMode || remaining.isEmpty()) return
     for ((name, arg) in remaining) {
         if (!CancelSalvagePolicy.isEligible(name, arg)) continue
-        android.util.Log.i("Nyral", "SalvageOnCancel: $name len=${arg.length}")
+        Log.i("Nyral", "SalvageOnCancel: $name len=${arg.length}")
         cb.onTool(name, arg)
         runCatching { ToolExecutor.execute(context, name, arg, hotLoaded, silentMode, allowTools) }
             .onSuccess {
                 cb.onToolResult(name, it)
                 LogStore.w(LogStore.MAIN, "已中断，补偿保存产物: $name")
             }
-            .onFailure { android.util.Log.w("Nyral", "SalvageOnCancel fail: $name", it) }
+            .onFailure { Log.w("Nyral", "SalvageOnCancel fail: $name", it) }
     }
 }
 

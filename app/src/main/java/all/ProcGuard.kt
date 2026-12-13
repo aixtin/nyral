@@ -226,7 +226,7 @@ object ProcGuard {
                     killed++
                 }
                 f.delete()
-                if (killed > 0) android.util.Log.i("Nyral", "ProcGuard 启动巡检回收残留脚本进程 $killed 个")
+                if (killed > 0) Diag.i("Nyral", "ProcGuard 启动巡检回收残留脚本进程 $killed 个")
             } catch (_: Exception) {}
         }
     }

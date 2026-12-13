@@ -2,7 +2,7 @@ package io.github.aixtin.nyral
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean

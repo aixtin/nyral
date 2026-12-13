@@ -1,7 +1,7 @@
 package io.github.aixtin.nyral
 
 import android.content.Context
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 import androidx.media3.exoplayer.ExoPlayer
 
 /** 全局活跃 ExoPlayer 解码器硬上限(防 OOM): 内嵌气泡最多4 + 弹窗/抓帧2 = 6(旗舰档)。
@@ -36,7 +36,7 @@ object ExoGate {
             totalGB < 8f -> { INLINE_MAX = 2; MAX = 3 }
             else -> { INLINE_MAX = 4; MAX = 6 }   // 旗舰: 内嵌4(同屏一次展示4个视频全动) + 弹窗/抓帧2
         }
-        android.util.Log.i("Nyral", "ExoGate按设备定级: 总内存=${"%.1f".format(totalGB)}GB 内嵌上限=$INLINE_MAX 全局上限=$MAX")
+        Log.i("Nyral", "ExoGate按设备定级: 总内存=${"%.1f".format(totalGB)}GB 内嵌上限=$INLINE_MAX 全局上限=$MAX")
     }
 
     /** 低内存告警降级: 只降不升(避免抖动), 不杀在播, 后续新创建按更严名额执行 */
@@ -46,7 +46,7 @@ object ExoGate {
         if (wantInline >= 1 && wantMax >= 2) {
             INLINE_MAX = wantInline
             MAX = wantMax
-            android.util.Log.w("Nyral", "ExoGate低内存降级: 内嵌=$INLINE_MAX 全局=$MAX (level=$level)")
+            Log.w("Nyral", "ExoGate低内存降级: 内嵌=$INLINE_MAX 全局=$MAX (level=$level)")
         }
     }
 

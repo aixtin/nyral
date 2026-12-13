@@ -3203,7 +3203,7 @@
     <ID>MaxLineLength:AttachmentMedia.kt$internal</ID>
     <ID>MaxLineLength:AttachmentMedia.kt$val mime = try { ex!!.getTrackFormat(i).getString(android.media.MediaFormat.KEY_MIME) } catch (t: Throwable) { null }</ID>
     <ID>MaxLineLength:AttachmentRoute.kt$AttachmentStore.fileOf(host, key)?.let { MediaFileUtils.readAll(host.contentResolver, Uri.fromFile(it), SMALL_VIDEO_BYTES) }</ID>
-    <ID>MaxLineLength:AttachmentRoute.kt$android.util.Log.i("AttachmentSender", "video direct skipped: canVideo=$canVideo codec=$codecMime size=$size durMs=$durMs -&gt; 走抽帧链路")</ID>
+    <ID>MaxLineLength:AttachmentRoute.kt$Diag.i("AttachmentSender", "video direct skipped: canVideo=$canVideo codec=$codecMime size=$size durMs=$durMs -&gt; 走抽帧链路")</ID>
     <ID>MaxLineLength:AttachmentRoute.kt$internal</ID>
     <ID>MaxLineLength:AttachmentRoute.kt$return listOf(LocalEngine.Attachment(claimedMime, Base64.encodeToString(raw, Base64.NO_WRAP), name, text = txt))</ID>
     <ID>MaxLineLength:AttachmentRoute.kt$text = "（PDF 已落私有附件库，共 $total 页；需要看任意页请调 pdf_page(name=\"att://$key\", page=页码, mode=\"image\"或\"text\")，按自身识图能力选 mode）"</ID>
@@ -3274,7 +3274,7 @@
     <ID>MaxLineLength:BubbleSpans.kt$WaveSpan$class</ID>
     <ID>MaxLineLength:ChatAdapter.kt$ChatRow$AiRich : ChatRow</ID>
     <ID>MaxLineLength:ChatBgCards.kt$&lt;no name provided&gt;$if (currentBlur &lt;= 1) getString(R.string.cb_blur_original) else getString(R.string.cb_blur_level, currentBlur)</ID>
-    <ID>MaxLineLength:ChatFlowController.kt$ChatFlowController$android.util.Log.i("Nyral", "onSend textLen=${text.length} aiBusy=${session.aiBusy} attachments=${attachments.size} (M6 脱敏)")</ID>
+    <ID>MaxLineLength:ChatFlowController.kt$ChatFlowController$Diag.i("Nyral", "onSend textLen=${text.length} aiBusy=${session.aiBusy} attachments=${attachments.size} (M6 脱敏)")</ID>
     <ID>MaxLineLength:ChatFlowController.kt$ChatFlowController$docParts.add("[附件 ${a.name} | ${a.mime} | 解析文本${t.length}字符 | 全文已落盘, 需要细节时调 attach_read 按 offset/limit 分块读取 | 存储 $loc]\n[摘要预览]\n${t.take(300)}")</ID>
     <ID>MaxLineLength:ChatFlowController.kt$ChatFlowController$internal</ID>
     <ID>MaxLineLength:CjkEmphasisFix.kt$CjkEmphasisFix$private</ID>
@@ -3426,11 +3426,11 @@
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$LocalEngine.ToolSpec("web", "联网三合一(2026-11-11 合并 web_search/web_fetch/web_download): action=search 后台静默联网搜索(设置里配置了 Tavily key 时优先走 Tavily 接口, 未配置走内置多引擎网页检索), 结果仅供AI参考阅读, 用户看不到页面(用户想看搜索结果页/网页请改用 browser(action=open)); action=fetch 抓取网页并提取正文文本, site_auth.json 已配置该域名 Cookie 会自动注入; action=download 下载网页/文件并保存到手机工作目录 下载/ 子目录, 返回\"下载成功\"即表示已落盘, 直接向用户报告结果, 不要再调 workdir 重复验证。三级搜索策略(重要): 1) 一般搜索默认先用 web(action=search) 后台静默快查(不打断用户界面), 拿到标题+摘要直接汇报, 用户没要求看页面就不要开浏览器展示页; 2) 仅当用户明确要「看页面/看结果页/进某站」, 或 web(action=search) 无有效结果、需要登录态、卡验证码/登录墙时, 才升级调用 browser(action=open) 打开全屏浏览器页(用户可见); 3) 浏览器页内遇到验证码/登录墙: 不要硬点, 停下提示用户点底部「接管」按钮手动完成(输验证码/登录), 用户再点「交还 AI」后你可继续 browser 的 scan/click/type 等操作; 用户登录成功后调用 browser(action=save_cookies) 把该站点登录 Cookie 存入 site_auth.json, 此后 web(action=fetch/download) 静默抓取自动带登录态, 无需再开浏览器", "JSON: {\"action\":\"search|fetch|download\",\"q\":\"搜索关键词(action=search)\",\"url\":\"https://...(action=fetch|download)\",\"max_results\":5,\"max_chars\":3000,\"name\":\"可选文件名(action=download)\"}")</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$LocalEngine.ToolSpec("workdir", "手机工作目录(Download/Nyral_work)文件操作: action=list 列文件, read 读文本文件(name), write 写文件(name+content, 同名覆盖, name 必须带真实扩展名如 早报.md, 不要额外再叠加 .txt), grep 全文搜索(kw, 可选ext扩展名过滤/case大小写), head 读前N行或N字符(name+lines或chars), stats 统计概览", "JSON: {\"action\":\"list|read|write|grep|head|stats\",...}")</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$LocalEngine.ToolSpec("write_clipboard", "把文本写入手机系统剪贴板(零权限, 无自动化特征), 供用户切换到其他应用后长按粘贴使用。当用户需要把内容(AI生成的文案/代码/文本)搬到其他App(抖音/B站/微信/网页输入框等)时调用, 调用后明确告知用户\"内容已复制, 去目标应用长按粘贴\"", "JSON: {\"text\":\"要复制到剪贴板的完整文本\"}")</ID>
-    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$android.util.Log.d("Nyral", "SSE-CONTENT len=" + text.length + " head=" + text.take(60).replace("\n", " "))</ID>
-    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$android.util.Log.i("Nyral", "EOF lineBuf=[$lineBuf] mode=$mode nativeAcc=${nativeAcc.size()} toolCalls=${toolCalls.size} aborted=$aborted")</ID>
-    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$android.util.Log.w("Nyral", "stream 单轮总时长超限 ${totalMs}ms(上限 ${tuneMaxStreamMs}ms), 保留 partial 收口")</ID>
-    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$android.util.Log.w("Nyral", "流未完整结束(DONE/finish_reason 均缺, eofAborted=$eofAborted)，丢弃原生工具调用 ${nativeAcc.size()} 个 name=${nativeAcc.firstNonBlankName()} argsLen=${nativeAcc.totalArgBytes()}")</ID>
-    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$android.util.Log.w("Nyral", "看门狗命中 stage=$stage idle=${idleMs}ms total=${totalMs}ms gotProgress=$hasProgress")</ID>
+    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$Log.d("Nyral", "SSE-CONTENT len=" + text.length + " head=" + text.take(60).replace("\n", " "))</ID>
+    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$Log.i("Nyral", "EOF lineBuf=[$lineBuf] mode=$mode nativeAcc=${nativeAcc.size()} toolCalls=${toolCalls.size} aborted=$aborted")</ID>
+    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$Log.w("Nyral", "stream 单轮总时长超限 ${totalMs}ms(上限 ${tuneMaxStreamMs}ms), 保留 partial 收口")</ID>
+    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$Log.w("Nyral", "流未完整结束(DONE/finish_reason 均缺, eofAborted=$eofAborted)，丢弃原生工具调用 ${nativeAcc.size()} 个 name=${nativeAcc.firstNonBlankName()} argsLen=${nativeAcc.totalArgBytes()}")</ID>
+    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$Log.w("Nyral", "看门狗命中 stage=$stage idle=${idleMs}ms total=${totalMs}ms gotProgress=$hasProgress")</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$val rText = if (delta != null &amp;&amp; !delta.isNull("reasoning_content")) delta.optString("reasoning_content") else ""</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$val stop = processRow(tail.trimEnd(), mode, cb, { m -&gt; mode = m }, answerGate, restartOut) { s -&gt; sink(s) }</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$val tail = if (lineBuf.isNotBlank() &amp;&amp; !DSML_MARK_RE.containsMatchIn(lineBuf) &amp;&amp; !isXmlLeakRow(lineBuf.toString())) lineBuf.toString().trimEnd() else ""</ID>
@@ -3440,9 +3440,9 @@
     <ID>MaxLineLength:LocalEngineChat.kt$"（工具 $vName 读取的画面图未能注入：当前模型 $curModel 不支持图片输入。请告知用户：当前模型无法识图，如需查看图片请切换到支持图片输入的模型，或使用 file_export 导出图片查看。）"</ID>
     <ID>MaxLineLength:LocalEngineChat.kt$"（工具 audio_read 读取的音频未能注入：当前模型 $curModel 不支持音频输入。请告知用户：当前模型无法听取音频，如需听取请切换到支持音频输入的模型，或使用 file_export 导出音频。）"</ID>
     <ID>MaxLineLength:LocalEngineChat.kt$.</ID>
-    <ID>MaxLineLength:LocalEngineChat.kt$android.util.Log.i("Nyral", "cancel body hasLeak=" + body.contains("&lt;/tool_call&gt;") + " partialHasLeak=" + e.partial.contains("&lt;/tool_call&gt;"))</ID>
+    <ID>MaxLineLength:LocalEngineChat.kt$Log.i("Nyral", "cancel body hasLeak=" + body.contains("&lt;/tool_call&gt;") + " partialHasLeak=" + e.partial.contains("&lt;/tool_call&gt;"))</ID>
     <ID>MaxLineLength:LocalEngineChat.kt$if</ID>
-    <ID>MaxLineLength:LocalEngineChat.kt$if (stripped &gt; 0) android.util.Log.i("Nyral", "strip $stripped video_url part(s) after first round, follow-up via file_export")</ID>
+    <ID>MaxLineLength:LocalEngineChat.kt$if (stripped &gt; 0) Log.i("Nyral", "strip $stripped video_url part(s) after first round, follow-up via file_export")</ID>
     <ID>MaxLineLength:LocalEngineChat.kt$internal</ID>
     <ID>MaxLineLength:LocalEngineChat.kt$mime.startsWith("audio/flac") || mime.startsWith("audio/x-flac") -&gt; "audio/flac" to "flac"</ID>
     <ID>MaxLineLength:LocalEngineChat.kt$mime.startsWith("audio/mp4") || mime.startsWith("audio/x-m4a") || mime.startsWith("audio/m4a") -&gt; "audio/mp4" to "m4a"</ID>
@@ -3499,7 +3499,7 @@
     <ID>MaxLineLength:MainActivityUserContent.kt$sb.setSpan(WaveSpan(waveState, playing, resources.displayMetrics.density), s2 + 3, s2 + 4, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)</ID>
     <ID>MaxLineLength:MainActivityUserContent.kt$val eBmp = try { decodeAttachmentBitmap(f, resources.displayMetrics.density) } catch (e: Exception) { null }</ID>
     <ID>MaxLineLength:MainActivityVideoBubbles.kt$addView(iv, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))</ID>
-    <ID>MaxLineLength:MainActivityVideoBubbles.kt$android.util.Log.d("ReconcileV", "trigger first=$first last=$last lastVis=$lastVis count=${chatRows.size} sScrolling=$sScrolling sBatchLoad=$sBatchLoad players=${sBubblePlayers.size} gate=${ExoGate.INLINE_MAX}")</ID>
+    <ID>MaxLineLength:MainActivityVideoBubbles.kt$Log.d("ReconcileV", "trigger first=$first last=$last lastVis=$lastVis count=${chatRows.size} sScrolling=$sScrolling sBatchLoad=$sBatchLoad players=${sBubblePlayers.size} gate=${ExoGate.INLINE_MAX}")</ID>
     <ID>MaxLineLength:MainActivityVideoBubbles.kt$pv.layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER)</ID>
     <ID>MaxLineLength:MainActivityVoice.kt$&lt;no name provided&gt;$if (!speakCancel &amp;&amp; elapsed &gt;= 1000) speakBar.text = getString(R.string.voice_send_elapsed, elapsed / 1000)</ID>
     <ID>MaxLineLength:MainActivityVoice.kt$speakBar.text = if (speakCancel) getString(R.string.voice_cancel_hint) else getString(R.string.ma_release_send)</ID>

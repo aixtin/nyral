@@ -6,7 +6,7 @@ import android.app.job.JobScheduler
 import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 
 /**
  * persisted 周期 Job(15min, 2026-11-10): 唯一不依赖 BOOT_COMPLETED 广播投递的重排兜底。

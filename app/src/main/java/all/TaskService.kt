@@ -169,7 +169,7 @@ class TaskService : Service() {
                 }
                 ServiceNotifGroup.publishSummary(context)
             } catch (e: Exception) {
-                android.util.Log.e("TaskService", "updateStage 失败: ${e.message}")
+                Diag.e("TaskService", "updateStage 失败: ${e.message}")
             }
         }
 
@@ -184,9 +184,9 @@ class TaskService : Service() {
             if (state != State.FOREGROUND) return
             try {
                 svc.startForegroundCompat(lastStage ?: context.getString(R.string.ts_content))
-                android.util.Log.i("TaskService", "切后台重新申请 Live Updates 提升: ${lastStage ?: ""}")
+                Diag.i("TaskService", "切后台重新申请 Live Updates 提升: ${lastStage ?: ""}")
             } catch (e: Exception) {
-                android.util.Log.e("TaskService", "repromote 失败: ${e.message}")
+                Diag.e("TaskService", "repromote 失败: ${e.message}")
             }
         }
 
@@ -317,11 +317,11 @@ class TaskService : Service() {
                 val admitted = try {
                     TimerDispatch.admit(this, taskId, catchUp, manual)
                 } catch (e: Exception) {
-                    android.util.Log.e("TimerTask", "投递闸门异常, 按放行处理: " + e.message)
+                    Diag.e("TimerTask", "投递闸门异常, 按放行处理: " + e.message)
                     true
                 }
                 if (!admitted) {
-                    android.util.Log.i("TimerTask", "投递被闸门拦截 task=" + taskId + " catchUp=" + catchUp)
+                    Diag.i("TimerTask", "投递被闸门拦截 task=" + taskId + " catchUp=" + catchUp)
                     TimerTrace.write(this, "投递被闸门拦截 task=" + taskId + " manual=" + manual + " catchUp=" + catchUp)
                     if (manual) notifyTimerSkipped(this, "该任务当前不可执行(已停用或状态异常), 本次未执行")
                     TimerScheduler.rescheduleNext(this, taskId, cronDesc)
@@ -340,7 +340,7 @@ class TaskService : Service() {
         if (state == State.STOPPING && SystemClock.elapsedRealtime() - stoppingAt < 5000L) {
             val waited = SystemClock.elapsedRealtime() - stoppingAt
             state = State.IDLE
-            android.util.Log.w("TaskService", "pendingStop 补停(启动即停, 距登记 ${waited}ms)")
+            Diag.w("TaskService", "pendingStop 补停(启动即停, 距登记 ${waited}ms)")
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY

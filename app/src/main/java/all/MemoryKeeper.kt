@@ -91,7 +91,7 @@ object MemoryKeeper {
             val ok = try {
                 archive()
             } catch (e: Exception) {
-                android.util.Log.e("MemoryKeeper", "归档异常", e)
+                Diag.e("MemoryKeeper", "归档异常", e)
                 false
             }
             archiving.set(false)
@@ -152,13 +152,13 @@ object MemoryKeeper {
                 LogStore.i(LogStore.MEM, "本次精修索引 $done 条")
             } catch (e: Exception) {
                 LogStore.w(LogStore.MEM, "索引生成失败(不影响原文): ${e.message}")
-                android.util.Log.w("MemoryKeeper", "索引生成失败(不影响原文): ${e.message}")
+                Diag.w("MemoryKeeper", "索引生成失败(不影响原文): ${e.message}")
             }
             true
         } catch (e: Exception) {
             // 归档失败(embed/DB异常): 队列保留, 下次触发自动重试
             LogStore.e(LogStore.MEM, "归档失败: ${e.message}")
-            android.util.Log.e("MemoryKeeper", "归档失败", e)
+            Diag.e("MemoryKeeper", "归档失败", e)
             false
         }
     }
@@ -206,7 +206,7 @@ object MemoryKeeper {
                 LogStore.i(LogStore.MEM, "索引维护完成: 待精修 $pending 条, 本次精修 $done 条")
             } catch (e: Exception) {
                 LogStore.w(LogStore.MEM, "索引维护失败: ${e.message}")
-                android.util.Log.w("MemoryKeeper", "索引维护失败: ${e.message}")
+                Diag.w("MemoryKeeper", "索引维护失败: ${e.message}")
             }
         }
     }

@@ -5,7 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
-import android.util.Log
+import io.github.aixtin.nyral.Diag
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -64,9 +64,15 @@ internal fun NyralApp.exportPendingCrashes() {
  * 改取 history()(以落盘文件为权威历史 + 内存合并), 才能看到上次运行最后做了什么。
  */
 internal fun NyralApp.recentLogs(max: Int = 40): String {
-    return try {
+    // 2026-12-12: 全局诊断日志(Diag)覆盖 Diag.x + 框架钩子, 优先用它; LogStore 的业务级日志再补一段
+    val diagTail = try { Diag.tail(max) } catch (e: Exception) { "" }
+    val storeTail = try {
         val list = try { LogStore.history(null) } catch (e: Exception) { LogStore.snapshot(null) }
         list.takeLast(max).joinToString("\n") { sanitizeLogLine(it.line()) }
+    } catch (e: Exception) { "" }
+    return try {
+        if (diagTail.isBlank()) storeTail
+        else sanitizeLogLine(diagTail) + if (storeTail.isBlank()) "" else "\n-- LogStore --\n" + storeTail
     } catch (e: Exception) { "log unavailable" }
 }
 
@@ -115,15 +121,15 @@ private fun NyralApp.uploadCrash(f: File, attempts: Int = 4): Boolean {
                     return false
                 }
                 last = RuntimeException("http " + resp.code)
-                Log.w("NyralApp", "upload crash http " + resp.code + " (attempt " + (i + 1) + "/" + attempts + ")")
+                Diag.w("NyralApp", "upload crash http " + resp.code + " (attempt " + (i + 1) + "/" + attempts + ")")
             }
         } catch (e: Exception) {
             last = e
-            Log.w("NyralApp", "upload crash failed (attempt " + (i + 1) + "/" + attempts + "): " + e.message)
+            Diag.w("NyralApp", "upload crash failed (attempt " + (i + 1) + "/" + attempts + "): " + e.message)
         }
         if (i < attempts - 1) Thread.sleep(2000L shl i) // 2s, 4s, 8s 退避
     }
-    Log.w("NyralApp", "upload crash give up after " + attempts + " attempts: " + (last?.message ?: "unknown"))
+    Diag.w("NyralApp", "upload crash give up after " + attempts + " attempts: " + (last?.message ?: "unknown"))
     return false
 }
 
@@ -143,7 +149,7 @@ private fun NyralApp.exportToDownload(src: File): Boolean {
             true
 
     } catch (e: Exception) {
-        Log.w("NyralApp", "export crash failed: " + e.message)
+        Diag.w("NyralApp", "export crash failed: " + e.message)
         false
     }
 }

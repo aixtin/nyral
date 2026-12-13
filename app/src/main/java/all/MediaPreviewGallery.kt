@@ -294,11 +294,11 @@ private fun Activity.createMediaPreviewContent(media: List<String>, startIndex: 
                 acquired = ExoGate.tryAcquire(token)
             }
             if (!acquired) {
-                android.util.Log.w("Nyral", "预览视频页创建放弃: 全局解码器名额已满(count=${ExoGate.count()})")
+                Diag.w("Nyral", "预览视频页创建放弃: 全局解码器名额已满(count=${ExoGate.count()})")
             } else {
             // 建实例可能在 try 外抛(解码器耗尽等): 单独兜住, 否则名额已领却不归还 → 全局假满
             val exo = try { ExoPlayer.Builder(act).build() } catch (e: Throwable) {
-                android.util.Log.w("Nyral", "预览视频页 Building 失败 page=$page", e)
+                Diag.w("Nyral", "预览视频页 Building 失败 page=$page", e)
                 ExoGate.release(token)
                 null
             }
@@ -313,7 +313,7 @@ private fun Activity.createMediaPreviewContent(media: List<String>, startIndex: 
                 pv.player = exo
                 pv.setBackgroundColor(Color.BLACK)
             } catch (t: Throwable) {
-                android.util.Log.w("Nyral", "预览视频页创建失败 page=$page", t)
+                Diag.w("Nyral", "预览视频页创建失败 page=$page", t)
                 try { exo.release() } catch (_: Exception) {}
                 ExoGate.release(token)
             }

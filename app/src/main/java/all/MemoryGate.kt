@@ -1,7 +1,7 @@
 package io.github.aixtin.nyral
 
 import android.content.Context
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -43,7 +43,7 @@ object MemoryGate {
             val query: String
             if (turn <= FORCE_TURNS) {
                 query = lastUserText(recent)
-                android.util.Log.i("MemoryGate", "前 " + FORCE_TURNS + " 轮强制检索 turn=" + turn)
+                Log.i("MemoryGate", "前 " + FORCE_TURNS + " 轮强制检索 turn=" + turn)
             } else {
                 val need = judge(context, recent) ?: return null
                 if (!need.first) return null
@@ -52,12 +52,12 @@ object MemoryGate {
             val hits = MemoryTools.search(context, query)
             if (hits.isBlank() || hits.startsWith("记忆中暂无") || hits.startsWith("记忆检索失败")) return null
             if (turn <= FORCE_TURNS && MemoryTools.lastTopScore < FORCE_MIN_TOP) { // RECALLSRC_V1
-                android.util.Log.i("MemoryGate", "前 " + FORCE_TURNS + " 轮命中分不足, 不注入 top=" + MemoryTools.lastTopScore)
+                Log.i("MemoryGate", "前 " + FORCE_TURNS + " 轮命中分不足, 不注入 top=" + MemoryTools.lastTopScore)
                 return null
             }
             "$REF_PREFIX(可能相关,以对话为准):\n$hits"
         } catch (e: Exception) {
-            android.util.Log.w("MemoryGate", "recall 降级为 NO: ${e.message}")
+            Log.w("MemoryGate", "recall 降级为 NO: ${e.message}")
             null
         }
     }

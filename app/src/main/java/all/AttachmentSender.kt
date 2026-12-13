@@ -90,7 +90,7 @@ internal class AttachmentSender(internal val host: MainActivity) {
                     }
                 }
             } catch (e: Exception) {
-                android.util.Log.e("Nyral", "读取附件失败", e)
+                Diag.e("Nyral", "读取附件失败", e)
                 toast(io.github.aixtin.nyral.R.string.toast_att_read_fail, e.message)
             }
         }

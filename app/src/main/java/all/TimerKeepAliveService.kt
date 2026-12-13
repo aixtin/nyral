@@ -80,7 +80,7 @@ class TimerKeepAliveService : Service() {
                     context.startForegroundService(i)
 
             } catch (e: Exception) {
-                android.util.Log.w(TAG, "启动保活服务失败: ${e.message}")
+                Diag.w(TAG, "启动保活服务失败: ${e.message}")
             }
         }
 
@@ -138,7 +138,7 @@ class TimerKeepAliveService : Service() {
                 false
             }
             if (!hasEnabled) {
-                android.util.Log.i(TAG, "无启用任务, 保活服务自停")
+                Diag.i(TAG, "无启用任务, 保活服务自停")
                 stopping = true
                 stopSelf(startId)
                 return START_NOT_STICKY
@@ -154,7 +154,7 @@ class TimerKeepAliveService : Service() {
      * ForegroundServiceDidNotStopInTimeException 直接杀进程。
      */
     override fun onTimeout(startId: Int) {
-        android.util.Log.w(TAG, "前台服务超时, 主动自停(startId=$startId)")
+        Diag.w(TAG, "前台服务超时, 主动自停(startId=$startId)")
         stopping = true
         stopForegroundCompat()
         stopSelf()
@@ -171,7 +171,7 @@ class TimerKeepAliveService : Service() {
                 startForeground(NOTIF_ID, buildNotification().build())
                 true
             } catch (e2: Exception) {
-                android.util.Log.e(TAG, "startForeground 失败: ${e2.message}")
+                Diag.e(TAG, "startForeground 失败: ${e2.message}")
                 false
             }
         }
@@ -183,7 +183,7 @@ class TimerKeepAliveService : Service() {
                 stopForeground(STOP_FOREGROUND_REMOVE)
 
         } catch (e: Exception) {
-            android.util.Log.w(TAG, "stopForeground 失败: ${e.message}")
+            Diag.w(TAG, "stopForeground 失败: ${e.message}")
         }
     }
 

@@ -3,7 +3,7 @@ package io.github.aixtin.nyral
 import android.content.Context
 import android.os.SystemClock
 import android.util.Base64
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 import org.json.JSONObject
 import java.io.File
 import java.io.OutputStream

@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.SystemClock
 import android.provider.Settings
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 
 /**
  * 定时岗位重排总入口(2026-11-10): 三层触发源共用, 幂等。

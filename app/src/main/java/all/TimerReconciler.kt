@@ -4,7 +4,7 @@ import android.app.AlarmManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale

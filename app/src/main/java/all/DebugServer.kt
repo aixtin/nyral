@@ -6,7 +6,7 @@ import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
 import android.os.PowerManager
 import android.os.SystemClock
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.util.concurrent.Executors

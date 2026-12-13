@@ -28,7 +28,7 @@ internal fun TaskService.startForegroundCompat(stage: String? = null) {
         try {
             startForeground(TaskService.NOTIF_ID, TaskService.buildNotification(this, text).build())
         } catch (e2: Exception) {
-            android.util.Log.e("TaskService", "startForeground 失败: ${e2.message}")
+            Diag.e("TaskService", "startForeground 失败: ${e2.message}")
         }
     }
 }
@@ -65,7 +65,7 @@ internal fun TaskService.destroyAll() {
 }
 
 internal fun TaskService.handleFgsTimeout(startId: Int) {
-    android.util.Log.w("TaskService", "onTimeout: dataSync 前台配额到期, 主动停止服务 startId=$startId")
+    Diag.w("TaskService", "onTimeout: dataSync 前台配额到期, 主动停止服务 startId=$startId")
     try {
         SecurityConfig.audit(this, "fgs_timeout", "dataSync 前台配额到期, 服务主动停止(startId=$startId)", "system", "service")
     } catch (_: Exception) {

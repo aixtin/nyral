@@ -43,7 +43,7 @@ internal fun AttachmentSender.buildVideoAttachment(uri: Uri, mime: String, name:
             return LocalEngine.Attachment(mime, Base64.encodeToString(bytes, Base64.NO_WRAP), key)
         }
     }
-    android.util.Log.i("AttachmentSender", "video direct skipped: canVideo=$canVideo codec=$codecMime size=$size durMs=$durMs -> 走抽帧链路")
+    Diag.i("AttachmentSender", "video direct skipped: canVideo=$canVideo codec=$codecMime size=$size durMs=$durMs -> 走抽帧链路")
     toast(io.github.aixtin.nyral.R.string.toast_video_stored_lib, host.getString(failHintRes))
     return LocalEngine.Attachment(mime, "", key, stored = true)
 }

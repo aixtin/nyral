@@ -8,7 +8,7 @@ import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.os.Handler
 import android.os.HandlerThread
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 import android.graphics.SurfaceTexture
 import android.view.Surface
 import java.io.ByteArrayOutputStream
@@ -226,7 +226,7 @@ fun renderPdfPageJpeg(f: File, pageIndex: Int, maxSide: Int = 2048): Pair<ByteAr
             }
         }
     } catch (e: Exception) {
-        android.util.Log.w("UiKit", "renderPdfPageJpeg 失败 pageIndex=$pageIndex", e)
+        Log.w("UiKit", "renderPdfPageJpeg 失败 pageIndex=$pageIndex", e)
         null to 0
     } finally {
         try { renderer?.close() } catch (e: Exception) { }

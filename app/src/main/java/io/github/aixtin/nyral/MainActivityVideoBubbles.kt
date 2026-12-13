@@ -2,7 +2,7 @@ package io.github.aixtin.nyral
 
 import android.graphics.Color
 import android.net.Uri
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 import android.os.Handler
 import android.view.LayoutInflater
 import android.os.Looper
@@ -37,7 +37,7 @@ internal fun MainActivity.reconcileVideoBubbles(rv: RecyclerView) {
     val lastVis = lm.findLastVisibleItemPosition()
     val last = if (lastVis >= chatRows.lastIndex - 2) chatRows.lastIndex else lastVis
     if (first < 0 || last < first) return
-    android.util.Log.d("ReconcileV", "trigger first=$first last=$last lastVis=$lastVis count=${chatRows.size} sScrolling=$sScrolling sBatchLoad=$sBatchLoad players=${sBubblePlayers.size} gate=${ExoGate.INLINE_MAX}")
+    Log.d("ReconcileV", "trigger first=$first last=$last lastVis=$lastVis count=${chatRows.size} sScrolling=$sScrolling sBatchLoad=$sBatchLoad players=${sBubblePlayers.size} gate=${ExoGate.INLINE_MAX}")
     // 中心检测区跟随真实 UI 边界: 顶栏底部 → 底栏顶部(标题栏/输入栏锚定),
     // 标题栏多高遮多高、输入栏多高遮多高, 手机/平板/折叠屏/键盘弹起均自适应;
     // 不再用固定屏幕比例(比例制在平板等大屏会遮掉本可播放区域, 09-19 用户确认改锚定)
@@ -53,12 +53,12 @@ internal fun MainActivity.reconcileVideoBubbles(rv: RecyclerView) {
         val row = chatRows.getOrNull(pos)
         if (row !is ChatRow.User || !isPureVideoMsg(row.content)) continue
         val vh = rv.findViewHolderForAdapterPosition(pos)
-        if (vh == null) { android.util.Log.d("ReconcileV", "cand pos=$pos vh=null"); continue }
+        if (vh == null) { Log.d("ReconcileV", "cand pos=$pos vh=null"); continue }
         val iv = vh.itemView
         val ivLoc = IntArray(2).also { iv.getLocationInWindow(it) }
         val centerY = ivLoc[1] + iv.height / 2f - rvLoc[1]
         val pass = centerY >= detectTop && centerY <= detectBottom
-        android.util.Log.d("ReconcileV", "cand pos=$pos center=$centerY top=$detectTop bottom=$detectBottom pass=$pass")
+        Log.d("ReconcileV", "cand pos=$pos center=$centerY top=$detectTop bottom=$detectBottom pass=$pass")
         if (!pass) continue   // 边缘行不参与名额分配
         visibleRows.add(pos to activePlayerOf(iv))
     }
@@ -82,7 +82,7 @@ internal fun MainActivity.reconcileVideoBubbles(rv: RecyclerView) {
     // 4) 按序补建(错峰逐行, 每行间隔 120ms): 同帧 notify 多行 → 下一帧同步 bind 建多个
     //    ExoPlayer prepare 硬解码, 首屏/切会话大量视频行时明显卡顿; 错峰后逐个建, 观感平滑
     if (pendingRows.isNotEmpty()) {
-        android.util.Log.d("ReconcileV", "pending=$pendingRows")
+        Log.d("ReconcileV", "pending=$pendingRows")
         var delay = 0L
         for (pos in pendingRows) {
             rv.postDelayed({

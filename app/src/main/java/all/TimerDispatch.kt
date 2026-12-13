@@ -1,7 +1,7 @@
 package io.github.aixtin.nyral
 
 import android.content.Context
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 
 /**
  * 定时岗位投递闸门(2026-11-14, 第二批)。

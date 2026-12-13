@@ -2,7 +2,7 @@ package io.github.aixtin.nyral
 
 import android.content.Context
 import android.os.Build
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request

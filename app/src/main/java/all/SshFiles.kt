@@ -1,7 +1,7 @@
 package io.github.aixtin.nyral
 
 import android.content.Context
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 import com.jcraft.jsch.ChannelSftp
 import org.json.JSONObject
 import java.util.Vector

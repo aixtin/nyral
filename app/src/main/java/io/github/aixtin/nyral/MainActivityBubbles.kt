@@ -2,7 +2,7 @@ package io.github.aixtin.nyral
 
 import android.content.Intent
 import android.graphics.Color
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 import android.graphics.drawable.GradientDrawable
 import android.text.method.LinkMovementMethod
 import android.view.Gravity
