@@ -27,19 +27,25 @@ internal fun View.clickYieldingBrowserEdge(host: MainActivity, onClick: () -> Un
     setOnClickListener { onClick() }
 }
 
-/** 思考行视图组: 扁平通栏行(整行点击) = label(片段/摘要 TextSwitcher, weight=1) + count(N字, 右对齐) + arrow(图标) */
+/** 思考行/工具行共用的卡片外壳: 圆角 + AI 气泡底色(随全局透明度), 内边距 12/9, 上下外距 3dp。
+ *  两者调同一个函数, 边框/底色/内边距完全一致, 改一处两边同步(2026-12-13)。 */
+internal fun applyInlineCardStyle(host: MainActivity, row: LinearLayout) {
+    row.setPadding(host.dp(12), host.dp(9), host.dp(12), host.dp(9))
+    row.background = rounded(host.dp(Ui.R_MD), floatBubbleColor(BUBBLE_AI))
+    row.layoutParams = LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+        topMargin = host.dp(3)
+        bottomMargin = host.dp(3)
+    }
+}
+
+/** 思考行视图组: 与工具行共用卡片外壳(整行点击) = label(片段/摘要 TextSwitcher, weight=1) + count(N字, 右对齐) + arrow(图标) */
 internal fun buildThinkRowViews(host: MainActivity): List<View> {
     val row = LinearLayout(host).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        // 青春版同款: 无底色无胶囊, 仅上下 2dp 呼吸空间, 通栏铺满列宽
-        setPadding(0, host.dp(2), 0, host.dp(2))
-        // 状态行三态恒高(2026-12-09): 思考行与摘要槽(26dp)/连接三点行同高,
-        // 收尾槽位换装(动作槽 GONE+摘要 VISIBLE)不再顶起整列
-        minimumHeight = host.dp(26)
-        layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
     }
+    applyInlineCardStyle(host, row)
     val label = TextSwitcher(host).apply {
         setFactory {
             TextView(host).apply {
@@ -87,14 +93,8 @@ internal fun buildToolRowViews(host: MainActivity): List<View> {
     val row = LinearLayout(host).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(host.dp(12), host.dp(9), host.dp(12), host.dp(9))
-        background = rounded(host.dp(Ui.R_MD), floatBubbleColor(BUBBLE_AI))
-        layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = host.dp(3)
-            bottomMargin = host.dp(3)
-        }
     }
+    applyInlineCardStyle(host, row)
     val title = TextView(host).apply {
         textSize = Ui.FS_SM
         setTextColor(BUBBLE_AI_TEXT)
