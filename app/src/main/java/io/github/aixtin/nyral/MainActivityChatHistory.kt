@@ -25,7 +25,7 @@ internal fun MainActivity.buildHistory(): String {
     } else {
         summary?.let { sb.append("[历史摘要]\n$it\n\n") }
     }
-    val recent = messages.takeLast(KEEP)
+    val recent = recentWithinTokenBudget(messages, KEEP, keepTokens, MAX_MSG_HISTORY)
     sb.append(recent.joinToString("\n") { m ->
         // DSML 净化(2026-09-18): 剥除历史消息中的 DSML 泄漏块(含半截脏数据),
         // 防止其回流上下文引发模型模仿泄漏格式(恶性循环); 纯 DSML 消息以占位符保留角色时序
@@ -41,6 +41,36 @@ internal fun MainActivity.buildHistory(): String {
     // 注意: 不再原地截断 messages —— 否则 onStop 保存时会把被截断的列表写回数据库, 造成旧消息永久丢失。
     // 历史裁剪交给 buildHistory 的 takeLast 窗口即可, 完整历史始终保留在 messages/数据库里。
     return sb.toString()
+}
+
+/**
+ * 按 token 预算从最新往回选历史消息(纯函数, 不修改传入的列表)。
+ *
+ * 估算口径与附件预算一致: token ≈ 字符数 / 3。单条正文先按 [maxChars] 截断再计入预算,
+ * 与注入 buildHistory 的实际内容保持一致。双约束: 不超过 [keep] 条、累计不超 [tokenBudget]。
+ */
+internal fun recentWithinTokenBudget(
+    messages: List<MemoryDb.SessionMsg>,
+    keep: Int,
+    tokenBudget: Int,
+    maxChars: Int,
+): List<MemoryDb.SessionMsg> {
+    if (keep <= 0 || tokenBudget <= 0) return emptyList()
+    val picked = ArrayList<MemoryDb.SessionMsg>()
+    var used = 0
+    var exhausted = false
+    for (m in messages.asReversed()) {
+        if (picked.size >= keep || exhausted) continue
+        val chars = LocalEngine.stripDsml(m.content).take(maxChars).length
+        val cost = maxOf(1, chars / 3)
+        if (used + cost > tokenBudget) {
+            exhausted = true
+        } else {
+            picked.add(m)
+            used += cost
+        }
+    }
+    return picked.asReversed()
 }
 
 /** 索引页状态标记: 0 未分类(不标) / 1 进行中 / 2 待办 / 3 已完成 / 4 已废弃 */

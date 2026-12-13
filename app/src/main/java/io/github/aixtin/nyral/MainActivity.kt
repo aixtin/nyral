@@ -68,6 +68,8 @@ class MainActivity : Activity() {
         @Volatile var instance: MainActivity? = null
         /** 阶段5 渲染幂等标记: TextView keyed tag 存"已上屏 md", 池化复用同内容时跳过重复渲染 */
         internal const val KEY_RENDER_MD = 0x4E594D44  // "NYMD"
+        /** 历史原文 token 预算(估算 字符数/3), 从最新往回累加, 同时受 KEEP 条数限制 */
+        internal const val DEFAULT_KEEP_TOKENS = 6000
     }
 
     internal val TAG = "Nyral"
@@ -526,6 +528,8 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
 
     // 记忆分级: 短期=最近KEEP条直接进上下文; 更早的交给 MemoryKeeper(辅助AI) 后台压缩
     internal val KEEP = 20
+    /** 历史原文 token 预算: 估算 字符数/3, 从最新往回累加, 同时不超过 KEEP 条 */
+    internal val keepTokens = DEFAULT_KEEP_TOKENS
     internal val INDEX_PAGE_LIMIT = 30      // 记忆索引页注入条数(约 1.2k token)
 
     // 气泡配色: AI 侧 4 色(BUBBLE_AI/BUBBLE_AI_TEXT/THINK_TEXT/THINK_BG)已随 AiBubbleHolder 提取至文件级共享
