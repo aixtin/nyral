@@ -26,6 +26,9 @@ internal fun MainActivity.buildHistory(): String {
         summary?.let { sb.append("[历史摘要]\n$it\n\n") }
     }
     val recent = recentWithinTokenBudget(messages, KEEP, keepTokens, MAX_MSG_HISTORY)
+    val outsideCount = messages.size - recent.size
+    val boundaryNote = windowBoundaryNote(outsideCount)
+    if (boundaryNote.isNotEmpty()) sb.append(boundaryNote).append("\n")
     sb.append(recent.joinToString("\n") { m ->
         // DSML 净化(2026-09-18): 剥除历史消息中的 DSML 泄漏块(含半截脏数据),
         // 防止其回流上下文引发模型模仿泄漏格式(恶性循环); 纯 DSML 消息以占位符保留角色时序
@@ -72,6 +75,10 @@ internal fun recentWithinTokenBudget(
     }
     return picked.asReversed()
 }
+
+/** 窗口边界提示: 确有消息被挤出时才输出, N 由调用方按真实数量计算 */
+internal fun windowBoundaryNote(outsideCount: Int): String =
+    if (outsideCount > 0) "[本会话更早的 $outsideCount 条消息已移到窗口外, 需要细节时用 memory_search 检索]" else ""
 
 /** 索引页状态标记: 0 未分类(不标) / 1 进行中 / 2 待办 / 3 已完成 / 4 已废弃 */
 internal fun MainActivity.indexStatusMark(status: Int): String = when (status) {

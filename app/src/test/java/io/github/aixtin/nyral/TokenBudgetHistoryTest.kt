@@ -61,3 +61,27 @@ class TokenBudgetHistoryTest {
         assertEquals(2, out.size)
     }
 }
+
+// ==== P2: 窗口边界提示 ====
+
+class WindowBoundaryNoteTest {
+
+    private fun msg(content: String) = MemoryDb.SessionMsg(role = "user", content = content)
+
+    @Test
+    fun `note appears only when real outside count is positive`() {
+        assertEquals("", windowBoundaryNote(0))
+        assertEquals("", windowBoundaryNote(-3))
+        val note = windowBoundaryNote(17)
+        assertTrue(note.contains("17"))
+        assertTrue(note.contains("memory_search"))
+    }
+
+    @Test
+    fun `outside count is derived from real message totals`() {
+        val messages = (1..45).map { msg("消息$it") }
+        val recent = recentWithinTokenBudget(messages, keep = 20, tokenBudget = 6000, maxChars = 8000)
+        val note = windowBoundaryNote(messages.size - recent.size)
+        assertTrue(note.contains("25"))
+    }
+}
