@@ -1,6 +1,7 @@
 package io.github.aixtin.nyral
 
 import android.content.Context
+import io.github.aixtin.nyral.Diag
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -24,9 +25,15 @@ object McpClientManager {
     private const val PROTOCOL_VERSION = "2025-06-18"
     private const val CONNECT_TIMEOUT = 8000
     private const val READ_TIMEOUT = 60000
+    /** 全部服务拉取失败后的重试退避: 避免每条消息都卡满连接超时 */
+    private const val RETRY_BACKOFF_MS = 30_000L
+
+    /** function name 合法字符(OpenAI 兼容接口硬约束: 仅 a-z A-Z 0-9 _ -) */
+    private val VALID_FN_CHAR = Regex("[A-Za-z0-9_-]")
 
     @Volatile private var loaded = false
     @Volatile private var lastError: String? = null
+    @Volatile private var nextRetryAt = 0L
 
     /** serverName -> 该 server 的工具清单(线程安全: reload 清空与并发 callTool/spec 读并存, 用 ConcurrentHashMap 避免 ConcurrentModificationException) */
     private val toolsByServer = java.util.concurrent.ConcurrentHashMap<String, List<McpTool>>()
@@ -48,17 +55,20 @@ object McpClientManager {
     fun clearCache() {
         loaded = false
         lastError = null
+        nextRetryAt = 0L
         toolsByServer.clear()
         toolsByName.clear()
+        Diag.i("Mcp", "clearCache")
     }
 
     fun lastError(): String? = lastError
     fun isLoaded(): Boolean = loaded
     fun hasTools(): Boolean = toolsByName.isNotEmpty()
 
-    /** 进程内只拉取一次; 首次失败记录错误, 下次 chat 仍可重试 */
+    /** 进程内只拉取一次; 失败则退避重试(见 reload 的 loaded 语义) */
     fun ensureLoaded(context: Context) {
         if (loaded) return
+        if (System.currentTimeMillis() < nextRetryAt) return
         reload(context)
     }
 
@@ -68,38 +78,59 @@ object McpClientManager {
         toolsByName.clear()
         loaded = false
         lastError = null
-        val servers = McpConfigStore.load(context)
+        val servers = McpConfigStore.load(context).filter { it.url.isNotBlank() }
         val usedNames = mutableSetOf<String>()
+        var okCount = 0
         for (s in servers) {
-            if (s.url.isBlank()) continue
             try {
                 val tools = listTools(s.url, s.token)
                 toolsByServer[s.name] = tools
-                var added = 0
+                okCount++
                 // 统一前缀: 无论是否重名, 每个工具都带「消毒后的服务名_」前缀,
                 // 保证工具名一定能回溯到所属 MCP 服务, 多服务时模型靠前缀区分
                 val prefix = sanitizeName(s.name)
                 for (t in tools) {
-                    var finalName = if (prefix.isEmpty()) t.name else "${prefix}_${t.name}"
+                    // 服务器下发的工具名也可能含 . / 空格 / 中文, 同样必须归一, 否则整条请求 400;
+                    // 调用时用的是 origName, 本地改名不影响请求服务端
+                    val toolPart = sanitizeName(t.name)
+                    var finalName = "${prefix}_$toolPart"
                     // 防御: 极端情况下(如两个服务名消毒后相同)仍防撞名
                     while (!usedNames.add(finalName)) finalName = "${finalName}_2"
                     toolsByName[finalName] = t.copy(name = finalName, serverName = s.name)
-                    added++
                 }
             } catch (e: Exception) {
                 lastError = (lastError?.let { "$it; " } ?: "") + "「${s.name}」${e.message}"
             }
         }
-        loaded = true
+        // loaded 语义必须是"成功装载过", 不能是"尝试过"(2026-12-12 真机 bug:
+        // 全部服务连不上时也置 true, 空清单被永久缓存, 模型此后一直回答"我没有 MCP 工具",
+        // 直到用户去设置页手动保存触发 reload)。全部失败则保持未加载, 由 ensureLoaded
+        // 在退避期后重试; 未配置任何服务时无需重试。
+        if (servers.isEmpty() || okCount > 0) {
+            loaded = true
+            nextRetryAt = 0L
+        } else {
+            nextRetryAt = System.currentTimeMillis() + RETRY_BACKOFF_MS
+        }
+        Diag.i("Mcp", "reload servers=${servers.size} ok=$okCount tools=${toolsByName.size} " +
+            "loaded=$loaded retryInMs=${(nextRetryAt - System.currentTimeMillis()).coerceAtLeast(0)} " +
+            "err=${lastError ?: "-"}")
     }
 
-    /** 服务名 → 工具名前缀: 保留字母/数字/中文/下划线, 其余转下划线, 去首尾下划线 */
+    /**
+     * 服务名/工具名 → 合法 function name 片段: 只保留 ASCII 字母/数字/下划线, 其余转下划线并折叠。
+     * 2026-12-12 真机 400 根因: 原实现用 isLetterOrDigit() 判定, 中文被原样保留, 生成
+     * "mt_管理器_mt_apk_search" 这类名字, OpenAI 兼容接口对 function name 有硬约束
+     * (仅 a-z A-Z 0-9 _ -), 结果是**整条请求** 400, 模型从头到尾看不到任何 MCP 工具,
+     * 表现成"它不知道自己有 MCP 工具"。全空时回退 "mcp"。
+     */
     private fun sanitizeName(s: String): String {
         val sb = StringBuilder()
         for (c in s.trim()) {
-            sb.append(if (c.isLetterOrDigit() || c == '_') c else '_')
+            sb.append(if (VALID_FN_CHAR.containsMatchIn(c.toString())) c else '_')
         }
-        return sb.toString().trim('_')
+        val out = sb.toString().replace(Regex("_+"), "_").trim('_', '-')
+        return out.ifEmpty { "mcp" }
     }
 
     fun serverCount(context: Context): Int = McpConfigStore.load(context).count { it.url.isNotBlank() }
@@ -132,7 +163,13 @@ object McpClientManager {
     // ===== 协议实现 =====
 
     /** 拉取单个 server 的全部工具 */
-    private fun listTools(url: String, token: String?): List<McpTool> {
+    private fun listTools(url: String, token: String?): List<McpTool> = fetchTools(url, token).second
+
+    /**
+     * 握手 + tools/list, 返回(服务自报名, 工具清单)。
+     * 2026-12-12: 抽出供 mcp_config 工具做「接入前预览」, 避免重复实现协议细节。
+     */
+    private fun fetchTools(url: String, token: String?): Pair<String?, List<McpTool>> {
         // 1. initialize 握手
         val init = JSONObject().apply {
             put("jsonrpc", "2.0")
@@ -147,7 +184,9 @@ object McpClientManager {
                 })
             })
         }
-        rpc(url, token, init)
+        val initRes = rpc(url, token, init)
+        val serverName = initRes.optJSONObject("result")?.optJSONObject("serverInfo")
+            ?.optString("name")?.trim()?.takeIf { it.isNotEmpty() }
         // 2. initialized 通知(fire-and-forget, 短超时, 失败忽略)
         try {
             sendNotification(url, token, "notifications/initialized")
@@ -178,8 +217,24 @@ object McpClientManager {
                 origName = rawName
             ))
         }
-        return out
+        return serverName to out
     }
+
+    /** 探测结果: 服务自报名(可能为空) + 工具名清单 */
+    data class Probe(val serverName: String?, val tools: List<String>)
+
+    /** 只读探测(握手+列工具, 不写配置、不改缓存), 供 mcp_config 的 add 预览与 test 使用 */
+    fun probe(url: String, token: String?): Probe {
+        val (sn, tools) = fetchTools(url, token)
+        return Probe(sn, tools.map { it.name })
+    }
+
+    /** 某服务实际注册进来的工具数 */
+    fun toolCount(serverName: String): Int = toolsByServer[serverName]?.size ?: 0
+
+    /** 某服务在本地已注册的可调用工具名(带服务名前缀) */
+    fun toolNames(serverName: String): List<String> =
+        toolsByName.entries.filter { it.value.serverName == serverName }.map { it.key }.sorted()
 
     /** 测试连接: 握手+列工具, 成功返回工具数描述, 失败抛异常 */
     fun testConnection(url: String, token: String?): String {

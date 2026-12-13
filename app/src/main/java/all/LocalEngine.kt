@@ -2,7 +2,7 @@ package io.github.aixtin.nyral
 
 
 import android.content.Context
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
@@ -235,7 +235,7 @@ object LocalEngine {
             issuedNames = issuedToolNamesOf(toolsArr)
             // 显式声明 auto: 避免个别 OpenAI 兼容后端默认按 required 强行调用工具
             body.put("tool_choice", "auto")
-            android.util.Log.d("Nyral", "请求侧白名单: tools=${issuedNames.size} tool_choice=auto")
+            Log.d("Nyral", "请求侧白名单: tools=${issuedNames.size} tool_choice=auto")
         }
         // 默认厂商支持流式返回真实 usage(最后一块); 其余厂商未知, 不加避免报错, 靠本地估算
         if (ApiConfig.providerId() == "deepseek") {
@@ -334,7 +334,7 @@ object LocalEngine {
                     ProbeVerdict.NO_PROGRESS_TIMEOUT -> "NO_PROGRESS"
                     else -> "NO_FIRST_CONTENT"
                 }
-                android.util.Log.w("Nyral", "看门狗命中 stage=$stage idle=${idleMs}ms total=${totalMs}ms gotProgress=$hasProgress")
+                Log.w("Nyral", "看门狗命中 stage=$stage idle=${idleMs}ms total=${totalMs}ms gotProgress=$hasProgress")
                 LogStore.w(LogStore.MAIN, "上游卡死(看门狗) stage=$stage idle=${idleMs / 1000}s total=${totalMs / 1000}s")
                 cancelReason = CancelReason.STALL_TIMEOUT
                 cancelRequested = true
@@ -361,20 +361,20 @@ object LocalEngine {
             // 4xx 中疑似"不支持 tools/function calling"的报错 -> 降级纯文本模式重试一次
             if (code in 400..499 && useTools && looksLikeToolsUnsupported(err)) {
                 markToolsUnsupported()
-                android.util.Log.w("Nyral", "provider 不支持 tools, 降级文本协议: ${err.take(200)}")
+                Log.w("Nyral", "provider 不支持 tools, 降级文本协议: ${err.take(200)}")
                 throw NoToolsException("PROVIDER_NO_TOOLS")
             }
             // 视频直发被拒(2026-10-26): 请求里带 video_url 且 4xx -> 记下该 provider|model 组合,
             // 立即重跑; 重跑时附件改发索引卡, 由 AI 调 file_export 导出(附件已落库, 不丢内容)
             if (code in 400..499 && hasVideoPart(messages)) {
                 videoDirectDisabledKey = ApiConfig.providerId() + "|" + ApiConfig.model()
-                android.util.Log.w("Nyral", "video_url 直发被拒($code), 降级抽帧: ${err.take(200)}")
+                Log.w("Nyral", "video_url 直发被拒($code), 降级抽帧: ${err.take(200)}")
                 throw VideoDirectRejectedException("VIDEO_DIRECT_REJECTED")
             }
             // 音频直发被拒(2026-10-26): 请求里带 input_audio 且 4xx -> 记组合, 重跑改走 audio_read 索引卡
             if (code in 400..499 && hasAudioPart(messages)) {
                 audioDirectDisabledKey = ApiConfig.providerId() + "|" + ApiConfig.model()
-                android.util.Log.w("Nyral", "input_audio 直发被拒($code), 降级 audio_read: ${err.take(200)}")
+                Log.w("Nyral", "input_audio 直发被拒($code), 降级 audio_read: ${err.take(200)}")
                 throw VideoDirectRejectedException("AUDIO_DIRECT_REJECTED")
             }
             throw RuntimeException("API $code: $err")
@@ -401,15 +401,15 @@ object LocalEngine {
                     if (mode == MODE_THINKING) { mode = MODE_NONE; cb.onThinkingEnd() }
                     toolCalls.add(d.name to d.args)
                     toolCallIds.add("san_${toolCalls.size}")
-                    android.util.Log.w("Nyral", "净化器解析出工具调用: ${d.name} argsLen=${d.args.length}")
+                    Log.w("Nyral", "净化器解析出工具调用: ${d.name} argsLen=${d.args.length}")
                 }
                 is Delta.LeakDropped -> {
                     sanitizeDroppedLeak = true
-                    android.util.Log.w("Nyral", "净化器丢弃泄漏块(${d.reason}): " + d.raw.take(120))
+                    Log.w("Nyral", "净化器丢弃泄漏块(${d.reason}): " + d.raw.take(120))
                 }
                 is Delta.NeedRetry -> {
                     sanitizeNeedRetry = true
-                    android.util.Log.w("Nyral", "净化器判定泄漏块截断需重试: " + d.reason)
+                    Log.w("Nyral", "净化器判定泄漏块截断需重试: " + d.reason)
                 }
                 is Delta.Thinking -> {}
             }
@@ -422,7 +422,7 @@ object LocalEngine {
         fun sink(s: String) {
             if (s.isEmpty()) return
             try { sanitizer.feed(s) } catch (t: Throwable) {
-                android.util.Log.e("Nyral", "sanitizer feed failed: $t")
+                Log.e("Nyral", "sanitizer feed failed: $t")
             }
         }
         var aborted = false
@@ -443,14 +443,14 @@ object LocalEngine {
             if (cancelRequested) {
                 // 未换行尾句先走净化器：正文进入 accumulated，DSML/XML 残片只丢不吐。
                 try { sanitizer.flushAbortTail(lineBuf) } catch (t: Throwable) {
-                    android.util.Log.e("Nyral", "sanitizer cancel flush failed: $t")
+                    Log.e("Nyral", "sanitizer cancel flush failed: $t")
                 }
                 throw CancelWithPartial(accumulated.toString())
             }
             val rd = reader ?: break
             val line = rd.readLine()
             if (line == null) { eofAborted = true; break }
-            android.util.Log.v("Nyral", "SSE chunk len=${line.length}")
+            Log.v("Nyral", "SSE chunk len=${line.length}")
             // 上游存活探测(2026-11-15): 心跳/空帧/role-only 帧同样有字节, readTimeout 永不触发,
             // 旧实现会无限停在"思考中"。此处对每条收到的行做三道闸判定, 命中即保留 partial 收口。
             run {
@@ -459,7 +459,7 @@ object LocalEngine {
                 val idleMs = now - lastProgressAt
                 when (probeVerdict(totalMs, idleMs, gotAnyProgress, tuneFirstContentMs, tuneStallMs, tuneMaxStreamMs)) {
                     ProbeVerdict.TOTAL_DURATION_EXCEEDED -> {
-                        android.util.Log.w("Nyral", "stream 单轮总时长超限 ${totalMs}ms(上限 ${tuneMaxStreamMs}ms), 保留 partial 收口")
+                        Log.w("Nyral", "stream 单轮总时长超限 ${totalMs}ms(上限 ${tuneMaxStreamMs}ms), 保留 partial 收口")
                         cancelReason = CancelReason.STALL_TIMEOUT
                         cancelRequested = true
                         throw StallTimeoutException(stallPartial(), "TOTAL_DURATION")
@@ -467,7 +467,7 @@ object LocalEngine {
                     ProbeVerdict.FIRST_CONTENT_TIMEOUT, ProbeVerdict.NO_PROGRESS_TIMEOUT -> {
                         val stage = if (gotAnyProgress) "NO_PROGRESS" else "NO_FIRST_CONTENT"
                         val limit = if (gotAnyProgress) tuneStallMs else tuneFirstContentMs
-                        android.util.Log.w("Nyral", "stream 上游卡死 stage=$stage idle=${idleMs}ms limit=${limit}ms")
+                        Log.w("Nyral", "stream 上游卡死 stage=$stage idle=${idleMs}ms limit=${limit}ms")
                         cancelReason = CancelReason.STALL_TIMEOUT
                         cancelRequested = true
                         throw StallTimeoutException(stallPartial(), stage)
@@ -516,7 +516,7 @@ object LocalEngine {
                 // 推理模型(如小米MiMo): 思考内容在 reasoning_content, 正文在 content
                 val rText = if (delta != null && !delta.isNull("reasoning_content")) delta.optString("reasoning_content") else ""
                 if (rText.isNotEmpty()) {
-                    android.util.Log.d("Nyral", "SSE-THINK reasoning_content len=" + rText.length)
+                    Log.d("Nyral", "SSE-THINK reasoning_content len=" + rText.length)
                     if (mode != MODE_THINKING) {
                         mode = MODE_THINKING
                         cb.onThinkingStart()
@@ -529,7 +529,7 @@ object LocalEngine {
                 val text = nativeDelta?.content.orEmpty()
                 if (text.isEmpty()) continue
                 markProgress()
-                android.util.Log.d("Nyral", "SSE-CONTENT len=" + text.length + " head=" + text.take(60).replace("\n", " "))
+                Log.d("Nyral", "SSE-CONTENT len=" + text.length + " head=" + text.take(60).replace("\n", " "))
                 // content 出现即思考结束
                 if (mode == MODE_THINKING) {
                     mode = MODE_NONE
@@ -558,7 +558,7 @@ object LocalEngine {
                     } else {
                         // 原生 tools 模式: 正文逐行喂净化器, 泄漏块由状态机跨行吞掉并回填调用
                         if (row.startsWith("思考:") || row.startsWith("思考：")) {
-                            android.util.Log.d("Nyral", "SSE-THINK text-protocol prefix row")
+                            Log.d("Nyral", "SSE-THINK text-protocol prefix row")
                             // 思考->工具间隙空气泡修复(09-25): 原生 tools 模式兼容 content 通道的 思考:/答案: 前缀行,
                             // 前缀行识别进 thinking 通道不再当正文渲染(否则收尾剥离前缀 -> 文字变空 -> 空气泡)
                             if (mode != MODE_THINKING) {
@@ -599,7 +599,7 @@ object LocalEngine {
         }
         } catch (e: SocketException) {
             aborted = true
-            android.util.Log.w("Nyral", "SSE connection aborted: ${e.message}")
+            Log.w("Nyral", "SSE connection aborted: ${e.message}")
             LogStore.w(LogStore.MAIN, "读循环退出(Socket) err=${e.message} reason=$cancelReason")
             // 断链收口前把未换行的残余正文补进 partial/UI: 正文先进 lineBuf, 遇到换行才落 accumulated,
             // 短句往往整段留在 lineBuf, 断链直接 throw 会导致部分内容丢失
@@ -614,7 +614,7 @@ object LocalEngine {
             if (cancelReason == CancelReason.STALL_TIMEOUT) throw StallTimeoutException(stallPartial(), "WATCHDOG")
         } catch (e: IOException) {
             aborted = true
-            android.util.Log.w("Nyral", "SSE read error: ${e.message}")
+            Log.w("Nyral", "SSE read error: ${e.message}")
             LogStore.w(LogStore.MAIN, "读循环退出(IO) err=${e.message} reason=$cancelReason")
             // 断链收口前把未换行的残余正文补进 partial/UI: 正文先进 lineBuf, 遇到换行才落 accumulated,
             // 短句往往整段留在 lineBuf, 断链直接 throw 会导致部分内容丢失
@@ -630,7 +630,7 @@ object LocalEngine {
         // EOF 无 [DONE] 视为中断: 服务端/网关提前关闭连接(运营商 NAT 掐断/弱网断流), 不再静默当正常结束
         if (eofAborted && !seenDone) {
             aborted = true
-            android.util.Log.w("Nyral", "SSE EOF without [DONE] (connection closed by server/gateway)")
+            Log.w("Nyral", "SSE EOF without [DONE] (connection closed by server/gateway)")
         }
         // 连接中断收尾
         if (aborted) {
@@ -664,7 +664,7 @@ object LocalEngine {
                 interruptedOut = true
             }
         }
-        android.util.Log.i("Nyral", "EOF lineBuf=[$lineBuf] mode=$mode nativeAcc=${nativeAcc.size()} toolCalls=${toolCalls.size} aborted=$aborted")
+        Log.i("Nyral", "EOF lineBuf=[$lineBuf] mode=$mode nativeAcc=${nativeAcc.size()} toolCalls=${toolCalls.size} aborted=$aborted")
         // 批次 C(2026-11-19): EOF 收口统一交给净化器。
         // 原「末尾残余直吐正文」与四段 XML/DSML/xmlLeakBuf 缓冲残留解析全部删除:
         // 半截块由 flushEof 判 NeedRetry, 完整块在 feed 阶段已解析成 ToolCall 回填, 残余正文由净化器吐 Content。
@@ -682,13 +682,13 @@ object LocalEngine {
             }
         }
         try { sanitizer.flushEof() } catch (t: Throwable) {
-            try { android.util.Log.e("Nyral", "sanitizer flushEof failed: $t") } catch (_: Throwable) {}
+            try { Log.e("Nyral", "sanitizer flushEof failed: $t") } catch (_: Throwable) {}
         }
         // 泄漏重试(批次 C 口径): 原生模式整轮只吐泄漏块、既无正文也无调用
         // -> 模型输出格式抽风(deepseek-flash 偶发), 抛重试让上层自动重连碰原生 tool_calls
         val noToolOutput = useTools && noCalls(toolCalls, nativeAcc)
         if (noToolOutput && accumulated.isBlank() && (sanitizeDroppedLeak || sanitizeNeedRetry)) {
-            android.util.Log.w("Nyral", "模型输出工具调用格式异常(净化器吞块未解析出调用), 触发自动重试")
+            Log.w("Nyral", "模型输出工具调用格式异常(净化器吞块未解析出调用), 触发自动重试")
             throw RetryableException("模型输出工具调用格式异常，自动重试")
         }
         // 原生 tool_calls: 流结束把累积结果转出(即使 finish_reason 未明确 tool_calls)
@@ -697,7 +697,7 @@ object LocalEngine {
         // 绝不把截断参数当完整参数执行(此前 {"expr": "1 这类残片会被真的算一遍并落盘)。
         if (useTools && nativeAcc.isNotEmpty()) {
             if (!seenDone && !sawFinishReason) {
-                android.util.Log.w("Nyral", "流未完整结束(DONE/finish_reason 均缺, eofAborted=$eofAborted)，丢弃原生工具调用 ${nativeAcc.size()} 个 name=${nativeAcc.firstNonBlankName()} argsLen=${nativeAcc.totalArgBytes()}")
+                Log.w("Nyral", "流未完整结束(DONE/finish_reason 均缺, eofAborted=$eofAborted)，丢弃原生工具调用 ${nativeAcc.size()} 个 name=${nativeAcc.firstNonBlankName()} argsLen=${nativeAcc.totalArgBytes()}")
                 nativeAcc.clear()
             } else {
                 for (nc in nativeAcc.drain()) {
@@ -706,7 +706,7 @@ object LocalEngine {
                 }
             }
         }
-        android.util.Log.v("Nyral", "streamOnce done accLen=${accumulated.length} toolCalls=$toolCalls")
+        Log.v("Nyral", "streamOnce done accLen=${accumulated.length} toolCalls=$toolCalls")
         // 思考段自然结束
         if (toolCalls.isEmpty() && mode == MODE_THINKING) cb.onThinkingEnd()
         // token 统计
@@ -717,7 +717,7 @@ object LocalEngine {
             // 看门狗已判定上游卡死(覆盖 建连 / 等响应头 / 读流 任一段): 直接按停滞收口, 不再转可重试,
             // 否则会被静默重连吞掉: 再等一轮 60s、用户侧仍无任何提示(2026-11-15 实测 120s+ 不收口)
             if (cancelReason == CancelReason.STALL_TIMEOUT) {
-                android.util.Log.w("Nyral", "SSE watchdog 收口 err=${e.message} accLen=${accumulated.length}")
+                Log.w("Nyral", "SSE watchdog 收口 err=${e.message} accLen=${accumulated.length}")
                 throw StallTimeoutException(stallPartial(), "WATCHDOG")
             }
             val emsg = (e.message ?: "").lowercase()
@@ -727,13 +727,13 @@ object LocalEngine {
             // 首内容前 / 已出内容后 readTimeout 命中: 上游静默(零字节或不回包), 明确报"上游超时未响应"
             if (!connectPhase && e is java.net.SocketTimeoutException) {
                 val stage = if (gotProgressRef.get()) "NO_PROGRESS" else "NO_FIRST_CONTENT"
-                android.util.Log.w("Nyral", "SSE 读超时收口 stage=$stage err=${e.message} accLen=${accumulated.length}")
+                Log.w("Nyral", "SSE 读超时收口 stage=$stage err=${e.message} accLen=${accumulated.length}")
                 LogStore.w(LogStore.MAIN, "上游卡死(读超时) stage=$stage accLen=${accumulated.length}")
                 cancelReason = CancelReason.STALL_TIMEOUT
                 throw StallTimeoutException(stallPartial(), stage)
             }
             // 连接阶段失败(网络不可达/DNS/连接超时): 与读取阶段中断同等对待, 转可重试
-            android.util.Log.w("Nyral", "SSE connect failed: ${e.message}")
+            Log.w("Nyral", "SSE connect failed: ${e.message}")
             throw RetryableException("模型连接失败(网络不可达): ${e.message}")
         } finally {
             watchdogLive.set(false)
@@ -801,6 +801,16 @@ internal val toolRegistry = listOf(
     LocalEngine.ToolSpec("write_clipboard", "把文本写入手机系统剪贴板(零权限, 无自动化特征), 供用户切换到其他应用后长按粘贴使用。当用户需要把内容(AI生成的文案/代码/文本)搬到其他App(抖音/B站/微信/网页输入框等)时调用, 调用后明确告知用户\"内容已复制, 去目标应用长按粘贴\"", "JSON: {\"text\":\"要复制到剪贴板的完整文本\"}"),
     LocalEngine.ToolSpec("artifact", "产物登记通道(2026-11-11 合并 artifact_save/artifact_save_bin; 2026-11-19 增加 kind=file): kind=text 交付纯文本成品(代码/HTML/SVG/Markdown/PDF源码), kind=binary 交付二进制成品(图片/音频/压缩包, data 为 Base64, 上限跟随设置里的上传上限, 默认 20MB), kind=file 直接把设备本地已存在的文件登记为成品(path 传绝对路径, 不占上下文, 视频/大图/PDF/音频优先用这个)。成品全文/字节不要贴在回复里。必须调用场景: 用户要完整代码文件/可运行的HTML网页/成品文档/SVG, 或连续代码超过30行, 或要求保存/导出/交付文件, 或要你把已下载/已生成到手机里的文件发给他。不要滥用: 简短代码片段/解释性示例/纯思路讨论不登记。content/data/path 三选一(kind=text 用 content, kind=binary 用 data, kind=file 用 path); content 必须是产物文件本身正文, 不要把工具调用指令/JSON包装/解释文字混进 content。同名再登记自动覆盖升版, 历史卡片展示最新版。登记成功后必须立即在回复中单独一行原样输出 [产物:文件名](att://返回的引用) 展示卡片, 不要重复贴全文, 也不要改成让用户去文件管理器找路径", "JSON: {\"name\":\"产物文件名(带扩展名)\",\"kind\":\"text|binary|file\",\"content\":\"kind=text 的正文\",\"data\":\"kind=binary 的Base64\",\"path\":\"kind=file 的本地绝对路径\"}"),
 LocalEngine.ToolSpec("timer_task_create", "创建定时岗位任务(2026-10-14 严格key校验): 用户要求\"定时/每天/循环/自动执行某任务\"时调用, 需用户当面确认才生效。参数: name 任务名, goal 任务目标(要 AI 做什么), cron 触发时间(格式 \"每天 HH:mm\" 如 \"每天 09:00\"), allow_tools 危险工具授权清单(数组, 每项 {\"key\":工具key,\"reason\":具体用途})。硬性要求: 1) 先分析 goal 判断完成任务真正需要哪些危险工具, 只申请必需项, 严禁过度打包; 2) 每个授权项必须写清具体用途 reason(如 workdir:write -> \"写入早报文件 Download/Nyral_work/xxx.txt\"), 禁止空话(如\"需要执行命令\"); 3) 用户批准后任务才创建并预授权, 拒绝则零残留; 4) 任务执行后若发现还需其它工具, 不要直接静默使用, 返回提示用户补充授权。", "JSON: {\"name\":\"每日早报\",\"goal\":\"每天早上整理新闻早报\",\"cron\":\"每天 09:00\",\"allow_tools\":[{\"key\":\"workdir:write\",\"reason\":\"把整理好的早报写入工作目录 Download/Nyral_work/morning_report.txt\"}]}"),
+    LocalEngine.ToolSpec("mcp_config",
+        "MCP 服务管理(用户把 MCP 地址交给你时用这里, 不要让他去设置页手填): " +
+            "action=add 接入一个 MCP 服务(url 必填, 可直接粘贴 \"http://127.0.0.1:8787\" 或裸 \"127.0.0.1:8787\"; " +
+            "name 可选, 不填按预设/服务自报名/host:port 自动起名; token 可选)。" +
+            "add 会先只读探测该地址并拉取工具清单, 再弹窗让用户确认(展示真实地址与该服务声明的全部工具), " +
+            "用户批准后才写入并立即生效, 返回可直接调用的工具名; " +
+            "list 列已配置服务与加载状态(免确认); test 测某地址/某服务连通性并列出工具(免确认); " +
+            "del 移除服务(name 必填, 需确认)。会变更能力的动作必须用户当面确认; 静默定时任务禁止调用 add/del。",
+        "JSON: {\"action\":\"add|list|test|del\",\"url\":\"http://127.0.0.1:8787\"," +
+            "\"name\":\"服务名\",\"token\":\"可选鉴权\"}"),
     LocalEngine.ToolSpec("gen_image", "AI 生图(2026-11-04, 成本门禁, 多厂商契约驱动): 根据画面描述生成图片, 产物自动落盘并作为图片卡片回显。当前可用厂商、模型与额度元信息由本机配置动态注入。用户明确要求\"画一张/生成图片/配图/封面/示意图/插图\"时调用; 每次调用需用户确认, 且受月度限额保护。", "JSON: {\"prompt\":\"画面描述(必填, 尽量详细: 主体/风格/构图/光线)\",\"size\":\"图片尺寸(默认 1024*1024, 长*宽)\",\"n\":\"本次生成张数 1~4(默认 1, 计入月度限额)\",\"provider\":\"可选: 指定厂商显示名(如 通义万相/腾讯混元), 不填走默认\"}")
 )
 
@@ -824,18 +834,19 @@ internal val toolIndex: Map<String, String> = mapOf(
     "tool_detail" to "查询未列出工具的完整规格并激活(激活后可直接调用)",
     "security_set" to "信任SSH主机密钥(ssh_trust); 门禁档位/root补权仅用户UI可改, 模型调用会被拒绝",
     "timer_task_create" to "创建定时岗位任务(name/goal/cron + 危险工具授权清单[每项必须给具体用途]), 需用户确认, 拒绝零残留",
-    "gen_image" to "AI 生图(多厂商契约驱动, 按张计费, 每次需确认+月度限额): 根据画面描述生成图片并落盘回显"
+    "gen_image" to "AI 生图(多厂商契约驱动, 按张计费, 每次需确认+月度限额): 根据画面描述生成图片并落盘回显",
+    "mcp_config" to "MCP 服务管理: add 接入地址(先探测工具清单再让用户确认, 立即可用) / list 查已配服务 / test 测连通 / del 移除"
 )
 
 internal const val TOOL_DETAIL = "tool_detail"
 
-internal const val BUILTIN_TOP_N = 13   // 内置工具常驻数(含 tool_detail 本身); 白名单12 + tool_detail = 13, 冷门工具走 tool_detail 按需激活
+internal const val BUILTIN_TOP_N = 14   // 内置工具常驻数(含 tool_detail 本身); 白名单13 + tool_detail = 14, 冷门工具走 tool_detail 按需激活
 
 internal const val MCP_TOP_N = 4        // MCP 工具按热度常驻数
 
 internal val TOOL_WHITELIST = setOf(
     "browser", "app", "workdir", "file", "web", "ssh_run", "memory_search",
-    "sh_run", "js_run", "ask_user", "attach_read", "artifact"
+    "sh_run", "js_run", "ask_user", "attach_read", "artifact", "mcp_config"
 )
 
 internal const val TOOLS_BACKOFF_MIN_MS = 10 * 60_000L

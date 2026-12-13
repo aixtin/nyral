@@ -2,7 +2,7 @@ package io.github.aixtin.nyral
 
 
 import android.content.Context
-import android.util.Log
+import io.github.aixtin.nyral.Diag as Log
 import org.json.JSONArray
 import org.json.JSONObject
 @Suppress("ReturnCount") // 三层早退（无降级/未到点/组合不符）比嵌套 if 更直白
@@ -12,7 +12,7 @@ internal fun LocalEngine.toolsDegradedNow(): Boolean {
     if (System.currentTimeMillis() - toolsUnsupportedAt >= toolsBackoffMs) {
         // 冷却到期: 放行一次重探; 若仍不支持, markToolsUnsupported() 会重新置位并加倍退避
         toolsUnsupportedCombo = null
-        android.util.Log.i("Nyral", "tools 降级冷却到期, 重探组合: " + combo)
+        Log.i("Nyral", "tools 降级冷却到期, 重探组合: " + combo)
         return false
     }
     return true
@@ -24,7 +24,7 @@ internal fun LocalEngine.markToolsUnsupported() {
                     else (toolsBackoffMs * 3).coerceAtMost(TOOLS_BACKOFF_MAX_MS)
     toolsUnsupportedCombo = ApiConfig.providerId() + "|" + ApiConfig.model()
     toolsUnsupportedAt = System.currentTimeMillis()
-    android.util.Log.w("Nyral", "tools 降级置位, 退避 " + (toolsBackoffMs / MS_PER_SEC) + "s: " + toolsUnsupportedCombo)
+    Log.w("Nyral", "tools 降级置位, 退避 " + (toolsBackoffMs / MS_PER_SEC) + "s: " + toolsUnsupportedCombo)
 }
 
 /** 本轮尚未产出任何工具调用（断流/泄漏判定里反复出现的组合条件） */
@@ -34,7 +34,7 @@ internal fun LocalEngine.noCalls(toolCalls: Collection<*>, nativeAcc: ToolCallAc
 /** 带 tools 的请求成功: 清零降级状态与退避档位 */
 internal fun LocalEngine.clearToolsUnsupported() {
     if (toolsUnsupportedCombo != null || toolsBackoffMs != 0L) {
-        android.util.Log.i("Nyral", "tools 能力恢复正常, 清零降级状态")
+        Log.i("Nyral", "tools 能力恢复正常, 清零降级状态")
     }
     toolsUnsupportedCombo = null
     toolsBackoffMs = 0L
@@ -241,6 +241,13 @@ internal fun LocalEngine.builtinSchema(name: String): JSONObject {
             "content" to str("kind=text 时: 完整产物内容(整文件一次给全, 不要截断)"),
             "data" to str("kind=binary 时: 完整文件内容的 Base64(标准字母表, 不要换行前缀), 上限跟随设置里的上传上限(默认 20MB)"),
             "path" to str("kind=file 时: 设备本地文件的绝对路径(如 /sdcard/Download/Nyral_work/下载/clip.mp4), 视频/大图/PDF 优先用这种方式"))
+        "mcp_config" -> obj(listOf("action"),
+            "action" to str("操作", enums = listOf("add", "list", "test", "del")),
+            "url" to str("add/test 时的 MCP 服务地址, 如 http://127.0.0.1:8787 或 " +
+                "https://mcp.deepwiki.com/mcp(裸 host:port 会自动补 http://)"),
+            "name" to str("可选服务名: add 不填则按预设/服务自报名/host:port 自动生成; " +
+                "del 时必填, 取 list 结果里的名称"),
+            "token" to str("可选鉴权 Token(服务需要 Authorization: Bearer 时填写), 不需要就不传"))
         "gen_image" -> obj(listOf("prompt"),
             "prompt" to str("画面描述(必填, 尽量详细: 主体/风格/构图/光线)"),
             "size" to str("图片尺寸(默认 1024*1024, 长*宽)"),
