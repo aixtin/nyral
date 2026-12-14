@@ -63,6 +63,8 @@ object DebugRoutes {
         method == "GET" && path == "/v1/app/screenshot" -> "GET /v1/app/screenshot"
         method == "POST" && path == "/v1/js/run" -> "POST /v1/js/run"
         method == "POST" && path == "/v1/sh/run" -> "POST /v1/sh/run"
+        method == "GET" && path == "/v1/tool" -> "GET /v1/tool"
+        method == "POST" && path == "/v1/tool" -> "POST /v1/tool"
         method == "GET" && path == "/v1/status" -> "GET /v1/status"
         method == "GET" && path == "/v1/file/read" -> "GET /v1/file/read"
         else -> null

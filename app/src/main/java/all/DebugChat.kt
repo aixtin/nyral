@@ -46,8 +46,15 @@ internal fun DebugServer.mockProvider(c: Context, out: OutputStream, body: Strin
         if (on) {
             val prev = ApiConfig.providerId()
             prefs.edit().putString("mock_prev_provider", prev).apply()
-            val exist = ApiConfig.providers().find { it.id == "custom_mock" }
+            // 2026-12-15 fix: 原实现命中已有 mock-local 源时直接复用, base 参数被忽略,
+            // 导致 mock 地址永远停在首次创建时的值(如 10.10.10.2), 换回环/新地址不生效。
+            // 现在若已有源的 base 与本次请求不一致, 删除旧源按新 base 重建。
+            var exist = ApiConfig.providers().find { it.id == "custom_mock" }
                 ?: ApiConfig.providers().find { it.label == "mock-local" }
+            if (exist != null && exist.defaultBase != base) {
+                ApiConfig.deleteProvider(exist.id)
+                exist = null
+            }
             val id = exist?.id
                 ?: ApiConfig.addCustomProvider("mock-local", base, "sk-mock", "mock-model")
             ApiConfig.setCurrent(id)

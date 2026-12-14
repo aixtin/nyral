@@ -169,6 +169,9 @@ internal fun DebugServer.handle(s: Socket, c: Context) {
                 method == "GET" && path == "/v1/app/screenshot" -> appScreenshot(out)
                 method == "POST" && path == "/v1/js/run" -> jsRun(c, out, body)
                 method == "POST" && path == "/v1/sh/run" -> shRun(c, out, body)
+                // 2026-12-15: 工具直调(外部 Agent 当模型的一等入口; GET 列清单, POST 直调单个工具)
+                method == "GET" && path == "/v1/tool" -> writeJson(out, 200, toolListJson(), reuse)
+                method == "POST" && path == "/v1/tool" -> toolExec(out, body)
                 method == "GET" && path == "/v1/status" -> writeJson(out, 200, statusJson())
                 method == "GET" && path == "/v1/file/read" -> writeJson(out, 200, fileRead(c, query), reuse)
                 else -> {

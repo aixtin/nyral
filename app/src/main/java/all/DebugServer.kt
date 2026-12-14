@@ -33,6 +33,8 @@ internal const val MS_PER_MINUTE = 60_000L
  *  - POST /v1/touch   body {"type":"tap","x":..,"y":..} / {"type":"swipe","x1":..,"y1":..,"x2":..,"y2":..,"duration":..} 模拟手势(含惯性 fling)
  *  - POST /v1/key     body {"action":"back"|"home"|"keycode","code":..} 模拟按键
  *  - POST /v1/input   body {"text":".."} 向当前焦点 EditText 追加文本
+ *  - GET  /v1/tool    列出全部可调工具(内置注册表 + MCP 动态工具), 含 summary/params/schema
+ *  - POST /v1/tool    body {"name":"工具名","args":{...}|"..."} 直调单个工具并返回结果文本(危险工具照常弹用户确认)
  *
  * 安全底线:
  *  - 默认关闭(设置开关), 非 debuggable 构建(release)直接拒绝启动

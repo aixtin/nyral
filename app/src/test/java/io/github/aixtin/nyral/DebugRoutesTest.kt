@@ -32,6 +32,7 @@ class DebugRoutesTest {
         assertEquals("GET /v1/ping", DebugRoutes.routeOf("GET", "/v1/ping"))
         assertEquals("GET /v1/status", DebugRoutes.routeOf("GET", "/v1/status"))
         assertEquals("GET /v1/file/read", DebugRoutes.routeOf("GET", "/v1/file/read"))
+        assertEquals("GET /v1/tool", DebugRoutes.routeOf("GET", "/v1/tool"))
     }
 
     @Test
@@ -43,6 +44,7 @@ class DebugRoutesTest {
         assertEquals("POST /v1/app/launch", DebugRoutes.routeOf("POST", "/v1/app/launch"))
         assertEquals("POST /v1/js/run", DebugRoutes.routeOf("POST", "/v1/js/run"))
         assertEquals("POST /v1/sh/run", DebugRoutes.routeOf("POST", "/v1/sh/run"))
+        assertEquals("POST /v1/tool", DebugRoutes.routeOf("POST", "/v1/tool"))
     }
 
     @Test

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  debug 构建专用明文策略(2026-12-15):
+  调试场景需要直连局域网明文 HTTP(如 atin 上的 mock 服务、本地调试端点),
+  debug 构建全局放开明文; release 仍走 main 的 network_security_config.xml 严格白名单。
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
