@@ -85,6 +85,13 @@ object VoiceSpeaker {
     /** 整段朗读的代际：每次发起合成时 +1，旧合成迟到的结束回调据此作废，不会误还新一次合成的音频焦点 */
     private var speakGen = 0
 
+    // ===== 流式轮次缓存（重听零请求）=====
+    /** 本轮流式音频的临时落盘文件与写入句柄：跨续念会话追加，轮次定局时改名入库 */
+    private var cacheTmp: java.io.File? = null
+    private var cacheOut: java.io.FileOutputStream? = null
+    /** 缓存入库后的最终路径（settleStream 定局时无 rowId/voice 上下文，提前记下） */
+    private var cacheFinal: java.io.File? = null
+
     /** 不实现 Listener 接口，避免改变本 object 的静态检查签名 */
     private fun streamListener(gen: Int): DeepSeekTtsStream.Listener =
         object : DeepSeekTtsStream.Listener {
@@ -130,6 +137,44 @@ object VoiceSpeaker {
         streamAborted = true
         streamText.reset()
         buf.setLength(0)
+        commitCache()
+    }
+
+    /** 轮次定局：临时缓存改名入库（空文件直接弃置），供重听零请求命中 */
+    private fun commitCache() {
+        try {
+            cacheOut?.close()
+        } catch (_: Exception) {
+        }
+        cacheOut = null
+        val tmp = cacheTmp
+        cacheTmp = null
+        val final = cacheFinal
+        cacheFinal = null
+        if (tmp == null || final == null) return
+        if (tmp.exists() && tmp.length() > 0L) {
+            if (tmp.renameTo(final)) {
+                Log.i(TAG, "stream cache saved bytes=" + final.length())
+                appCtx?.let { DeepSeekTts.trimCachePublic(it) }
+            } else {
+                Log.w(TAG, "stream cache rename failed")
+                tmp.delete()
+            }
+        } else {
+            tmp.delete()
+        }
+    }
+
+    /** 轮次作废（打断/出错/新轮开始）：丢弃未定局的临时缓存 */
+    private fun abortCache() {
+        try {
+            cacheOut?.close()
+        } catch (_: Exception) {
+        }
+        cacheOut = null
+        cacheTmp?.delete()
+        cacheTmp = null
+        cacheFinal = null
     }
 
     /** 引擎还在初始化时先攒着，ready 后一次性补播（否则第一句必丢） */
@@ -249,6 +294,7 @@ object VoiceSpeaker {
         streamGen++
         streamAborted = true
         streamText.reset()
+        abortCache()
         buf.setLength(0)
         inCode = false
         inflight.set(0)
@@ -266,6 +312,7 @@ object VoiceSpeaker {
         streamGen++
         streamAborted = true
         streamText.reset()
+        abortCache()
         buf.setLength(0)
         inCode = false
         VoiceState.set(false)
@@ -287,8 +334,29 @@ object VoiceSpeaker {
         if (streamOpened) streamResumes++
         streamOpened = true
         requestFocus()
+        if (cacheTmp == null) {
+            val final = DeepSeekTts.streamCacheFile(ctx, rowId, VoiceConfig.deepseekVoice(ctx))
+            cacheFinal = final
+            cacheTmp = java.io.File(final.absolutePath + ".tmp")
+            cacheOut = try {
+                java.io.FileOutputStream(cacheTmp)
+            } catch (_: Exception) {
+                cacheTmp = null
+                cacheFinal = null
+                null
+            }
+        }
+        val out = cacheOut
         val s = DeepSeekTtsStream(
-            rowId, VoiceConfig.deepseekVoice(ctx), VoiceConfig.deepseekKey(ctx), streamListener(++streamGen)
+            rowId, VoiceConfig.deepseekVoice(ctx), VoiceConfig.deepseekKey(ctx), streamListener(++streamGen),
+            onPcm = out?.let { o ->
+                { bytes ->
+                    try {
+                        o.write(bytes)
+                    } catch (_: Exception) {
+                    }
+                }
+            }
         )
         stream = s
         s.start()
@@ -483,6 +551,10 @@ object VoiceSpeaker {
         stop()
         val ctx = appCtx ?: return
         if (shouldUseStream(ctx)) {
+            // 缓存命中直接播本地音频，零请求零计费
+            val voice = VoiceConfig.deepseekVoice(ctx)
+            val gen = ++speakGen
+            if (DeepSeekTts.playStreamCache(ctx, rowId, voice) { ui.post { settleSpeak(gen) } }) return
             streamAborted = false
             streamMode = true
             streamOpened = false

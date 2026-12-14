@@ -36,6 +36,8 @@ internal class DeepSeekTtsStream(
     private val voice: String,
     private val key: String,
     private val listener: Listener,
+    /** 收到 PCM 帧时的旁路回调（缓存落盘用），不影响播放主链路 */
+    private val onPcm: ((ByteArray) -> Unit)? = null,
 ) {
     internal interface Listener {
         /** finish_text 之后服务端正常合成完毕，本轮朗读结束 */
@@ -113,6 +115,7 @@ internal class DeepSeekTtsStream(
                 val pcm = if (cancelled || settled.get()) ByteArray(0) else bytes.toByteArray()
                 if (pcm.isEmpty()) return
                 receivedBytes += pcm.size
+                onPcm?.invoke(pcm)
                 if (!audioStarted) {
                     audioStarted = true
                     VoiceState.set(true)

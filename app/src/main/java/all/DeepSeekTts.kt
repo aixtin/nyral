@@ -32,6 +32,41 @@ object DeepSeekTts {
 
     fun available(ctx: Context): Boolean = VoiceConfig.deepseekKey(ctx).isNotEmpty()
 
+    /** 流式朗读的轮次缓存：按 rowId+音色 命名（同一条回复的重听零请求），与整段缓存放同一目录共用清理 */
+    fun streamCacheFile(ctx: Context, rowId: Long, voice: String): java.io.File {
+        val dir = java.io.File(ctx.cacheDir, "tts")
+        if (!dir.exists()) dir.mkdirs()
+        val vh = java.security.MessageDigest.getInstance("SHA-1")
+            .digest(voice.toByteArray(Charsets.UTF_8))
+            .joinToString("") { String.format("%02x", it) }.take(8)
+        return java.io.File(dir, "s_" + rowId + "_" + vh + ".pcm")
+    }
+
+    /** 重听缓存命中：直接播本地 PCM，不发任何请求。返回是否命中 */
+    fun playStreamCache(ctx: Context, rowId: Long, voice: String, onEnd: (() -> Unit)? = null): Boolean {
+        val f = streamCacheFile(ctx, rowId, voice)
+        if (!f.exists() || f.length() <= 0L) return false
+        Log.i(TAG, "stream cache hit bytes=" + f.length())
+        cancelled = false
+        VoiceState.claim(rowId)
+        worker = Thread {
+            try {
+                VoiceState.set(true)
+                playPcm(f.readBytes())
+            } catch (e: Exception) {
+                Log.w(TAG, "playStreamCache: " + e.message)
+            } finally {
+                try {
+                    track?.pause()
+                    track?.flush()
+                } catch (_: Exception) {}
+                VoiceState.set(false)
+                onEnd?.invoke()
+            }
+        }.also { it.start() }
+        return true
+    }
+
     /**
      * 整段合成并播放。[onEnd] 在播放结束（读完 / 出错 / 被新的合成打断）时于后台线程回调一次，
      * 且只回调一次，用于交还音频焦点等收尾。
@@ -91,6 +126,9 @@ object DeepSeekTts {
 
     /** 缓存文件：按 文本+音色 的指纹命名，重听直接读文件，不再调接口 */
     /** 缓存封顶：念过的音频不清理会一直涨（24k/16bit 单声道每秒约 48KB） */
+    /** 流式缓存入库后触发清理（trimCache 为私有实现，此处开放给 VoiceSpeaker 调用） */
+    fun trimCachePublic(ctx: Context) = trimCache(ctx)
+
     private fun trimCache(ctx: Context) {
         try {
             val dir = java.io.File(ctx.cacheDir, "tts")
