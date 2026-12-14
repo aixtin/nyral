@@ -176,6 +176,14 @@ internal fun apiConfigThinkingEffortParams(id: String, model: String, effort: St
         // Qwen（Qwen3 等）：enable_thinking 布尔
         m.contains("qwen3") || label.contains("qwen") ->
             JSONObject().put("enable_thinking", effort != ApiConfig.THINK_OFF)
+        // NVIDIA NIM（Nemotron 3.5 等）：reasoning_effort none/low/high（2026-12-15，官方文档实查）
+        label.contains("nvidia") || m.contains("nemotron") || (p?.defaultBase ?: "").lowercase().contains("nvidia") -> when (effort) {
+            ApiConfig.THINK_OFF -> JSONObject().put("reasoning_effort", "none")
+            ApiConfig.THINK_LOW -> JSONObject().put("reasoning_effort", "low")
+            ApiConfig.THINK_ON, ApiConfig.THINK_MEDIUM, ApiConfig.THINK_HIGH, ApiConfig.THINK_ULTRA ->
+                JSONObject().put("reasoning_effort", "high")
+            else -> null
+        }
         // 其它厂商：暂无思考参数映射，忽略
         else -> null
     }
