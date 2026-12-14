@@ -20,8 +20,6 @@ internal fun LocalEngine.processRow(
     mode: Int,
     cb: LocalEngine.Callback,
     setMode: (Int) -> Unit,
-    answerGate: () -> String?,
-    restartOut: MutableList<String>,
     sink: (String) -> Unit
 ): Pair<String, String>? {
     when {
@@ -32,14 +30,15 @@ internal fun LocalEngine.processRow(
         }
         mode == MODE_NONE -> {
             when {
-                row.startsWith("思考:") || row.startsWith("思考：") -> {
+                // 2026-12-14: 前缀识别容错引号变体(『思考:』等, 实测 Nemotron 带引号输出致思考泄漏进正文)
+                ProtocolRow.isThink(row) -> {
                     if (ApiConfig.thinkingEffortOf(ApiConfig.providerId()) == ApiConfig.THINK_OFF) {
                         setMode(MODE_NONE)
                         return null
                     }
                     setMode(MODE_THINKING)
                     cb.onThinkingStart()
-                    val body = row.substring(3).trim()
+                    val body = ProtocolRow.body(row, "思考")
                     val ti = body.indexOf("TOOL:")
                     if (ti >= 0) {
                         val pre = body.substring(0, ti).trim()
@@ -49,15 +48,9 @@ internal fun LocalEngine.processRow(
                     }
                     if (body.isNotEmpty()) cb.onThinkingDelta(body)
                 }
-                row.startsWith("答案:") || row.startsWith("答案：") -> {
-                    val gate = answerGate()
-                    if (gate != null) {
-                        restartOut.add(gate)
-                        setMode(MODE_CONTENT)
-                        return null
-                    }
+                ProtocolRow.isAnswer(row) -> {
                     setMode(MODE_CONTENT)
-                    val t = row.substring(3).trim()
+                    val t = ProtocolRow.body(row, "答案")
                     if (t.isNotEmpty()) sink(t + "\n")
                 }
                 else -> {
@@ -68,17 +61,11 @@ internal fun LocalEngine.processRow(
         }
         mode == MODE_THINKING -> {
             when {
-                row.startsWith("答案:") || row.startsWith("答案：") -> {
-                    val gate = answerGate()
-                    if (gate != null) {
-                        restartOut.add(gate)
-                        cb.onThinkingEnd()
-                        setMode(MODE_CONTENT)
-                        return null
-                    }
+                // 2026-12-14: 同步容错引号变体
+                ProtocolRow.isAnswer(row) -> {
                     setMode(MODE_CONTENT)
                     cb.onThinkingEnd()
-                    val t = row.substring(3).trim()
+                    val t = ProtocolRow.body(row, "答案")
                     if (t.isNotEmpty()) sink(t + "\n")
                 }
                 else -> {

@@ -13,73 +13,48 @@ internal fun LocalEngine.buildRouteMessages(context: Context, history: String, a
             (if (it.hasProxy) " (经跳板 ${it.proxyHost}:${it.proxyPort})" else "")
     }
     val sshHint = if (sshList.isBlank()) "无(可在SSH配置中添加)" else "\n$sshList"
+    // 内置 OpenSSH 客户端(2026-12-15): 静态编译进 APK, 装机后位于原生库目录, sh_run 可直接执行
+    val bundledSsh = java.io.File(context.applicationInfo.nativeLibraryDir, "libnyral_ssh.so")
+    val sshBinHint = if (bundledSsh.exists())
+        "\n内置OpenSSH客户端(静态编译): ${bundledSsh.absolutePath}\n" +
+            "标准 ssh/scp/sftp 命令可直接用该绝对路径执行(如 ${bundledSsh.absolutePath} -p 端口 用户@主机 命令), " +
+            "支持 -o StrictHostKeyChecking=no / -o UserKnownHostsFile=/dev/null 等标准参数; 连接卡/文档上的标准 OpenSSH 命令可原样照抄, 把开头的 ssh 换成该绝对路径即可。"
+    else ""
     val thinkingOff = ApiConfig.thinkingEffortOf(ApiConfig.providerId()) == ApiConfig.THINK_OFF
     // 保留文本协议说明作为降级时模型兜底写法
-    val fmtRules = if (thinkingOff) {
-        "输出格式约定(重要):\n" +
-        "1. 直接回答, 禁止输出『思考:』前缀或任何思考过程;\n" +
-        "2. 需要调用工具时, 由系统提供的原生函数调用(function calling)发起, 无需手写『TOOL:』;\n" +
-        "3. 需要正式回答时, 直接输出正文, 不要前缀。\n" +
-        "收到工具结果后可继续发起函数调用或直接回答。一次(轮)可并行发起多个工具。"
-    } else {
-        "输出格式约定(重要):\n" +
-        "1. 思考过程必须逐行以『思考:』开头输出, 严禁把思考文本直接输出到正文(未标记『思考:』的内容会原样展示给用户, 思考泄漏=严重错误); 若不想思考可省略, 直接输出正文;\n" +
-        "2. 需要调用工具时, 使用系统提供的原生函数调用(function calling), 结构化的工具名与参数;\n" +
-        "3. 思考结束要回答时, 直接输出正文(可用『答案:』开头), 不要写『TOOL:』。\n" +
-        "收到工具结果后可继续思考或直接回答。一次(轮)可并行发起多个工具。"
-    }
+    // NVIDIA 源隔离(2026-12-14): Nemotron 照抄提示词里的『』记法, 仅 NVIDIA 源用裸标记写法, 其他厂商不变
+    val fmtRules = PromptText.fmtRules(thinkingOff)
     val personaName = PersonaConfig.aiName()
     val persona = PersonaConfig.aiPersona()
     UserConfig.init(context)
     // 人设块: 独立成段置于 system 最前部, 强约束措辞; 留空使用内置默认人设
-    val personaBlock = buildString {
-        append("【人设设定·必须严格遵守, 优先于其他一切文本约定】\n")
-        append("你的名字是" + personaName + "。")
-        if (persona.isNotEmpty()) {
-            append("\n" + persona)
-        } else {
-            append("\n你是一个智能 AI 助手, 名叫" + personaName + ", 回答干练、简洁、直接。")
-        }
-        append("\n请在每一轮回复中都切实遵守上述人设: 以该身份的口吻与行为方式回应, 不要脱离设定, 也不要复述本设定本身。\n\n")
-    }
+    val personaBlock = PromptText.personaBlock(personaName, persona)
     // 用户档案块: 对话对象基本信息, 仅作背景参考; 两项都空则不注入
     val uname = UserConfig.userName()
     val uhobby = UserConfig.userHobby()
-    val userBlock = if (uname.isBlank() && uhobby.isBlank()) "" else buildString {
-        append("\n【用户档案】你的对话对象的基本信息(仅作背景参考, 平时无需复述):\n")
-        if (uname.isNotBlank()) append("- 名字: $uname\n")
-        if (uhobby.isNotBlank()) append("- 爱好: $uhobby\n")
-    }
-    // 聊天模式且关闭 Markdown 时: 强制纯文本正文, 禁止 Markdown(放开 MD 后长文答案自然用 MD 排版, 不再加禁令)
-    val mdBan = if (ModeConfig.chatPlainText())
-        "\n当前为聊天模式: 一律用纯文本自然语言回答, 禁止输出任何 Markdown 标记(如 # 标题、**加粗**、`代码`、- 列表、[链接](url)、表格等), 直接输出正文。"
-    else
-        "\n回答时鼓励使用 Markdown(如 # 标题、- 列表、`代码`、代码块、表格等)增强可读性; 涉及对比或数据时优先用表格呈现。"
+    val userBlock = PromptText.userBlock(uname, uhobby)
     // video_frame 工具已整体切除(2026-11-29), 视觉多帧规则改为通用视频描述规则。
     // 按需注入(2026-11-30): 仅当本轮确有直发视频(模型具 CAP_VIDEO 且未禁直发)才注入;
     // 存量视频只发索引卡、不吃视频的模型更用不上, 常驻四行只添提示词负担与思考诱因
     val hasDirectVideo = attachments.any { it.mime.startsWith("video/") && !it.stored } &&
         ApiConfig.modelHasCap(ApiConfig.providerId(), ApiConfig.model(), ApiConfig.CAP_VIDEO) &&
         videoDirectDisabledKey != ApiConfig.providerId() + "|" + ApiConfig.model()
-    val visionBlock = if (!hasDirectVideo) "" else "\n【视频描述规则(重要)】当需要描述视频内容时:\n" +
-        "1. 必须按时间顺序描述: 明确指出各时间点/时间段的画面内容与光线/色彩差异;\n" +
-        "2. 禁止用开头画面代表整个视频; 下“全程/整段/整体如何”结论前, 必须先确认视频实际内容;\n" +
-        "3. 若视频前后差异明显(明暗、饱和度、内容变化等), 必须如实指出前后反差, 严禁说“全程一样”;\n" +
-        "4. 视频整体判断必须基于完整观察, 而不是只看其中某个片段。\n"
+    val visionBlock = if (!hasDirectVideo) "" else PromptText.VISION_RULE
     messages.put(JSONObject().put("role", "system").put("content",
         personaBlock + userBlock +
-        "根据用户需求选择工具。工具清单(名称+用途):\n" +
-        hotToolIndex(context).joinToString("\n") { (n, d) -> "- $n: $d" } +
-        "注: 回调列表仅常驻常用工具; 想用索引中未列出的工具时, 先调 tool_detail(name) 获取规格并激活, 激活后即可直接调用。\n" +
+        // 工具发现入口(2026-12-14): 内置工具已全量进函数清单(含完整描述), 索引行删除;
+        // 本提示仅对未下发的 MCP 工具生效: 先 tool_detail(name) 激活。
+        PromptText.TOOL_ACTIVATE_HINT +
         buildMcpIndex() +
         "\n可用SSH连接:$sshHint\n" +
-        "调用方式: 使用系统提供的 function calling 原生工具调用(工具名与 JSON 参数已由系统给出 schema), 一次(轮)可并行发起多个工具; 不要自己发明不存在的工具名。\n" +
-        shellBanPrompt() +
-        "记忆使用: 若所需信息可能来自与此用户过去的对话且当前上下文未提及, 应调用 memory_search 查证后再回答; 工具调用过程中拿不准时也先查记忆再作答。\n" +
+        sshBinHint +
+        PromptText.TOOL_CALLING_RULE +
+        PromptText.SHELL_BAN +
+        PromptText.MEMORY_RULE +
         (if (memInject.isNullOrBlank()) "" else memInject + "\n") +
         (if (patHint.isNullOrBlank()) "" else patHint + "\n") +
         (if (interruptHint.isNullOrBlank()) "" else "\n" + interruptHint + "\n") +
-        fmtRules + mdBan + visionBlock))
+        fmtRules + PromptText.DEFAULT_RULES_SCOPE + PromptText.FORMAT + PromptText.ACTION + PromptText.AFTER_TOOLS + visionBlock))
     if (attachments.isEmpty()) {
         messages.put(JSONObject().put("role", "user").put("content", history))
     } else {

@@ -170,6 +170,10 @@ internal fun MemoryDb.openInit(db: SQLiteDatabase) {
     // 不再单独分组; 档案表保留(空表无害), 老报告仍可查
     db.execSQL("UPDATE sessions SET kind = 0 WHERE kind = 2")
 
+    // 会话池合并(2026-12-14): 皮肤不再隔离会话。存量 chat 皮肤(mode=1)会话统一并入 mode=0,
+    // 否则列表按 mode=0 过滤后这批会话整体消失。幂等: 已归零时影响 0 行。
+    db.execSQL("UPDATE sessions SET mode = 0 WHERE mode <> 0")
+
     // 防 SQLiteBlobTooBigException：单字段超限则截断（CursorWindow 单值上限约 1MB，200KB 留足余量）
     val maxLen = MemoryDb.MAX_FIELD_LEN
     for (col in listOf("content", "thinking", "tools", "timeline", "rendered")) {

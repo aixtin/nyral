@@ -277,14 +277,7 @@ object MemoryKeeper {
         if (content.isBlank()) return null
         val text = content.take(MAX_INDEX_TEXT)
         val messages = JSONArray()
-        messages.put(JSONObject().put("role", "system").put("content",
-            "你是对话索引器(记忆管家)。把下面这一条对话记忆提炼为一行索引, 四段用竖线 | 分隔, " +
-                "格式: 标题|状态|触发词|锚点。\n" +
-                "标题: 不超过15字, 概括这条记忆讲的是什么, 不要带书名号、引号、序号。\n" +
-                "状态: 只能填 未分类/进行中/待办/已完成/已废弃 之一。\n" +
-                "触发词: 3~5 个, 用顿号分隔, 优先保留专有名词、项目名、文件名、命令名。\n" +
-                "锚点: 不超过30字, 概括关键结论或决定。\n" +
-                "只输出这一行, 不要解释, 不要换行, 不要加任何前缀。"))
+        messages.put(JSONObject().put("role", "system").put("content", PromptText.MEMORY_INDEX_SYSTEM))
         messages.put(JSONObject().put("role", "user").put("content", text))
 
         val body = JSONObject()

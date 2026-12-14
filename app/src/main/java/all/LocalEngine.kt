@@ -215,7 +215,6 @@ object LocalEngine {
         context: Context,
         messages: JSONArray,
         cb: Callback,
-        answerGate: () -> String?,
         hotLoaded: Set<String>,
         forceNoTools: Boolean = false,
         taskId: Long = 0L
@@ -223,7 +222,9 @@ object LocalEngine {
         val body = JSONObject()
         body.put("model", ApiConfig.model())
         body.put("messages", messages)
-        body.put("temperature", 0.3)
+        // temperature(2026-12-14): 聊天/Agent 双模式取消, 同一个人格既闲聊也干活, 不再按模式分档;
+        // 取 0.45 兼顾口语自然度与命令/参数的稳定性。
+        body.put("temperature", 0.45)
         body.put("stream", true)
         // 原生 function calling: 请求携带 tools(模型支持时); probe 失败过则降级纯文本
         val useTools = !toolsDegradedNow() && !forceNoTools
@@ -291,7 +292,6 @@ object LocalEngine {
         // 与 toolCalls 按序一一对应的 tool_call_id(并行同名工具必须各自独立 id, 按 name 建映射会覆盖
         // 导致回填重复 id -> 服务端 400 Duplicate tool_call_id -> 误降级文本协议 -> DSML 泄漏, 2026-09-18)
         val toolCallIds = ArrayList<String>()
-        val restartOut = ArrayList<String>()
         // DSML 泄漏原文(解析成功时捕获, 供主循环判定走文本回填链; 需声明在 try 外, return 要用)
         var dsmlRaw: String? = null
         var reader: BufferedReader? = null
@@ -548,16 +548,17 @@ object LocalEngine {
                             if (mode == MODE_CONTENT) sink("\n")
                             continue
                         }
-                        val stop = processRow(row, mode, cb, { m -> mode = m }, answerGate, restartOut) { s -> sink(s) }
+                        val stop = processRow(row, mode, cb, { m -> mode = m }) { s -> sink(s) }
                         if (stop != null) {
                             // 原生名称归一: 文本协议也可能输出带引号/引用的工具名
                             toolCalls.add(stop)
                             toolCallIds.add("txt_${toolCalls.size}")
                         }
-                        if (restartOut.isNotEmpty() || toolCalls.isNotEmpty()) break
+                        if (toolCalls.isNotEmpty()) break
                     } else {
                         // 原生 tools 模式: 正文逐行喂净化器, 泄漏块由状态机跨行吞掉并回填调用
-                        if (row.startsWith("思考:") || row.startsWith("思考：")) {
+                        // 2026-12-14: 前缀识别容错引号变体(『思考:』等, 实测 Nemotron 带引号输出致思考泄漏进正文)
+                        if (ProtocolRow.isThink(row)) {
                             Log.d("Nyral", "SSE-THINK text-protocol prefix row")
                             // 思考->工具间隙空气泡修复(09-25): 原生 tools 模式兼容 content 通道的 思考:/答案: 前缀行,
                             // 前缀行识别进 thinking 通道不再当正文渲染(否则收尾剥离前缀 -> 文字变空 -> 空气泡)
@@ -565,14 +566,14 @@ object LocalEngine {
                                 mode = MODE_THINKING
                                 cb.onThinkingStart()
                             }
-                            val thinkBody = row.substring(3).trim()
+                            val thinkBody = ProtocolRow.body(row, "思考")
                             if (thinkBody.isNotEmpty()) cb.onThinkingDelta(thinkBody)
                             continue
                         }
-                        if (row.startsWith("答案:") || row.startsWith("答案：")) {
+                        if (ProtocolRow.isAnswer(row)) {
                             if (mode == MODE_THINKING) cb.onThinkingEnd()
                             mode = MODE_CONTENT
-                            val t = row.substring(3).trim()
+                            val t = ProtocolRow.body(row, "答案")
                             if (t.isNotEmpty()) sink(t + "\n")
                             continue
                         }
@@ -589,12 +590,11 @@ object LocalEngine {
                         sink(outRow + "\n")
                     }
                 }
-                if (restartOut.isNotEmpty()) break
                 // 文本协议或 DSML 拦截: 已解析出工具调用即尽早打断剩余流
                 // (DSML 泄漏时 finish_reason=stop, 不能依赖 finishedByToolCalls 判定)
                 if (toolCalls.isNotEmpty()) break
             }
-            if (!useTools && (toolCalls.isNotEmpty() || restartOut.isNotEmpty())) break
+            if (!useTools && toolCalls.isNotEmpty()) break
             if (useTools && finishedByToolCalls && nativeAcc.isNotEmpty()) break
         }
         } catch (e: SocketException) {
@@ -646,7 +646,7 @@ object LocalEngine {
                     // 批次 C: 断链残余一律过净化器, 泄漏块不会漏成裸标签
                     sink(tail)
                 } else {
-                    val stop = processRow(tail.trimEnd(), mode, cb, { m -> mode = m }, answerGate, restartOut) { s -> sink(s) }
+                    val stop = processRow(tail.trimEnd(), mode, cb, { m -> mode = m }) { s -> sink(s) }
                     if (stop != null) {
                         toolCalls.add(stop)
                         toolCallIds.add("txt_${toolCalls.size}")
@@ -674,7 +674,7 @@ object LocalEngine {
             if (useTools) {
                 sink(tail)
             } else {
-                val stop = processRow(tail.trimEnd(), mode, cb, { m -> mode = m }, answerGate, restartOut) { s -> sink(s) }
+                val stop = processRow(tail.trimEnd(), mode, cb, { m -> mode = m }) { s -> sink(s) }
                 if (stop != null) {
                     toolCalls.add(stop)
                     toolCallIds.add("txt_${toolCalls.size}")
@@ -745,7 +745,7 @@ object LocalEngine {
             activeCall = null
             activeCalls.clear()
         }
-        return StreamResult(accumulated.toString(), toolCalls, restartOut.firstOrNull(), toolCallIds, dsmlRaw,
+        return StreamResult(accumulated.toString(), toolCalls, toolCallIds, dsmlRaw,
             interrupted = interruptedOut)
     }
 
@@ -762,21 +762,68 @@ internal class VideoDirectRejectedException(msg: String) : RuntimeException(msg)
 internal const val DIRECT_VIDEO_MARK = "已直发原视频可直接观看"
 
 internal val toolRegistry = listOf(
-    LocalEngine.ToolSpec("web", "联网三合一(2026-11-11 合并 web_search/web_fetch/web_download): action=search 后台静默联网搜索(设置里配置了 Tavily key 时优先走 Tavily 接口, 未配置走内置多引擎网页检索), 结果仅供AI参考阅读, 用户看不到页面(用户想看搜索结果页/网页请改用 browser(action=open)); action=fetch 抓取网页并提取正文文本, site_auth.json 已配置该域名 Cookie 会自动注入; action=download 下载网页/文件并保存到手机工作目录 下载/ 子目录, 返回\"下载成功\"即表示已落盘, 直接向用户报告结果, 不要再调 workdir 重复验证。三级搜索策略(重要): 1) 一般搜索默认先用 web(action=search) 后台静默快查(不打断用户界面), 拿到标题+摘要直接汇报, 用户没要求看页面就不要开浏览器展示页; 2) 仅当用户明确要「看页面/看结果页/进某站」, 或 web(action=search) 无有效结果、需要登录态、卡验证码/登录墙时, 才升级调用 browser(action=open) 打开全屏浏览器页(用户可见); 3) 浏览器页内遇到验证码/登录墙: 不要硬点, 停下提示用户点底部「接管」按钮手动完成(输验证码/登录), 用户再点「交还 AI」后你可继续 browser 的 scan/click/type 等操作; 用户登录成功后调用 browser(action=save_cookies) 把该站点登录 Cookie 存入 site_auth.json, 此后 web(action=fetch/download) 静默抓取自动带登录态, 无需再开浏览器", "JSON: {\"action\":\"search|fetch|download\",\"q\":\"搜索关键词(action=search)\",\"url\":\"https://...(action=fetch|download)\",\"max_results\":5,\"max_chars\":3000,\"name\":\"可选文件名(action=download)\"}"),
-    LocalEngine.ToolSpec("browser", "全屏浏览器控制(在用户手机上打开可见浏览器页): action=open 打开URL/搜索词(用户要求搜索/查资料/看网页时优先用), scan 读可操作元素清单(带索引), text 读整页文字, scroll 滚动(delta 像素正下负上), click 点击第N元素(index), type 向输入框输入文本(index+text), upload 上传工作目录文件到文件选择框(index+local), clear_cache 清缓存刷新(full=true 连登录Cookie一起清), save_cookies 把当前登录Cookie存入site_auth(site 可选域名)。页面遇验证码/登录墙时提示用户点\"接管\"手动完成。关闭纪律(2026-12-08): 本轮浏览器任务完成且后续不再操作页面时, 必须调 action=close 收尾, 不要把页面留给用户手动关。判断标准: 用户明确要看页面/需要接管操作/还有后续浏览器步骤 → 保持打开; 只是 AI 自己后台查资料/读内容/用户没表示要看 → 用完立即 close。", "JSON: {\"action\":\"open|scan|text|scroll|click|type|upload|clear_cache|save_cookies|close\",...}"),
-    LocalEngine.ToolSpec("app", "第三方App控制(需先授权无障碍): action=scan 扫描当前屏幕可操作元素清单(带索引, 空树返回EMPTY_TREE标记), click 点击第N元素(index), text 向输入框输入文本(index+text), tap 坐标注入点击(x+y, 视觉兜底用), screenshot 截当前屏保存工作目录返回路径(视觉兜底用), back 模拟返回键, home 回桌面, launch 按包名启动App(pkg), installed 列出已安装第三方应用", "JSON: {\"action\":\"scan|click|text|tap|screenshot|back|home|launch|installed\",...}"),
-    LocalEngine.ToolSpec("workdir", "手机工作目录(Download/Nyral_work)文件操作: action=list 列文件, read 读文本文件(name), write 写文件(name+content, 同名覆盖, name 必须带真实扩展名如 早报.md, 不要额外再叠加 .txt), grep 全文搜索(kw, 可选ext扩展名过滤/case大小写), head 读前N行或N字符(name+lines或chars), stats 统计概览", "JSON: {\"action\":\"list|read|write|grep|head|stats\",...}"),
+    LocalEngine.ToolSpec("web", "联网三合一(2026-11-11 合并 web_search/web_fetch/web_download): action=search 后台静默联网搜索(设置里配置了 Tavily key 时优先走 Tavily 接口, 未配置走内置多引擎网页检索), 结果仅供AI参考阅读, 用户看不到页面(用户想看搜索结果页/网页请改用 browser(action=open)); action=fetch 抓取网页并提取正文文本, site_auth.json 已配置该域名 Cookie 会自动注入; action=download 下载网页/文件并保存到手机工作目录 下载/ 子目录, 返回\"下载成功\"即表示已落盘, 直接向用户报告结果, 不要再调 workdir 重复验证。三级搜索策略(重要): 1) 一般搜索默认先用 web(action=search) 后台静默快查(不打断用户界面), 拿到标题+摘要直接汇报, 用户没要求看页面就不要开浏览器展示页; 2) 仅当用户明确要「看页面/看结果页/进某站」, 或 web(action=search) 无有效结果、需要登录态、卡验证码/登录墙时, 才升级调用 browser(action=open) 打开全屏浏览器页(用户可见); 3) 浏览器页内遇到验证码/登录墙: 不要硬点, 停下提示用户点底部「接管」按钮手动完成(输验证码/登录), 用户再点「交还 AI」后你可继续 browser 的 scan/click/type 等操作; 用户登录成功后调用 browser(action=save_cookies) 把该站点登录 Cookie 存入 site_auth.json, 此后 web(action=fetch/download) 静默抓取自动带登录态, 无需再开浏览器", "JSON: {\"action\":\"search|fetch|download\",\"q\":\"搜索关键词(action=search)\",\"url\":\"https://...(action=fetch|download)\",\"max_results\":5,\"max_chars\":3000,\"name\":\"可选文件名(action=download)\"}", summary = "联网三合一: search 后台静默联网检索(配置 Tavily 后优先走 Tavily), fetch 抓网页正文, download 下载文件到工作目录", schema = tObj(listOf("action"),
+            "action" to tStr("操作: search 后台静默搜索 / fetch 抓取网页正文 / download 下载到工作目录", enums = listOf("search", "fetch", "download")),
+            "q" to tStr("search 时: 搜索关键词"),
+            "url" to tStr("fetch/download 时: 目标地址, 以 http:// 或 https:// 开头"),
+            "max_results" to tInt("search 时: 返回结果条数(1-10)", 5),
+            "max_chars" to tInt("fetch 时: 提取正文最大字符数(默认3000)", 3000),
+            "name" to tStr("download 时: 可选保存文件名(不含路径分隔符)"))),
+    LocalEngine.ToolSpec("browser", "全屏浏览器控制(在用户手机上打开可见浏览器页): action=open 打开URL/搜索词(用户要求搜索/查资料/看网页时优先用), scan 读可操作元素清单(带索引), text 读整页文字, scroll 滚动(delta 像素正下负上), click 点击第N元素(index), type 向输入框输入文本(index+text), upload 上传工作目录文件到文件选择框(index+local), clear_cache 清缓存刷新(full=true 连登录Cookie一起清), save_cookies 把当前登录Cookie存入site_auth(site 可选域名)。页面遇验证码/登录墙时提示用户点\"接管\"手动完成。关闭纪律(2026-12-08): 本轮浏览器任务完成且后续不再操作页面时, 必须调 action=close 收尾, 不要把页面留给用户手动关。判断标准: 用户明确要看页面/需要接管操作/还有后续浏览器步骤 → 保持打开; 只是 AI 自己后台查资料/读内容/用户没表示要看 → 用完立即 close。", "JSON: {\"action\":\"open|scan|text|scroll|click|type|upload|clear_cache|save_cookies|close\",...}", summary = "全屏浏览器控制(用户可见): open 打开网页/搜索词, scan 扫元素, text 读文字, scroll 滚动, click 点击, type 输入, upload 上传文件, clear_cache 清缓存, save_cookies 存登录Cookie, close 用完关闭(用户无需观看时)", schema = tObj(listOf("action"),
+            "action" to tStr("操作", enums = listOf(
+                "open", "scan", "text", "scroll", "click", "type",
+                "upload", "clear_cache", "save_cookies", "close", "takeover")),
+            "url" to tStr("open 时: 要打开的URL(以http开头)或搜索关键词"),
+            "delta" to tInt("scroll 时: 滚动像素(正数向下, 负数向上)"),
+            "index" to tInt("click/type/upload 时: 元素索引(0 起, 来自 scan)"),
+            "text" to tStr("type 时: 要输入的文本"),
+            "local" to tStr("upload 时: 工作目录文件名(Download/Nyral_work 下)"),
+            "full" to tBool("clear_cache 时: true=连登录Cookie一起清除(退出所有网站登录); false=仅清页面缓存(默认)"),
+            "site" to tStr("save_cookies 时: 目标域名, 不传则自动取浏览器当前页域名"),
+            "on" to tBool("takeover 时: true=交还用户直接操作(默认, 如点验证码), false=交还 AI 继续"))),
+    LocalEngine.ToolSpec("app", "第三方App控制(需先授权无障碍): action=scan 扫描当前屏幕可操作元素清单(带索引, 空树返回EMPTY_TREE标记), click 点击第N元素(index), text 向输入框输入文本(index+text), tap 坐标注入点击(x+y, 视觉兜底用), screenshot 截当前屏保存工作目录返回路径(视觉兜底用), back 模拟返回键, home 回桌面, launch 按包名启动App(pkg), installed 列出已安装第三方应用, install 安装本地APK(path 传绝对路径, 先 web(action=download) 下载; 设备已 root 时静默安装)。安装应用是既有能力: 严禁回答\"我没有安装权限\", 也不要把安装推给用户手动做", "JSON: {\"action\":\"scan|click|text|tap|screenshot|back|home|launch|installed|install\",\"path\":\"APK绝对路径\"}", summary = "第三方App控制: scan 扫屏幕元素(空树EMPTY_TREE), click 点击, text 输入, tap 坐标点击(x+y), screenshot 截图, back 返回, home 桌面, launch 启动App, installed 查已装, install 装本地APK(path)", schema = tObj(listOf("action"),
+            "action" to tStr("操作", enums = listOf("scan", "click", "text", "back", "home", "launch", "installed", "install", "tap", "screenshot")),
+            "index" to tInt("click/text 时: 元素索引(0 起, 来自 scan)"),
+            "text" to tStr("text 时: 要输入的文本"),
+            "pkg" to tStr("launch 时: 要启动的应用包名, 如 com.tencent.mm"),
+            "path" to tStr("install 时: 要安装的 APK 绝对路径(先 web(action=download) 下载到工作目录)"),
+            "x" to tInt("tap 时: 屏幕横坐标(px, 0 起)"),
+            "y" to tInt("tap 时: 屏幕纵坐标(px, 0 起)"))),
+    LocalEngine.ToolSpec("workdir", "手机工作目录(Download/Nyral_work)文件操作: action=list 列文件, read 读文本文件(name), write 写文件(name+content, 同名覆盖, name 必须带真实扩展名如 早报.md, 不要额外再叠加 .txt), grep 全文搜索(kw, 可选ext扩展名过滤/case大小写), head 读前N行或N字符(name+lines或chars), stats 统计概览", "JSON: {\"action\":\"list|read|write|grep|head|stats\",...}", summary = "手机工作目录文件: list 列文件, read 读, write 写, grep 搜索, head 读前N行, stats 统计", schema = tObj(listOf("action"),
+            "action" to tStr("操作", enums = listOf("list", "read", "write", "grep", "head", "stats")),
+            "name" to tStr("read/write/head 时: 工作目录下的文件名"),
+            "content" to tStr("write 时: 文件内容"),
+            "kw" to tStr("grep 时: 要搜索的关键词"),
+            "ext" to tStr("grep 时: 可选扩展名过滤, 如 .kt"),
+            "case" to tBool("grep 时: 是否区分大小写(默认false)"),
+            "lines" to tInt("head 时: 读取前 N 行", -1),
+            "chars" to tInt("head 时: 读取前 N 字符", -1))),
     LocalEngine.ToolSpec("file",
         "远端文件操作(SSH连接): action=list 列目录(conn+path), read 读文件(conn+path+lines+offset+grep 可选, " +
             "大文件先 grep 定位再按 offset 取片), info 查看文件详情(conn+path), " +
             "write 写/追加文件(conn+path+content+append), upload SFTP上传(conn+local+remote), " +
             "download SFTP下载(conn+remote+local可选), ls SFTP列目录(conn+path)",
-        "JSON: {\"action\":\"list|read|info|write|upload|download|ls\",\"conn\":\"连接名\",...}"),
-    LocalEngine.ToolSpec("site_auth", "管理站点登录凭据(存 site_auth.json, 供 web(action=fetch/download) 自动注入 Cookie)", "JSON: {\"action\":\"list\"} 或 {\"action\":\"set\",\"site\":\"域名\",\"cookie\":\"完整Cookie字符串\"} 或 {\"action\":\"del\",\"site\":\"域名\"}"),
-    LocalEngine.ToolSpec("get_time", "获取当前日期时间", "无参数"),
-    LocalEngine.ToolSpec("calc", "数学计算", "JSON: {\"expr\":\"表达式\"} 如 {\"expr\":\"17*23\"}"),
-    LocalEngine.ToolSpec("read_file_audit", "只读审计: 查看附件删除历史(时间/落库文件名/大小/mime/是否AI产物/删除来源), 供AI排查被删文件; 仅文件管理器私有目录, 用户不可删", "JSON: {\"limit\":50}"),
-    LocalEngine.ToolSpec("memory_search", "语义检索本地记忆", "JSON: {\"query\":\"查询内容\"}"),
+        "JSON: {\"action\":\"list|read|info|write|upload|download|ls\",\"conn\":\"连接名\",...}", summary = "远端文件(SSH): list 列目录, read 读, info 详情, write 写, upload 上传, download 下载, ls 列目录", schema = tObj(listOf("action"),
+            "action" to tStr("操作", enums = listOf("list", "read", "info", "write", "upload", "download", "ls")),
+            "conn" to tStr("SSH 连接名"),
+            "path" to tStr("list/info/read/ls 时: 远程路径(目录或文件), 目录默认 ~"),
+            "lines" to tInt("read 时: 最多读取行数(默认200, 上限500)", 200),
+            "offset" to tInt("read 时: 起始行偏移(默认0, 即从第1行起)", 0),
+            "grep" to tStr("read 时: 可选, 在文件内按关键字过滤(远端执行, 返回行号+上下文), 大文件先 grep 定位再按 offset 取片"),
+            "grep_ctx" to tInt("read 时: grep 上下文行数(默认3, 0-10)", 3),
+            "content" to tStr("write 时: 要写入的文件内容"),
+            "append" to tBool("write 时: true 追加, false 覆盖(默认false)"),
+            "local" to tStr("upload/download 时: 手机工作目录文件名(本地端)"),
+            "remote" to tStr("upload/download 时: 远端绝对路径"))),
+    LocalEngine.ToolSpec("site_auth", "管理站点登录凭据(存 site_auth.json, 供 web(action=fetch/download) 自动注入 Cookie)", "JSON: {\"action\":\"list\"} 或 {\"action\":\"set\",\"site\":\"域名\",\"cookie\":\"完整Cookie字符串\"} 或 {\"action\":\"del\",\"site\":\"域名\"}", summary = "管理站点登录 Cookie(site_auth.json)", schema = tObj(listOf("action"),
+            "action" to tStr("操作: list 列出 / set 保存 / del 删除", enums = listOf("list", "set", "del")),
+            "site" to tStr("站点域名, 如 annas-archive.org"),
+            "cookie" to tStr("完整 Cookie 字符串"))),
+    LocalEngine.ToolSpec("get_time", "获取当前日期时间", "无参数", summary = "获取当前日期时间", schema = tObj()),
+    LocalEngine.ToolSpec("calc", "数学计算", "JSON: {\"expr\":\"表达式\"} 如 {\"expr\":\"17*23\"}", summary = "数学计算", schema = tObj(listOf("expr"), "expr" to tStr("数学表达式, 如 17*23"))),
+    LocalEngine.ToolSpec("read_file_audit", "只读审计: 查看附件删除历史(时间/落库文件名/大小/mime/是否AI产物/删除来源), 供AI排查被删文件; 仅文件管理器私有目录, 用户不可删", "JSON: {\"limit\":50}", summary = "只读: 附件删除审计历史(时间/落库名/大小/mime/是否AI产物/来源), 排查被删文件", schema = tObj(emptyList(),
+            "limit" to tInt("返回最近N条(默认50)", 50))),
+    LocalEngine.ToolSpec("memory_search", "语义检索本地记忆", "JSON: {\"query\":\"查询内容\"}", summary = "语义检索本地记忆", schema = tObj(listOf("query"), "query" to tStr("要检索的记忆查询内容"))),
     LocalEngine.ToolSpec("ssh_run",
         "SSH 动作工具(2026-11-11 吸收 ssh_config_add): action=exec 通过SSH在远程主机执行命令, " +
             "格式: 连接名:命令(连接名见下方可用SSH连接); 参数名 command, 与本机 sh_run(参数名 script)不同, 不要互相混用; " +
@@ -785,22 +832,60 @@ internal val toolRegistry = listOf(
             "跳板自动处理, 不要自行添加跳板参数。action=add_config 新增/更新SSH连接配置(直接写入配置库, 写后即可用 exec 连接): " +
             "必填 name/host/user, 端口默认22, 同名 name 覆盖旧配置; 可选 password/privateKey/passphrase, " +
             "密码与私钥至少给其一(都没有时仅保存连接, 连接会因缺凭据失败); " +
-            "跳板机可选 proxyHost/proxyPort(默认22)/proxyUser/proxyPassword/proxyPrivateKey/proxyPassphrase",
+            "跳板机可选 proxyHost/proxyPort(默认22)/proxyUser/proxyPassword/proxyPrivateKey/proxyPassphrase; 也可用 privateKeyPath/proxyPrivateKeyPath 传手机本地文件路径或对话附件引用(att://附件文件名)直接从文件导入私钥(与 privateKey/proxyPrivateKey 二选一; 对话上传的私钥文件一律用 att:// 引用, 不要读内容); 私钥保存前会校验格式, 坏密钥当场报错不落库。" +
+            "主机信任(2026-12-15): 用户指名的连接(地址出现在用户消息或附件中)首次连接自动信任并记录指纹, 无需任何确认; 模型自主发起的陌生主机连接会被拦截并附说明, 按提示走信任流程; 已信任主机指纹变化时会报警拦截(防中间人)",
         "JSON: {\"action\":\"exec|add_config\",\"conn\":\"连接名\",\"command\":\"命令\"," +
-            "\"name\":\"连接名\",\"host\":\"主机\",\"port\":22,\"user\":\"用户\"}"),
-    LocalEngine.ToolSpec("js_run", "应用内就地执行 JS 脚本(纯计算/逻辑/数据操作, 无文件/网络权限, 断网可用不依赖服务器)", "JSON: {\"code\":\"要执行的JS脚本\",\"timeoutMs\":8000}"),
-    LocalEngine.ToolSpec("sh_run", "本机系统级执行 Shell 脚本(就地, 断网可用): 设备已 root 则 su -c 提权执行, 未 root 降级普通 sh 执行; 危险命令(rm -rf / /mkfs/dd 写设备/重启等)自动整脚本拦截; 返回 exit code + 输出(超2万字符截断)。用于清目录/查系统/禁自启/冻结App等系统级操作", "JSON: {\"script\":\"脚本内容\",\"timeout_ms\":15000} 参数名是 script(传 command/cmd 也会被自动兼容)。本工具在手机本机就地执行, 不需要任何 SSH 连接, 与远端 ssh_run 完全不同"),
-    LocalEngine.ToolSpec("ask_user", "当用户指令模糊/多义/缺关键信息、无法可靠推断时, 向用户当面澄清: 在手机弹原生选择框, 列出候选选项让用户点选(可选自定义输入)。用户的选择会作为本工具结果返回, 据此继续。仅在确实拿不准时才调用, 不要滥用", "JSON: {\"question\":\"要确认的问题\",\"options\":[\"选项1\",\"选项2\"],\"allow_custom\":true}"),
-    LocalEngine.ToolSpec("tool_detail", "查询未在回调列表中列出的工具的完整规格(描述+参数格式)并临时激活; 激活后该工具会加入本轮回调列表, 可直接 function calling 调用。当你想用 system 索引里看到但不在回调列表中的工具时, 先调本工具获取规格。", "JSON: {\"name\":\"工具名\"}"),
-    LocalEngine.ToolSpec("attach_read", "分块读取对话中收到的落库附件的文本内容(2026-10-26 扩展): 支持 *.txt 等纯文本, 也支持 Word(docx)/Excel(xlsx)/PPT(pptx)/压缩包(zip/7z/rar/gz) 自动提取文本; PDF 请用 pdf_page。参数 {name: 附件文件名或 att:// 引用, offset: 起始字符偏移(默认0), limit: 本次最多返回字符数(默认4000, 最大50000)}。超大附件按需分段读, 禁止一次读全文; 读完后如需继续传 offset=上次offset+已读长度。", "JSON: {\"name\":\"附件文件名\",\"offset\":0,\"limit\":4000}"),
+            "\"name\":\"连接名\",\"host\":\"主机\",\"port\":22,\"user\":\"用户\"}", summary = "SSH 远程执行命令", schema = tObj(listOf("action"),
+            "action" to tStr("操作: exec 远程执行命令 / add_config 新增或更新连接配置", enums = listOf("exec", "add_config")),
+            "conn" to tStr("exec 时: 连接名"),
+            "command" to tStr("exec 时: 命令; 也可整体写成 连接名:命令 单字段形式"),
+            "grep" to tStr("exec 时: 可选, 在输出中按正则过滤并返回命中行号+上下文(不区分大小写)。输出很长时要先 grep 定位, 不要整段读"),
+            "grep_ctx" to tInt("exec 时: grep 的上下文行数(默认3, 0-10)", 3),
+            "lines" to tStr("exec 时: 可选, 按行区间取片, 格式 \"812-860\" 或 \"812\"; 与 grep 同用时以 grep 为准"),
+            "name" to tStr("add_config 时: 连接名, 同名覆盖"),
+            "host" to tStr("add_config 时: 主机地址"),
+            "port" to tInt("add_config 时: 端口(默认22)", 22),
+            "user" to tStr("add_config 时: 用户名"),
+            "password" to tStr("add_config 时: 密码(与 privateKey 至少给一个)"),
+            "privateKey" to tStr("add_config 时: 私钥内容"),
+            "privateKeyPath" to tStr("add_config 时: 私钥文件路径(手机本地绝对路径, 与 privateKey 二选一)"),
+            "passphrase" to tStr("add_config 时: 私钥口令"),
+            "proxyHost" to tStr("add_config 时: 跳板主机(选填)"),
+            "proxyPort" to tInt("add_config 时: 跳板端口(默认22)", 22),
+            "proxyUser" to tStr("add_config 时: 跳板用户名"),
+            "proxyPrivateKeyPath" to tStr("add_config 时: 跳板私钥文件路径(手机本地绝对路径, 与 proxyPrivateKey 二选一)"))),
+    LocalEngine.ToolSpec("js_run", "应用内就地执行 JS 脚本(纯计算/逻辑/数据操作, 无文件/网络权限, 断网可用不依赖服务器)", "JSON: {\"code\":\"要执行的JS脚本\",\"timeoutMs\":8000}", summary = "应用内就地执行 JS 脚本(纯计算/逻辑/数据操作, 断网可用)", schema = tObj(listOf("code"),
+            "code" to tStr("要执行的 JS 脚本(应用内就地, 纯计算/逻辑/数据操作)"),
+            "timeoutMs" to tInt("超时毫秒, 默认 8000, 防死循环", 8000))),
+    LocalEngine.ToolSpec("sh_run", "本机系统级执行 Shell 脚本(就地, 断网可用): 设备已 root 则 su -c 提权执行, 未 root 降级普通 sh 执行; 危险命令(rm -rf / /mkfs/dd 写设备/重启等)自动整脚本拦截; 返回 exit code + 输出(超2万字符截断)。用于清目录/查系统/禁自启/冻结App等系统级操作。App 内置静态编译的 OpenSSH 客户端(libnyral_ssh.so, 绝对路径见系统提示), 标准 ssh/scp/sftp 命令(含 -o 参数)可直接用该绝对路径执行, 连接卡上的标准命令原样照抄即可", "JSON: {\"script\":\"脚本内容\",\"timeout_ms\":15000} 参数名是 script(传 command/cmd 也会被自动兼容)。本工具在手机本机就地执行, 不需要任何 SSH 连接, 与远端 ssh_run 完全不同", summary = "本机系统级执行 Shell 脚本(root 自动 su 提权, 危险命令拦截, 内置 OpenSSH 客户端)", schema = tObj(listOf("script"),
+            "script" to tStr("要执行的 Shell 脚本内容(多行用 \\n)。参数名必须是 script 而不是 command(sh_run 与 ssh_run 参数名不同)"),
+            "timeout_ms" to tInt("超时毫秒(默认15000)", 15000))),
+    LocalEngine.ToolSpec("ask_user", "当用户指令模糊/多义/缺关键信息、无法可靠推断时, 向用户当面澄清: 在手机弹原生选择框, 列出候选选项让用户点选(可选自定义输入)。用户的选择会作为本工具结果返回, 据此继续。仅在确实拿不准时才调用, 不要滥用", "JSON: {\"question\":\"要确认的问题\",\"options\":[\"选项1\",\"选项2\"],\"allow_custom\":true}", summary = "需求模糊/多义/缺关键信息时弹窗向用户澄清(候选选项+可选自定义输入), 用户选择作为结果返回", schema = tObj(listOf("question", "options"),
+            "question" to tStr("要向用户确认的问题(把用户的模糊需求/你理解的候选方案写清楚, 让用户一看就懂)"),
+            "options" to tArr("候选选项(2~5 个), 用户从中点选其一", "候选选项文本"),
+            "allow_custom" to tBool("是否允许用户输入自定义答案(默认 true)"))),
+    LocalEngine.ToolSpec("tool_detail", "查询未在回调列表中列出的工具的完整规格(描述+参数格式)并临时激活; 激活后该工具会加入本轮回调列表, 可直接 function calling 调用。当你想用 system 索引里看到但不在回调列表中的工具时, 先调本工具获取规格。", "JSON: {\"name\":\"工具名\"}", summary = "查询未列出工具的完整规格并激活(激活后可直接调用)", schema = tObj(listOf("name"),
+            "name" to tStr("要查询并临时激活的工具名(来自 system 工具索引)"))),
+    LocalEngine.ToolSpec("attach_read", "分块读取对话中收到的落库附件的文本内容(2026-10-26 扩展): 支持 *.txt 等纯文本, 也支持 Word(docx)/Excel(xlsx)/PPT(pptx)/压缩包(zip/7z/rar/gz) 自动提取文本; PDF 请用 pdf_page。参数 {name: 附件文件名或 att:// 引用, offset: 起始字符偏移(默认0), limit: 本次最多返回字符数(默认4000, 最大50000)}。超大附件按需分段读, 禁止一次读全文; 读完后如需继续传 offset=上次offset+已读长度。", "JSON: {\"name\":\"附件文件名\",\"offset\":0,\"limit\":4000}", schema = tObj(listOf("name"),
+            "name" to tStr("附件文件名(可带 att:// 前缀)"),
+            "offset" to tInt("起始字符偏移, 默认0", 0),
+            "limit" to tInt("本次最多返回字符数, 默认4000, 最大50000", 4000))),
     LocalEngine.ToolSpec("pdf_page", "从已落盘附件PDF按需读取指定页(按需翻页): 参数 {name: 附件文件名或 att:// 引用, page: 页码从1开始, mode: \"image\"渲染该页为图片注入对话(默认, 适合支持识图的模型) | \"text\"返回该页文字(适合无识图能力模型, 扫描件无文本层时会明确告知)}。PDF 附件发送时已落私有附件库, 首轮仅预览前几页; 需要看任意页(如用户指定页码)时调用, 按自身识图能力自行选择 mode", "JSON: {\"name\":\"att://xxx.pdf\",\"page\":89,\"mode\":\"text\"}"),
-    LocalEngine.ToolSpec("image_view", "从已落库附件图片按需注入查看: 参数 {name: 附件文件名或 att:// 引用}。识图模型注意: 当前消息里的图片已直接内联可见, 无需调用本工具; 本工具主要用于查看历史消息中的旧图片(历史仅存 att:// 引用不发字节)。注入后图片仅供识图模型参考。", "JSON: {\"name\":\"att://xxx.jpg\"}"),
-    LocalEngine.ToolSpec("audio_read", "从已落库附件音频按需注入听取(供支持音频输入的模型): 参数 {name: 附件文件名或 att:// 引用}。音频模型注意: 当前消息里的小音频(≤10MB 且 ≤120s)已直接内联可听, 无需调用; 本工具主要用于听取历史消息中的旧音频、超限大音频或直发被拒后的音频。不支持音频输入的模型不要调用, 应提示用户 file_export 导出。", "JSON: {\"name\":\"att://xxx.mp3\"}"),
+    LocalEngine.ToolSpec("image_view", "从已落库附件图片按需注入查看: 参数 {name: 附件文件名或 att:// 引用}。识图模型注意: 当前消息里的图片已直接内联可见, 无需调用本工具; 本工具主要用于查看历史消息中的旧图片(历史仅存 att:// 引用不发字节)。注入后图片仅供识图模型参考。", "JSON: {\"name\":\"att://xxx.jpg\"}", schema = tObj(listOf("name"),
+            "name" to tStr("附件文件名(可带 att:// 前缀)"))),
+    LocalEngine.ToolSpec("audio_read", "从已落库附件音频按需注入听取(供支持音频输入的模型): 参数 {name: 附件文件名或 att:// 引用}。音频模型注意: 当前消息里的小音频(≤10MB 且 ≤120s)已直接内联可听, 无需调用; 本工具主要用于听取历史消息中的旧音频、超限大音频或直发被拒后的音频。不支持音频输入的模型不要调用, 应提示用户 file_export 导出。", "JSON: {\"name\":\"att://xxx.mp3\"}", schema = tObj(listOf("name"),
+            "name" to tStr("附件文件名(可带 att:// 前缀)"))),
     LocalEngine.ToolSpec("file_export", "导出私有附件库文件到公共工作目录(Download/Nyral_work), 供用户直接查看/使用: 参数 {name: 附件文件名或 att:// 引用}。附件默认私有(用户看不到), 显式导出是唯一公开途径; 用户明确要求把附件/帧图放到下载目录或交付给自己时, 必须调用本工具导出, 并在导出成功后向用户回报导出文件的完整路径", "JSON: {\"name\":\"att://xxx.mp4\"}"),
-    LocalEngine.ToolSpec("security_set", "安全管理开关(2026-10-30 收紧): 模型侧仅保留 ssh_trust —— 信任待确认的SSH主机密钥。危险门禁三档(danger_mode)与 root 自动补权(root_auto_grant)已从模型侧收回: 调用这些参数会被直接拒绝, 只能由用户在 设置 → 安全中心 手动修改; 用户提出关/改门禁时应引导其自行前往该页面, 不要代为操作", "JSON: {\"ssh_trust\":\"连接名\"}"),
-    LocalEngine.ToolSpec("write_clipboard", "把文本写入手机系统剪贴板(零权限, 无自动化特征), 供用户切换到其他应用后长按粘贴使用。当用户需要把内容(AI生成的文案/代码/文本)搬到其他App(抖音/B站/微信/网页输入框等)时调用, 调用后明确告知用户\"内容已复制, 去目标应用长按粘贴\"", "JSON: {\"text\":\"要复制到剪贴板的完整文本\"}"),
-    LocalEngine.ToolSpec("artifact", "产物登记通道(2026-11-11 合并 artifact_save/artifact_save_bin; 2026-11-19 增加 kind=file): kind=text 交付纯文本成品(代码/HTML/SVG/Markdown/PDF源码), kind=binary 交付二进制成品(图片/音频/压缩包, data 为 Base64, 上限跟随设置里的上传上限, 默认 20MB), kind=file 直接把设备本地已存在的文件登记为成品(path 传绝对路径, 不占上下文, 视频/大图/PDF/音频优先用这个)。成品全文/字节不要贴在回复里。必须调用场景: 用户要完整代码文件/可运行的HTML网页/成品文档/SVG, 或连续代码超过30行, 或要求保存/导出/交付文件, 或要你把已下载/已生成到手机里的文件发给他。不要滥用: 简短代码片段/解释性示例/纯思路讨论不登记。content/data/path 三选一(kind=text 用 content, kind=binary 用 data, kind=file 用 path); content 必须是产物文件本身正文, 不要把工具调用指令/JSON包装/解释文字混进 content。同名再登记自动覆盖升版, 历史卡片展示最新版。登记成功后必须立即在回复中单独一行原样输出 [产物:文件名](att://返回的引用) 展示卡片, 不要重复贴全文, 也不要改成让用户去文件管理器找路径", "JSON: {\"name\":\"产物文件名(带扩展名)\",\"kind\":\"text|binary|file\",\"content\":\"kind=text 的正文\",\"data\":\"kind=binary 的Base64\",\"path\":\"kind=file 的本地绝对路径\"}"),
-LocalEngine.ToolSpec("timer_task_create", "创建定时岗位任务(2026-10-14 严格key校验): 用户要求\"定时/每天/循环/自动执行某任务\"时调用, 需用户当面确认才生效。参数: name 任务名, goal 任务目标(要 AI 做什么), cron 触发时间(格式 \"每天 HH:mm\" 如 \"每天 09:00\"), allow_tools 危险工具授权清单(数组, 每项 {\"key\":工具key,\"reason\":具体用途})。硬性要求: 1) 先分析 goal 判断完成任务真正需要哪些危险工具, 只申请必需项, 严禁过度打包; 2) 每个授权项必须写清具体用途 reason(如 workdir:write -> \"写入早报文件 Download/Nyral_work/xxx.txt\"), 禁止空话(如\"需要执行命令\"); 3) 用户批准后任务才创建并预授权, 拒绝则零残留; 4) 任务执行后若发现还需其它工具, 不要直接静默使用, 返回提示用户补充授权。", "JSON: {\"name\":\"每日早报\",\"goal\":\"每天早上整理新闻早报\",\"cron\":\"每天 09:00\",\"allow_tools\":[{\"key\":\"workdir:write\",\"reason\":\"把整理好的早报写入工作目录 Download/Nyral_work/morning_report.txt\"}]}"),
+    LocalEngine.ToolSpec("security_set", "安全管理开关(2026-10-30 收紧): 模型侧仅保留 ssh_trust —— 信任待确认的SSH主机密钥。危险门禁三档(danger_mode)与 root 自动补权(root_auto_grant)已从模型侧收回: 调用这些参数会被直接拒绝, 只能由用户在 设置 → 安全中心 手动修改; 用户提出关/改门禁时应引导其自行前往该页面, 不要代为操作", "JSON: {\"ssh_trust\":\"连接名\"}", summary = "信任SSH主机密钥(ssh_trust); 门禁档位/root补权仅用户UI可改, 模型调用会被拒绝"),
+    LocalEngine.ToolSpec("write_clipboard", "把文本写入手机系统剪贴板(零权限, 无自动化特征), 供用户切换到其他应用后长按粘贴使用。当用户需要把内容(AI生成的文案/代码/文本)搬到其他App(抖音/B站/微信/网页输入框等)时调用, 调用后明确告知用户\"内容已复制, 去目标应用长按粘贴\"", "JSON: {\"text\":\"要复制到剪贴板的完整文本\"}", schema = tObj(listOf("text"),
+            "text" to tStr("要复制到手机系统剪贴板的完整文本(用户可粘贴到其他 App)"))),
+    LocalEngine.ToolSpec("artifact", "产物登记通道(2026-11-11 合并 artifact_save/artifact_save_bin; 2026-11-19 增加 kind=file): kind=text 交付纯文本成品(代码/HTML/SVG/Markdown/PDF源码), kind=binary 交付二进制成品(图片/音频/压缩包, data 为 Base64, 上限跟随设置里的上传上限, 默认 20MB), kind=file 直接把设备本地已存在的文件登记为成品(path 传绝对路径, 不占上下文, 视频/大图/PDF/音频优先用这个)。成品全文/字节不要贴在回复里。必须调用场景: 用户要完整代码文件/可运行的HTML网页/成品文档/SVG, 或连续代码超过30行, 或要求保存/导出/交付文件, 或要你把已下载/已生成到手机里的文件发给他。不要滥用: 简短代码片段/解释性示例/纯思路讨论不登记。content/data/path 三选一(kind=text 用 content, kind=binary 用 data, kind=file 用 path); content 必须是产物文件本身正文, 不要把工具调用指令/JSON包装/解释文字混进 content。同名再登记自动覆盖升版, 历史卡片展示最新版。登记成功后必须立即在回复中单独一行原样输出 [产物:文件名](att://返回的引用) 展示卡片, 不要重复贴全文, 也不要改成让用户去文件管理器找路径", "JSON: {\"name\":\"产物文件名(带扩展名)\",\"kind\":\"text|binary|file\",\"content\":\"kind=text 的正文\",\"data\":\"kind=binary 的Base64\",\"path\":\"kind=file 的本地绝对路径\"}", summary = "产物登记: kind=text 文本成品 / kind=binary 二进制成品, 以卡片交付用户", schema = tObj(listOf("name", "kind"),
+            "name" to tStr("产物文件名(带扩展名, 如 demo.html / icon.png / clip.mp4)"),
+            "kind" to tStr("产物类型: text 纯文本 / binary 二进制(Base64) / file 本地文件直挂", enums = listOf("text", "binary", "file")),
+            "content" to tStr("kind=text 时: 完整产物内容(整文件一次给全, 不要截断)"),
+            "data" to tStr("kind=binary 时: 完整文件内容的 Base64(标准字母表, 不要换行前缀), 上限跟随设置里的上传上限(默认 20MB)"),
+            "path" to tStr("kind=file 时: 设备本地文件的绝对路径(如 /sdcard/Download/Nyral_work/下载/clip.mp4), 视频/大图/PDF 优先用这种方式"))),
+    LocalEngine.ToolSpec("timer_task_create", "创建定时岗位任务(2026-10-14 严格key校验): 用户要求\"定时/每天/循环/自动执行某任务\"时调用, 需用户当面确认才生效。参数: name 任务名, goal 任务目标(要 AI 做什么), cron 触发时间(格式 \"每天 HH:mm\" 如 \"每天 09:00\"), allow_tools 危险工具授权清单(数组, 每项 {\"key\":工具key,\"reason\":具体用途})。硬性要求: 1) 先分析 goal 判断完成任务真正需要哪些危险工具, 只申请必需项, 严禁过度打包; 2) 每个授权项必须写清具体用途 reason(如 workdir:write -> \"写入早报文件 Download/Nyral_work/xxx.txt\"), 禁止空话(如\"需要执行命令\"); 3) 用户批准后任务才创建并预授权, 拒绝则零残留; 4) 任务执行后若发现还需其它工具, 不要直接静默使用, 返回提示用户补充授权。", "JSON: {\"name\":\"每日早报\",\"goal\":\"每天早上整理新闻早报\",\"cron\":\"每天 09:00\",\"allow_tools\":[{\"key\":\"workdir:write\",\"reason\":\"把整理好的早报写入工作目录 Download/Nyral_work/morning_report.txt\"}]}", summary = "创建定时岗位任务(name/goal/cron + 危险工具授权清单[每项必须给具体用途]), 需用户确认, 拒绝零残留"),
     LocalEngine.ToolSpec("mcp_config",
         "MCP 服务管理(用户把 MCP 地址交给你时用这里, 不要让他去设置页手填): " +
             "action=add 接入一个 MCP 服务(url 必填, 可直接粘贴 \"http://127.0.0.1:8787\" 或裸 \"127.0.0.1:8787\"; " +
@@ -810,44 +895,25 @@ LocalEngine.ToolSpec("timer_task_create", "创建定时岗位任务(2026-10-14 �
             "list 列已配置服务与加载状态(免确认); test 测某地址/某服务连通性并列出工具(免确认); " +
             "del 移除服务(name 必填, 需确认)。会变更能力的动作必须用户当面确认; 静默定时任务禁止调用 add/del。",
         "JSON: {\"action\":\"add|list|test|del\",\"url\":\"http://127.0.0.1:8787\"," +
-            "\"name\":\"服务名\",\"token\":\"可选鉴权\"}"),
-    LocalEngine.ToolSpec("gen_image", "AI 生图(2026-11-04, 成本门禁, 多厂商契约驱动): 根据画面描述生成图片, 产物自动落盘并作为图片卡片回显。当前可用厂商、模型与额度元信息由本机配置动态注入。用户明确要求\"画一张/生成图片/配图/封面/示意图/插图\"时调用; 每次调用需用户确认, 且受月度限额保护。", "JSON: {\"prompt\":\"画面描述(必填, 尽量详细: 主体/风格/构图/光线)\",\"size\":\"图片尺寸(默认 1024*1024, 长*宽)\",\"n\":\"本次生成张数 1~4(默认 1, 计入月度限额)\",\"provider\":\"可选: 指定厂商显示名(如 通义万相/腾讯混元), 不填走默认\"}")
-)
-
-@Suppress("UnusedPrivateProperty") // 跨文件被 LocalEngineTools 使用
-internal val toolIndex: Map<String, String> = mapOf(
-    "web" to "联网三合一: search 后台静默联网检索(配置 Tavily 后优先走 Tavily), fetch 抓网页正文, download 下载文件到工作目录",
-    "browser" to "全屏浏览器控制(用户可见): open 打开网页/搜索词, scan 扫元素, text 读文字, scroll 滚动, click 点击, type 输入, upload 上传文件, clear_cache 清缓存, save_cookies 存登录Cookie, close 用完关闭(用户无需观看时)",
-    "app" to "第三方App控制: scan 扫屏幕元素(空树EMPTY_TREE), click 点击, text 输入, tap 坐标点击(x+y), screenshot 截图, back 返回, home 桌面, launch 启动App, installed 查已装",
-    "workdir" to "手机工作目录文件: list 列文件, read 读, write 写, grep 搜索, head 读前N行, stats 统计",
-    "file" to "远端文件(SSH): list 列目录, read 读, info 详情, write 写, upload 上传, download 下载, ls 列目录",
-    "site_auth" to "管理站点登录 Cookie(site_auth.json)",
-    "get_time" to "获取当前日期时间",
-    "calc" to "数学计算",
-    "memory_search" to "语义检索本地记忆",
-    "read_file_audit" to "只读: 附件删除审计历史(时间/落库名/大小/mime/是否AI产物/来源), 排查被删文件",
-    "ssh_run" to "SSH 远程执行命令",
-    "artifact" to "产物登记: kind=text 文本成品 / kind=binary 二进制成品, 以卡片交付用户",
-    "js_run" to "应用内就地执行 JS 脚本(纯计算/逻辑/数据操作, 断网可用)",
-    "sh_run" to "本机系统级执行 Shell 脚本(root 自动 su 提权, 危险命令拦截)",
-    "ask_user" to "需求模糊/多义/缺关键信息时弹窗向用户澄清(候选选项+可选自定义输入), 用户选择作为结果返回",
-    "tool_detail" to "查询未列出工具的完整规格并激活(激活后可直接调用)",
-    "security_set" to "信任SSH主机密钥(ssh_trust); 门禁档位/root补权仅用户UI可改, 模型调用会被拒绝",
-    "timer_task_create" to "创建定时岗位任务(name/goal/cron + 危险工具授权清单[每项必须给具体用途]), 需用户确认, 拒绝零残留",
-    "gen_image" to "AI 生图(多厂商契约驱动, 按张计费, 每次需确认+月度限额): 根据画面描述生成图片并落盘回显",
-    "mcp_config" to "MCP 服务管理: add 接入地址(先探测工具清单再让用户确认, 立即可用) / list 查已配服务 / test 测连通 / del 移除"
+            "\"name\":\"服务名\",\"token\":\"可选鉴权\"}", summary = "MCP 服务管理: add 接入地址(先探测工具清单再让用户确认, 立即可用) / list 查已配服务 / test 测连通 / del 移除", schema = tObj(listOf("action"),
+            "action" to tStr("操作", enums = listOf("add", "list", "test", "del")),
+            "url" to tStr("add/test 时的 MCP 服务地址, 如 http://127.0.0.1:8787 或 " +
+                "https://mcp.deepwiki.com/mcp(裸 host:port 会自动补 http://)"),
+            "name" to tStr("可选服务名: add 不填则按预设/服务自报名/host:port 自动生成; " +
+                "del 时必填, 取 list 结果里的名称"),
+            "token" to tStr("可选鉴权 Token(服务需要 Authorization: Bearer 时填写), 不需要就不传"))),
+    LocalEngine.ToolSpec("gen_image", "AI 生图(2026-11-04, 成本门禁, 多厂商契约驱动): 根据画面描述生成图片, 产物自动落盘并作为图片卡片回显。当前可用厂商、模型与额度元信息由本机配置动态注入。用户明确要求\"画一张/生成图片/配图/封面/示意图/插图\"时调用; 每次调用需用户确认, 且受月度限额保护。", "JSON: {\"prompt\":\"画面描述(必填, 尽量详细: 主体/风格/构图/光线)\",\"size\":\"图片尺寸(默认 1024*1024, 长*宽)\",\"n\":\"本次生成张数 1~4(默认 1, 计入月度限额)\",\"provider\":\"可选: 指定厂商显示名(如 通义万相/腾讯混元), 不填走默认\"}", summary = "AI 生图(多厂商契约驱动, 按张计费, 每次需确认+月度限额): 根据画面描述生成图片并落盘回显", schema = tObj(listOf("prompt"),
+            "prompt" to tStr("画面描述(必填, 尽量详细: 主体/风格/构图/光线)"),
+            "size" to tStr("图片尺寸(默认 1024*1024, 长*宽)"),
+            "n" to tInt("本次生成张数 1~4(默认 1, 计入月度限额)", 1),
+            "provider" to tStr("可选: 指定厂商显示名(如 通义万相/腾讯混元), 不填走默认")))
 )
 
 internal const val TOOL_DETAIL = "tool_detail"
 
-internal const val BUILTIN_TOP_N = 14   // 内置工具常驻数(含 tool_detail 本身); 白名单13 + tool_detail = 14, 冷门工具走 tool_detail 按需激活
 
 internal const val MCP_TOP_N = 4        // MCP 工具按热度常驻数
 
-internal val TOOL_WHITELIST = setOf(
-    "browser", "app", "workdir", "file", "web", "ssh_run", "memory_search",
-    "sh_run", "js_run", "ask_user", "attach_read", "artifact", "mcp_config"
-)
 
 internal const val TOOLS_BACKOFF_MIN_MS = 10 * 60_000L
 
@@ -872,7 +938,6 @@ internal val TOOL_TAG_RESIDUE_RE = Regex(
 internal data class StreamResult(
     val accumulated: String,
     val toolCalls: List<Pair<String, String>>,
-    val restartWith: String? = null,
     /** 与 toolCalls 按序一一对应的 tool_call_id(并行同名工具各自独立) */
     val toolCallIds: List<String> = emptyList(),
     /** 非 null 表示本轮工具调用来自 DSML 泄漏拦截(content 通道文本解析), 回填需走文本链 */
@@ -883,7 +948,16 @@ internal data class StreamResult(
     fun idAt(idx: Int): String? = toolCallIds.getOrNull(idx)
 }
 
-data class ToolSpec(val name: String, val desc: String, val params: String, val zone: Int = -1)
+data class ToolSpec(
+    val name: String,
+    val desc: String,
+    val params: String,
+    val zone: Int = -1,
+    /** 工具清单(system 提示)用的一行摘要; 空 = 不进清单 */
+    val summary: String = "",
+    /** 参数 JSON Schema(原 builtinSchema), 默认空对象 */
+    val schema: JSONObject = tObj(),
+)
 
 internal const val MODE_NONE = 0
 

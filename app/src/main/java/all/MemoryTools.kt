@@ -91,11 +91,6 @@ object MemoryTools {
     data class Recalled(val memId: Long, val score: Float, val keywordOnly: Boolean, val snippet: String)
     private val roundHits = LinkedHashMap<Long, Recalled>()
 
-    /** 最近一次检索的最高余弦分(供 MemoryGate 判断是否值得注入) RECALLSRC_V1 */
-    @Volatile
-    var lastTopScore = 0f
-        private set
-
     @Synchronized
     fun beginRound() {
         roundHits.clear()
@@ -149,7 +144,6 @@ object MemoryTools {
             val gated = if (COS_GATE_ENABLED) ordered.filter { it.third || it.second >= MIN_COS } else ordered
             val _top = ordered.maxOfOrNull { it.second } ?: 0f
             val _min = ordered.minOfOrNull { it.second } ?: 0f
-            lastTopScore = _top
             LogStore.i(LogStore.MEM, "[recall] q=" + query.length + "ch#" + Integer.toHexString(query.hashCode()) + " hits=" + gated.size + "/" + ordered.size +
                 " top=" + String.format(java.util.Locale.US, "%.3f", _top) +
                 " min=" + String.format(java.util.Locale.US, "%.3f", _min) +

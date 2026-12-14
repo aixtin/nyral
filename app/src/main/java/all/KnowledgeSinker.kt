@@ -15,7 +15,7 @@ import java.util.concurrent.Executors
  * 游标语义: kb_cursors.last_msg_id 存"本会话最后沉淀到的全局消息 seq"(对齐 session_msgs.seq);
  *           幂等只前进不倒退; 沉淀失败/调用失败不推进, 下轮自动重试。
  * 窗口: 每轮取游标之后最近 5-10 条(方案定稿 4.2, 取 8); 超长会话窗口外旧消息不追溯(由 summary 承担)。
- * 与记忆系统零交集: 只写 knowledge.db, 不碰 MemoryDb / MemoryGate / MemoryKeeper。
+ * 与记忆系统零交集: 只写 knowledge.db, 不碰 MemoryDb / MemoryKeeper。
  */
 object KnowledgeSinker {
     private const val TAG = "KnowledgeSinker"
@@ -204,21 +204,7 @@ object KnowledgeSinker {
             "x-api-key", "custom" -> mapOf(authHeader to key)
             else -> ApiClient.bearer(key)
         }
-        val sys = buildString {
-            append("你是知识沉淀助手。下面是一段用户与 AI 的对话片段(每条带 role 标注)。\n")
-            append("请判断其中是否有可沉淀的知识内容。只收四类:\n")
-            append("1. 明确的结论/判断\n2. 概念/定义\n3. 方法/框架\n4. 纠错/认知更新\n")
-            append("不收: 寒暄、闲聊、过程性讨论、重复已知内容。\n")
-            append("若有内容: 提炼成一条知识条目(MD 正文, 简洁、保留关键信息), 并做归类:\n")
-            append("- 书 = 话题容器(长期存在): 判断这段内容属于哪个话题。若与已有书是同一话题, 则 book 填该书书名(保持一致)且 is_new_book=false; 全新话题则起简洁新书名且 is_new_book=true。\n")
-            append("- 章 = 本次沉淀的批次: 章名用本次内容的切入点, 简短具体(能与其他章区分, 如 \"withContext 实战用法\"、\"协程取消与超时\")。同一话题不同时间沉淀是不同章。\n")
-            append("- 条目标题也要具体, 与章呼应, 一眼看出讲了什么。\n")
-            append("已有书目录:\n")
-            append(if (catalog.isBlank()) "(空, 尚无任何书)" else catalog)
-            append("\n只输出 JSON, 不要 markdown 围栏, 不要多余解释:\n")
-            append("{\"has_content\":true,\"book\":\"书名\",\"is_new_book\":true,\"chapter\":\"章名\",\"chapter_keywords\":\"关键词,逗号分隔\",\"chapter_summary\":\"本章一句话摘要\",\"entry_title\":\"条目标题\",\"entry_content\":\"MD正文\"}\n")
-            append("无内容时只输出: {\"has_content\":false}")
-        }
+        val sys = PromptText.knowledgeSinkSystem(catalog)
         val body = JSONObject().apply {
             put("model", model)
             put("messages", org.json.JSONArray().apply {

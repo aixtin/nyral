@@ -32,8 +32,7 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
     val patHit = PatternStore.match(context, patSig)
     val patHint = if (patHit != null && patHit.okCount >= 2 && patHit.okCount > patHit.failCount) {
         PatternStore.bumpHit(context, patSig)
-        "\n【历史同类任务经验】此前同类任务用工具序列 " + patHit.toolSeq.joinToString(" → ") +
-            " 成功完成过。若本次任务性质相同, 可优先复用该序列减少无效探索; 若已能直接回答也可直接回答, 不必强行调用工具。\n"
+        PromptText.patternHint(patHit.toolSeq.joinToString(" → "))
     } else null
     // 本轮实际执行过的工具名序列(保序去重), 结束按成败写入 PatternStore
     val toolSeqUsed = LinkedHashSet<String>()
@@ -54,23 +53,10 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
             cb.onError("本地 GGUF 推理引擎待接入，请先在模型配置中切换回 API 模型")
             return
         }
-        // 轮首(每轮): 辅助模型判定是否需翻记忆, YES 才本地检索并注入主请求; 不依赖主模型自觉
-        val memInject = MemoryGate.recall(context, history.takeLast(1500))
-        var memoryInjected = memInject != null
-        // 收尾兜底(仅"答案:"行触发): 本轮从未注入记忆时, 本地快检(毫秒级, 不依赖辅助模型), 命中则拦截重发
-        val answerGate: () -> String? = {
-            if (!memoryInjected) {
-                val q = MemoryGate.lastUserText(history)
-                val hits = MemoryTools.search(context, q)
-                if (hits.isNotBlank() && !hits.startsWith("记忆中暂无") && !hits.startsWith("记忆检索失败")) {
-                    memoryInjected = true
-                    "${MemoryGate.REF_PREFIX}(可能相关,以对话为准):\n$hits"
-                } else null
-            } else null
-        }
-        // 跨轮中断感知: 上一回合若断链/卡死收口, 取一次记录(读后即清)注入本轮 system
+        // 记忆按需拉取(2026-12-14): 不再每轮预判+预注入。旧记忆抢在当前语境前面污染回答
+        // ("记忆错乱/结尾清点待办"的主要来源); system 里已写明规则, 由模型自己调 memory_search 查证。
         val interruptHint = InterruptMemo.take(context)
-        val messages = buildRouteMessages(context, history, attachments, memInject, patHint, interruptHint)
+        val messages = buildRouteMessages(context, history, attachments, patHint = patHint, interruptHint = interruptHint)
         var toolCount = 0
         var retriedEmpty = false
         // 文本协议降级模式下已注入完整 schema 的工具集
@@ -84,7 +70,7 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
                 cb.onDone(scrubXmlLeak(full.toString()))
                 return
             }
-            val res = streamOnce(context, messages, cb, answerGate, hotLoaded, taskId = taskId)
+            val res = streamOnce(context, messages, cb, hotLoaded, taskId = taskId)
             // 弱网续跑: 流中断但已有部分输出 -> 携带已输出内容让模型从断点续写, 不重来不静默
             if (res.interrupted && res.accumulated.isNotBlank()) {
                 attempt++
@@ -96,8 +82,7 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
                 full.append(capOut(res.accumulated))
                 emitDelta(cb, "\n\n[网络中断，正在续跑…]")
                 messages.put(JSONObject().put("role", "assistant").put("content", capOut(res.accumulated.trimEnd())))
-                messages.put(JSONObject().put("role", "user").put("content",
-                    "你刚才的回答因网络中断未能完整输出。请严格从断点继续完整输出剩余内容，不要重复已输出的部分。"))
+                messages.put(JSONObject().put("role", "user").put("content", PromptText.RESUME_INTERRUPTED))
                 // 指数退避: 与零输出重连对齐(1s/2s/4s), 给弱网恢复窗口
                 sleepCancellable(1000L shl (attempt - 1))
                 continue
@@ -109,9 +94,9 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
                 if (toolCount >= MAX_TOOL_CALLS) {
                     // 收尾轮(2026-10-10): 预算耗尽不再硬断报错, 注入强制总结指令 + 无工具请求, 兜底交付已有输出
                     Log.i("Nyral", "BudgetExhaustedSummary")
-                    val finalMsg = "工具调用预算已耗尽(已达 $MAX_TOOL_CALLS 次上限)。请仅基于已获得的工具执行结果, 直接向用户输出最终答案总结。不要发起任何工具调用, 不要重复执行工具, 不要输出思考过程。"
+                    val finalMsg = PromptText.budgetExhausted(MAX_TOOL_CALLS)
                     messages.put(JSONObject().put("role", "user").put("content", finalMsg))
-                    val resFinal = streamOnce(context, messages, cb, answerGate, hotLoaded, forceNoTools = true, taskId = taskId)
+                    val resFinal = streamOnce(context, messages, cb, hotLoaded, forceNoTools = true, taskId = taskId)
                     val finalText = resFinal.accumulated.trim()
                     if (finalText.isNotBlank()) {
                         full.append(capOut(finalText))
@@ -158,13 +143,13 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
                 if (res.dsmlRaw != null) {
                     // 改纯文本链——assistant 简述(不回填 DSML 原文, 防模型模仿泄漏格式) + 工具结果以 user 消息回填
                     messages.put(JSONObject().put("role", "assistant").put("content",
-                        "(已发起工具调用: " + toolCalls.joinToString(", ") { it.first } + ")"))
+                        PromptText.toolCallSummary(toolCalls.joinToString(", ") { it.first })))
                     for ((name, result) in execResults) {
                         val clean = if (name == "pdf_page" || name == "image_view") result.substringBefore(" FRAME:data:image/jpeg;base64,")
                         else if (name == "audio_read") result.substringBefore(" AUDIO:data:")
                         else result
                         messages.put(JSONObject().put("role", "user").put("content",
-                            "[工具 $name 执行结果]\n" + capOut(wrapToolResult(name, clean))))
+                            PromptText.toolResultHeader(name) + capOut(wrapToolResult(name, clean))))
                     }
                 } else {
                     messages.put(buildAssistantToolMessage(res, execCalls))
@@ -192,11 +177,11 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
                             val imgArr = JSONArray()
                                 .put(JSONObject().put("type", "image_url")
                                     .put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$b64")))
-                                .put(JSONObject().put("type", "text").put("text", "（以上为工具读取的画面图，请结合查看后继续）"))
+                                .put(JSONObject().put("type", "text").put("text", PromptText.IMAGE_FRAME_RECEIVED))
                             messages.put(JSONObject().put("role", "user").put("content", imgArr))
                         } else {
                             messages.put(JSONObject().put("role", "user").put("content",
-                                "（工具 $vName 读取的画面图未能注入：当前模型 $curModel 不支持图片输入。请告知用户：当前模型无法识图，如需查看图片请切换到支持图片输入的模型，或使用 file_export 导出图片查看。）"))
+                                PromptText.imageUnsupported(vName, curModel)))
                         }
                     } else if (vName == "audio_read" && vResult.contains(" AUDIO:data:")) {
                         if (canHearAudio) {
@@ -215,32 +200,21 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
                             val audArr = JSONArray()
                                 .put(JSONObject().put("type", "input_audio")
                                     .put("input_audio", JSONObject().put("data", "data:${norm.first};base64,$b64").put("format", norm.second)))
-                                .put(JSONObject().put("type", "text").put("text", "（以上为工具读取的音频，请结合听取后继续）"))
+                                .put(JSONObject().put("type", "text").put("text", PromptText.AUDIO_RECEIVED))
                             messages.put(JSONObject().put("role", "user").put("content", audArr))
                         } else {
                             messages.put(JSONObject().put("role", "user").put("content",
-                                "（工具 audio_read 读取的音频未能注入：当前模型 $curModel 不支持音频输入。请告知用户：当前模型无法听取音频，如需听取请切换到支持音频输入的模型，或使用 file_export 导出音频。）"))
+                                PromptText.audioUnsupported(curModel)))
                         }
                     }
                 }
                 // 若无有效输出且未达上限, 给模型一个继续指令
-                val schemaBlock = if (schemaBlocks.isEmpty()) "" else "本工具参数说明:\n$schemaBlocks"
+                val schemaBlock = if (schemaBlocks.isEmpty()) "" else PromptText.SCHEMA_BLOCK_HEADER + schemaBlocks
                 // 视频直发只保留首轮: 后续工具轮次剥离 video_url(保留索引卡), 避免原视频被重复上传计费
                 val stripped = stripVideoParts(messages)
                 if (stripped > 0) Log.i("Nyral", "strip $stripped video_url part(s) after first round, follow-up via file_export")
                 messages.put(JSONObject().put("role", "user").put("content",
-                    schemaBlock +
-                    "已执行上述工具调用并返回结果。请根据结果继续: 若还需调用工具请继续发起 tool_calls; 若已能回答用户直接输出最终答案。"))
-                continue
-            }
-            if (res.restartWith != null) {
-                // 答案行被拦截: 追加已输出(思考等) + 记忆参考引导, 重发让模型基于记忆重新作答
-                memoryInjected = true
-                val asstContent = capOut(res.accumulated.trimEnd()).ifBlank { "（已进入作答阶段）" }
-                messages.put(JSONObject().put("role", "assistant").put("content", asstContent))
-                messages.put(JSONObject().put("role", "user").put("content",
-                    "你刚才正要作答。请核对以下可能与问题相关的记忆后再回答" +
-                        "(如记忆与当前事实冲突, 以当前信息为准; 若确实无关可忽略):\n${res.restartWith}"))
+                    schemaBlock + PromptText.TOOL_RESULT_CONTINUE))
                 continue
             }
             if (toolCalls.isEmpty() && res.accumulated.isBlank() && !retriedEmpty) {
@@ -248,10 +222,7 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
                 // ① 调了工具却没结果; ② 推理模型只输出 reasoning_content 就正常收尾
                 //    (无工具无正文, 此前直接 onDone("") 落库成"只有思考行没有正文")
                 retriedEmpty = true
-                val nudge = if (toolCount > 0)
-                    "你刚才没有输出任何内容。请直接根据工具返回结果回答用户, 如仍需调用工具请继续发起 tool_calls。"
-                else
-                    "你刚才只输出了思考, 没有输出任何正文。请直接给出给用户看的回答, 不要只思考。"
+                val nudge = PromptText.emptyOutputNudge(toolCount > 0)
                 messages.put(JSONObject().put("role", "user").put("content", nudge))
                 continue
             }
