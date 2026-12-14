@@ -32,12 +32,10 @@ object VoiceConfig {
         sp(ctx).edit().putInt("read_limit", v).apply()
     }
 
-    // ---- 流式朗读(阶段1): 默认关, 灰度用; 只在自动朗读开启 + DeepSeek 音色 + 有 key 时生效 ----
-    fun streamTts(ctx: Context): Boolean = sp(ctx).getBoolean("stream_tts", false)
-
-    fun setStreamTts(ctx: Context, on: Boolean) {
-        sp(ctx).edit().putBoolean("stream_tts", on).apply()
-    }
+    // ---- 流式朗读: 恒定启用(2026-12-15) ----
+    // 批量整段合成要等全文生成完才出声, 延迟不可接受; 流式(边生成边读)是唯一正路,
+    // 开关下线, 不再读配置。仅在 DeepSeek 引擎 + 有 key 时由 shouldUseStream 决定生效。
+    fun streamTts(ctx: Context): Boolean = true
 
 
     // 系统 TTS 音色名，空 = 自动挑中文默认
