@@ -108,8 +108,14 @@ internal fun runOn(context: Context, cfg: SshConfigStore.SshConfig, command: Str
     } catch (e: Exception) {
         val cause = (e as? NotStartedException)?.cause ?: e
         val msg = cause.message ?: ""
-        if (cause is JSchException && msg.contains("UnknownHostKey")) {
-            return ExecResult(unknownHostPrompt(cfg, cause), -1, 0, 0, 0, false, "hostkey")
+        // 2026-12-15: JSch 对未知主机可能抛 UnknownHostKey 或 reject HostKey(不同版本/路径措辞不一)。
+        // 信任门降级后两者含义不同: UnknownHostKey=首次见面查无来头(信任提示);
+        // reject HostKey=已信任主机指纹变化(劫持告警, 一律拦截)。按白名单有无记录区分。
+        if (cause is JSchException && (msg.contains("UnknownHostKey") || msg.contains("reject HostKey"))) {
+            val changed = hostHasTrustedEntries(context, cfg)
+            return ExecResult(
+                if (changed) hostKeyChangedPrompt(cfg) else unknownHostPrompt(cfg, cause),
+                -1, 0, 0, 0, false, "hostkey")
         }
         if (e !is NotStartedException) {
             Log.e(tag, "runOn FAILED(命令可能已开始执行, 不自动重试)", e)

@@ -132,7 +132,11 @@ object ScriptEngine {
     )
 
     /** H4 规范化危险模式(2026-10-03): 去空白/反斜杠/引号后匹配, 防黑名单绕过
-     *  (如 "rm -rf  /" / "r\m -rf /" / "dd if=/dev/ze ro" 等变体) */
+     *  (如 "rm -rf  /" / "r\m -rf /" / "dd if=/dev/ze ro" 等变体)
+     *  2026-12-14: 解释器/解码构造面不再做整脚本子串匹配——"python" 会把 python3.14 全拦,
+     *  "nce" 误伤 isinstance/once/since, "printf" 误伤 print(f"…"), "base64" 误伤 import base64。
+     *  模型本就有 sh_run/js_run 全能力, 子串拦解释器挡不住恶意, 只误伤正常工具链。
+     *  对应构造面改由 blockReasonCmdPos 按"命令位"精确检查。 */
     private val DANGER_NORMALIZED = listOf(
         "rmrf/", "rmfr/", "rmrf/*",
         "mkfs", "ddiv=/dev/zero", "ddof=/dev/", "if=/dev/", "of=/dev/",
@@ -140,10 +144,14 @@ object ScriptEngine {
         "format/", "wipe", "reboot", "poweroff", "shutdown", "halt",
         ":{(", "chmodr777/", "chownr/", "kill91", "kill90",
         "fdisk", "blkdiscard", "parted", "mkswap", "cryptsetup", "pvcreate", "vgremove",
-        // 安全审查补强(2026-10-03): 命令替换/解释器/解码/进程替换构造绕过面
-        "eval", "$(", "xargs", "busybox", "base64", "xxd", "nce", "printf",
-        "/dev/fd", "python", "perl"
+        // 仍属纯 shell 构造面且不会误伤正常脚本语法的两个模式
+        "$(", "/dev/fd"
     )
+
+    /** 命令位构造面(2026-12-14): 只在"段首命令名"位置命中才拦。
+     *  这样 python 代码里的 import base64 / print(f"") / eval(x) 等不会触发,
+     *  而 shell 中真正把 base64/printf/xargs 当命令跑仍会被拦。 */
+    private val CMD_POS_BLOCKED = setOf("eval", "xargs", "busybox", "base64", "xxd", "printf")
 
     /** H4: 脚本规范化(去空白/反斜杠/引号/短横线, 转小写), 用于防绕过匹配; R3-4: 去 '-' 使 nc -e 命中 nce */
     private fun normalizeDanger(s: String): String =
@@ -191,8 +199,39 @@ object ScriptEngine {
         for (w in DANGER_NORMALIZED) {
             if (norm.contains(w)) return "已拦截: 脚本命中危险命令(规范化)[$w], 拒绝执行(如需保留可拆分脚本绕过)"
         }
+        blockReasonCmdPos(script)?.let { return it }
         // M1 修复(2026-10-20): 解析型检查兜底, 堵子串匹配可被参数顺序/选项变体绕过的形态
         blockReasonSemantic(script)?.let { return it }
+        return null
+    }
+
+    /** 命令位检查(2026-12-14): 按 shell 分隔符切段, 只看每段段首的命令名。
+     *  - eval/xargs/busybox/base64/xxd/printf 作为命令执行 → 拦(原整脚本子串会误伤 python 代码)
+     *  - nc 带 -e(反连) → 拦(原 "nce" 子串会误伤 isinstance/once)
+     *  跳过注释段与 `name =` 赋值/`VAR=value` 前导形态, 避免 python/perl 代码里的同名变量被拦。 */
+    private fun blockReasonCmdPos(script: String): String? {
+        for (seg in script.split(Regex("[\\n;|&]+"))) {
+            val s = seg.trim()
+            if (s.isEmpty() || s.startsWith("#")) continue
+            val toks = s.split(Regex("\\s+")).filter { it.isNotEmpty() }
+            var i = 0
+            while (i < toks.size && ((toks[i].contains('=') && !toks[i].startsWith("/")) ||
+                    (i + 1 < toks.size && toks[i + 1] == "="))) i++
+            if (i >= toks.size) continue
+            val name = toks[i].trim('"', '\'').substringAfterLast('/')
+            if (name in CMD_POS_BLOCKED)
+                return "已拦截: 脚本使用高危构造命令[$name], 拒绝执行(如需保留可拆分脚本绕过)"
+            // nc 反连: 覆盖 "nc -e" / "nc-e" / "ncat -e" 等形态
+            val isNc = name == "nc" || name == "ncat" || name == "netcat" ||
+                name.startsWith("nc-") || name.startsWith("ncat-") || name.startsWith("netcat-")
+            if (isNc) {
+                val attached = if (name.contains('-')) listOf("-" + name.substringAfter('-')) else emptyList()
+                val opts = (attached + toks.drop(i + 1)).filter { it.startsWith("-") }.flatMap { o ->
+                    if (o.length > 2 && !o.startsWith("--")) o.drop(1).map { "-$it" } else listOf(o)
+                }.toSet()
+                if ("-e" in opts) return "已拦截: 脚本使用 nc 反向连接(-e), 拒绝执行"
+            }
+        }
         return null
     }
 
@@ -245,6 +284,34 @@ object ScriptEngine {
         // 且轮询等待每 100ms 检查一次取消, 停止按钮按下即可收口。
         val timeoutMs = parseTimeout(argRaw)
         return ProcGuard.runSh(context, script, timeoutMs)
+    }
+
+    /**
+     * 安装本地 APK(2026-12-13, app(action=install) 的实现):
+     * root 走 pm install -r 静默安装; 未 root 明确说明只能由用户手动确认,
+     * 避免模型再给出"我没有安装权限"这类能力否认(实测导致用户以为应用装不了东西)。
+     */
+    fun installApk(path: String): String {
+        val p = path.trim()
+        if (p.isEmpty()) return "请提供 APK 的绝对路径 path"
+        val f = java.io.File(p)
+        if (!f.isAbsolute) return "path 需为绝对路径: $p"
+        if (!f.exists()) return "APK 不存在: $p(先用 web(action=download) 下载到工作目录)"
+        if (!f.name.endsWith(".apk", true)) return "不是 apk 文件: ${f.name}"
+        if (!isRootAvailable()) return "设备未 root, 系统不允许静默安装: 请在文件管理器打开 $p, 由用户点确认安装"
+        val quoted = "'" + f.absolutePath.replace("'", "'\\''") + "'"
+        return try {
+            val proc = ProcessBuilder("su", "-c", "pm install -r $quoted").redirectErrorStream(true).start()
+            if (!proc.waitFor(120, TimeUnit.SECONDS)) {
+                proc.destroyForcibly()
+                return "安装超时(120s): $p"
+            }
+            val out = proc.inputStream.readBytes().toString(Charsets.UTF_8).trim()
+            if (out.contains("Success", ignoreCase = true)) "安装成功: ${f.name}"
+            else "安装失败: " + out.ifBlank { "pm install 无输出" }
+        } catch (e: Exception) {
+            "安装异常: ${e.message}"
+        }
     }
 
     /** root 可用性探测: su -c id 输出含 uid=0 即 root; 结果进程级缓存(幂等, 多线程重复探测无害) */

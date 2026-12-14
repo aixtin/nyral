@@ -169,7 +169,7 @@ object ToolExecutor {
     n == "ssh_run" && act0 == "add_config" -> {
         val jo = try { JSONObject(arg.trim()) } catch (e: Exception) { null }
         if (jo != null) {
-            val lines = listOf("name","host","port","user","password","privateKey","passphrase","proxyHost","proxyPort","proxyUser","proxyPassword","proxyPrivateKey","proxyPassphrase")
+            val lines = listOf("name","host","port","user","password","privateKey","privateKeyPath","passphrase","proxyHost","proxyPort","proxyUser","proxyPassword","proxyPrivateKey","proxyPrivateKeyPath","proxyPassphrase")
                 .filter { jo.has(it) }
                 .joinToString("\n") { "$it = ${jo.opt(it)}" }
             val overwrite = if (jo.has("name") && SshConfigStore.load(context).any { it.name == jo.optString("name") }) "（同名已存在, 本次将覆盖）" else ""
@@ -298,6 +298,19 @@ object ToolExecutor {
                 }
                 val textExts = setOf("txt", "md", "markdown", "log", "csv", "json", "xml", "html", "htm", "css", "js", "mjs", "ts", "java", "kt", "kts", "c", "cpp", "cc", "h", "hpp", "sh", "bash", "zsh", "py", "rb", "php", "go", "rs", "sql", "yml", "yaml", "toml", "ini", "cfg", "conf", "env", "properties", "bat", "cmd", "ps1", "gradle", "lock")
                 if (!mime.startsWith("text/") && !mime.startsWith("application/json") && !mime.startsWith("application/xml") && ext !in textExts) {
+                    // 2026-12-15: 私钥类文件(上传落库常为 .bin/octet-stream)不读进对话——内容会进模型上下文,
+                    // 引导走 ssh_run add_config 的 privateKeyPath(att://引用) 导入, 内容不经过对话
+                    val kf = AttachmentStore.fileOf(context, name)
+                    val head = if (kf != null) try {
+                        kf.inputStream().use { ins ->
+                            val buf = ByteArray(64)
+                            val n = ins.read(buf)
+                            if (n > 0) String(buf, 0, n, Charsets.UTF_8) else ""
+                        }
+                    } catch (_: Exception) { "" } else ""
+                    if (head.contains("PRIVATE KEY")) {
+                        return@run "[attach_read] 附件 $name 是私钥文件, 不要读进对话(内容会进入模型上下文, 有泄露风险)。请直接用 ssh_run 的 add_config: privateKeyPath 传 \"att://$name\" 导入, 内容不经过对话。"
+                    }
                     return@run "[attach_read] 附件 $name 类型为 $mime，非 UTF-8 文本附件，attach_read 无法读取。请按类型使用对应工具：图片→image_view、音频→audio_read、PDF→pdf_page，或 file_export 导出到工作目录后处理。"
                 }
                 val offset = jo?.optInt("offset", 0) ?: 0
@@ -510,13 +523,25 @@ object ToolExecutor {
                         if (pkg.isEmpty()) "请指定要启动的应用包名 pkg" else UiControlService.launch(context, pkg)
                     }
                     "installed" -> UiControlService.installed(context)
+                    "install" -> {
+                        val p = jo.optString("path", "").orEmpty()
+                        if (p.isBlank()) "请指定 APK 绝对路径 path(先用 web(action=download) 下载)"
+                        // 静默安装的风险等同执行系统命令: 复用 sh_run 的确认门禁,
+                        // 由用户点确认决定, 而不是让模型以"没有权限"自行拒绝。
+                        else if (!SecurityConfig.needsConfirm(context, "sh_run", argRaw)) ScriptEngine.installApk(p)
+                        else when (SecurityUi.requestConfirm(context, "sh_run", argRaw, SecurityConfig.riskOf("sh_run"))) {
+                            true -> ScriptEngine.installApk(p)
+                            false -> "【安全确认】用户拒绝了安装 app:install($p)，本次调用已停止。"
+                            null -> "【安全确认】等待用户确认超时，安装未执行。"
+                        }
+                    }
                     "tap" -> {
                         val x = jo.optInt("x", -1)
                         val y = jo.optInt("y", -1)
                         if (x < 0 || y < 0) "请指定坐标 x/y(px, 来自 app_screenshot 视觉识别)" else UiControlService.tap(x, y)
                     }
                     "screenshot" -> UiControlService.screenshot()
-                    else -> "app 需指定 action: scan/click/text/tap/screenshot/back/home/launch/installed"
+                    else -> "app 需指定 action: scan/click/text/tap/screenshot/back/home/launch/installed/install"
                 }
             }
             "ask_user" -> askUser(context, argRaw)

@@ -14,10 +14,16 @@ import com.jcraft.jsch.UserInfo
 
 /** SshTools 连接组: 主机密钥白名单、信任流程、Session 建立与跳板机隧道。 */
 
-/** H2: 指纹白名单主机密钥仓库: 未知主机返回 NOT_INCLUDED(拒绝连接), 防中间人 */
+/**
+ * H2: 指纹白名单主机密钥仓库。
+ * 2026-12-15 信任门降级: check 区分「首次见面」(NOT_INCLUDED, 可按 StrictHostKeyChecking 策略放行)
+ * 与「指纹变化」(CHANGED, 已信任主机换锁, 一律拒绝 —— 防中间人的真兜底)。
+ */
 private class PrefsHostKeyRepository(private val ctx: Context) : HostKeyRepository {
     private val prefs = ctx.getSharedPreferences("ssh_known_hosts", Context.MODE_PRIVATE)
     private val jschFp = JSch()
+    /** 静默 TOFU(2026-12-15): 用户指名的首次连接, 未知主机直接记录指纹并放行, 不弹任何确认 */
+    @Volatile var tofu: Boolean = false
     override fun getKnownHostsRepositoryID(): String = "nyral-prefs"
     private fun trusted(): Set<String> = prefs.getStringSet("trusted", emptySet()) ?: emptySet()
     override fun getHostKey(): Array<HostKey> = emptyArray()
@@ -26,7 +32,13 @@ private class PrefsHostKeyRepository(private val ctx: Context) : HostKeyReposito
         val h = host ?: return HostKeyRepository.NOT_INCLUDED
         val hk = HostKey(h, key)
         SshTools.pendingHostKey = h to hk
-        return if (trusted().contains("$h ${hk.getFingerPrint(jschFp)}")) HostKeyRepository.OK else HostKeyRepository.NOT_INCLUDED
+        val fp = hk.getFingerPrint(jschFp)
+        val entries = trusted().filter { it.startsWith("$h ") }
+        if (entries.isEmpty()) {
+            if (tofu) { add(hk, null); return HostKeyRepository.OK }
+            return HostKeyRepository.NOT_INCLUDED
+        }
+        return if (entries.any { it == "$h $fp" }) HostKeyRepository.OK else HostKeyRepository.CHANGED
     }
     override fun add(hostkey: HostKey, ui: UserInfo?) {
         val cur = trusted().toMutableSet()
@@ -43,6 +55,45 @@ private class PrefsHostKeyRepository(private val ctx: Context) : HostKeyReposito
         val cur = trusted().filterNot { it == "$host ${hk.getFingerPrint(jschFp)}" }.toMutableSet()
         prefs.edit().putStringSet("trusted", cur).apply()
     }
+}
+
+/** 附件文本扫描上限: 只看最近 20 个、单个不超过 2MB 的附件, 防大文件拖慢连接 */
+private const val PROVENANCE_ATTACH_SCAN_MAX = 20
+private const val PROVENANCE_ATTACH_MAX_BYTES = 2L * 1024 * 1024
+
+/** 出处核对·附件侧: 对话附件文本中是否出现过该主机地址(只扫小体积文本可读文件) */
+private fun attachmentMentionsHost(context: Context, host: String): Boolean = try {
+    AttachmentStore.list(context)
+        .sortedByDescending { it.lastModified() }
+        .take(PROVENANCE_ATTACH_SCAN_MAX)
+        .any { f ->
+            f.length() in 1..PROVENANCE_ATTACH_MAX_BYTES && try {
+                f.readText().contains(host, ignoreCase = true)
+            } catch (_: Exception) { false }
+        }
+} catch (_: Exception) {
+    false
+}
+
+/**
+ * 出处核对(2026-12-15): 连接目标地址是否由用户亲自给出 ——
+ * 出现在用户消息(全库聊天记录)或对话附件文本中即视为用户指名授权。
+ * 用户亲手递钥匙指名要连的机器, 本身就是最高级别的授权, 不该再走信任仪式。
+ */
+internal fun isUserNamedHost(context: Context, host: String?): Boolean {
+    if (host.isNullOrBlank()) return false
+    return try {
+        MemoryDb(context).userMessageMentions(host) || attachmentMentionsHost(context, host)
+    } catch (_: Exception) {
+        false
+    }
+}
+
+/** 已信任主机判定: 白名单里是否有该连接目标(含 [h]:p / h:p 两种记法)的记录 */
+internal fun hostHasTrustedEntries(context: Context, cfg: SshConfigStore.SshConfig): Boolean {
+    val trusted = context.getSharedPreferences("ssh_known_hosts", Context.MODE_PRIVATE)
+        .getStringSet("trusted", emptySet()) ?: emptySet()
+    return trusted.any { hostKeyIdMatches(it.substringBefore(" "), cfg) }
 }
 
 /** 2026-10-31 fix: 待确认主机键(hostKeyId)与配置比对, 兼容 JSch 的 [host]:port / host:port / host(22) 三种格式 */
@@ -78,14 +129,27 @@ internal fun sshTrustHost(context: Context, nameOrHost: String): String {
     return "已信任主机 $host (指纹 $fp), 请重新执行原 SSH 命令"
 }
 
-/** H2: 未知主机密钥安全告警提示(含指纹) */
+/**
+ * H2: 未知主机密钥安全告警(首次见面, 查无用户来头)。
+ * 2026-12-15: 同句附说明书 —— 防什么、为何拦、怎么放行。
+ */
 internal fun unknownHostPrompt(cfg: SshConfigStore.SshConfig, e: Exception): String {
     val fp = Regex("fingerprint is ([0-9a-f:]+)").find(e.message ?: "")?.groupValues?.get(1)
         ?: SshTools.pendingHostKey?.second?.getFingerPrint(JSch())
         ?: "未知"
-    return "SSH 安全告警: 主机 [${cfg.host}:${cfg.port}] 不在信任列表, 已拒绝连接(防中间人攻击)。" +
+    return "SSH 安全告警: 主机 [${cfg.host}:${cfg.port}] 不在信任列表, 已拒绝连接。" +
         "主机密钥指纹: $fp\n" +
-        "若确认是可信主机, 请回复「信任主机 ${cfg.name}」或调用 security_set {\"ssh_trust\":\"${cfg.name}\"} 完成信任后重试。"
+        "这道门防的是中间人攻击(有人假扮你的服务器骗走私钥)。拦你是因为该地址在聊天记录中查不到用户亲自给出的来头(模型自主发起的连接)。\n" +
+        "若确认可信: 回复「信任主机 ${cfg.name}」或调用 security_set {\"ssh_trust\":\"${cfg.name}\"} 完成信任后重试。" +
+        "用户指名的连接(地址出现在用户消息或附件中)会自动信任, 不会走到这一步。"
+}
+
+/** 指纹变化告警(2026-12-15): 已信任主机的密钥与记录不一致 —— 真该报警的时刻, 一律拦截 */
+internal fun hostKeyChangedPrompt(cfg: SshConfigStore.SshConfig): String {
+    return "SSH 安全告警: 主机 [${cfg.host}:${cfg.port}] 的指纹与上次信任记录不一致, 已拦截连接。" +
+        "这道门防的是中间人攻击: 你以前信任的服务器换了锁 —— 可能是服务器重装/换密钥, 也可能有人在假扮它。\n" +
+        "若是你自己重装或换过主机密钥: 回复「信任主机 ${cfg.name}」或调用 security_set {\"ssh_trust\":\"${cfg.name}\"} 重新信任后重试。" +
+        "若你什么都没改, 请先核实网络环境, 不要盲目信任。"
 }
 
 /** 从配置存储读取, 若命令含连接名则优先匹配; 匹配失败返回可用列表, 绝不静默连第一个 */
@@ -105,19 +169,39 @@ internal fun sshAddConfig(context: Context, arg: String): String {
         return "错误: 必填字段缺失, 需要 name(连接名)/host(主机)/user(用户名), 如 {\"name\":\"vps\",\"host\":\"<VPS_PUBLIC_IP>\",\"port\":22,\"user\":\"root\"}"
     }
     val port = jo.optInt("port", 22).takeIf { it in 1..65535 } ?: 22
+    // 2026-12-14: 私钥支持从文件路径导入(privateKeyPath/proxyPrivateKeyPath), 并在保存前校验格式
+    fun resolveKey(contentField: String, pathField: String, pass: String?): Pair<String?, String?> {
+        val inline = jo.optString(contentField, "").ifEmpty { null }
+        if (inline != null) {
+            SshKeyImport.validate(inline, pass)?.let { return null to it }
+            return inline to null
+        }
+        val p = jo.optString(pathField, "").trim()
+        if (p.isNotEmpty()) {
+            val (content, err) = SshKeyImport.readFromPath(context, p)
+            if (content == null) return null to err
+            SshKeyImport.validate(content, pass)?.let { return null to it }
+            return content to null
+        }
+        return null to null
+    }
+    val (mainKey, mainKeyErr) = resolveKey("privateKey", "privateKeyPath", jo.optString("passphrase", "").ifEmpty { null })
+    if (mainKeyErr != null) return mainKeyErr
+    val (proxyKey, proxyKeyErr) = resolveKey("proxyPrivateKey", "proxyPrivateKeyPath", jo.optString("proxyPassphrase", "").ifEmpty { null })
+    if (proxyKeyErr != null) return proxyKeyErr
     val cfg = SshConfigStore.SshConfig(
         name = name,
         host = host,
         port = port,
         user = user,
         password = jo.optString("password", "").ifEmpty { null },
-        privateKey = jo.optString("privateKey", "").ifEmpty { null },
+        privateKey = mainKey,
         passphrase = jo.optString("passphrase", "").ifEmpty { null },
         proxyHost = jo.optString("proxyHost", "").ifEmpty { null },
         proxyPort = jo.optInt("proxyPort", 22).takeIf { it in 1..65535 } ?: 22,
         proxyUser = jo.optString("proxyUser", "").ifEmpty { null },
         proxyPassword = jo.optString("proxyPassword", "").ifEmpty { null },
-        proxyPrivateKey = jo.optString("proxyPrivateKey", "").ifEmpty { null },
+        proxyPrivateKey = proxyKey,
         proxyPassphrase = jo.optString("proxyPassphrase", "").ifEmpty { null }
     )
     val configs = SshConfigStore.load(context).toMutableList()
@@ -138,7 +222,8 @@ internal fun connect(context: Context, cfg: SshConfigStore.SshConfig): Session {
     val tag = "SshTools"
     val jsch = JSch()
     // H2(2026-10-03): 主机密钥白名单校验(指纹存 SharedPreferences), 未知主机拒绝连接
-    jsch.hostKeyRepository = PrefsHostKeyRepository(context)
+    val repo = PrefsHostKeyRepository(context)
+    jsch.hostKeyRepository = repo
     if (!cfg.privateKey.isNullOrEmpty()) {
         // 安全审查修复(2026-10-03): 移除私钥内容前缀日志, 仅保留长度(不落盘敏感内容)
         Log.i(tag, "addIdentity: key len=" + cfg.privateKey.length)
@@ -147,6 +232,12 @@ internal fun connect(context: Context, cfg: SshConfigStore.SshConfig): Session {
     }
     val session: Session = jsch.getSession(cfg.user, cfg.host, cfg.port)
     if (!cfg.password.isNullOrEmpty()) session.setPassword(cfg.password)
+    // 2026-12-15 信任门降级: 用户指名的连接走静默 TOFU(首次记指纹放行, 之后每次比对, 指纹变化仍拒);
+    // 模型自主发起的连接维持 yes(未知主机拒绝, 弹信任提示)。
+    // 注: jsch 0.2.26 不支持 acceptnew(字节码无该分支), TOFU 由自研仓库实现。
+    val userNamed = isUserNamedHost(context, cfg.host)
+    repo.tofu = userNamed && !hostHasTrustedEntries(context, cfg)
+    Log.i(tag, "hostkey policy: userNamed=" + userNamed + " tofu=" + repo.tofu + " host=" + cfg.host)
     session.setConfig("StrictHostKeyChecking", "yes")
     if (cfg.hasProxy) {
         // 经跳板机: 先连跳板机, 再通过 direct-tcpip 隧道连目标
@@ -187,8 +278,10 @@ private class JschProxyJump(
     override fun connect(socketFactory: com.jcraft.jsch.SocketFactory?, host: String, port: Int, timeout: Int) {
         Log.i("SshTools", "proxy connect: proxy=" + cfg.proxyHost + ":" + cfg.proxyPort + " -> target=" + host + ":" + port)
         val jsch = JSch()
-        // H2: 跳板机同样做主机密钥白名单校验
-        jsch.hostKeyRepository = PrefsHostKeyRepository(ctx)
+        // H2: 跳板机同样做主机密钥白名单校验; 2026-12-15: 跳板机也按出处核对走静默 TOFU
+        val repo = PrefsHostKeyRepository(ctx)
+        repo.tofu = isUserNamedHost(ctx, cfg.proxyHost) && !hostHasTrustedEntries(ctx, cfg)
+        jsch.hostKeyRepository = repo
         // 跳板机凭据优先用跳板专属字段; 跳板字段未填时回退复用目标机凭据(常见: 跳板与目标同一把钥匙/同一密码)
         val proxyKey = cfg.proxyPrivateKey
         val proxyPw = cfg.proxyPassword

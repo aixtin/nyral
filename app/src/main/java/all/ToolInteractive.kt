@@ -103,10 +103,9 @@ internal fun ToolExecutor.timerTaskCreate(context: Context, argRaw: String, sile
         decision = { allowed ->
             if (allowed) {
                 try {
-                    val mode = ModeConfig.modeValue()
                     val db = TimerTaskDb(context)
-                    val id = db.insert(name, goal, fullCron, mode, keys)
-                    val sessionId = MemoryDb(context).saveSession(name, emptyList(), mode, MemoryDb.KIND_TIMER)
+                    val id = db.insert(name, goal, fullCron, keys)
+                    val sessionId = MemoryDb(context).saveSession(name, emptyList(), kind = MemoryDb.KIND_TIMER)
                     db.bindSession(id, sessionId)
                     TimerScheduler.schedule(context, id, fullCron)
                     SecurityConfig.audit(context, "timer_task_register", "$name / $goal / $keys", "user", "bubble")

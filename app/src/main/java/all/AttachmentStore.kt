@@ -113,6 +113,24 @@ object AttachmentStore {
         return null
     }
 
+    /** 2026-12-15: 按显示名解析附件(落库文件名含时间戳/UUID前缀, AI 常按显示名或 att://显示名 引用)。
+     *  依次尝试: 精确文件名 → meta 原名匹配 → 去前缀后缀匹配(存储名形如 ts_uuid_显示名)。 */
+    fun resolveByName(context: Context, ref: String): File? {
+        fileOf(context, ref)?.let { return it }
+        val dir = File(context.filesDir, DIR)
+        if (!dir.isDirectory) return null
+        val files = dir.listFiles() ?: return null
+        for (f in files) {
+            if (f.name.endsWith(".meta.json")) continue
+            if (displayName(context, f.name) == ref) return f
+        }
+        for (f in files) {
+            if (f.name.endsWith(".meta.json")) continue
+            if (f.name.endsWith("_$ref") || f.name == ref) return f
+        }
+        return null
+    }
+
     /**
      * 分块读取附件文本(供 AI attach_read 工具按需读取, 避免超大附件全文进上下文)。
      * 仅限 UTF-8 文本类(发送时超预算附件已落盘 *.txt); 二进制/非 UTF-8 返回 null。
