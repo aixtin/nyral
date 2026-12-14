@@ -475,16 +475,28 @@ object VoiceSpeaker {
         return if (out.isEmpty()) listOf(text) else out
     }
 
-    /** 重听：不受自动朗读开关约束，整篇重播（有缓存则零成本） */
+    /** 重听：不受自动朗读开关约束，整篇重播。
+     *  DeepSeek 引擎走流式会话一次念完(2026-12-15)：整段合成接口已失效(200 空响应)，
+     *  与自动朗读统一走 WS 流式；系统引擎照旧走 speakText。 */
     fun replay(raw: String, rowId: Long = 0L) {
         if (raw.isBlank()) return
-        try {
-            stream?.cancel()
-        } catch (_: Exception) {
+        stop()
+        val ctx = appCtx ?: return
+        if (shouldUseStream(ctx)) {
+            streamAborted = false
+            streamMode = true
+            streamOpened = false
+            streamResumes = 0
+            finishTextSent = false
+            streamText = TtsStreamText(maxChars = spokenLimit())
+            val piece = streamText.onDelta(sanitizeDelta(raw))
+            val s = startStream(ctx, rowId)
+            piece?.let { s.pushText(it) }
+            streamText.finish()?.let { s.pushText(it) }
+            s.finishText()
+            finishTextSent = true
+            return
         }
-        stream = null
-        streamGen++
-        streamAborted = true
         speakText(raw, rowId)
     }
 
