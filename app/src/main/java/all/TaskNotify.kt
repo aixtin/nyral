@@ -99,7 +99,7 @@ internal fun TaskService.writeToSession(sessionId: Long, task: TimerTaskDb.Task,
         // 缺失就重建并回绑, 保证"任务跑过"一定有可见的会话与结果。
         var sid = sessionId
         if (!mdb.sessionExists(sid)) {
-            val rebuilt = mdb.saveSession(task.name, emptyList(), task.mode, MemoryDb.KIND_TIMER)
+            val rebuilt = mdb.saveSession(task.name, emptyList(), kind = MemoryDb.KIND_TIMER)
             TimerTaskDb(this).bindSession(task.id, rebuilt)
             TimerTrace.write(this, "writeToSession 会话缺失已重建 old=" + sid + " new=" + rebuilt)
             sid = rebuilt
@@ -114,13 +114,13 @@ internal fun TaskService.writeToSession(sessionId: Long, task: TimerTaskDb.Task,
             MemoryDb.SessionMsg("user", userMsg, ts = nowTs, date = dateStr),
             MemoryDb.SessionMsg("assistant", reply, ts = nowTs, date = dateStr)
         )
-        var written = mdb.appendSessionMsgs(sid, pair, null, task.mode)
+        var written = mdb.appendSessionMsgs(sid, pair)
         if (written <= 0) {
-            val rebuilt = mdb.saveSession(task.name, emptyList(), task.mode, MemoryDb.KIND_TIMER)
+            val rebuilt = mdb.saveSession(task.name, emptyList(), kind = MemoryDb.KIND_TIMER)
             TimerTaskDb(this).bindSession(task.id, rebuilt)
             TimerTrace.write(this, "writeToSession 追加时会话已不存在 old=" + sid + " new=" + rebuilt)
             sid = rebuilt
-            written = mdb.appendSessionMsgs(sid, pair, null, task.mode)
+            written = mdb.appendSessionMsgs(sid, pair)
         }
         TimerTrace.write(this, "writeToSession append sid=" + sid + " n=" + written +
             " userLen=" + userMsg.length + " replyLen=" + reply.length)

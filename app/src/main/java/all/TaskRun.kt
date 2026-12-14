@@ -50,7 +50,7 @@ internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, ma
         sessionId = 0L
     }
     if (sessionId <= 0L) {
-        sessionId = MemoryDb(this).saveSession(task.name, emptyList(), task.mode, MemoryDb.KIND_TIMER)
+        sessionId = MemoryDb(this).saveSession(task.name, emptyList(), kind = MemoryDb.KIND_TIMER)
         db.bindSession(taskId, sessionId)
         TimerTrace.write(this, "新建/重建会话 sessionId=" + sessionId)
     }

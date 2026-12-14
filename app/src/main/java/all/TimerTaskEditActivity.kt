@@ -297,10 +297,9 @@ class TimerTaskEditActivity : Activity() {
         val cron = String.format(getString(R.string.timer_daily_time), hh, mm)
         val old = existing
         if (old == null) {
-            // 每个岗位创建即绑定一个专属会话(聊天/Agent 两模式互不串)
-            val mode = ModeConfig.modeValue()
-            val id = db.insert(name, goal, cron, mode, allowTools)
-            val sessionId = MemoryDb(this).saveSession(name, emptyList(), mode, MemoryDb.KIND_TIMER)
+            // 每个岗位创建即绑定一个专属会话
+            val id = db.insert(name, goal, cron, allowTools)
+            val sessionId = MemoryDb(this).saveSession(name, emptyList(), kind = MemoryDb.KIND_TIMER)
             db.bindSession(id, sessionId)
             TimerScheduler.schedule(this, id, cron)
             SecurityConfig.audit(this, "timer_task_register", "$name / $goal", "ui_user", "timer_task")

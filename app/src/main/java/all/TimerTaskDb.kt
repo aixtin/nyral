@@ -68,19 +68,18 @@ class TimerTaskDb(context: Context) : SQLiteOpenHelper(context, "timer.db", null
         val lastRunTs: Long,
         val lastResult: String?,
         val sessionId: Long = 0L,
-        val mode: Int = 0,
         val allowTools: String = "",
         /** 第二批(2026-11-14): 最近一次已认领的触发 slot, 0 表示尚未认领过 */
         val lastSlotTs: Long = 0L
     )
 
-    fun insert(name: String, goal: String, cronDesc: String, mode: Int = 0, allowTools: String = ""): Long {
+    fun insert(name: String, goal: String, cronDesc: String, allowTools: String = ""): Long {
         lock.withLock {
             val db = writableDatabase
             val now = System.currentTimeMillis()
             db.execSQL(
-                "INSERT INTO timer_tasks(name, goal, cron_desc, enabled, mode, allow_tools, created_ts, updated_ts) VALUES(?, ?, ?, 1, ?, ?, ?, ?)",
-                arrayOf(name, goal, cronDesc, mode.toString(), allowTools, now.toString(), now.toString())
+                "INSERT INTO timer_tasks(name, goal, cron_desc, enabled, allow_tools, created_ts, updated_ts) VALUES(?, ?, ?, 1, ?, ?, ?)",
+                arrayOf(name, goal, cronDesc, allowTools, now.toString(), now.toString())
             )
             return db.rawQuery("SELECT last_insert_rowid()", null).use {
                 if (it.moveToFirst()) it.getLong(0) else -1L
@@ -179,7 +178,7 @@ class TimerTaskDb(context: Context) : SQLiteOpenHelper(context, "timer.db", null
     fun get(id: Long): Task? {
         lock.withLock {
             return readableDatabase.rawQuery(
-                "SELECT id, name, goal, cron_desc, enabled, last_run_ts, last_result, session_id, mode, allow_tools, last_slot_ts FROM timer_tasks WHERE id = ?",
+                "SELECT id, name, goal, cron_desc, enabled, last_run_ts, last_result, session_id, allow_tools, last_slot_ts FROM timer_tasks WHERE id = ?",
                 arrayOf(id.toString())
             ).use { c ->
                 if (c.moveToFirst()) row(c) else null
@@ -190,7 +189,7 @@ class TimerTaskDb(context: Context) : SQLiteOpenHelper(context, "timer.db", null
     fun all(): List<Task> {
         lock.withLock {
             return readableDatabase.rawQuery(
-                "SELECT id, name, goal, cron_desc, enabled, last_run_ts, last_result, session_id, mode, allow_tools, last_slot_ts FROM timer_tasks ORDER BY id DESC",
+                "SELECT id, name, goal, cron_desc, enabled, last_run_ts, last_result, session_id, allow_tools, last_slot_ts FROM timer_tasks ORDER BY id DESC",
                 null
             ).use { c ->
                 val out = ArrayList<Task>()
@@ -235,8 +234,7 @@ class TimerTaskDb(context: Context) : SQLiteOpenHelper(context, "timer.db", null
         lastRunTs = c.getLong(5),
         lastResult = c.getString(6),
         sessionId = c.getLong(7),
-        mode = c.getInt(8),
-        allowTools = c.getString(9),
-        lastSlotTs = c.getLong(10)
+        allowTools = c.getString(8),
+        lastSlotTs = c.getLong(9)
     )
 }
