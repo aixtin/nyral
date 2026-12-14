@@ -207,6 +207,21 @@ internal fun MainActivity.buildDrawer() {
                 layoutParams = FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER)
             })
         })
+        // 中: 外观设置(2026-12-13: 顶栏标题点击改去 AI 人设后, 外观设置在这里保留唯一入口)
+        addView(FrameLayout(this@buildDrawer).apply {
+            isClickable = true
+            setOnClickListener {
+                closeDrawer()
+                startActivity(Intent(this@buildDrawer, AppearanceActivity::class.java))
+            }
+            Ui.press(this)
+            layoutParams = LinearLayout.LayoutParams(0, dp(32), 1f)
+            addView(ImageView(this@buildDrawer).apply {
+                setImageResource(R.drawable.ic_appr_theme)
+                setColorFilter(Ui.TEXT)
+                layoutParams = FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER)
+            })
+        })
         // 右: 设置
         addView(FrameLayout(this@buildDrawer).apply {
             isClickable = true

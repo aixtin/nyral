@@ -72,6 +72,9 @@ internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTicka
     internal var blinkRunnable: Runnable? = null
     internal var dotsStartMs = 0L
     internal var maxW = 0
+    /** 建气泡时的皮肤与气泡走廊宽: 流式期间换肤/旋转后, 收尾不能原地转正(旧宽度/旧头像结构会留屏) */
+    internal val skinChatAtCreate = ModeConfig.chatMode()
+    internal val widthAtCreate = host.chatMaxW()
     // 正文多段化: 思考/工具穿插时正文拆成多个独立气泡, 每段独立打字机(v9)
     // 打字机(游标+帧驱动): text 只累积不删除, shownLen 控制显示进度
     internal class ContentBlock {
@@ -252,24 +255,4 @@ internal val dotsTicker = object : Runnable {
 }
 
 internal var bodyDots: View? = null   // 静默分层: 正文输出期三点占位(收尾原位切换成真实气泡)
-
-internal var liveTicking = false
-
-internal val liveTick = object : Runnable {
-    override fun run() {
-        val b = activeContent
-        if (done || b == null || b.done || b.isTable) { liveTicking = false; return }
-        // D26: chunked 活尾巴改由打字机帧循环逐字驱动(stepBlock), 200ms 整段糊出退役
-        val tv = b.view
-        // 触摸冻结(同旧打字机): 用户拖动列表时不改布局, 松手后下一 tick 自动追平
-        if (tv != null && b.segApplier == null && !chatTouchHold) {
-            val raw = suppressCards(ModeConfig.stripChatProtocolPrefix(b.text.toString()))
-            if (tv.text?.toString() != raw) {
-                tv.text = raw
-                keepBubbleWidth(b, tv)
-            }
-        }
-        uiHandler.postDelayed(this, LIVE_TICK_MS)
-    }
-}
 }

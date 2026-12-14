@@ -21,7 +21,6 @@ import android.os.Handler
 import android.os.Looper
 import android.view.GestureDetector
 import android.view.View
-import android.widget.Button
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
 import android.widget.Toast
 import kotlinx.coroutines.CoroutineScope
@@ -59,9 +58,6 @@ import io.noties.markwon.MarkwonConfiguration
 import org.commonmark.node.Code
 
 /** 帧驱动打字机回调接口与全局打字机中心已抽离至 Typewriter.kt */
-
-/** 最小屏宽阈值(单位 dp): 低于此值视为手机, 锁竖屏; 达到或超过视为平板/折叠展开, 放开旋转 */
-private const val PHONE_SMALLEST_WIDTH_DP = 600
 
 class MainActivity : Activity() {
     companion object {
@@ -149,7 +145,9 @@ class MainActivity : Activity() {
             .build().also { RenderHost.markwon = it }
     }
     // role, content, thinking(assistant 思考内容, 持久化到会话以便切回时恢复思考区), tools(工具调用序列 JSON)
-    internal var lastModeValue = -1
+    /** 当前聊天行的皮肤与气泡走廊宽: 任一变化都要整表重建(换肤/平板旋转/折叠屏展开) */
+    internal var lastSkinChat = false
+    internal var lastChatWidth = 0
     internal val messages = mutableListOf<MemoryDb.SessionMsg>()
     // 记忆来源标记(甲方案: 仅内存, 重启即失效); key = messages 内索引 RECALLSRC_V1
     internal var activeRecallSource: String? = null
@@ -248,13 +246,8 @@ class MainActivity : Activity() {
  * 同一 pad 值直接返回, 不产生多余 requestLayout。 */
 internal fun applyBottomOcclusion(drawerH: Int) {
     val h = drawerH.coerceAtLeast(0)
-    // 附件抽屉已下线: 底部常驻附件行与输入栏一同占用聊天区, 必须计入让位;
-    // 漏算会让末条消息被状态带压住(抽屉残留副作用)
-    val rowH = if (::attachRow.isInitialized) attachRow.height else 0
-    // 状态带(D5-5)已收进 inputBar 内部, 浏览器打开时 inputBar.height 自会增高,
-    // 无需额外预留; 让位线只留 SP1 呼吸空隙贴住输入栏上缘——
-    // clipToPadding=true 后消息在此线被裁, 预留过多=裁切线悬空(2026-11-29 用户反馈太高)
-    val pad = inputBar.height.coerceAtLeast(dp(52)) + rowH + dp(Ui.SP1) + h
+    // 输入行直接浮在消息区上, 让位线覆盖 16dp 底外边距并留 4dp 呼吸空隙
+    val pad = inputBar.height.coerceAtLeast(dp(52)) + dp(Ui.SP4) + dp(Ui.SP1) + h
     if (pad == lastBottomPadH) { pendingBottomPad = -1; return }
     // fix(11-21) 收缩原子化: 让位变小 = 底部要让出更少空间, 只有 dockContent 真正变矮之后写才对。
     // 提前写会让聊天区在旧高度下多出空白 -> 末条整体下移一格(观感即"掉底再被顶回")。
@@ -284,7 +277,9 @@ internal fun flushPendingBottomPad() {
 /** 底部让位唯一写点: 只改 padding 与跳转按钮 margin, 不触发滚动补偿 */
 internal fun writeBottomPadding(pad: Int) {
     lastBottomPadH = pad
-    chatRec.setPadding(dp(Ui.SP3), dp(Ui.SP3), dp(Ui.SP3), pad)
+    // 左右留白(2026-12-13): 12dp 让正文几乎顶到屏幕两侧, 一行拉得过长(实测内容宽约占屏 88%, 阅读型 App 多在 80% 上下),
+    // 收到 SP6=24dp; 上/下不动, 底部仍是让位值
+    chatRec.setPadding(dp(Ui.SP6), dp(Ui.SP3), dp(Ui.SP6), pad)
     jumpFab?.let { fab ->
         (fab.layoutParams as? FrameLayout.LayoutParams)?.bottomMargin = pad + dp(Ui.SP2)
         fab.requestLayout()
@@ -319,12 +314,10 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal fun drawerPanelOrNull(): LinearLayout? = if (::drawerPanel.isInitialized) drawerPanel else null
     internal fun browserPageOrNull(): BrowserPage? = if (::browserPage.isInitialized) browserPage else null
     internal fun inputBarOrNull(): LinearLayout? = if (::inputBar.isInitialized) inputBar else null
-    internal fun attachRowIsInit(): Boolean = ::attachRow.isInitialized
     internal fun chatAdapterIsInit(): Boolean = ::chatAdapter.isInitialized
     internal fun inputIsInit(): Boolean = ::input.isInitialized
     internal fun inputBarIsInit(): Boolean = ::inputBar.isInitialized
     internal fun browserPageIsInit(): Boolean = ::browserPage.isInitialized
-    internal fun inputBarBgIsInit(): Boolean = ::inputBarBg.isInitialized
     internal fun statusWrapBgIsInit(): Boolean = ::statusWrapBg.isInitialized
     internal fun titleBarIsInit(): Boolean = ::titleBar.isInitialized
     internal fun titleBarBgIsInit(): Boolean = ::titleBarBg.isInitialized
@@ -336,17 +329,9 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal lateinit var browserBarTakeover: TextView
     internal lateinit var browserBarPanel: TextView
     lateinit var input: EditText
-    internal lateinit var modelBtn: Button
-    internal lateinit var attachBtn: ImageView
-    internal lateinit var attachBtn2: ImageView   // 槽A(语音槽内)的门禁按钮, 输入文字时显示
-    internal lateinit var attachWrap: FrameLayout
-    /** 输入栏下方常驻的附件行(拍照/相册/文件), 始终可见 */
-    lateinit var attachRow: LinearLayout
-    internal lateinit var attachRowBg: GradientDrawable
-    /** 相册入口(能力不支持时置灰) */
-    internal var attachAlbumEntry: LinearLayout? = null
-    /** 拍照入口(模型不支持识图时置灰, 与相册同款) */
-    internal var attachCameraEntry: LinearLayout? = null
+    internal lateinit var actionWrap: FrameLayout
+    /** 输入行左侧 + 白圆钮: 打开附件/门禁/思考强度/模型抽屉 */
+    internal lateinit var plusBtn: ImageView
     /** 左抽屉里的"安全模式"状态文字, 门禁切换后同步刷新 */
     internal var gateStatusTv: TextView? = null
     /** D8: 抽屉盾图标上的安全模式色点, 门禁切换后同步刷新 */
@@ -374,7 +359,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal val MAX_RECORD_MS = 60_000L
     internal val MAX_AUDIO_BYTES = 10 * 1024 * 1024
     // 录音状态
-    internal lateinit var micBtn: Button
+    internal lateinit var micBtn: ImageView
     internal var audioRecord: AudioRecord? = null
     internal var recPcm: ByteArrayOutputStream? = null
     internal var recStop = false
@@ -394,8 +379,6 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     // 语音气泡内声波动画共享相位 + 驱动动画 (WaveState 已抽离 BubbleSpans.kt)
     internal val waveState = WaveState()
     internal var waveAnim: ValueAnimator? = null
-    internal var modelPopup: PopupWindow? = null
-    internal var modelClosing = false   // 弹窗收起动画进行中, 防重复触发
     internal var gatePopup: PopupWindow? = null
     internal var gateClosing = false  // 门禁弹窗收起动画进行中, 防重复触发
     internal lateinit var sendBtn: ImageView
@@ -423,7 +406,6 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     lateinit var titleBarBg: GradientDrawable
     /** 状态带胶囊背景: 跟随标题栏透明(外观设置滑条 alpha) */
     lateinit var statusWrapBg: GradientDrawable
-    lateinit var inputBarBg: GradientDrawable
     internal lateinit var swipeDetector: GestureDetector
     /** 抽屉跟手拖拽控制器(微信式): root 拦截水平边缘/遮罩手势, 1:1 跟随 + 抬手吸附 */
     internal lateinit var drawerDrag: DrawerDragController
@@ -513,6 +495,8 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal lateinit var statusWrap: LinearLayout
     internal var statusStripReady = false
     internal lateinit var mainTitleText: TextView
+    /** 左上角头像按钮的圆形头像层(2026-12-13): 换头像后 onResume 回来重绑 */
+    internal var titleAvatarFace: TextView? = null
     internal lateinit var drawerTitleText: TextView
     internal lateinit var drawerNoteText: TextView
     /** 汉堡页知识库入口按钮(2026-10-19): 默认隐藏, 外观快捷开关开启知识库后 openDrawer 显示 */
@@ -546,11 +530,8 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // 手机锁竖屏(2026-12-12): 横屏聊天布局有遗留问题, 而手机几乎没人用横屏聊天;
-        // 平板/折叠屏展开(sw>=600dp)则放开, 跟随系统旋转。在首帧布局前设定, 不会触发重建。
-        if (resources.configuration.smallestScreenWidthDp < PHONE_SMALLEST_WIDTH_DP) {
-            requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        }
+        // 竖屏锁统一在 NyralApp 的 Activity 创建回调里做(手机 sw<600 全应用锁竖屏, 含设置页/子页面);
+        // 原先只锁本页, 其它页面仍会跟随传感器旋转。
         // 返回键: targetSdk 35+ 起系统改走 OnBackInvokedCallback, onBackPressed 不再被调用
         // (Android 17 上主页滑动返回直接回桌面, 就是因为这里没注册回调)。
         // 与 TimerTaskEditActivity 同款: PRIORITY_DEFAULT, onDestroy 里注销。
@@ -610,6 +591,8 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         }
         // 从设置/模型配置"保存并应用"返回: 图标按钮无需刷新文字, 仅重刷背景
         applyChatBackground()
+        // AI 人设页改完名字/头像后回来同步顶栏(2026-12-13)
+        titleAvatarFace?.let { bindAvatar(it, true, dp(36)) }
         // 帧统计(self-drawn frame metrics, 2026-11-17): 无 ADB 设备诊断绘制卡顿
         FrameStats.attach(window, "main")
         // 从模型配置页返回: 手动模型能力勾选可能变化, 重刷语音切换按钮显隐
@@ -617,30 +600,14 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         // 状态带随模型/上下文变化刷新(从模型配置页返回也能立即对上)
         refreshStatusStrip()
         // 从设置页-外观修改标题后返回, 刷新主页标题与侧栏标题
-        if (::mainTitleText.isInitialized) mainTitleText.text = aiTitleStageNow ?: TitleConfig.mainTitle()
+        // 顶栏标题 = AI 名字(2026-12-13), 不再是外观设置里的"标题"
+        if (::mainTitleText.isInitialized) mainTitleText.text = aiTitleStageNow ?: PersonaConfig.aiName()
         if (::drawerTitleText.isInitialized) drawerTitleText.text = TitleConfig.drawerTitle()
         if (::drawerNoteText.isInitialized) drawerNoteText.text = TitleConfig.drawerNote()
-        // 聊天/Agent 模式切换: 重新加载当前模式最近会话
-        if (lastModeValue != ModeConfig.modeValue()) {
-            val prevMode = lastModeValue
-            lastModeValue = ModeConfig.modeValue()
-            maybeSaveCurrent(prevMode)
-            session.resetStreamUi()
-            updateJumpFab()
-            messages.clear()
-            chatRows.clear(); chatAdapter.notifyDataSetChanged()
-            currentSaved = true
-            currentSessionId = null
-            currentSessionTitle = null
-            // 模式内续接: 切模式后按当前模式取最近会话续接, 不跨模式串
-            // (两种模式会话互不干扰, 仅长期记忆相通; 历史会话从抽屉按模式隔离列表进入)
-            appendWelcomeIntro()
-            val recent = db.listSessions(1, ModeConfig.modeValue())
-            if (recent.isNotEmpty() && db.loadSessionMessages(recent[0].id).isNotEmpty()) {
-                openSession(recent[0].id)
-            }
-            refreshSessionList()
-        }
+        // 换肤(2026-12-14): 皮肤只改外观, 会话/消息不随皮肤分叉。
+        // 气泡宽度、图片 span、表格容器宽度都在构建期按 chatMaxW() 写死, 切皮肤必须整表重建,
+        // 否则窄↔宽切换后旧行仍按旧宽度排版(Markdown 换行/表格/代码块全错位)。
+        if (::chatRec.isInitialized) applyChatLayoutIfChanged()
         // 从设置页更换头像返回: 头像文件版本变化时重建当前会话气泡, 旧气泡无需重启即刷新
         Log.d("AVFIX", "onResume pre-refresh stamp=" + AvatarConfig.avatarStamp() + " last=" + lastAvatarStamp)
         refreshChatAvatars()
@@ -714,8 +681,9 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         aiTitleStageBase = stage
         if (stage != null) aiTitleStageStartMs = System.currentTimeMillis()
         if (::mainTitleText.isInitialized) {
-            mainTitleText.text = stage ?: TitleConfig.mainTitle()
-            mainTitleText.setTextColor(if (stage == null) Ui.TEXT else Ui.SUB)
+            mainTitleText.text = stage ?: PersonaConfig.aiName()
+            // 空闲时标题是品牌名走主题色; 跑阶段时是状态文案, 退回副色避免抢戏
+            mainTitleText.setTextColor(if (stage == null) Ui.PRIMARY else Ui.SUB)
         }
         if (stage != null) aiTitleTicker.postDelayed(aiTitleTick, 1000L)
     }
@@ -811,7 +779,6 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal val AVATAR_AI_TAG = "nyral_avatar_ai_" + System.identityHashCode(this)
     internal val AVATAR_USER_TAG = "nyral_avatar_user_" + System.identityHashCode(this)
     // ===== 滑动丝滑优化（09-28 第二波）：AiRich 行内部池化 =====
-    internal val aiRichSegPool = ArrayList<TextView>()      // AiRich 正文分片 TextView 池
     internal val aiRichWrapPool = ArrayList<LinearLayout>() // AiRich chatWrap(横向容器)池
     internal val aiAvatarPool = ArrayList<View>()           // AiRich chatWrap 的 AI 头像池
 
@@ -873,6 +840,12 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         // 还是旧视口(viewH=1132), 而键盘随后重新弹起又压一次视口。故在过渡窗口内逐帧补。
         Log.i("NyralScroll", "rotation: ${newConfig.screenWidthDp}x${newConfig.screenHeightDp} " +
             "userScrolled=$scrollUserScrolled")
+        // 折叠屏展开/合上不重建 Activity, 创建时锁的方向不会自动跟随: 按新的 sw 重设
+        // (手机形态回到竖屏锁, 展开放开后跟随系统)。
+        applyOrientationLock(this, newConfig)
+        // 平板旋转/折叠屏展开只改宽度不重建 Activity, 而气泡宽度是构建期写死的:
+        // 等一帧布局后按新宽度整表重建(Markdown 换行/表格/代码块才会跟着重排)。
+        if (::chatRec.isInitialized) chatRec.post { applyChatLayoutIfChanged() }
         rotationFollowBottom()
     }
 
@@ -983,7 +956,9 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
             val w = resources.displayMetrics.widthPixels
             (w - dp(120)).coerceAtLeast(dp(100))
         } else {
-            resources.displayMetrics.widthPixels
+            // 2026-12-13: 列表左右 padding 提到 24dp 后, 这里必须同步扣掉(48dp), 否则按全屏宽算出来的
+            // 用户气泡/图片/视频卡片会宽出 24dp, 右缘被裁; AI 文字段的 maxWidth 同理
+            (resources.displayMetrics.widthPixels - dp(48)).coerceAtLeast(dp(100))
         }
     }
 

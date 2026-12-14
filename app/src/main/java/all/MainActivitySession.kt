@@ -14,7 +14,6 @@ import android.widget.Toast
         cancelActiveRequest(LocalEngine.CancelReason.SESSION_SWITCH)
         maybeSaveCurrent()
         messages.clear()
-        MemoryGate.resetSession() // RECALLSRC_V1:ms.reset
         sessionBaseSeq = 0
         chatRows.clear(); chatAdapter.notifyDataSetChanged()
         currentSaved = true
@@ -37,7 +36,6 @@ import android.widget.Toast
             sessionBaseSeq = total - MEM_WINDOW
             db.loadSessionMessagesTail(id, MEM_WINDOW)
         } else {
-            MemoryGate.resetSession() // RECALLSRC_V1:ms.reset
             sessionBaseSeq = 0
             db.loadSessionMessages(id)
         }
@@ -51,7 +49,6 @@ import android.widget.Toast
         chatAdapter.clearPool()
         // 09-28 第五波: AiRich 分片/头像/wrap 三池一并清空——切会话后池中旧会话 View 树若被新会话复用,
         // 残留 KEY_RENDER_MD tag 会命中幂等跳过渲染(内容相同时)或滞留旧会话 Spanned 引用
-        aiRichSegPool.clear()
         aiAvatarPool.clear()
         aiRichWrapPool.clear()
         messages.addAll(msgs)
@@ -80,7 +77,6 @@ import android.widget.Toast
                     if (locateSeq < sessionBaseSeq) {
                         Toast.makeText(this, R.string.toast_loaded_far_history, Toast.LENGTH_LONG).show()
                         // 窗口外命中: 临时全量加载该会话(仅本次, 定位后恢复窗口)
-                        MemoryGate.resetSession() // RECALLSRC_V1:ms.reset
                         sessionBaseSeq = 0
                         val full = db.loadSessionMessages(id)
                         messages.clear(); messages.addAll(full)
@@ -174,7 +170,7 @@ import android.widget.Toast
         streamDraftIndex = -1
     }
 
-    internal fun MainActivity.maybeSaveCurrent(mode: Int = ModeConfig.modeValue()) {
+    internal fun MainActivity.maybeSaveCurrent() {
         if (!currentSaved && messages.isNotEmpty()) {
             val title = messages.firstOrNull { it.role == "user" }?.content
                 ?.replace("\n", " ")?.take(20) ?: getString(R.string.ma_unnamed_session)
@@ -182,12 +178,11 @@ import android.widget.Toast
             // fix(2026-11-15): 当前会话可能在别处被删掉(抽屉删除/任务会话被清), 悬空 id 下 updateSession
             // 影响 0 行, 界面看着有内容、库里一条没有。落库前校验存在性, 缺失就另起新会话承载本次内容。
             if (sid != null && db.sessionExists(sid)) {
-                db.updateSession(sid, title, messages, mode, sessionBaseSeq)
+                db.updateSession(sid, title, messages, baseSeq = sessionBaseSeq)
             } else {
                 if (sid != null) LogStore.i(LogStore.MAIN, "当前会话已不存在 id=" + sid + ", 另起新会话承载本次内容")
                 // 新建会话的 seq 从 0 起(内存里可能只是长会话的后半窗口), baseSeq 必须归零
-                currentSessionId = db.saveSession(title, messages, mode)
-                MemoryGate.resetSession() // RECALLSRC_V1:ms.reset
+                currentSessionId = db.saveSession(title, messages)
                 sessionBaseSeq = 0
             }
             currentSessionTitle = title
@@ -198,10 +193,10 @@ import android.widget.Toast
     internal fun MainActivity.refreshSessionList() {
         val act = this
         sessionList.removeAllViews()
-        val mode = ModeConfig.modeValue()
         // 分组取数(2026-10-30 P1): 各组独立 20 条, 互不挤占; 普通组直铺, 任务/体检进折叠组
-        val normal = db.listSessions(20, mode, MemoryDb.KIND_NORMAL)
-        val timers = db.listSessions(20, mode, MemoryDb.KIND_TIMER)
+        // 会话池合并(2026-12-14): 皮肤不再隔离会话, 列表统一取 mode=0
+        val normal = db.listSessions(20, kind = MemoryDb.KIND_NORMAL)
+        val timers = db.listSessions(20, kind = MemoryDb.KIND_TIMER)
         if (normal.isEmpty() && timers.isEmpty()) {
             // D8: 空态只留一个淡图标, 说明文字全删(用户偏好: 少介绍)
             sessionList.addView(LinearLayout(this).apply {
@@ -270,7 +265,8 @@ import android.widget.Toast
             visibility = if (collapsed) View.GONE else View.VISIBLE
         }
         val arrow = TextView(this).apply {
-            text = if (collapsed) "▸" else "▾"
+            // 2026-12-13: 箭头统一成细雪佛龙(收起 ›, 展开 ⌄), 不再用实心三角
+            text = if (collapsed) "\u203A" else "\u2304"
             textSize = 12f
             setTextColor(Ui.SUB)
             setPadding(0, 0, dp(6), 0)
@@ -296,7 +292,7 @@ import android.widget.Toast
             setOnClickListener {
                 val expand = children.visibility != View.VISIBLE
                 children.visibility = if (expand) View.VISIBLE else View.GONE
-                arrow.text = if (expand) "▾" else "▸"
+                arrow.text = if (expand) "\u2304" else "\u203A"
                 if (expand) sessionCollapsedKinds.remove(kind) else sessionCollapsedKinds.add(kind)
             }
         }

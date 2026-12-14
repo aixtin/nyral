@@ -138,7 +138,7 @@ internal fun AiBubbleHolder.blendColor(a: Int, b: Int, t: Float): Int {
  *  D26: 块级增量段(blocksView 在屏)由本函数驱动活尾巴逐字上屏, 追到哪切到哪) */
 internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: Long): Boolean {
     val total = b.text.length
-    val segLive = b.segApplier != null && !b.isTable && !ModeConfig.chatPlainText()
+    val segLive = b.segApplier != null && !b.isTable
     // 触摸冻结(2026-12-12 抄底): 手指按住列表期间本帧不渲染不推进, 布局零变化, 拖动实时跟手;
     // 松手(fingerDown 复位)下一帧自动继续, 不存在"解冻事件丢失"导致的永久停滞
     if (touchFrozen(frameNs)) {
@@ -360,12 +360,8 @@ internal fun AiBubbleHolder.finishTypeRender(b: AiBubbleHolder.ContentBlock) {
             (tv.parent as? ViewGroup)?.removeView(tv)
             return
         }
-        if (ModeConfig.chatPlainText()) {
-            tv.setChatPlainText(b.text.toString())
-        } else {
-            // 第四批: 富文本段统一段式容器收尾(与流式/历史同视觉)
-            ensureSegContainer(b)?.let { segFinal(b) }
-        }
+        // 第四批: 富文本段统一段式容器收尾(与流式/历史同视觉)
+        ensureSegContainer(b)?.let { segFinal(b) }
         // 输出完成渐亮: 暗色态段在此亮起
         if (b.dimmed) brightenBlock(b, tv)
     }

@@ -171,35 +171,6 @@ internal fun MainActivity.setupSystemGestures() {
             }
         }
     })
-    // 布局完成后(OnGlobalLayout保证高度已测量): 按单行输入框中心精确计算按钮bottomMargin, 只执行一次;
-    // 之后输入多行margin不变 -> 按钮相对屏幕底部位置固定, 与输入框居中
-    // 所有底栏按钮(micBtn/attachBtn/modelBtn/sendBtn/stopBtn)统一走同一套计算, 不再各自硬编码偏移
-    inputBar.viewTreeObserver.addOnGlobalLayoutListener(object : android.view.ViewTreeObserver.OnGlobalLayoutListener {
-        override fun onGlobalLayout() {
-            // D5-4: 底栏纵向化后按钮对齐基准改为输入行(状态带不再参与计算)
-            val ibh = inputRowBar.height
-            val ih = input.height
-            if (ibh > 0 && ih > 0) {
-                val bh = dp(36)
-                // 以输入框中心为基准算出底边距, 再统一微调 7dp 抵消视觉偏上(作用于全部按钮)
-                // D5-4 fix2: 输入行不含底栏底部 padding, 补回以保持与旧基准(整栏高-顶padding)等价
-                val bm = (ibh + inputBar.paddingBottom - ih / 2f - bh / 2f).toInt() - dp(7)
-                val setMargin = { btn: View ->
-                    btn.layoutParams = (btn.layoutParams as FrameLayout.LayoutParams).apply {
-                        gravity = Gravity.BOTTOM
-                        bottomMargin = bm
-                    }
-                }
-                // D5-5: modelBtn 移到附件行(垂直居中), 不再参与输入行按钮对齐
-                setMargin(micBtn)
-                setMargin(attachBtn2)
-                setMargin(attachBtn)
-                setMargin(sendBtn)
-                setMargin(stopBtn)
-                inputBar.viewTreeObserver.removeOnGlobalLayoutListener(this)
-            }
-        }
-    })
 }
 
 /** 用户接管期间的操作闸门(2026-12-05): 统一拒绝, 避免四份 if 把入口函数顶过复杂度阈值 */

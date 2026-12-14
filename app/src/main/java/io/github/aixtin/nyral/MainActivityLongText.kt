@@ -11,8 +11,9 @@ import android.text.style.ClickableSpan
 import android.view.View
 
 private const val LONG_TEXT_SIZE_SP = 15f
-private const val LONG_TEXT_LINE_GAP_DP = 3
-private const val LONG_TEXT_LINE_MULT = 1.45f
+// 与聊天正文共用同一套行距取值(2026-12-13), 避免全文页和气泡里同一段文字疏密不同
+private const val LONG_TEXT_LINE_GAP_DP = Ui.AI_BODY_LINE_EXTRA_DP
+private const val LONG_TEXT_LINE_MULT = Ui.AI_BODY_LINE_MULT
 private const val LONG_TEXT_BADGE = "TXT"
 private const val BADGE_SLOT = "\uFFFC"
 private const val BADGE_GAP = "  "

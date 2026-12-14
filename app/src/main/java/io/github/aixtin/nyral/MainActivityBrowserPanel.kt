@@ -30,8 +30,7 @@ internal fun MainActivity.adjustBrowserWindow() {
     // 固定按"键盘未弹出"的完整高度计算: 键盘/输入框/抽屉浮在浏览器之上自然盖住窗口底部,
     // 不跟随 inputBar 当前位置, 否则键盘弹起瞬间窗口被顶起变矮、收回时又残留半屏
     // 统一走 InsetsX 读取系统栏尺寸。
-    // D21: 窗口底缘以输入栏(含状态带)顶缘为界——输入栏下方还有常驻附件行,
-    // 原实现只减 inputBar 高度, 附件行被漏掉, 窗口底缘压到输入行
+    // D21: 窗口底缘以输入卡(含状态带与工具行)顶缘为界
     val ibLoc = IntArray(2)
     inputBar.getLocationInWindow(ibLoc)
     // 2026-12-05: 浏览器打开时底缘再上收一条字幕条高度, 给 AI 输出让出独立一行

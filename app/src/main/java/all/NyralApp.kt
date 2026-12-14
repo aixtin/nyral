@@ -6,6 +6,8 @@ import com.umeng.commonsdk.UMConfigure
 import com.umeng.message.PushAgent
 import com.umeng.message.api.UPushRegisterCallback
 import android.content.Context
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.os.Bundle
 import android.os.Build
 import android.os.Handler
@@ -87,6 +89,7 @@ class NyralApp : Application() {
         installAnrWatchdog()
         checkUnexplainedExit()
         installLifecycleMarkers()
+        installOrientationLock()
         exportPendingCrashes()
         // 2026-10-31: 回收上次运行遗留的本机脚本进程组(崩溃/被杀/断电后仍占 CPU 的场景)
         ProcGuard.sweepAsync(this)
@@ -330,6 +333,22 @@ class NyralApp : Application() {
         })
     }
 
+    /** 手机形态(sw<600dp)全应用锁竖屏(2026-12-14): 此前只在 MainActivity 里锁, 设置页/子页面仍会
+     *  跟随传感器旋转。统一挂到 Activity 创建回调, 每个页面在首帧布局前就是竖屏。 */
+    private fun installOrientationLock() {
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+                applyOrientationLock(activity)
+            }
+            override fun onActivityStarted(activity: Activity) {}
+            override fun onActivityResumed(activity: Activity) {}
+            override fun onActivityPaused(activity: Activity) {}
+            override fun onActivityStopped(activity: Activity) {}
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+            override fun onActivityDestroyed(activity: Activity) {}
+        })
+    }
+
     /**
      * 主线程 ANR watchdog(2026-10-20)。
      * 系统 ANR 广播普通应用收不到, 采用心跳自监控: 后台线程每 1s 向主线程 post 心跳,
@@ -429,4 +448,15 @@ class NyralApp : Application() {
         try { exportPendingCrashes() } catch (ignored: Throwable) { }
     }
 
+}
+
+/** 小于该宽度视为手机形态: 锁竖屏; 平板/折叠屏展开(sw>=600dp)跟随系统旋转 */
+private const val PHONE_SMALLEST_WIDTH_DP = 600
+
+/** 按当前配置决定屏幕方向: 手机锁竖屏, 平板/折叠屏展开放开。
+ *  折叠屏展开/合上不会重建 Activity, MainActivity 在 onConfigurationChanged 里用同一函数重设。 */
+internal fun applyOrientationLock(activity: Activity, config: Configuration = activity.resources.configuration) {
+    activity.requestedOrientation =
+        if (config.smallestScreenWidthDp < PHONE_SMALLEST_WIDTH_DP) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
 }

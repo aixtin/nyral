@@ -66,14 +66,16 @@ internal fun MainActivity.chatMsgHeader(name: String, ts: Long, isUser: Boolean)
             marginStart = if (ModeConfig.chatMode()) dp(48) else 0   // 头像40+间距8, 与正文列对齐
             topMargin = dp(Ui.SP2)
         }
-        addView(TextView(this@chatMsgHeader).apply {
+        // AI 侧不再显示名字(2026-12-13): 顶栏已经是 AI 身份, 每条再署一次名是纯噪音;
+        // 更关键的是同行的"已思考X字·N个工具"摘要会挂进来(见 AiBubbleProgress), 需要这行只留时间
+        if (isUser) addView(TextView(this@chatMsgHeader).apply {
             text = name
             textSize = 14f
             setTypeface(Typeface.DEFAULT_BOLD)
-            setTextColor(if (isUser) Ui.TEXT else Ui.PRIMARY)
+            setTextColor(Ui.TEXT)
         })
         addView(TextView(this@chatMsgHeader).apply {
-            text = if (ts > 0L) "  " + formatTimeTag(ts) else ""
+            text = if (ts > 0L) (if (isUser) "  " else "") + formatTimeTag(ts) else ""
             textSize = 11f
             setTextColor(Ui.SUB)
         })

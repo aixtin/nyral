@@ -57,7 +57,8 @@ internal fun MainActivity.initConfigs() {
     MemoryKeeper.init(this)
     db = MemoryDb(this)
     summary = db.loadSummary()
-    lastModeValue = ModeConfig.modeValue()
+    lastSkinChat = ModeConfig.chatMode()
+    lastChatWidth = chatMaxW()
     // 记忆落库时快照当前会话标题, 长期记忆卡片按会话名分组展示
     MemoryTools.sessionTitleProvider = { currentSessionTitle }
     // 会话内历史兜底召回: memory_search 取回掉出上下文窗口但尚未归档的消息
@@ -74,7 +75,7 @@ internal fun MainActivity.finishCreate() {
     summary?.let { appendSys(getString(R.string.ma_sys_loaded_summary)) }
     appendWelcomeIntro()
     // 恢复最近一次会话，避免杀后台后聊天记录与列表丢失
-    val recent = db.listSessions(1, ModeConfig.modeValue())
+    val recent = db.listSessions(1)
     val canOpen = recent.isNotEmpty() && db.loadSessionMessages(recent[0].id).isNotEmpty()
     if (canOpen) {
         openSession(recent[0].id)

@@ -5,7 +5,11 @@ import android.app.Activity
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorFilter
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PixelFormat
+import android.graphics.drawable.Drawable
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.widget.ScrollView
@@ -50,6 +54,12 @@ object Ui {
     const val FS_SM = 13f
     const val FS_BASE = 15f
     const val FS_LG = 17f
+
+    // ===== 正文行距(2026-12-13) =====
+    // 15sp 正文配 1.7 倍行距 + 4dp 额外行距, 段间距由 markwon paragraphBreakHeight 另给。
+    // 原来各渲染路径各自写死 dp(3)/1.45, 长段落读起来偏挤(实测与主流对话 App 的疏密差一档), 收成一处避免再次漂移。
+    const val AI_BODY_LINE_MULT = 1.35f
+    const val AI_BODY_LINE_EXTRA_DP = 4
 
     // ===== 圆角令牌（两档：卡片/气泡） =====
     const val R_SM = 8
@@ -128,6 +138,44 @@ internal const val USER_FOLD_LINES = 6
             }
             super.onMeasure(widthMeasureSpec, capped)
         }
+    }
+
+    /**
+     * 细雪佛龙右箭头（代替 › 字符）。
+     * 字符形式的 › 位置由字体基线决定，无论怎么调 padding 都会偏下；画成 Drawable 才能靠
+     * TextView 的 compound drawable 自动做垂直居中。
+     */
+    fun chevronRight(context: Context, color: Int, sizeDp: Float = 10f): Drawable = object : Drawable() {
+        private val px = sizeDp * context.resources.displayMetrics.density
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = px * 0.16f
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+            this.color = color
+        }
+
+        override fun draw(canvas: Canvas) {
+            val w = bounds.width().toFloat()
+            val h = bounds.height().toFloat()
+            val path = Path().apply {
+                moveTo(w * 0.38f, h * 0.24f)
+                lineTo(w * 0.66f, h * 0.5f)
+                lineTo(w * 0.38f, h * 0.76f)
+            }
+            canvas.drawPath(path, paint)
+        }
+
+        override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+        override fun setColorFilter(colorFilter: ColorFilter?) { paint.colorFilter = colorFilter }
+
+        // 必须给固有尺寸: setCompoundDrawablesRelativeWithIntrinsicBounds 会按 intrinsic 宽高排版,
+        // 缺省 -1 时 drawable 的 bounds 接近 0, 只画出边缘一丝, 看着像"被截断的残影"
+        override fun getIntrinsicWidth(): Int = px.toInt()
+        override fun getIntrinsicHeight(): Int = px.toInt()
+
+        @Suppress("OVERRIDE_DEPRECATION")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
     }
 }
 

@@ -58,7 +58,9 @@ private fun dlCause(e: Throwable): String {
 private const val HTTP_SERVER_ERROR_MIN = 500
 private const val PART_MIN_BYTES = 65536L
 private const val PART_DIR_NAME = "dl_part"
-private const val MAX_DOWNLOAD_BYTES = 100L * 1024 * 1024
+// 单文件下载上限(2026-12-13): 旧值 100MB 是"内存下载"时代的保守阈值, 现在全程流式写 dl_part 断点文件,
+// 真实约束是磁盘而不是内存, 因此上限放宽到 2GB, 并在下面按剩余空间二次把关。
+private const val MAX_DOWNLOAD_BYTES = 2L * 1024 * 1024 * 1024
 private const val HTTP_CODE_OK = 200
 private const val HTTP_CODE_PARTIAL = 206
 private const val HTTP_CODE_RANGE_416 = 416
@@ -194,7 +196,14 @@ private fun saveOnce(context: Context, url: String, givenName: String, headers: 
             val total = if (code == HTTP_CODE_PARTIAL && contentLenRaw > 0) resume + contentLenRaw else contentLenRaw
             if (total > MAX_DOWNLOAD_BYTES) {
                 dropPart(context, current)
-                return DlResult(false, "文件超过 100MB 上限 ($total 字节, stage=precheck cause=size)",
+                return DlResult(false, "文件 ${total / 1024 / 1024}MB 超过单次 ${MAX_DOWNLOAD_BYTES / 1024 / 1024}MB 上限 " +
+                    "($total 字节, stage=precheck cause=size)", code = code, total = total, stage = "precheck")
+            }
+            // 磁盘兜底: 断点文件写在私有目录, 空间不够就别开下, 否则会下到一半写失败留半截
+            if (total > 0 && context.filesDir.usableSpace < total + total / 10) {
+                dropPart(context, current)
+                return DlResult(false, "存储空间不足: 需要 " + (total / 1024 / 1024) + "MB, 剩余 " +
+                    (context.filesDir.usableSpace / 1024 / 1024) + "MB (stage=precheck cause=disk)",
                     code = code, total = total, stage = "precheck")
             }
             var got = if (code == HTTP_CODE_PARTIAL) resume else 0L
@@ -229,7 +238,7 @@ private fun saveOnce(context: Context, url: String, givenName: String, headers: 
                             got += n
                             if (got > MAX_DOWNLOAD_BYTES) {
                                 dropPart(context, current)
-                                return DlResult(false, "文件超过 100MB 上限(got=$got stage=body cause=size)",
+                                return DlResult(false, "文件超过 ${MAX_DOWNLOAD_BYTES / 1024 / 1024}MB 上限(got=$got stage=body cause=size)",
                                     code = code, got = got, total = total, stage = "body")
                             }
                             fos.write(buf, 0, n)

@@ -165,8 +165,7 @@ internal class ChatFlowController(
         val history = if (docTexts.isBlank()) activity.buildHistory() else activity.buildHistory() + "\n$docTexts\n"
         val epoch = session.beginRequest()   // 占忙+推进代际: 上一轮迟到回调(若存在)全部失效
         activity.replySessionId = activity.currentSessionId  // 快照: 回调回来时若已切会话, 拒绝写入
-        activity.attachBtn2.visibility = View.GONE
-        activity.attachBtn.visibility = View.GONE
+        activity.micBtn.visibility = View.GONE
         activity.sendBtn.visibility = View.GONE
         activity.stopBtn.visibility = View.VISIBLE
         activity.stopBtn.isEnabled = true
@@ -199,8 +198,7 @@ internal class ChatFlowController(
         val history = activity.buildHistory()
         val epoch = session.beginRequest()   // 占忙+推进代际: 上一轮迟到回调(若存在)全部失效
         activity.replySessionId = activity.currentSessionId
-        activity.attachBtn2.visibility = View.GONE
-        activity.attachBtn.visibility = View.GONE
+        activity.micBtn.visibility = View.GONE
         activity.sendBtn.visibility = View.GONE
         activity.stopBtn.visibility = View.VISIBLE
         activity.stopBtn.isEnabled = true

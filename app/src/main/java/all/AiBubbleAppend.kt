@@ -25,10 +25,9 @@ internal fun AiBubbleHolder.appendContent(rawText: String) {
         timelineEvents.add(b)
     }
     b.text.append(text)
-    // 第四批: 段式流式统一所有富文本段(表格边打边成形/产物卡描边均已入新渲染核心),
-    // 旧表格拆段/超长分片/块级增量机制整体退役
-    val segMode = !ModeConfig.chatPlainText()
-    if (!b.done && segMode) {
+    // 第四批: 段式流式统一所有富文本段(表格边打边成形/产物卡描边均已入新渲染核心);
+    // 2026-12-14: 纯文本渲染路径已退役(正文恒 Markdown), 只剩段式一条路
+    if (!b.done) {
         // 段式流式(青春版节奏): 容器即建, 打字机追到哪段式重渲到哪, 末段原地更新
         if (b.segApplier == null && b.text.isNotBlank()) {
             ensureSegContainer(b)?.let {
@@ -38,22 +37,6 @@ internal fun AiBubbleHolder.appendContent(rawText: String) {
         }
         b.typeActive = true
         TypewriterCenter.register(this)
-    } else if (!b.done && !ModeConfig.chatPlainText()) {
-        // 兜底: 富文本段未建段式容器(理论不可达), 挂容器保底
-        if (b.segApplier == null && b.text.isNotBlank()) {
-            ensureSegContainer(b)?.let { alignBodyFirstRow(it); removeBodyDots() }
-        }
-        b.typeActive = true
-        TypewriterCenter.register(this)
-    } else if (!b.done && b.view == null && b.text.isNotBlank()) {
-        // 纯文本模式: 活段 raw 文本视图逐字上屏(旧路径)
-        attachContentView(b)?.let { tv ->
-            tv.text = suppressCards(ModeConfig.stripChatProtocolPrefix(b.text.toString()))
-            keepBubbleWidth(b, tv)
-            alignBodyFirstRow(tv)         // 原地换装: 同段式容器
-        }
-        removeBodyDots()              // 真实内容上屏, 三点占位退役
-        startLiveTick()
     }
     // 跟踪模型吐字速率: 用本次 delta 的字符数/间隔 更新 EMA(字符/秒), 供 tickFrame 自适应打字速度
     val nowNs = System.nanoTime()

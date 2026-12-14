@@ -40,11 +40,10 @@ fun searchIconBg(density: Float): Drawable = object : Drawable() {
     override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 }
 
-/** 底栏图标按钮背景: 描边圆角框 + 居中图标; recording=true 红色描边/图标; voiceMode=true 画键盘(语音模式) */
+/** 底栏语音/键盘图标: 仅画图标, 圆形灰底由按钮自身承载。 */
 fun micIconBg(recording: Boolean, voiceMode: Boolean = false, density: Float): Drawable = object : Drawable() {
     private fun dp(v: Int) = (v * density).toInt()
-    private val accent = if (recording) Color.parseColor("#F0523D") else Ui.PRIMARY
-    private val bg = glass(dp(16), dp(1), if (recording) accent else Ui.STROKE)
+    private val accent = if (recording) Color.parseColor("#F0523D") else 0xFF606572.toInt()
     private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = accent
         style = Paint.Style.STROKE
@@ -52,8 +51,6 @@ fun micIconBg(recording: Boolean, voiceMode: Boolean = false, density: Float): D
         strokeCap = Paint.Cap.ROUND
     }
     override fun draw(canvas: Canvas) {
-        bg.setBounds(bounds)
-        bg.draw(canvas)
         val d = density
         val ic = dp(17).toFloat()
         val left = (bounds.width() - ic) / 2f

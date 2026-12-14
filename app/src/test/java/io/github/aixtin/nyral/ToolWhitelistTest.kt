@@ -47,11 +47,11 @@ class ToolWhitelistTest {
             "tool_calls", "<tool_call>", "<function=", "<invoke>", "dsml",
             "[tool_call]", "arguments", "content"
         )
-        val full = shellBanPrompt()
+        val full = PromptText.SHELL_BAN
         for (k in required) check(full.contains(k)) { "禁令应覆盖壳形态: $k" }
         check(full.contains("严禁")) { "禁令必须显式禁止" }
         // 2026-11-19 表情功能整体切除: 禁令永久不得再提表情语法, 否则模型会自造名字
-        check(!SHELL_BAN_PROMPT.contains("[表情:")) { "基础禁令不应再提表情语法" }
+        check(!PromptText.SHELL_BAN.contains("[表情:")) { "基础禁令不应再提表情语法" }
         check(!full.contains("[表情:")) { "禁令不得再给表情标记例外" }
     }
 }

@@ -15,7 +15,6 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputConnectionWrapper
 import android.view.inputmethod.InputMethodManager
-import android.widget.Button
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -91,24 +90,20 @@ internal fun MainActivity.setupBodyAndInputArea() {
     dockContent.addView(attachPreviewWrap, LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
-    // 输入区: 按钮在输入框右侧, 底对齐固定在右下角
+    // 三件独立悬浮: 状态带只占位, 输入行本身不再包白卡
     inputBar = LinearLayout(this).apply {
-        // D5-4: 底栏改纵向, 上=状态带(模型/上下文+面板接管), 下=输入行
         orientation = LinearLayout.VERTICAL
-        // 同 dockContent: 双指分别落在输入框与附件按钮时只认第一落点, 堵死"同帧双动作"
         isMotionEventSplittingEnabled = false
-        setPadding(dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2))
-        // 对侧圆角: 底栏左上/右上两角圆角(内侧两角), 左下/右下直角贴屏底; 抽屉联动时外侧两角圆角化
-        background = GradientDrawable().apply {
-            setColor(Ui.BG)
-            val r = dp(16).toFloat()
-            // 左上/右上圆角, 左下/右下直角(输入栏与下方附件行拼成一整块)
-            cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-        }.also { inputBarBg = it }
+        clipChildren = false
+        clipToPadding = false
+        setPadding(dp(13), dp(10), dp(13), 0)
+        background = null
     }
-    // D5-4: 状态带收进底栏, 原输入行降级为内层水平容器
     inputRowBar = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        clipChildren = false
+        clipToPadding = false
     }
     val inputRow = inputRowBar
     // D21c: 状态带固定 22dp——模型名/上下文隐藏后 wrap_content 会塌缩, 把面板/接管胶囊压扁
@@ -145,10 +140,12 @@ internal fun MainActivity.setupBodyAndInputArea() {
         setSingleLine(false)
         minLines = 1
         maxLines = 4
-        setPadding(dp(Ui.SP4), dp(Ui.SP3), dp(Ui.SP4), dp(Ui.SP3))
+        minHeight = dp(44)
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(Ui.SP4), dp(Ui.SP2), dp(Ui.SP4), dp(Ui.SP2))
         background = inputPillBg(Ui.INPUT_BG)
         setTextColor(Ui.TEXT)
-        setHintTextColor(Ui.SUB)
+        setHintTextColor(0xFF9A9CA6.toInt())
         setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEND) { onSend(); true } else false
         }
@@ -199,31 +196,23 @@ internal fun MainActivity.setupBodyAndInputArea() {
         layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
     }
     inputArea.addView(input)
-    modelBtn = Button(this).apply {
-        // D5-5: 模型名移到附件行与拍照/相册/文件同列(挂载在 setupAttachPanelAndSideDrawer)
-        // D5-5 fix: 去胶囊底, 次级灰模型名+下拉箭头, 与附件行无底图标同一视觉层级
-        // D6-6b: 胶囊底保留但淡化(若隐若现): 半透明白底+描边降透明度
+    plusBtn = ImageView(this).apply {
+        setImageResource(R.drawable.ic_plus)
+        scaleType = ImageView.ScaleType.CENTER_INSIDE
+        setPadding(dp(9), dp(9), dp(9), dp(9))
         background = GradientDrawable().apply {
-            setColor(0x59FFFFFF)
-            cornerRadius = dp(16).toFloat()
-            setStroke(dp(1), (0x4D shl 24) or (Ui.STROKE and 0x00FFFFFF))
+            shape = GradientDrawable.OVAL
+            setColor(Color.WHITE)
         }
-        isAllCaps = false
-        minHeight = 0
-        minWidth = 0
-        setPadding(dp(Ui.SP3), 0, dp(Ui.SP3), 0)
-        textSize = 12f
-        setTextColor(Ui.SUB)
-        isSingleLine = true
-        ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
-        maxWidth = dp(110)
-        layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, dp(32)).apply {
-            marginEnd = dp(Ui.SP1)
+        elevation = dp(2).toFloat()
+        setColorFilter(0xFF3A3D47.toInt())
+        layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+            marginEnd = dp(10)
         }
-        setOnClickListener { showModelList() }
+        setOnClickListener { showMoreSheet() }
         Ui.press(this)
     }
+    inputRow.addView(plusBtn)
     inputRow.addView(inputArea)
     // 按住说话条: 语音模式下以浮层盖在输入框上, 长按录音松手发送, 上滑取消, <1秒不发送
     speakBar = TextView(this).apply {
@@ -239,119 +228,57 @@ internal fun MainActivity.setupBodyAndInputArea() {
         setOnTouchListener { _, ev -> handleSpeakTouch(ev); true }
     }
     inputArea.addView(speakBar)
-    // 录音入口(麦克风): 点击在 麦克风图标(文字输入) 与 键盘图标(语音模式) 间切换
-    // 槽A: 固定 36dp, 与槽B(attachWrap)共同保证输入框左右宽距恒定
-    // 无字→语音按钮; 输入文字→切换为附件按钮(原地替换, 不移动)
-    val micWrap = FrameLayout(this).apply {
-        layoutParams = LinearLayout.LayoutParams(
-            dp(36), ViewGroup.LayoutParams.MATCH_PARENT).apply {
-            marginStart = dp(Ui.SP2)
+    // 右侧独立操作钮: 空态语音 / 输入后渐变发送 / 输出时停止, 共用 42dp 槽位
+    actionWrap = FrameLayout(this).apply {
+        layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+            marginStart = dp(10)
         }
     }
-    micBtn = Button(this).apply {
-        text = ""
-        background = micIconBg(false, density = resources.displayMetrics.density)
-        isAllCaps = false
-        minHeight = 0
-        minWidth = 0
-        setPadding(0, 0, 0, 0)
-        layoutParams = FrameLayout.LayoutParams(dp(36), dp(36), Gravity.BOTTOM).apply {
-            // 底边距由下方 onGlobalLayout 统一精确计算, 此处只给初始占位值
-            bottomMargin = dp(Ui.SP3)
+    micBtn = ImageView(this).apply {
+        setImageDrawable(micIconBg(false, density = resources.displayMetrics.density))
+        scaleType = ImageView.ScaleType.FIT_CENTER
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(Ui.INPUT_BG)
         }
-        // 仅当前模型支持语音时展示(预设查内置表, 手动按配置勾选)
+        layoutParams = FrameLayout.LayoutParams(dp(42), dp(42), Gravity.CENTER)
         visibility = if (currentModelSupportsVoice()) View.VISIBLE else View.GONE
         setOnClickListener { toggleVoiceMode() }
+        Ui.press(this)
     }
-    micWrap.addView(micBtn)
-    attachBtn2 = ImageView(this).apply {
-        setImageResource(R.drawable.ic_perm_lock)
-        scaleType = ImageView.ScaleType.CENTER_INSIDE
-        setPadding(dp(8), dp(8), dp(8), dp(8))
-        // D6-5: 纯白底+1dp 描边, 告别 72% 透明灰底的浑浊感
-        background = GradientDrawable().apply {
-            setColor(Color.WHITE)
-            cornerRadius = dp(18).toFloat()
-            setStroke(dp(1), Ui.STROKE)
-        }
-        setColorFilter(Ui.PRIMARY)
-        layoutParams = FrameLayout.LayoutParams(dp(36), dp(36), Gravity.BOTTOM).apply {
-            bottomMargin = dp(Ui.SP3)
-        }
-        // 默认隐藏: 输入文字后由 updateInputMode 切换为显示(语音槽让位给门禁)
-        isFocusable = false
-        visibility = View.GONE
-        setOnClickListener { showGateMenu(this) }
-    }
-    micWrap.addView(attachBtn2)
-    inputRow.addView(micWrap)
-    // 附件入口(+): 输入框与发送按钮之间, 点击弹出相册/文件/音频
-    attachWrap = FrameLayout(this).apply {
-        // 固定 36dp 槽位: 附件/发送/停止 三按钮叠放共用此位置, 原地替换内容,
-        // 输入框左右宽距与按钮位置全程恒定, 不再随文字状态跳动
-        layoutParams = LinearLayout.LayoutParams(
-            dp(36), ViewGroup.LayoutParams.MATCH_PARENT).apply {
-            marginStart = dp(Ui.SP2)
-        }
-    }
-    attachBtn = ImageView(this).apply {
-        setImageResource(R.drawable.ic_perm_lock)
-        scaleType = ImageView.ScaleType.CENTER_INSIDE
-        setPadding(dp(8), dp(8), dp(8), dp(8))
-        // D6-5: 纯白底+1dp 描边, 告别 72% 透明灰底的浑浊感
-        background = GradientDrawable().apply {
-            setColor(Color.WHITE)
-            cornerRadius = dp(18).toFloat()
-            setStroke(dp(1), Ui.STROKE)
-        }
-        setColorFilter(Ui.PRIMARY)
-        layoutParams = FrameLayout.LayoutParams(dp(36), dp(36), Gravity.BOTTOM).apply {
-            // 底边距由 onGlobalLayout 统一计算, 此处只给初始占位值
-            bottomMargin = dp(Ui.SP3)
-        }
-        isFocusable = false
-        setOnClickListener { showGateMenu(this) }
-    }
-    attachWrap.addView(attachBtn)
+    actionWrap.addView(micBtn)
     sendBtn = ImageView(this).apply {
-        // D6-5e: 发送按钮换骷髅吉祥物(白骷髅坐按钮自带 blurple 底, 彩色版不去染色)
-        setImageResource(R.drawable.ic_send_skull)
+        setImageResource(R.drawable.ic_send_plane)
         scaleType = ImageView.ScaleType.CENTER_INSIDE
-        background = rounded(dp(16), Ui.PRIMARY)
-        setPadding(dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2))
-        layoutParams = FrameLayout.LayoutParams(dp(36), dp(36), Gravity.BOTTOM).apply {
-            bottomMargin = dp(Ui.SP3)
-        }
-        // 默认隐藏发送按钮, 输入文字时切换显示 (见 updateInputMode); 与附件按钮原地替换
+        background = GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(0xFF8D98EB.toInt(), 0xFFB79BF0.toInt())
+        ).apply { shape = GradientDrawable.OVAL }
+        setPadding(dp(10), dp(10), dp(10), dp(10))
+        layoutParams = FrameLayout.LayoutParams(dp(42), dp(42), Gravity.CENTER)
         visibility = View.GONE
         setOnClickListener {
-            // 发送轻震确认(与左抽屉同款, 尊重系统触觉开关, 无需 VIBRATE 权限)
-            // 空输入且无附件时不震(与 doSend 判空一致)
             val hasContent = input.text.toString().trim().isNotEmpty() || pendingAttachments.isNotEmpty()
             if (hasContent) {
-                performHapticFeedback(
-                    android.view.HapticFeedbackConstants.CLOCK_TICK
-                )
+                performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
             }
             onSend()
         }
         Ui.press(this)
     }
-    attachWrap.addView(sendBtn)
+    actionWrap.addView(sendBtn)
     stopBtn = ImageView(this).apply {
         setImageResource(R.drawable.lucide_square)
         scaleType = ImageView.ScaleType.CENTER_INSIDE
         setColorFilter(Color.WHITE)
-        background = rounded(dp(18), Ui.PRIMARY)
-        setPadding(dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2))
-        visibility = View.GONE
-        // 固定 36dp, 与附件/发送同槽位叠放
-        layoutParams = FrameLayout.LayoutParams(dp(36), dp(36), Gravity.BOTTOM).apply {
-            bottomMargin = dp(Ui.SP3)
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(Ui.PRIMARY)
         }
+        setPadding(dp(10), dp(10), dp(10), dp(10))
+        visibility = View.GONE
+        layoutParams = FrameLayout.LayoutParams(dp(42), dp(42), Gravity.CENTER)
         setOnClickListener {
-            // 2026-10-31 三态停止: 第一击=软停(断链+进程组终止), 按钮保留可点并置灰;
-            // 第二击=硬停(说明第一击没刹住, 直接 KILL 进程组重来一遍), 不再出现"点一次就死按钮"
             if (!LocalEngine.cancelRequested) {
                 LocalEngine.requestCancel()
                 stopBtn.alpha = 0.45f
@@ -364,16 +291,15 @@ internal fun MainActivity.setupBodyAndInputArea() {
         }
         Ui.press(this)
     }
-    attachWrap.addView(stopBtn)
+    actionWrap.addView(stopBtn)
 
-    // 记忆预取指示点(2026-11-15): 叠在发送按钮左上角外侧, 默认全透明不打扰
     memDot = View(this).apply {
         background = rounded(dp(3), Ui.SUB)
         layoutParams = FrameLayout.LayoutParams(dp(6), dp(6), Gravity.TOP or Gravity.START)
         alpha = 0f
         visibility = View.GONE
     }
-    attachWrap.addView(memDot)
+    actionWrap.addView(memDot)
     memDotReady = true
-    inputRow.addView(attachWrap)
+    inputRow.addView(actionWrap)
 }

@@ -236,12 +236,6 @@ internal fun AiBubbleHolder.removeBodyDots() {
     dotsStartMs = 0L
 }
 
-internal fun AiBubbleHolder.startLiveTick() {
-    if (liveTicking) return
-    liveTicking = true
-    uiHandler.postDelayed(liveTick, LIVE_TICK_MS)
-}
-
 internal fun AiBubbleHolder.stopLoading() {
     // 内联呈现(2026-12-01): 三点行挂在 contentCol 内, 按实际父容器移除
     loadingRow?.let { (it.parent as? ViewGroup)?.removeView(it) }

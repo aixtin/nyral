@@ -16,6 +16,7 @@ import android.widget.TextView
 // 因此不会连带触发 item 重测量 —— 不存在高度突跳, 也不需要任何高度动画.
 
 // 摘要槽可见时高度与历史侧 HIST_SUM_ROW_DP 同口径(26dp): 流式/收尾/历史三态间距一致
+// 2026-12-13: 试过放大到正文档 15sp 后又收回 —— 15sp 的紫字压在正文上方喧宾夺主, 12sp 反而更克制
 private const val PROGRESS_SUM_DP = 26
 private const val PROGRESS_SUM_SIZE_SP = 12f
 
@@ -25,7 +26,8 @@ internal fun AiBubbleHolder.ensureProgressArea() {
     val box = LinearLayout(host).apply { orientation = LinearLayout.VERTICAL }
     val sum = TextView(host).apply {
         textSize = PROGRESS_SUM_SIZE_SP
-        setTextColor(io.github.aixtin.nyral.Ui.SUB)
+        // 2026-12-13: 摘要改主题色——它是这条回复的"过程信息", 要和正文灰字区分开
+        setTextColor(io.github.aixtin.nyral.Ui.PRIMARY)
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
         gravity = Gravity.CENTER_VERTICAL
@@ -39,7 +41,21 @@ internal fun AiBubbleHolder.ensureProgressArea() {
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
     }
-    box.addView(sum)
+    // 2026-12-13: 摘要并入消息头行, 与时间同排(时间在前): 21:55  已思考534字 · 1个工具
+    // 头行找不到(老行/异常结构)时退回正文上方独立一行, 不丢功能
+    val header = (bubbleBox as? ViewGroup)?.findViewWithTag<View>(MSG_HEADER_TAG) as? LinearLayout
+    if (header != null) {
+        // 头行是 WRAP_CONTENT, 摘要得自己限宽, 否则长文案会把整行顶出屏幕右缘
+        // 2026-12-13 修: 原来只扣 80dp, 没算左侧 48dp 头行缩进和 11sp 时间, 整行超宽后箭头被父容器裁掉;
+        // 扣 150dp 才能给时间 + 缩进 + 右留白都留足位置
+        sum.maxWidth = (host.chatMaxW() - host.dp(150)).coerceAtLeast(host.dp(100))
+        header.addView(sum, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            marginStart = host.dp(6)
+        })
+    } else {
+        box.addView(sum)
+    }
     box.addView(action)
     addChatBubble(box)
     progressBox = box
@@ -87,7 +103,13 @@ internal fun AiBubbleHolder.refreshProgressSummary() {
     val base = if (slotLive) "" else runCatching {
         statusSummaryText(host, chars, toolBlocks.size)
     }.getOrDefault("")
-    val text = if (base.isBlank()) "" else "$base  \u25BE"
+    // 2026-12-13: 尾部箭头改成绘制的雪佛龙并走 compound drawable —— 字符 › 受字体基线影响总偏下
+    val text = base
+    if (base.isNotBlank() && tv.compoundDrawablesRelative.getOrNull(2) == null) {
+        tv.compoundDrawablePadding = host.dp(3)
+        tv.setCompoundDrawablesRelativeWithIntrinsicBounds(
+            null, null, io.github.aixtin.nyral.Ui.chevronRight(tv.context, io.github.aixtin.nyral.Ui.PRIMARY, 10f), null)
+    }
     val vis = if (text.isBlank()) View.GONE else View.VISIBLE
     if (tv.visibility != vis) {
         tv.visibility = vis   // 首段思考期摘要恒空: 槽位归零, 不再白占一行高

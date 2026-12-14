@@ -60,7 +60,8 @@ internal fun GuideActivity.refreshPerms() {
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             })
             addView(TextView(this@refreshPerms).apply {
-                text = if (collapsed) "▸" else "▾"
+                // 2026-12-13: 箭头统一成细雪佛龙(收起 ›, 展开 ⌄), 不再用实心三角
+                text = if (collapsed) "\u203A" else "\u2304"
                 textSize = 13f
                 setTextColor(Ui.SUB)
                 setPadding(dp(8), 0, dp(2), 0)

@@ -13,7 +13,7 @@ import android.view.animation.DecelerateInterpolator
  * 汉堡是下沉式(缩到 0.88 + 下移 24dp + 顶底栏圆角), 两套观感刻意不同, 不要互相借用变量。
  */
 
-/** p∈[0,1] → scale 1→0.88, translationY 0→24dp, 顶底栏圆角 0→16dp */
+/** p∈[0,1] → scale 1→0.88, translationY 0→24dp */
 internal fun MainActivity.setMainSink(p: Float) {
     val pp = p.coerceIn(0f, 1f)
     if (pp == mainSinkP) return
@@ -29,21 +29,6 @@ internal fun MainActivity.setMainSink(p: Float) {
         browserPage.root.scaleY = s
         browserPage.root.translationY = dp(24) * pp
     }
-    applyBarCornerSink(pp)
-}
-
-/** 顶栏/底栏外侧两角随下沉进度圆角化(毛玻璃背景走它自己的裁剪参数) */
-private fun MainActivity.applyBarCornerSink(pp: Float) {
-    if (!titleBarBgIsInit()) return
-    val r = dp(16).toFloat()
-    val all = floatArrayOf(r, r, r, r, r, r, r, r)
-    // 输入栏平时底部两角是直角, 下沉时整体圆角化, 收起后恢复
-    val rb = if (pp > 0f) r else 0f
-    val input = floatArrayOf(r, r, r, r, rb, rb, rb, rb)
-    val tb = titleBar.background
-    if (tb is BlurBarDrawable) tb.setCornerRadii(all) else titleBarBg.cornerRadii = all
-    val ib = inputBar.background
-    if (ib is BlurBarDrawable) ib.setCornerRadii(input) else inputBarBg.cornerRadii = input
 }
 
 /** 汉堡面板跟手起点: 缓存纹理 + 记录基准深度 */

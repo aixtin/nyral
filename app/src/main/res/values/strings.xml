@@ -271,7 +271,7 @@
     <string name="persona_hint_ai_name">输入 AI 名字（留空恢复默认 Nyral）</string>
     <string name="persona_hint_ai_name_sub">留空恢复默认 · 最多 20 字 · 随人设一起保存</string>
     <string name="persona_hint_ai_persona">描述 AI 的身份与回答风格…</string>
-    <string name="persona_hint_ai_persona_sub">留空使用内置默认人设 · 最多 200 字</string>
+    <string name="persona_hint_ai_persona_sub">已预填内置默认人设, 直接修改即可覆盖 · 清空保存则恢复默认 · 最多 200 字</string>
     <string name="persona_toast_saved">AI 人设与名字已保存</string>
     <string name="persona_change_ai">更换 AI 头像</string>
     <string name="persona_change_user">更换用户头像</string>
@@ -356,7 +356,7 @@
     <string name="appr_10">输入便签内容（留空恢复默认）</string>
     <string name="appr_12">保存</string>
     <string name="appr_13">标题与便签已保存</string>
-    <string name="appr_15">聊天模式</string>
+    <string name="appr_15">聊天皮肤</string>
     <string name="appr_17">聊天背景</string>
     <string name="perm_01">权限管理</string>
     <string name="perm_04">如弹窗被拒绝且不再提示，可通过系统顶部的「去授权」重新打开</string>
@@ -540,6 +540,11 @@
 <string name='mui_think_intensity'>思考强度</string>
 <string name="mui_col_session">会话</string>
 <string name="mui_col_ai_think">AI思考</string>
+<string name='attach_menu_camera'>拍照</string>
+<string name='attach_menu_album'>相册</string>
+<string name='attach_menu_file'>文件</string>
+<string name='more_actions'>更多操作</string>
+<string name='more_switch_model'>切换模型</string>
 <string name='ma_hint_input'>输入消息…</string>
 <string name='ma_hold_to_speak'>按住 说话</string>
 <string name='ma_send'>发送</string>

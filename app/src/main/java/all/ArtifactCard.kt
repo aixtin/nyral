@@ -4,12 +4,31 @@ import android.content.res.Resources
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.drawable.Drawable
+import android.text.Layout
 import android.text.Spannable
 import android.text.Spanned
-import android.text.style.ImageSpan
+import android.text.TextPaint
 import android.text.style.LeadingMarginSpan
 import android.text.style.LineBackgroundSpan
+import android.text.style.ReplacementSpan
 import android.widget.TextView
+
+/** 产物图标相对文字字体范围居中, 不使用会被整行行距带偏的 ImageSpan.ALIGN_CENTER。 */
+private class ArtifactIconSpan(private val icon: Drawable) : ReplacementSpan() {
+    override fun getSize(paint: Paint, text: CharSequence, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int =
+        icon.bounds.width()
+
+    override fun draw(canvas: Canvas, text: CharSequence, start: Int, end: Int,
+                      x: Float, top: Int, y: Int, bottom: Int, paint: Paint) {
+        val fm = paint.fontMetricsInt
+        val textCenter = y + (fm.ascent + fm.descent) / 2f
+        canvas.save()
+        canvas.translate(x, textCenter - icon.bounds.height() / 2f)
+        icon.draw(canvas)
+        canvas.restore()
+    }
+}
 
 /** 产物卡描边(2026-11-02): "📦 产物 · x"标签区间的圆角边框+底色, LineBackgroundSpan 在文字下层绘制。
  *  渲染换血第四批: 自 MdSpannable 迁出为独立共享件, 旧 span 渲染器与新渲染核心(TextSegmentView)共用 */
@@ -23,12 +42,19 @@ class ArtifactCardBorderSpan(val indentPx: Int = 0) : LineBackgroundSpan {
     override fun drawBackground(canvas: Canvas, paint: Paint, left: Int, right: Int, top: Int, baseline: Int,
                                 bottom: Int, text: CharSequence, start: Int, end: Int, lnum: Int) {
         val d = Resources.getSystem().displayMetrics.density
-        val w = paint.measureText(text, start, end)
+        // 使用 Layout 走真实 Span 测量, 把替换后的图标宽度算进去, 不再直接量原始 emoji 文本
+        val w = Layout.getDesiredWidth(text, start, end, TextPaint(paint))
         if (w <= 0f) return
         // 文字因整卡缩进右移 indentPx: 框跟随文字, 两侧各留 6dp 内边距, 完全包住图标和文字
         val x0 = left + indentPx
-        // 上下对称外扩 4dp(2026-11-30): 原 -5/+3 使文字墨迹中心比卡片中心低约 1.2dp, 目视不居中
-        val rect = RectF(x0 - 6 * d, top - 4 * d, x0 + w + 6 * d, bottom + 4 * d)
+        // 外框高度只跟随字体自身, 上下各留 4dp; top/bottom 含正文行距, 会把卡撑成高瘦框
+        val fm = paint.fontMetricsInt
+        val rect = RectF(
+            x0 - 6 * d,
+            baseline + fm.ascent - 4 * d,
+            x0 + w + 6 * d,
+            baseline + fm.descent + 4 * d
+        )
         // 仅描边无底色(2026-11-02 用户要求)
         canvas.drawRoundRect(rect, 13 * d, 13 * d, stroke)
     }
@@ -46,7 +72,7 @@ fun attachArtifactCardBorders(sp: Spannable) {
             sp.setSpan(android.text.style.LeadingMarginSpan.Standard(indentPx), st, en, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             // 2026-11-02: 标签首的 emoji 用 Lucide package 矢量图标替换显示(display-only, 原文不动)
             MdSpannable.artifactIconFactory?.invoke()?.let { d ->
-                sp.setSpan(ImageSpan(d, ImageSpan.ALIGN_CENTER), st, st + 2, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                sp.setSpan(ArtifactIconSpan(d), st, st + 2, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
         }
     }
@@ -76,7 +102,7 @@ fun applyArtifactCardPadding(tv: TextView, content: CharSequence? = tv.text) {
     // 水平方向: 依赖 border span 的缩进与标签实测宽, 外扩 6dp 再留 2dp 余量
     val border = sp.getSpans(0, sp.length, ArtifactCardBorderSpan::class.java).firstOrNull()
     val indent = border?.indentPx ?: (10f * d).toInt()
-    val labelW = tv.paint.measureText(sp, st, en)
+    val labelW = Layout.getDesiredWidth(sp, st, en, tv.paint)
     val need = indent + labelW + 6f * d + 2f * d + tv.paddingRight
     tv.minimumWidth = maxOf(tv.minimumWidth, kotlin.math.ceil(need.toDouble()).toInt())
 }

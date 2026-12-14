@@ -8,10 +8,8 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
-import android.widget.Toast
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ImageView
 import android.widget.TextView
 
 private const val DRAWER_MASK_ELEVATION_DP = 12
@@ -82,64 +80,6 @@ internal fun MainActivity.setupBrowserBar() {
 
 internal fun MainActivity.setupAttachPanelAndSideDrawer() {
     dockContent.addView(inputBar)
-    // 常驻附件行: 输入框下方, 拍照/相册/文件三个小按钮, 点击直接调系统入口
-    attachRow = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(Ui.SP3), 0, dp(Ui.SP3), dp(Ui.SP2))
-        background = GradientDrawable().apply {
-            // D5-2: 附件行融入白底, 不再压灰条
-            setColor(Ui.BG)
-            val r = dp(16).toFloat()
-            cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, r, r, r, r)
-        }.also { attachRowBg = it }
-    }
-    fun entry(icon: Int, onClick: () -> Unit): LinearLayout {
-        val item = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            isClickable = true
-            setPadding(0, dp(Ui.SP1), 0, dp(Ui.SP1))
-            layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f)
-            Ui.press(this)
-            setOnClickListener { onClick() }
-        }
-        item.addView(ImageView(this).apply {
-            setImageResource(icon)
-            // D5-2: 去玻璃圆底, 只留次级灰图标(Discord 弱化附件入口)
-            // D6-5: 用户否决文字标签, 保持纯图标
-            setColorFilter(Ui.SUB)
-            setPadding(dp(7), dp(7), dp(7), dp(7))
-            layoutParams = LinearLayout.LayoutParams(dp(32), dp(32))
-        })
-        return item
-    }
-    // 拍照只产出图片: 模型不支持识图时与相册同样置灰, 点击再判一次防切换模型后状态过期
-    val camera = entry(R.drawable.ic_upload_camera) {
-        val caps = ApiConfig.modelCapabilities(ApiConfig.providerId(), ApiConfig.model())
-        if (ApiConfig.CAP_IMAGE in caps) {
-            launchCamera()
-        } else {
-            Toast.makeText(this, getString(R.string.mui_toast_cap_unsupported), Toast.LENGTH_SHORT).show()
-        }
-    }
-    // D5-5: 模型切换按钮移到附件行最左, 展开显示模型名
-    attachRow.addView(modelBtn)
-    attachCameraEntry = camera
-    attachRow.addView(camera)
-    val album = entry(R.drawable.ic_upload_image) {
-        val caps = ApiConfig.modelCapabilities(ApiConfig.providerId(), ApiConfig.model())
-        if (ApiConfig.CAP_IMAGE in caps || ApiConfig.CAP_VIDEO in caps) {
-            pickMedia()
-        } else {
-            Toast.makeText(this, getString(R.string.mui_toast_cap_unsupported), Toast.LENGTH_SHORT).show()
-        }
-    }
-    attachAlbumEntry = album
-    attachRow.addView(album)
-    attachRow.addView(entry(R.drawable.ic_upload_file) { pickFile() })
-    dockContent.addView(attachRow)
-    refreshAttachRowCapability()
     refreshGateButtons()
     // 门禁档位全局唯一: 任一处(设置页/首屏卡片/底栏弹窗)改档后统一刷新所有入口显示
     val modeListener: (String) -> Unit = {
@@ -151,10 +91,14 @@ internal fun MainActivity.setupAttachPanelAndSideDrawer() {
     SecurityConfig.addModeListener(modeListener)
     // 一体式(定稿): dockContent 只挂输入条整体(状态带/附件预览/输入栏), 由键盘 insets 顶起。
     // 附件选择改为 PopupWindow 弹窗, 不再有底部抽屉占位高度。
-    // 输入栏浮层: 挂在 overlayHost 底部浮在消息区上, elevation 保证气泡滚过时压在其上
-    dockContent.elevation = dp(6).toFloat()
+    // 三件独立浮在聊天背景上, 外层不再带阴影或左右卡边
+    dockContent.elevation = 0f
+    dockContent.clipChildren = false
+    dockContent.clipToPadding = false
     overlayHost.addView(dockContent, FrameLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM).apply {
+        bottomMargin = dp(Ui.SP4)
+    })
     // 列表底部留出输入栏高度: 最后一条气泡能完整停在栏上方, 滚动过程则可穿到栏下(渐隐吃掉)
     // 底部让位(padding)由布局回调兜底校正(输入栏高度变化/多行输入时跟随)。
     dockContent.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->

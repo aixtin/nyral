@@ -17,6 +17,7 @@ class RoundedCodeSpan(
 ) : ReplacementSpan() {
 
     private val padH = (radiusPx * 1.5f).toInt().coerceAtLeast(4)
+    private val padV = (radiusPx * 0.5f).toInt().coerceAtLeast(2)
 
     private fun mono(paint: Paint): Paint = Paint(paint).apply { typeface = Typeface.MONOSPACE }
 
@@ -24,10 +25,12 @@ class RoundedCodeSpan(
         val p = mono(paint)
         val w = (p.measureText(text, start, end) + padH * 2).toInt()
         if (fm != null) {
-            // 行高对齐等宽字体, 避免行内码所在行文字被裁
+            // 只保证行高能容纳行内码, 不缩小同一行其它文字的字体范围
             val m = p.fontMetricsInt
-            fm.ascent = m.ascent; fm.descent = m.descent
-            fm.top = m.top; fm.bottom = m.bottom
+            fm.ascent = minOf(fm.ascent, m.ascent - padV)
+            fm.descent = maxOf(fm.descent, m.descent + padV)
+            fm.top = minOf(fm.top, fm.ascent)
+            fm.bottom = maxOf(fm.bottom, fm.descent)
             fm.leading = 0
         }
         return w
@@ -38,8 +41,15 @@ class RoundedCodeSpan(
         val p = mono(paint)
         val w = p.measureText(text, start, end) + padH * 2
         val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = bgColor }
+        // top/bottom 是整行边界, 会包含正文行距; 灰底只包字体自身并留少量上下内边距
+        val m = p.fontMetricsInt
         canvas.drawRoundRect(
-            RectF(x, top.toFloat(), x + w, bottom.toFloat()),
+            RectF(
+                x,
+                (y + m.ascent - padV).toFloat(),
+                x + w,
+                (y + m.descent + padV).toFloat()
+            ),
             radiusPx.toFloat(), radiusPx.toFloat(), bg)
         canvas.drawText(text, start, end, x + padH, y.toFloat(), p)
     }

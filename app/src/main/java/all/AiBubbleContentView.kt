@@ -49,7 +49,7 @@ internal fun AiBubbleHolder.attachContentView(b: AiBubbleHolder.ContentBlock): T
         movementMethod = android.text.method.LinkMovementMethod.getInstance()
         textSize = Ui.FS_BASE
         setTextColor(BUBBLE_AI_TEXT)
-        setLineSpacing(host.dp(3).toFloat(), 1.45f)
+        setLineSpacing(host.dp(Ui.AI_BODY_LINE_EXTRA_DP).toFloat(), Ui.AI_BODY_LINE_MULT)
         includeFontPadding = false
         if (agentWideBody()) {
             // 单轨折叠流(2026-10-25): 正文全宽直排无框(无气泡背景/阴影, 不缩进), 打字机照旧
@@ -83,10 +83,7 @@ internal fun AiBubbleHolder.attachContentView(b: AiBubbleHolder.ContentBlock): T
         }
     }
     val block = b
-    host.makeCopyable(tv) {
-        val rawB = ModeConfig.stripChatProtocolPrefix(block.text.toString())
-        if (ModeConfig.chatPlainText()) stripMarkdownForChat(rawB) else rawB
-    }
+    host.makeCopyable(tv) { ModeConfig.stripChatProtocolPrefix(block.text.toString()) }
     b.view = tv
     addChatBubble(tv)
     return tv
@@ -106,7 +103,7 @@ internal fun AiBubbleHolder.sealContentPlaceholder(b: AiBubbleHolder.ContentBloc
     val ph = TextView(host).apply {
         textSize = Ui.FS_BASE
         setTextColor(BUBBLE_AI_TEXT)
-        setLineSpacing(host.dp(3).toFloat(), 1.45f)
+        setLineSpacing(host.dp(Ui.AI_BODY_LINE_EXTRA_DP).toFloat(), Ui.AI_BODY_LINE_MULT)
         includeFontPadding = false
         if (agentWideBody()) {
             // 单轨折叠流(2026-10-25): 占位与正文一致全宽无框

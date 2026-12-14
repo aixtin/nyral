@@ -73,6 +73,8 @@ class LocalEngineToolsTest {
 
     private fun registry(): List<LocalEngine.ToolSpec> = LocalEngine.toolRegistry
 
+    private fun schemaOf(name: String) = registry().first { it.name == name }.schema
+
     @Test
     fun toolRegistryNamesUniqueAndNonBlank() {
         val specs = registry()
@@ -92,7 +94,7 @@ class LocalEngineToolsTest {
             check(specs.containsKey(tool)) { "旧工具 $legacyName 映射到不存在的工具 $tool" }
             check(legacyName != tool || legacyName == "open_browser") { "旧工具名不应与目标同名: $legacyName" }
             // 若目标工具 schema 定义了 action 枚举, 则映射的 action 必须是合法枚举值
-            val schema = LocalEngine.builtinSchema(tool)
+            val schema = schemaOf(tool)
             val props = schema.optJSONObject("properties")
             val actionProp = props?.optJSONObject("action")
             val enum = actionProp?.optJSONArray("enum")
@@ -103,20 +105,12 @@ class LocalEngineToolsTest {
         }
     }
 
-    @Test
-    fun whitelistToolsAllExistInRegistry() {
-        val whitelist = LocalEngine.TOOL_WHITELIST
-        val names = registry().map { it.name }.toSet()
-        val missing = whitelist - names
-        check(missing.isEmpty()) { "白名单引用不存在的工具: $missing" }
-    }
-
     // ================= builtinSchema 合法性 =================
 
     @Test
     fun builtinSchemaValidForAllRegistryTools() {
         for (spec in registry()) {
-            val schema = LocalEngine.builtinSchema(spec.name)
+            val schema = schemaOf(spec.name)
             check(schema.optString("type") == "object") { "${spec.name} schema type 应为 object, 实际 ${schema.optString("type")}" }
             val props = schema.optJSONObject("properties")
             check(props != null) { "${spec.name} schema 应有 properties" }
@@ -141,7 +135,7 @@ class LocalEngineToolsTest {
             "site_auth" to listOf("list", "set", "del")
         )
         for ((tool, actions) in expected) {
-            val schema = LocalEngine.builtinSchema(tool)
+            val schema = schemaOf(tool)
             val actionProp = schema.optJSONObject("properties")?.optJSONObject("action")
             check(actionProp != null) { "$tool 应定义 action 属性" }
             val enumArr = actionProp.optJSONArray("enum") ?: JSONArray()
@@ -176,7 +170,7 @@ class LocalEngineToolsTest {
     // ================= assistant tool_calls 回填配对(2026-10-05 400 修复) =================
 
     private fun newStreamResult(calls: List<Pair<String, String>>, ids: List<String>): LocalEngine.StreamResult =
-        LocalEngine.StreamResult("", calls, null, ids, null, false)
+        LocalEngine.StreamResult("", calls, toolCallIds = ids, dsmlRaw = null, interrupted = false)
 
     @Test
     fun assistantToolCallsMatchesAllExecuted() {

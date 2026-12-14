@@ -65,7 +65,7 @@ import kotlinx.coroutines.launch
                 speakBar.animate().scaleX(1f).setDuration(300)
                     .setInterpolator(OvershootInterpolator(0.1f)).withLayer().start()
             }
-            micBtn.background = micIconBg(false, true, resources.displayMetrics.density)
+            micBtn.setImageDrawable(micIconBg(false, true, resources.displayMetrics.density))
             sendBtn.visibility = View.GONE
             val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
             imm?.hideSoftInputFromWindow(input.windowToken, 0)
@@ -78,7 +78,7 @@ import kotlinx.coroutines.launch
                 speakBar.alpha = 1f
                 resetSpeakBar()
                 input.visibility = View.VISIBLE
-                micBtn.background = micIconBg(false, false, resources.displayMetrics.density)
+                micBtn.setImageDrawable(micIconBg(false, false, resources.displayMetrics.density))
                 updateInputMode()
             }
             speakBar.pivotX = speakBar.width.toFloat()

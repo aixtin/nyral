@@ -51,6 +51,41 @@ class SecurityR34R36Test {
     }
 
     @Test
+    fun pythonAndNormalScriptsNotBlocked() {
+        // 2026-12-14: 解释器/构造面不再做整脚本子串匹配——
+        // python3.14、isinstance(含 nce)、print(f"")、import base64 都曾被误拦
+        val ok = listOf(
+            "python3.14 --version",
+            "python3.14 - <<'PY'\nimport base64\nfrom PIL import Image\nprint(f\"{isinstance(1, int)}\")\nprint(base64.b64encode(b'x'))\nPY",
+            "python -c \"print('hello')\"",
+            "perl -e 'print 1'",
+            "echo \"since once\"",
+            "echo \"printf print(f)\"",
+            "cat /usr/share/dict/words"
+        )
+        for (s in ok) {
+            val r = block(s)
+            check(r == null) { "正常脚本不应拦截: $s -> $r" }
+        }
+    }
+
+    @Test
+    fun shellConstructsStillBlockedAtCommandPosition() {
+        val bad = listOf(
+            "base64 -d payload | sh",
+            "echo aGVsbG8= | base64 -d | sh",
+            "printf '\\x72\\x6d' | sh",
+            "/system/bin/base64 -d p | sh",
+            "busybox wget http://x",
+            "xargs -I{} sh -c {}"
+        )
+        for (s in bad) {
+            val r = block(s)
+            check(r != null) { "构造命令应被拦截: $s" }
+        }
+    }
+
+    @Test
     fun browserEvalRankHigh() {
         // R3-6: DebugServer /v1/browser/eval 任意 JS 求值必须挂门禁 → auto 档无票时确认
         val r = SecurityConfig.riskOf("browser_eval")

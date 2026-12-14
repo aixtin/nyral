@@ -57,7 +57,6 @@ internal fun MainActivity.recycleAiRichChildren(container: LinearLayout) {
                     c.setTag(MainActivity.KEY_RENDER_MD, null)   // 09-28 第五波: 清幂等 tag——text 已清空而 tag 残留时,
                     // 同内容行滚回复用会命中 bind 幂等(tag==md)跳过渲染, 上屏空白气泡(只剩思考气泡)
                     c.setOnLongClickListener(null)
-                    aiRichSegPool.add(c)
                 } else if (c is LinearLayout) {
                     c.removeAllViews()   // 状态行 col: 整体丢弃(行数少, 不池化)
                 }
@@ -118,21 +117,6 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
     }
     // 正文独立气泡(浅色背景, 不折叠), 与流式 appendContent 一致; 阶段2 分片: 超长正文按段落切多段渲染
     // 方案B(2026-10-01): 含表格的消息走块化(render/TableSegmentView), 不再走 markwon span 表格
-    /** 历史正文 TextView 池化获取(含池复用清理) */
-    fun obtainSegTv(): TextView = aiRichSegPool.removeLastOrNull() ?: TextView(this@fillAiRich).apply {
-        textSize = 15f
-        setLineSpacing(dp(3).toFloat(), 1.45f)
-        includeFontPadding = false
-        setTextColor(BUBBLE_AI_TEXT)
-        setPadding(0, dp(10), 0, dp(Ui.SP2))   // D31c: 文本段顶 10dp 对齐头像字心(topMargin 被 chatWrap 覆盖)
-        maxWidth = chatMaxW()
-        background = null
-        layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(Ui.SP2)
-            bottomMargin = dp(Ui.SP1)
-        }
-    }
     fun obtainSegCore(renderContent: String, rawSeg: String): View {
         val col = LinearLayout(this@fillAiRich).apply {
             orientation = LinearLayout.VERTICAL
@@ -170,12 +154,6 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
     fun obtainSeg(seg: String): View? {
         val renderContent = ModeConfig.stripChatProtocolPrefix(seg)
         if (renderContent.isBlank()) return null   // 空气泡兜底(09-25): 纯协议前缀段不建视图
-        if (ModeConfig.chatPlainText()) {
-            val tv = obtainSegTv()
-            tv.setChatPlainText(renderContent)
-            makeCopyable(tv) { seg }
-            return tv
-        }
         // 第四批: 新渲染核心统一所有富文本段——文本段 Markwon 原地渲染 + 表格独立横滑;
         // att:// 卡与产物卡描边由 TextSegmentView 挂 ArtifactCardBorderSpan 保留
         return obtainSegCore(renderContent, seg)
@@ -243,7 +221,10 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
     // 12-05 双槽同款: 历史消息默认也收成一条摘要(高度恒定), 点摘要弹窗看全部过程
     if (events.isNotEmpty() && !ModeConfig.actionTrack()) {
         // 摘要行顶部间距由气泡容器给, 历史侧不再叠一次 12dp —— 否则比流式态多出 12dp(用户对比图二偏大)
-        addSegFirst(buildProgressSummaryRow(this@fillAiRich, events), 0)
+        // 2026-12-13: 与流式一致 —— 有消息头行就并到那一行(时间在前), 没有才退回正文上方独立一行
+        val histHeader = container.findViewWithTag<View>(MSG_HEADER_TAG) as? LinearLayout
+        val sumRow = buildProgressSummaryRow(this@fillAiRich, events, histHeader != null)
+        if (histHeader != null) histHeader.addView(sumRow) else addSegFirst(sumRow, 0)
     }
     for (e in if (ModeConfig.actionTrack()) events else emptyList()) {
         val isThink = e.type == "think"
@@ -361,22 +342,34 @@ private var renderCoreInst: MarkdownContentRenderer? = null
 internal fun MainActivity.renderCore(): MarkdownContentRenderer =
     renderCoreInst ?: MarkdownContentRenderer(markwon, markwonRenderLock) { chatMaxW() }.also { renderCoreInst = it }
 
+// 2026-12-13: 与流式同口径, 摘要行回到 12sp(放大到 15sp 试过, 太抢正文)
 private const val HIST_SUM_SP = 12f
 private const val HIST_SUM_ROW_DP = 26
 
-/** 12-05: 历史消息的过程摘要行 —— 与流式同一套语义: 默认只占一行, 点开才看全部 */
-private fun buildProgressSummaryRow(act: MainActivity, events: List<StatusEvent>): View {
+/** 12-05: 历史消息的过程摘要行 —— 与流式同一套语义: 默认只占一行, 点开才看全部
+ *  2026-12-13: inHeader=true 时作为消息头行的一个子 View(与时间同排), 主题色, 尾标 ›;
+ *  否则保持老行为(正文上方独立一行, 撑满宽度) */
+private fun buildProgressSummaryRow(act: MainActivity, events: List<StatusEvent>, inHeader: Boolean = false): View {
     val chars = events.filter { it.type == "think" }.sumOf { it.text.length }
     val tools = events.count { it.type == "tool" }
     return TextView(act).apply {
         textSize = HIST_SUM_SP
-        setTextColor(Ui.SUB)
+        setTextColor(if (inHeader) Ui.PRIMARY else Ui.SUB)
         maxLines = 1
         gravity = Gravity.CENTER_VERTICAL
-        text = statusSummaryText(act, chars, tools) + "  \u25BE"
+        text = statusSummaryText(act, chars, tools)
+        // 2026-12-13: 箭头用绘制雪佛龙(compound drawable), 字符 › 会因字体基线偏下
+        compoundDrawablePadding = act.dp(3)
+        setCompoundDrawablesRelativeWithIntrinsicBounds(
+            null, null, Ui.chevronRight(act, Ui.PRIMARY, 10f), null)
         setOnClickListener { showProgressHistoryDialog(act, events) }
-        layoutParams = LinearLayout.LayoutParams(
+        layoutParams = if (inHeader) LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            marginStart = act.dp(6)
+        } else LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, act.dp(HIST_SUM_ROW_DP))
+        // 2026-12-13 修: 与流式同口径扣 150dp(时间 + 头行缩进 + 右留白), 否则整行超宽把箭头裁掉
+        if (inHeader) maxWidth = (act.chatMaxW() - act.dp(150)).coerceAtLeast(act.dp(100))
     }
 }
 

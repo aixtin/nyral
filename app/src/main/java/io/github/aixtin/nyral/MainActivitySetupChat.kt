@@ -35,21 +35,11 @@ internal fun MainActivity.setupRootLayout() {
             return super.onTouchEvent(ev)
         }
         override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-            // 门禁弹窗是非 focusable 浮层, 外部点击不会自动 dismiss: 在这里收口。
-            // 点在弹窗内放行; 点在门禁按钮上则消费本次手势(等价于再点一次收起);
-            // 点其它地方先关弹窗, 再让事件继续分发。
+            // 侧栏门禁弹窗是非 focusable 浮层, 外部点击在这里统一收起
             if (ev.action == MotionEvent.ACTION_DOWN && gatePopup?.isShowing == true) {
-                val p = gatePopup
                 val pr = android.graphics.Rect()
-                p?.contentView?.getGlobalVisibleRect(pr)
-                val x = ev.rawX.toInt(); val y = ev.rawY.toInt()
-                if (p != null && !pr.contains(x, y)) {
-                    val gr = android.graphics.Rect()
-                    val anchor = if (attachBtn2.visibility == View.VISIBLE) attachBtn2 else attachBtn
-                    anchor.getGlobalVisibleRect(gr)
-                    dismissGatePopup()
-                    if (gr.contains(x, y)) return true
-                }
+                gatePopup?.contentView?.getGlobalVisibleRect(pr)
+                if (!pr.contains(ev.rawX.toInt(), ev.rawY.toInt())) dismissGatePopup()
             }
             swipeDetector.onTouchEvent(ev)
             // 键盘弹起时, 点击输入区以外(消息区/背景/标题栏)收起键盘并清光标; 未弹键盘或点击输入框/按钮时不影响
@@ -113,7 +103,8 @@ internal fun MainActivity.setupRootLayout() {
     // 标题栏
     titleBar = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
-        setPadding(dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2), dp(Ui.SP2))
+        // 2026-12-13: 上下内边距收到 4dp —— 顶栏高度改成固定 48dp(见 addView), 不再由头像尺寸撑高
+        setPadding(dp(Ui.SP2), dp(Ui.SP1), dp(Ui.SP2), dp(Ui.SP1))
         // 对侧圆角: 顶栏左下/右下两角圆角(内侧两角), 左上/右上直角贴屏顶; 抽屉联动时外侧两角圆角化
         background = GradientDrawable().apply {
             setColor(Ui.BG)
@@ -122,24 +113,50 @@ internal fun MainActivity.setupRootLayout() {
         }.also { titleBarBg = it }
         gravity = Gravity.CENTER_VERTICAL
     }
-    titleBar.addView(ImageView(this).apply {
-        setColorFilter(Ui.TEXT)
-        setPadding(dp(Ui.SP3), dp(Ui.SP2), dp(Ui.SP3), dp(Ui.SP2))
+    // 左上角头像按钮(2026-12-13): 头像取代汉堡当抽屉入口——短按展开抽屉, 长按进个人资料。
+    // 40dp 外圈(1dp 极浅描边环)包 36dp 头像: 不至于比标题更抢眼, 又保留了"这里能点开侧栏"的入口;
+    // 没设头像时由 bindAvatar 兜底成品牌紫圆+首字母, 不会露出一个空灰圆。
+    val avatarBtn = FrameLayout(this).apply {
+        layoutParams = LinearLayout.LayoutParams(dp(40), dp(40)).apply {
+            // 左边界与正文对齐(8dp 顶栏 padding + 16dp = 24dp)
+            marginStart = dp(Ui.SP4)
+            marginEnd = dp(Ui.SP2)
+        }
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setStroke(dp(1), (Ui.SUB and 0x00FFFFFF) or 0x26000000)
+        }
+        setPadding(dp(2), dp(2), dp(2), dp(2))
         setOnClickListener { openDrawer() }
+        setOnLongClickListener {
+            // 头像属于 AI 侧, 长按进 AI 人设页(用户头像在侧栏个人资料里)
+            startActivity(Intent(this@setupRootLayout, PersonalityActivity::class.java))
+            true
+        }
         Ui.press(this)
-        // 冷启动不在 onCreate 同步链解析 vector(华为 Android 10 上 getComplexColor 可卡数秒), 延迟一帧加载
-        post { setImageResource(R.drawable.ic_menu) }
-    })
+    }
+    val avatarFace = TextView(this@setupRootLayout).apply {
+        layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        gravity = Gravity.CENTER
+        textSize = 15f
+        setTextColor(Color.WHITE)
+    }
+    avatarBtn.addView(avatarFace)
+    titleBar.addView(avatarBtn)
+    // 顶栏代表的是"AI 这一侧"(2026-12-13): 头像取 AI 头像, 长按进 AI 人设页(可改头像与名字)
+    bindAvatar(avatarFace, true, dp(36))
+    titleAvatarFace = avatarFace
     titleBar.addView(TextView(this).apply {
-        text = TitleConfig.mainTitle()
+        text = PersonaConfig.aiName()
         textSize = 16f
         setTypeface(typeface, Typeface.BOLD)
-        setTextColor(Ui.TEXT)
+        // 顶栏标题用主题色(2026-12-13): 这里是 AI 的名字, 跟正文黑白拉开
+        setTextColor(Ui.PRIMARY)
         // D5-2: 标题左对齐(Discord 频道名), 不再居中
         gravity = Gravity.CENTER_VERTICAL
         layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        // 点击主页标题进入外观设置（原设置页入口已移除）
-        setOnClickListener { startActivity(Intent(this@setupRootLayout, AppearanceActivity::class.java)) }
+        // 点名字 = 改名字/人设(此前是外观设置入口); 外观设置仍在侧栏
+        setOnClickListener { startActivity(Intent(this@setupRootLayout, PersonalityActivity::class.java)) }
         Ui.press(this)
     }.also { mainTitleText = it })
     // 右上角语音总开关: 关掉后不再自动朗读回复（手动点喇叭重听仍可用）
@@ -184,7 +201,10 @@ internal fun MainActivity.setupRootLayout() {
         Ui.press(this)
         post { setImageResource(R.drawable.lucide_gauge) }
     })
-    main.addView(titleBar)
+    // 栏高固定 48dp(2026-12-13): 之前是 WRAP_CONTENT, 头像从 30 加到 36dp 就把整条顶栏顶高了 6dp。
+    // 高度不该跟着内容物变大, 内容垂直线程由 gravity 居中承担; 40dp 头像 + 4dp 上下内边距正好 48dp。
+    main.addView(titleBar, LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
     // 状态带: 24dp 细条, 左"模型 · 上下文 tok", 右侧圆点(输出中主色/空闲灰色)
     statusWrap = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL

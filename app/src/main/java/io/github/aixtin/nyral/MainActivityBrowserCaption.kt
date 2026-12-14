@@ -74,7 +74,7 @@ internal fun MainActivity.buildBrowserCaptionUi() {
     }
     cap.addView(captionText)
     captionArrow = TextView(this).apply {
-        text = "▾"
+        text = "\u2304"   // 2026-12-13: 与全局箭头统一, 细雪佛龙替代实心三角
         textSize = CAPTION_ARROW_SP
         setTextColor(Ui.SUB)
         gravity = Gravity.CENTER

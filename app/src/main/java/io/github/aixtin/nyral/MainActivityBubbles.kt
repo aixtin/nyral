@@ -51,8 +51,7 @@ internal fun MainActivity.bubble(content: String, isUser: Boolean): View {
                     try { text = renderUserContent(content) } catch (_: Throwable) {}
                 }
             }
-        } else if (ModeConfig.chatPlainText()) setChatPlainText(content.trim())
-        else {
+        } else {
             // 第四批: 渲染缓存域退役, 直接 markwon 同步渲染 + 产物卡描边
             val md = ModeConfig.stripChatProtocolPrefix(content.trim())
             synchronized(markwonRenderLock) { markwon.setMarkdown(this, md) }
@@ -61,7 +60,7 @@ internal fun MainActivity.bubble(content: String, isUser: Boolean): View {
         }
         textSize = 15f
         val edgeImage = pureImage || pureVideo
-        setLineSpacing(if (edgeImage) 0f else dp(3).toFloat(), 1.45f)   // 与正文视图统一, 避免同一段文字不同路径行距跳变
+        setLineSpacing(if (edgeImage) 0f else dp(Ui.AI_BODY_LINE_EXTRA_DP).toFloat(), Ui.AI_BODY_LINE_MULT)   // 与正文视图统一, 避免同一段文字不同路径行距跳变
         // 纯图片/纯视频气泡关掉系统字体上下留白, 行高紧贴内容, 消除残余细边
         includeFontPadding = !edgeImage
         setTextColor(if (isUser) BUBBLE_USER_TEXT else BUBBLE_AI_TEXT)
@@ -165,11 +164,11 @@ internal fun MainActivity.userAvatar(): TextView = TextView(this@userAvatar).app
     }
 }
 
-/** 按当前 AvatarConfig 填充头像: 自定义圆形图优先, 否则默认文字圆(换头像后旧气泡实时更新复用) */
-internal fun MainActivity.bindAvatar(v: TextView, isAi: Boolean) {
-    val s = dp(30)
+/** 按当前 AvatarConfig 填充头像: 自定义圆形图优先, 否则默认文字圆(换头像后旧气泡实时更新复用)
+ *  [sizePx] 同时决定落盘图的缩放尺寸, 顶栏按钮比气泡头像大一号, 必须跟着走, 否则图会被按 30dp 缩小 */
+internal fun MainActivity.bindAvatar(v: TextView, isAi: Boolean, sizePx: Int = dp(30)) {
     val file = if (isAi) AvatarConfig.aiAvatarFile() else AvatarConfig.userAvatarFile()
-    val custom = AvatarConfig.avatarDrawable(file, s)
+    val custom = AvatarConfig.avatarDrawable(file, sizePx)
     Log.d("AVFIX", "bindAvatar isAi=" + isAi + " stamp=" + AvatarConfig.avatarStamp() + " custom=" + (custom != null) + " v=" + System.identityHashCode(v))
     if (custom != null) {
         v.background = custom

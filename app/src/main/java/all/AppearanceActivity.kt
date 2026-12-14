@@ -24,7 +24,6 @@ import android.widget.Toast
  */
 class AppearanceActivity : Activity() {
 
-    private lateinit var mainTitleInput: EditText
     private lateinit var drawerTitleInput: EditText
     private lateinit var drawerNoteInput: EditText
 
@@ -53,14 +52,7 @@ class AppearanceActivity : Activity() {
         // ---- 分组：标题设置 ----
         content.addView(Ui.groupLabel(this, getString(R.string.appr_02)))
         val cardTitle = Ui.card(this)
-        // 主页标题
-        cardTitle.addView(sectionTitle(getString(R.string.appr_03)))
-        cardTitle.addView(flatInput(
-            hint = getString(R.string.appr_04),
-            current = TitleConfig.mainTitle(),
-            maxLen = 20,
-            ref = { et -> mainTitleInput = et }
-        ))
+        // 主页标题已移除(2026-12-13): 顶栏标题改由 AI 人设名(PersonaConfig.aiName)驱动, 该项已无消费者
         // 侧栏标题
         cardTitle.addView(sectionTitle(getString(R.string.appr_06)))
         cardTitle.addView(flatInput(
@@ -79,7 +71,6 @@ class AppearanceActivity : Activity() {
             multiline = true
         ))
         cardTitle.addView(saveRow(getString(R.string.appr_12), {
-            TitleConfig.setMainTitle(mainTitleInput.text.toString().trim())
             TitleConfig.setDrawerTitle(drawerTitleInput.text.toString().trim())
             TitleConfig.setDrawerNote(drawerNoteInput.text.toString().trim())
             Toast.makeText(this, getString(R.string.appr_13), Toast.LENGTH_SHORT).show()

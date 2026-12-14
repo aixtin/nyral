@@ -322,6 +322,8 @@ internal class StreamUiBridge(
                             // 原地转正: 同 id 换成静态 AiRich 行, DiffUtil 判定同 id 变更不拆建,
                             // 屏上气泡盒(打字机已追平、状态已定格)原样保留, 视口零动作
                             val body = gradBody ?: run { activity.chatAdapter.remove(doneRow); return }
+                            // 流式期间换过皮肤/宽度: 原地转正会留着旧皮肤宽度/头像结构, 整表按新布局重建
+                            if (activity.rebuildChatRowsIfLayoutChanged(holder.widthAtCreate, holder.skinChatAtCreate)) return
                             activity.chatAdapter.replaceRow(doneRow, ChatRow.AiRich(
                                 doneRow.id, holder.thinkingSnapshot(), body,
                                 holder.toolsSnapshot(), holder.timelineSnapshot(), gradTs))
@@ -390,12 +392,14 @@ internal class StreamUiBridge(
                             activity.maybeSaveCurrent()   // 立即落库: 半截现场要能被切会话/杀进程后复看
                             // 换布(2026-12-01): 原地转正, 不再全量重建; 标记补进气泡盒与落库正文一致
                             holder.appendContent(mark)
-                            if (errRow != null) {
+                            // 流式期间换过皮肤/宽度: 整表重建(半截气泡按新布局重建), 不再原地转正
+                            val layoutChanged = activity.rebuildChatRowsIfLayoutChanged(holder.widthAtCreate, holder.skinChatAtCreate)
+                            if (!layoutChanged && errRow != null) {
                                 activity.chatAdapter.replaceRow(errRow, ChatRow.AiRich(
                                     errRow.id, holder.thinkingSnapshot(), body,
                                     holder.toolsSnapshot(), holder.timelineSnapshot(),
                                     System.currentTimeMillis()))
-                            } else {
+                            } else if (!layoutChanged) {
                                 activity.buildRowsFromMessages { }
                             }
                         } else if (errRow != null) {

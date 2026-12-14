@@ -31,43 +31,6 @@ internal fun AiBubbleHolder.suppressCards(raw: String): String {
     return s
 }
 
-/** 聊天模式兜底: 把模型手滑输出的 Markdown 标记剥成纯文本(软约束失效时的硬兜底)。
- *  仅处理成对/行首的常见 MD 标记, 不误伤正常文本(2*3、外贸价 10-5 等不配对星号不受影响)。 */
-internal fun AiBubbleHolder.stripMarkdownForChat(raw: String): String {
-    var s = raw.ifBlank { return raw }
-    // 代码块: 去掉围栏行, 保留内容
-    s = s.replace(Regex("(?s)```[^\\r\\n]*\\r?\\n?(.*?)```"), "$1")
-    // 行内代码: `x` -> x
-    s = s.replace(Regex("`([^`]+)`"), "$1")
-    // 粗斜体/加粗/斜体: ***x*** -> x, **x** -> x, *x* -> x
-    s = s.replace(Regex("\\*\\*\\*(.+?)\\*\\*\\*"), "$1")
-        .replace(Regex("\\*\\*(.+?)\\*\\*"), "$1")
-        .replace(Regex("\\*(.+?)\\*"), "$1")
-    // 删除线: ~~x~~ -> x
-    s = s.replace(Regex("~~(.+?)~~"), "$1")
-    // 图片/链接: ![alt](url) -> alt, [text](url) -> text
-    s = s.replace(Regex("!\\[([^\\]]*)\\]\\([^)]*\\)"), "$1")
-    s = s.replace(Regex("\\[([^\\]]+)\\]\\([^)]*\\)"), "$1")
-    // 标题: 行首 # -> 去掉
-    s = s.replace(Regex("(?m)^\\s*#{1,6}\\s*"), "")
-    // 引用: 行首 > -> 去掉
-    s = s.replace(Regex("(?m)^\\s*>+\\s*"), "")
-    // 无序/有序列表: 行首 - * + 或 1. -> 去掉标记
-    s = s.replace(Regex("(?m)^\\s*(?:[-*+]|\\d{1,3}\\.)\\s+"), "")
-    // 表格分隔行(|---|---|)整行去掉; 竖线 -> 空格, 并清理行尾多余空格
-    s = s.replace(Regex("(?m)^\\s*\\|?\\s*:?-{3,}:?\\s*(?:\\|\\s*:?-{3,}:?\\s*)*\\|?\\s*$"), "")
-    s = s.replace("|", " ")
-    s = s.replace(Regex("(?m)[ \\t]+$"), "")
-    // 协议前缀(全半角)剥离: 正文不应残留 思考/答案/TOOL 前缀(原生tools分支不做行级剥离, 此处渲染兜底)
-    // 思考/TOOL 行整体剔除(思考已由thinking区承载), 答案行仅去前缀保留正文
-    s = s.replace(Regex("(?m)^\\s*思考\\s*[:：].*\\r?\\n?"), "")
-        .replace(Regex("(?m)^\\s*TOOL\\s*[:：].*\\r?\\n?"), "")
-        .replace(Regex("(?m)^\\s*答案\\s*[:：]\\s*"), "")
-    // 压缩多余空行, 保留段落分隔
-    s = s.replace(Regex("\\n{3,}"), "\n\n").trim()
-    return s
-}
-
 internal fun AiBubbleHolder.finishContent() {
     VoiceSpeaker.finishTurn(rowSeq)
     done = true
@@ -85,7 +48,7 @@ internal fun AiBubbleHolder.finishContent() {
     activeContent?.let {
         it.done = true
         // 打字机活跃的段由指针追平后自行终切; 未激活(异常兜底)才在此直接终切
-        if (!it.typeActive && !ModeConfig.chatPlainText() && it.text.isNotBlank()) {
+        if (!it.typeActive && it.text.isNotBlank()) {
             segFinal(it)
         }
     }
@@ -108,7 +71,7 @@ internal fun AiBubbleHolder.finishContent() {
                 if (b.typeActive && !b.typeFinishedRender) {
                     continue
                 }
-                if (!ModeConfig.chatPlainText() && b.text.isNotBlank()) {
+                if (b.text.isNotBlank()) {
                     ensureSegContainer(b)?.let { segFinal(b) }
                 } else {
                     finishTypeRender(b)
@@ -130,7 +93,7 @@ internal fun AiBubbleHolder.forceFinishTypewriter() {
         if (b.typeFinishedRender) continue
         b.shownLen = b.text.length
         b.done = true
-        if (b.segApplier != null && !ModeConfig.chatPlainText() && b.text.isNotBlank()) {
+        if (b.segApplier != null && b.text.isNotBlank()) {
             segFinal(b)
         } else {
             finishTypeRender(b)

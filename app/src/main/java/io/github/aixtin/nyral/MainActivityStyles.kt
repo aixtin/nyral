@@ -74,7 +74,6 @@ internal fun MainActivity.refreshMsgAlphaOnBubbles() {
     }
     // 池化缓存同步刷新: 分片 TextView/chatWrap 容器不在屏时处于池中,
     // 不刷则滚回复用时背景仍是旧 alpha(气泡透明度"有的透明有的不透明"根因)
-    for (tv in aiRichSegPool) apply(tv)
     for (wrap in aiRichWrapPool) apply(wrap)
     // 离屏 holder 可绕过 onBind 直接复用旧树，清形态池后还须让 RecyclerView 缓存行全部重绑
     if (chatAdapterIsInit()) {
@@ -88,7 +87,7 @@ internal fun MainActivity.refreshMsgAlphaOnBubbles() {
  *  alpha -> Ui.SURFACE 带不透明度(透出下方聊天背景)
  *  blur  -> 自定义图背景时用已模糊图做毛玻璃; 渐变/纯色背景退化 alpha 模式 */
 internal fun MainActivity.applyBarStyle() {
-    if (!titleBarBgIsInit() || !inputBarBgIsInit() || !inputBarIsInit() || !titleBarIsInit() || !inputIsInit()) return
+    if (!titleBarBgIsInit() || !inputBarIsInit() || !titleBarIsInit() || !inputIsInit()) return
     val mode = ChatBackgroundActivity.loadBarMode(this)
     val alpha = ChatBackgroundActivity.loadBarAlpha(this) * 255 / 100
     // 状态带胶囊(模型 · 上下文)跟随标题栏透明; 但至少保留 72% 玻璃底, 全透明时文字仍可读
@@ -108,54 +107,32 @@ internal fun MainActivity.applyBarStyle() {
         } else null
     } else null
     if (blurBmp != null) {
-        val r = dp(16).toFloat()
+        val r = dp(22).toFloat()
         val all = floatArrayOf(r, r, r, r, r, r, r, r)
-        // 输入栏只圆上方两角, 底部与附件行拼平
-        val topOnly = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-        // 附件行顶部拼平, 底部保留圆角
-        val bottomOnly = floatArrayOf(0f, 0f, 0f, 0f, r, r, r, r)
         titleBar.background = BlurBarDrawable(blurBmp).apply {
             setCornerRadii(all); this.alpha = alpha
         }
-        inputBar.background = BlurBarDrawable(blurBmp).apply {
-            setCornerRadii(topOnly); this.alpha = alpha
-        }
         input.background = inputPillBg(Ui.INPUT_BG)
-        if (attachRowIsInit()) {
-            // 毛玻璃模式下附件行同样用模糊底, 不再强制不透明白条
-            attachRow.background = BlurBarDrawable(blurBmp).apply {
-                setCornerRadii(bottomOnly); this.alpha = alpha
-            }
-        }
         syncFollowers(alpha)
         return
     }
     titleBar.background = titleBarBg
-    inputBar.background = inputBarBg
-    if (attachRowIsInit()) {
-        attachRow.background = attachRowBg
-        attachRowBg.setColor(Ui.BG)
-        attachRowBg.alpha = if (mode == "alpha") alpha else 255
-    }
     titleBarBg.setColor(Ui.BG)
-    inputBarBg.setColor(Ui.BG)
     if (mode == "alpha") {
         titleBarBg.alpha = alpha
-        inputBarBg.alpha = alpha
         // 输入胶囊只让"填充"跟透明度, 描边保留: 全透明时仍能看到输入框边界
         input.background = inputPillBg(
             (Ui.INPUT_BG and 0x00FFFFFF) or (alpha shl 24), stroke = true)
     } else {
         titleBarBg.alpha = 255
-        inputBarBg.alpha = 255
         input.background = inputPillBg(Ui.INPUT_BG)
     }
     syncFollowers(if (mode == "alpha") alpha else 255)
 }
 
-/** 输入框胶囊: 四角全圆角 */
+/** 输入框胶囊: 设计稿固定 16dp 圆角。 */
 internal fun MainActivity.inputPillBg(fill: Int, stroke: Boolean = false): GradientDrawable {
-    val r = dp(22).toFloat()
+    val r = dp(16).toFloat()
     return GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         cornerRadii = floatArrayOf(r, r, r, r, r, r, r, r)
@@ -163,6 +140,37 @@ internal fun MainActivity.inputPillBg(fill: Int, stroke: Boolean = false): Gradi
         if (stroke) setStroke(dp(1), Ui.STROKE)
     }
 }
+/** 换肤/宽度变化后整表重建(2026-12-14): 气泡走廊宽(chatMaxW)在构建期写死到 TextView.maxWidth、
+ *  图片 span 宽、chatWrap 头像结构上, 跨宽度复用池化行会留着旧宽度(Markdown 换行/表格/代码块错位)。
+ *  这里先丢干净两类池(RecyclerView 形态池 + AiRich 三池), 再按 messages 重建当前会话;
+ *  行内容没变时 DiffUtil 不会重绑, 所以提交后再强制 notifyDataSetChanged 让可见行重新构建。 */
+internal fun MainActivity.rebuildChatRows() {
+    if (!chatAdapterIsInit()) return
+    chatAdapter.clearPool()
+    aiRichWrapPool.clear()
+    aiAvatarPool.clear()
+    if (messages.isEmpty()) return
+    buildRowsFromMessages { chatRec.post { chatAdapter.notifyDataSetChanged() } }
+}
+
+/** 皮肤或气泡走廊宽变化即重建: 换肤(窄↔宽)、平板旋转、折叠屏展开都走这一条。 */
+internal fun MainActivity.applyChatLayoutIfChanged() {
+    val skin = ModeConfig.chatMode()
+    val w = chatMaxW()
+    if (skin == lastSkinChat && w == lastChatWidth) return
+    lastSkinChat = skin
+    lastChatWidth = w
+    rebuildChatRows()
+}
+
+/** 流式期间皮肤/宽度变过: 收尾"原地转正"会保留旧皮肤的宽度与头像结构, 改为整表重建。
+ *  返回 true 表示已重建, 调用方不要再 replaceRow。 */
+internal fun MainActivity.rebuildChatRowsIfLayoutChanged(widthAtStart: Int, skinAtStart: Boolean): Boolean {
+    if (widthAtStart == chatMaxW() && skinAtStart == ModeConfig.chatMode()) return false
+    rebuildChatRows()
+    return true
+}
+
 /** 递归刷新一棵 View 子树内所有头像 TextView(findViewWithTag 只返首个, Streaming/AiRich 行多段各带一个头像会漏刷) */
 internal fun MainActivity.refreshAvatarsIn(root: View) {
     if (root is TextView) {

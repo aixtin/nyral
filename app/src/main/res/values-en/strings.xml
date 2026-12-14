@@ -196,7 +196,7 @@
     <string name="persona_hint_ai_name">Enter AI name (empty to restore default Nyral)</string>
     <string name="persona_hint_ai_name_sub">Empty = default · max 20 chars · saved with persona</string>
     <string name="persona_hint_ai_persona">Describe the AI identity and reply style…</string>
-    <string name="persona_hint_ai_persona_sub">Empty = built-in default persona · max 200 chars</string>
+    <string name="persona_hint_ai_persona_sub">Prefilled with the built-in default persona, edit to overwrite · clear and save to restore · max 200 chars</string>
     <string name="persona_toast_saved">AI persona and name saved</string>
     <string name="persona_change_ai">Change AI Avatar</string>
     <string name="persona_change_user">Change User Avatar</string>
@@ -280,7 +280,7 @@
     <string name="appr_10">Enter note (empty to restore default)</string>
     <string name="appr_12">Save</string>
     <string name="appr_13">Title and note saved</string>
-    <string name="appr_15">Chat Mode</string>
+    <string name="appr_15">Chat skin</string>
     <string name="appr_17">Chat Background</string>
     <string name="perm_01">Permissions</string>
     <string name="perm_04">If the dialog was denied and stopped prompting, use "Grant" from system settings to re-enable</string>
@@ -461,6 +461,11 @@
     <string name="mui_think_intensity">Reasoning Effort</string>
     <string name="mui_col_session">Session</string>
     <string name="mui_col_ai_think">AI Think</string>
+    <string name="attach_menu_camera">Camera</string>
+    <string name="attach_menu_album">Photos</string>
+    <string name="attach_menu_file">Files</string>
+    <string name="more_actions">More actions</string>
+    <string name="more_switch_model">Switch model</string>
     <string name="ma_hint_input">Type a message...</string>
     <string name="ma_hold_to_speak">Hold to Talk</string>
     <string name="ma_send">Send</string>
