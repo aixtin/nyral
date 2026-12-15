@@ -284,11 +284,6 @@
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
-            android:name=".MemoryListActivity"
-            android:exported="false"
-            android:label="@string/settings_memory"
-            android:theme="@style/Theme.Nyral.NoActionBar" />
-        <activity
             android:name=".FileListActivity"
             android:exported="false"
             android:label="@string/settings_files"
@@ -300,9 +295,9 @@
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
-            android:name=".MemorySummaryActivity"
+            android:name=".DiaryActivity"
             android:exported="false"
-            android:label="@string/msum_02"
+            android:label="@string/settings_diary"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity

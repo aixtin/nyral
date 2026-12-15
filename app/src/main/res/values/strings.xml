@@ -98,9 +98,9 @@
     <string name="search_cfg_save">保存</string>
     <string name="search_cfg_saved">已保存</string>
     <string name="settings_mcp">MCP 服务</string>
-    <string name="settings_memory">长期记忆</string>
-    <string name="settings_memory_count">已存储 %1$d 条记忆</string>
-    <string name="settings_memory_index">整理记忆索引</string>
+    <string name="settings_diary">记忆日记</string>
+    <string name="settings_diary_none">暂无 · 归档后自动生成</string>
+    <string name="settings_diary_count">AI 记录 · %1$d 天</string>
     <string name="settings_files">文件管理</string>
     <string name="files_empty">附件库为空
 聊天中上传的附件会自动存入这里</string>
@@ -225,8 +225,6 @@
     <string name="settings_toast_upload_invalid">请输入正整数（MB）</string>
     <string name="settings_mcp_none">动态工具接入 · 未配置</string>
     <string name="settings_mcp_count">%1$d 个服务 · %2$s</string>
-    <string name="settings_summary_none">暂无 · 归档后自动生成</string>
-    <string name="settings_summary_count">AI 整理 · %1$d 条</string>
     <string name="settings_perm_all">全部已授权 · 点击查看</string>
     <string name="settings_perm_missing">%1$d 项未授权 · 点击补开</string>
     <string name="comma_sep">、</string>
@@ -454,10 +452,6 @@
     <string name="log_10">确定清空当前视图的全部日志？此操作不可恢复。</string>
     <string name="log_11">取消</string>
     <string name="log_12">清空</string>
-    <string name="msum_01">复制全部</string>
-    <string name="msum_02">整理记忆索引</string>
-    <string name="msum_03">暂无整理记忆\n\n记忆归档后，辅助模型会自动把对话整理成主题索引（摘要），在这里就能看到了</string>
-    <string name="msum_04">已复制整理记忆索引</string>
     <string name="mcfg_01">模型配置</string>
     <string name="mcfg_02">＋ 添加</string>
     <string name="mcfg_03">暂无模型供应商\n点击右上角「＋ 添加」新建</string>

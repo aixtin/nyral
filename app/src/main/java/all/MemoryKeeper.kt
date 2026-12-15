@@ -28,7 +28,7 @@ object MemoryKeeper {
     private const val CHUNK_CHARS = 800            // 归档块大小(字符), 每块一条向量
     private const val MAX_INDEX_TEXT = 6000        // 单条索引生成的输入上限
     private const val REFRESH_PER_ARCHIVE = 8      // 每次归档后精修的索引条数(单条一次调用, 控成本)
-    private const val REFRESH_PER_RUN = 20         // 手动维护/删除后每次精修条数
+    private const val REFRESH_PER_RUN = 20         // 引导/维护时每次精修条数
     private const val REFRESH_BOOTSTRAP = 200      // 升级首启: 只精修最近 N 条, 更早的留本地占位标题
     private const val INDEX_API_GAP_MS = 300L      // 相邻两次索引生成的间隔, 让出 CPU/限流
     private const val BATCH_SIZE = 10              // 每次向量化+落库的条数上限(2026-10-20 发热修复)
@@ -47,6 +47,12 @@ object MemoryKeeper {
     }
     private val archiving = AtomicBoolean(false)
 
+    /** 供日记修订等场景向量化; 模型未就绪返回 null, 调用方自行降级 */
+    fun embedOnce(text: String): FloatArray? {
+        if (!::embedder.isInitialized || !embedder.isReady()) return null
+        return try { embedder.embed(text) } catch (e: Exception) { null }
+    }
+
     fun init(context: Context) {
         appContext = context.applicationContext
         LogStore.init(appContext)
@@ -54,6 +60,7 @@ object MemoryKeeper {
         db = MemoryDb(appContext)
         ModelUpdater.init(appContext)
         embedder = MemoryEmbedder(appContext)
+        DiaryWriter.init(appContext)
         // 恢复残留队列: 若上次会话已结束则归档, 否则等新消息
         maybeArchive()
         // v14: 索引页引导 —— 先把缺口行补上本地占位标题(零模型成本), 再后台精修最近的若干条
@@ -66,6 +73,14 @@ object MemoryKeeper {
                 }
             } catch (e: Exception) {
                 LogStore.w(LogStore.MEM, "索引页初始化失败: ${e.message}")
+            }
+        }
+        // v16: 升级首启补历史日记
+        executor.execute {
+            try {
+                DiaryWriter.refresh()
+            } catch (e: Exception) {
+                LogStore.w(LogStore.MEM, "日记初始化失败: ${e.message}")
             }
         }
     }
@@ -154,6 +169,14 @@ object MemoryKeeper {
                 LogStore.w(LogStore.MEM, "索引生成失败(不影响原文): ${e.message}")
                 Diag.w("MemoryKeeper", "索引生成失败(不影响原文): ${e.message}")
             }
+            // v16: 本批消息涉及的日期排进日记生成队列(日记失败不影响归档结果)
+            try {
+                val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+                val diaryDates = batch.map { fmt.format(java.util.Date(it.ts)) }.toSet()
+                DiaryWriter.enqueue(diaryDates)
+            } catch (e: Exception) {
+                LogStore.w(LogStore.MEM, "日记排队失败(不影响归档): ${e.message}")
+            }
             true
         } catch (e: Exception) {
             // 归档失败(embed/DB异常): 队列保留, 下次触发自动重试
@@ -191,24 +214,6 @@ object MemoryKeeper {
         }
         if (sb.isNotBlank()) chunks.add(sb.toString().trim())
         return chunks
-    }
-
-    /**
-     * 删除记忆后的一致性维护(v14 起): mem_index 由 AFTER DELETE 触发器级联清理,
-     * 不再需要「按现存原文重写整段摘要」这种会把已删内容重新搀回去的做法;
-     * 这里只补齐缺口占位并继续精修。保留函数签名, 供记忆列表页删除后调用。
-     */
-    fun rebuildSummary() {
-        executor.execute {
-            try {
-                val pending = db.backfillTitlesLocal()
-                val done = refineIndexes(REFRESH_PER_RUN)
-                LogStore.i(LogStore.MEM, "索引维护完成: 待精修 $pending 条, 本次精修 $done 条")
-            } catch (e: Exception) {
-                LogStore.w(LogStore.MEM, "索引维护失败: ${e.message}")
-                Diag.w("MemoryKeeper", "索引维护失败: ${e.message}")
-            }
-        }
     }
 
     /**

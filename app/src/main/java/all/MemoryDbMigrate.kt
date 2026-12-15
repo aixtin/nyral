@@ -2,6 +2,13 @@ package io.github.aixtin.nyral
 
 import android.database.sqlite.SQLiteDatabase
 internal fun MemoryDb.upgradeAll(db: SQLiteDatabase, oldVersion: Int) {
+    if (oldVersion < 16) {
+        ensureDiaryPages(db)
+    }
+    if (oldVersion < 17) {
+        // v17: 日记定稿列 + 删页不再生成名单(已装 v16 的设备补列)
+        ensureDiaryFinal(db)
+    }
     if (oldVersion < 15) {
         // ask_user 留痕退出聊天流(2026-12-07): 清掉历史版本写入的"AI 确认: ... → ..."系统留痕
         db.execSQL("DELETE FROM session_msgs WHERE role='system' AND content LIKE 'AI 确认: %'")

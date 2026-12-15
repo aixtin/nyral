@@ -22,10 +22,10 @@ internal fun SettingsActivity.mcpStatus(): String {
     else getString(R.string.settings_mcp_count, servers.size, servers.joinToString(getString(R.string.comma_sep)) { it.name })
 }
 
-/** 整理记忆索引副标题：AI 整理的主题索引条数(2026-12-09 换 mem_index 数据源, 旧 summary 表已废弃) */
-internal fun SettingsActivity.summaryStatus(): String {
-    val n = try { MemoryDb(this).indexCount() } catch (e: Exception) { 0 }
-    return if (n <= 0) getString(R.string.settings_summary_none) else getString(R.string.settings_summary_count, n)
+/** 记忆日记副标题: 已生成的日记天数 */
+internal fun SettingsActivity.diaryStatus(): String {
+    val n = try { MemoryDb(this).diaryPages().size } catch (e: Exception) { 0 }
+    return if (n <= 0) getString(R.string.settings_diary_none) else getString(R.string.settings_diary_count, n)
 }
 
 /** 权限管理入口副标题: 汇总当前未授权项(与本机适配后按需统计) */

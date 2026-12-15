@@ -95,9 +95,6 @@
     <string name="search_cfg_save">Save</string>
     <string name="search_cfg_saved">Saved</string>
     <string name="settings_mcp">MCP Services</string>
-    <string name="settings_memory">Long-term Memory</string>
-    <string name="settings_memory_count">%1$d memories stored</string>
-    <string name="settings_memory_index">Memory Index</string>
     <string name="settings_group_model">Model API</string>
     <string name="settings_model_config">Model Config</string>
     <string name="settings_model_current">Current: %1$s · %2$s</string>
@@ -150,8 +147,6 @@
     <string name="settings_toast_upload_invalid">Enter a positive integer (MB)</string>
     <string name="settings_mcp_none">Dynamic tools · not configured</string>
     <string name="settings_mcp_count">%1$d services · %2$s</string>
-    <string name="settings_summary_none">None · auto-generated after archival</string>
-    <string name="settings_summary_count">AI organized · %1$d items</string>
     <string name="settings_perm_all">All granted · tap to view</string>
     <string name="settings_perm_missing">%1$d missing · tap to grant</string>
     <string name="comma_sep">、</string>
@@ -368,10 +363,6 @@
     <string name="log_10">Clear all logs in the current view? This cannot be undone.</string>
     <string name="log_11">Cancel</string>
     <string name="log_12">Clear</string>
-    <string name="msum_01">Copy All</string>
-    <string name="msum_02">Memory Index</string>
-    <string name="msum_03">No organized memory\n\nAfter archiving, the assist model automatically turns conversations into topic indexes (summaries); they will show here</string>
-    <string name="msum_04">Memory index copied</string>
     <string name="mcfg_01">Model Config</string>
     <string name="mcfg_02">＋ Add</string>
     <string name="mcfg_03">No model providers\nTap "＋ Add" in the top-right to create one</string>
@@ -671,6 +662,9 @@
     <string name="att_label_file">File</string>
     <string name="toast_video_stored_lib">%1$s is large; stored in the private attachment library and will be sent as an index card</string>
     <string name="toast_video_store_fail">Failed to store %1$s: %2$s</string>
+    <string name="settings_diary">Memory Diary</string>
+    <string name="settings_diary_none">None · auto-generated after archival</string>
+    <string name="settings_diary_count">AI recorded · %1$d days</string>
     <string name="settings_files">File Manager</string>
     <string name="files_empty">Attachment library is empty.\nAttachments uploaded in chats are stored here automatically</string>
     <string name="files_view">View</string>

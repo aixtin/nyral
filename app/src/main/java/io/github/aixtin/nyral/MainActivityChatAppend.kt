@@ -131,8 +131,8 @@ internal fun MainActivity.welcomeCardView(): View {
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         addView(android.widget.ImageView(this@welcomeCardView).apply {
-            setImageResource(R.drawable.skull_mascot)
-            layoutParams = LinearLayout.LayoutParams(dp(136), dp(136))
+            setImageResource(R.drawable.welcome_brand)
+            layoutParams = LinearLayout.LayoutParams(dp(250), dp(250))
         })
         addView(TextView(this@welcomeCardView).apply {
             text = getString(R.string.welcome_title)

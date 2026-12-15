@@ -74,7 +74,7 @@ private fun MainActivity.showSecuritySheet(req: SecurityUi.PendingRequest) {
     FloatingIme.register(sheet)
 }
 
-private fun MainActivity.hideSecuritySheet() {
+internal fun MainActivity.hideSecuritySheet() {
     val host = securitySheetHost ?: return
     securitySheetReqId = null
     if (host.childCount > 1) FloatingIme.unregister(host.getChildAt(1))

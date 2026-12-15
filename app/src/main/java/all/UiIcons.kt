@@ -43,7 +43,7 @@ fun searchIconBg(density: Float): Drawable = object : Drawable() {
 /** 底栏语音/键盘图标: 仅画图标, 圆形灰底由按钮自身承载。 */
 fun micIconBg(recording: Boolean, voiceMode: Boolean = false, density: Float): Drawable = object : Drawable() {
     private fun dp(v: Int) = (v * density).toInt()
-    private val accent = if (recording) Color.parseColor("#F0523D") else 0xFF606572.toInt()
+    private val accent = if (recording) Color.parseColor("#F0523D") else 0xFF3A3D47.toInt()
     private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = accent
         style = Paint.Style.STROKE
@@ -75,22 +75,23 @@ fun micIconBg(recording: Boolean, voiceMode: Boolean = false, density: Float): D
             canvas.restore()
             return
         }
-        val bodyW = ic * 0.36f
-        val bodyTop = ic * 0.18f
-        val bodyBottom = ic * 0.62f
+        // 12-15 重绘: 实心胶囊话筒 + 支架弧 + 竖杆 + 底座(经典麦克风造型, 比细线款更饱满)
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent }
+        val bodyW = ic * 0.38f
+        val bodyTop = ic * 0.08f
+        val bodyBottom = ic * 0.52f
         val bodyR = bodyW / 2f
-        // 话筒圆角矩形体
         canvas.drawRoundRect(
             RectF(cx - bodyW / 2f, bodyTop, cx + bodyW / 2f, bodyBottom),
-            bodyR, bodyR, p)
-        // 话筒支架(竖线)
-        canvas.drawLine(cx, bodyBottom, cx, ic * 0.78f, p)
-        // 底部弧线
-        val arcL = cx - ic * 0.26f
-        val arcR = cx + ic * 0.26f
-        val arcTop = ic * 0.62f
-        val arcBot = ic * 0.82f
-        canvas.drawArc(RectF(arcL, arcTop, arcR, arcBot), 180f, 180f, false, p)
+            bodyR, bodyR, fill)
+        // 支架弧: 环抱话筒下缘的下半圆
+        val arcL = cx - ic * 0.28f
+        val arcR = cx + ic * 0.28f
+        canvas.drawArc(RectF(arcL, ic * 0.24f, arcR, ic * 0.80f), 0f, 180f, false, p)
+        // 竖杆: 弧底连到底座
+        canvas.drawLine(cx, ic * 0.80f, cx, ic * 0.90f, p)
+        // 底座横线
+        canvas.drawLine(ic * 0.30f, ic * 0.90f, ic * 0.70f, ic * 0.90f, p)
         canvas.restore()
     }
     override fun setAlpha(alpha: Int) { p.alpha = alpha }

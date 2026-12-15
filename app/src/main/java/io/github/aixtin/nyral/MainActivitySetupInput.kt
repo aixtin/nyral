@@ -236,11 +236,14 @@ internal fun MainActivity.setupBodyAndInputArea() {
     }
     micBtn = ImageView(this).apply {
         setImageDrawable(micIconBg(false, density = resources.displayMetrics.density))
-        scaleType = ImageView.ScaleType.FIT_CENTER
+        // 12-15: 与左侧加号钮同款——白底圆钮 + 9dp 内边距 + 投影, 图标同色
+        scaleType = ImageView.ScaleType.CENTER_INSIDE
+        setPadding(dp(9), dp(9), dp(9), dp(9))
         background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setColor(Ui.INPUT_BG)
+            setColor(Color.WHITE)
         }
+        elevation = dp(2).toFloat()
         layoutParams = FrameLayout.LayoutParams(dp(42), dp(42), Gravity.CENTER)
         visibility = if (currentModelSupportsVoice()) View.VISIBLE else View.GONE
         setOnClickListener { toggleVoiceMode() }

@@ -33,7 +33,11 @@ internal fun AiBubbleHolder.ensureProgressArea() {
         gravity = Gravity.CENTER_VERTICAL
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, host.dp(PROGRESS_SUM_DP))
-        clickYieldingBrowserEdge(host) { tapFeel(); showProgressHistory() }
+        // 12-15: 摘要小标签改普通点击——它悬在气泡中部, 离屏幕右缘双击区远, 不需要让位;
+        // 让位逻辑套在小标签上会把右缘 32dp 热区白白切掉
+        setOnClickListener { tapFeel(); showProgressHistory() }
+        // 12-15: 左右各加 8dp 触摸热区, 不用精准点在字上
+        setPadding(host.dp(8), 0, host.dp(8), 0)
     }
     val action = LinearLayout(host).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -51,7 +55,7 @@ internal fun AiBubbleHolder.ensureProgressArea() {
         sum.maxWidth = (host.chatMaxW() - host.dp(150)).coerceAtLeast(host.dp(100))
         header.addView(sum, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            marginStart = host.dp(6)
+            marginStart = 0   // 12-15: 间距改由自身 padding 提供(8dp), 热区含间距
         })
     } else {
         box.addView(sum)
@@ -90,7 +94,10 @@ internal fun AiBubbleHolder.intoProgressSlot(row: View) {
 /** 归档行时顺手收掉它展开中的抽屉(抽屉挂在过程区, 行进历史后抽屉会成孤儿) */
 private fun AiBubbleHolder.closeDrawerOf(anchor: View) {
     val box = progressBox ?: return
-    box.findViewWithTag<View>(anchor)?.let { box.removeView(it) }
+    box.findViewWithTag<View>(anchor)?.let {
+        box.removeView(it)
+        openInlineDrawers.remove(it)   // 12-15: 同步清登记
+    }
 }
 
 /** 摘要文案: 已思考字数 · 工具数 (由数据 reduce, 不做增量累加) */

@@ -18,14 +18,13 @@ import java.io.File
 /**
  * 设置页（入口列表）— 与主页统一视觉（灰底 + 白色圆角卡片 + 自绘标题栏）
  * - SSH 配置 → SshConfigActivity
- * - 长期记忆 → MemoryListActivity
+ * - 记忆日记 → DiaryActivity
  * - 模型 API → ModelConfigActivity（每个模型单独配置）
  */
 class SettingsActivity : Activity() {
 
     internal lateinit var modelSubtitle: TextView
-    internal lateinit var memorySubtitle: TextView
-    internal lateinit var summarySubtitle: TextView
+    internal lateinit var diarySubtitle: TextView
     internal lateinit var mcpSubtitleView: TextView
     internal lateinit var memModelSubtitle: TextView
 
@@ -77,12 +76,9 @@ class SettingsActivity : Activity() {
         cardConn.addView(settingsItem(getString(R.string.settings_search), searchStatus(), R.drawable.ic_settings_doc, {
             startActivity(Intent(this@SettingsActivity, SearchConfigActivity::class.java))
         }) { searchSubtitle = it })
-        cardConn.addView(settingsItem(getString(R.string.settings_memory), getString(R.string.settings_memory_count, MemoryDb(this).count()), R.drawable.ic_settings_memory, {
-            startActivity(Intent(this@SettingsActivity, MemoryListActivity::class.java))
-        }) { memorySubtitle = it })
-        cardConn.addView(settingsItem(getString(R.string.settings_memory_index), summaryStatus(), R.drawable.ic_settings_memory_index, {
-            startActivity(Intent(this@SettingsActivity, MemorySummaryActivity::class.java))
-        }) { summarySubtitle = it })
+        cardConn.addView(settingsItem(getString(R.string.settings_diary), diaryStatus(), R.drawable.ic_settings_memory, {
+            startActivity(Intent(this@SettingsActivity, DiaryActivity::class.java))
+        }) { diarySubtitle = it })
         cardConn.addView(settingsItem(getString(R.string.settings_files), "", R.drawable.ic_guide_folder, {
             startActivity(Intent(this@SettingsActivity, FileListActivity::class.java))
         }))
@@ -212,11 +208,8 @@ class SettingsActivity : Activity() {
             memHandler.removeCallbacks(memTicker)
             memHandler.post(memTicker)
         }
-        if (::memorySubtitle.isInitialized) {
-            memorySubtitle.text = getString(R.string.settings_memory_count, MemoryDb(this).count())
-        }
-        if (::summarySubtitle.isInitialized) {
-            summarySubtitle.text = summaryStatus()
+        if (::diarySubtitle.isInitialized) {
+            diarySubtitle.text = diaryStatus()
         }
         if (::mcpSubtitleView.isInitialized) {
             mcpSubtitleView.text = mcpStatus()

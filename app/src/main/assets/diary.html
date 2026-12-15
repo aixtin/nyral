@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Nyral 的记忆日记</title>
+  <style>
+    :root {
+      --bg: #0c0914;
+      --book-cover: #1e1635;
+      --book-cover-light: #2a2148;
+      --page-bg: #1a1528;
+      --page-paper: #221c32;
+      --primary: #b794f6;
+      --primary-soft: #d6bcfa;
+      --gold: #e8d5a3;
+      --text: #ebe6f5;
+      --text-secondary: #a89bbf;
+      --text-dim: #6f6488;
+      --ribbon: #9f7aea;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 420px;
+      min-height: 100vh;
+      background: radial-gradient(ellipse at 50% 0%, #1a1230 0%, #0c0914 65%);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* ===== 顶部栏 ===== */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px 8px;
+      z-index: 30;
+      position: relative;
+    }
+
+    .top-left, .top-right {
+      display: flex;
+      gap: 8px;
+      min-width: 80px;
+    }
+
+    .top-right {
+      justify-content: flex-end;
+    }
+
+    .circle-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.05);
+      color: var(--text);
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .pill-btn {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 20px;
+      border: none;
+      background: linear-gradient(135deg, #9f7aea, #805ad5);
+      color: white;
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .title-center {
+      text-align: center;
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .title-center h1 {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+
+    .title-center .sub {
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 2px;
+      margin-top: 1px;
+    }
+
+    /* ===== 书本舞台 ===== */
+    .stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 16px 20px 0;
+      position: relative;
+    }
+
+    /* 固定书本槽位，封面和内页共用同一位置 */
+    .book-slot {
+      width: 100%;
+      max-width: 380px;
+      height: 520px;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    /* ========== 关闭状态的书 ========== */
+    .book-closed {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+      cursor: pointer;
+      transform-style: preserve-3d;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 2;
+    }
+
+    .book-closed:active {
+      transform: scale(0.98);
+    }
+
+    .book-closed.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.98);
+    }
+
+    /* 书的厚度（右侧多层） */
+    .book-thickness {
+      position: absolute;
+      top: 6px;
+      right: -10px;
+      bottom: 6px;
+      width: 14px;
+      background: linear-gradient(90deg, #2d2450, #1a1430 40%, #12101c);
+      border-radius: 0 6px 6px 0;
+      box-shadow: 2px 0 8px rgba(0,0,0,0.4);
+    }
+
+    .book-thickness::before {
+      content: "";
+      position: absolute;
+      inset: 8px 3px;
+      background: repeating-linear-gradient(
+        to bottom,
+        #3a3060 0px,
+        #3a3060 1px,
+        transparent 1px,
+        transparent 5px
+      );
+      opacity: 0.5;
+    }
+
+    /* 封面 */
+    .book-cover {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(160deg, #2a2148 0%, #1a1435 50%, #15102a 100%);
+      border-radius: 6px 10px 10px 6px;
+      border: 1px solid rgba(183, 148, 246, 0.25);
+      box-shadow: 
+        0 12px 40px -10px rgba(0,0,0,0.7),
+        inset 0 1px 0 rgba(255,255,255,0.06),
+        inset -8px 0 20px rgba(0,0,0,0.25);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+
+    /* 左侧书脊 */
+    .book-spine {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 18px;
+      background: linear-gradient(90deg, #12101c, #1e1738 60%, #2a2148);
+      border-radius: 6px 0 0 6px;
+      z-index: 3;
+      box-shadow: inset -2px 0 4px rgba(0,0,0,0.3);
+    }
+
+    .book-spine::after {
+      content: "";
+      position: absolute;
+      left: 5px;
+      top: 20%;
+      bottom: 20%;
+      width: 2px;
+      background: linear-gradient(to bottom, transparent, rgba(183,148,246,0.35), transparent);
+    }
+
+    /* 封面装饰线 */
+    .cover-border {
+      position: absolute;
+      inset: 14px 14px 14px 28px;
+      border: 1px solid rgba(232, 213, 163, 0.35);
+      border-radius: 4px;
+      pointer-events: none;
+    }
+
+    .cover-border::before {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border: 1px solid rgba(232, 213, 163, 0.15);
+      border-radius: 2px;
+    }
+
+    .cover-content {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      padding: 0 30px 0 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .cover-avatar {
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 40% 35%, #4c3d7a, #2a1f4e);
+      border: 2px solid rgba(232, 213, 163, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 64px;
+      margin-bottom: 32px;
+      box-shadow: 0 0 28px rgba(159, 122, 234, 0.35);
+      position: relative;
+    }
+
+    .cover-avatar::after {
+      content: "✦";
+      position: absolute;
+      top: -6px;
+      right: 10px;
+      font-size: 14px;
+      color: var(--gold);
+    }
+
+    .cover-title {
+      font-size: 24px;
+      font-weight: 600;
+      color: #f3efff;
+      letter-spacing: 3px;
+      margin-bottom: 10px;
+    }
+
+    .cover-since {
+      font-size: 12px;
+      color: var(--gold);
+      letter-spacing: 2.5px;
+      opacity: 0.9;
+      margin-bottom: 36px;
+    }
+
+    .cover-hint {
+      font-size: 13px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* ========== 打开状态的书 ========== */
+    .book-open {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 1;
+    }
+
+    .book-open.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* 打开后的书本外形 */
+    .open-book-body {
+      width: 100%;
+      height: 100%;
+      background: var(--page-bg);
+      border-radius: 4px 10px 10px 4px;
+      border: 1px solid rgba(183, 148, 246, 0.2);
+      box-shadow: 
+        0 16px 50px -12px rgba(0,0,0,0.65),
+        8px 0 20px rgba(0,0,0,0.2);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 左侧装订感 */
+    .open-book-body::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 16px;
+      background: linear-gradient(90deg, #0e0b18, #1a1430 70%);
+      border-right: 1px solid rgba(183, 148, 246, 0.15);
+      z-index: 5;
+    }
+
+    /* 右侧页边厚度感 */
+    .open-book-body::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      top: 8px;
+      bottom: 8px;
+      width: 8px;
+      background: linear-gradient(90deg, transparent, rgba(0,0,0,0.15));
+      border-left: 1px solid rgba(255,255,255,0.03);
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* 纸张纹理 */
+    .page-texture {
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(183, 148, 246, 0.04) 1px, transparent 1px);
+      background-size: 12px 12px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* 页面内容区 */
+    .page-content {
+      flex: 1;
+      padding: 22px 22px 22px 32px;
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    /* 页眉 */
+    .page-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .ribbon {
+      background: linear-gradient(180deg, #b794f6, #9f7aea);
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 7px 9px 12px;
+      border-radius: 0 0 5px 5px;
+      text-align: center;
+      line-height: 1.2;
+      box-shadow: 2px 3px 10px rgba(159, 122, 234, 0.4);
+      min-width: 40px;
+      margin-top: -22px;
+    }
+
+    .ribbon .label {
+      font-size: 9px;
+      opacity: 0.85;
+    }
+
+    .ribbon .num {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .meta {
+      flex: 1;
+      padding-top: 2px;
+    }
+
+    .meta .date {
+      font-size: 19px;
+      font-weight: 600;
+      color: #f0eaff;
+      margin-bottom: 3px;
+    }
+
+    .meta .sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: rgba(183, 148, 246, 0.15);
+      color: var(--primary-soft);
+      border: 1px solid rgba(183, 148, 246, 0.25);
+    }
+
+    /* 日记正文 */
+    .diary-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      font-size: 15px;
+      line-height: 1.8;
+      color: #ddd5f0;
+      letter-spacing: 0.2px;
+    }
+    .diary-body::-webkit-scrollbar { display: none; }
+
+    .diary-body p {
+      margin-bottom: 16px;
+    }
+
+    /* 概要卡片 */
+    .summary-box {
+      background: rgba(26, 20, 42, 0.85);
+      border: 1px solid rgba(183, 148, 246, 0.18);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .summary-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--primary-soft);
+    }
+
+    .summary-title span:first-child::before {
+      content: "◆ ";
+      font-size: 10px;
+      color: var(--primary);
+    }
+
+    .summary-title .en {
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 1px;
+      font-weight: 400;
+    }
+
+    .timeline-item {
+      display: flex;
+      gap: 12px;
+      padding-bottom: 13px;
+      position: relative;
+    }
+
+    .timeline-item:last-child {
+      padding-bottom: 0;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--primary);
+      margin-top: 5px;
+      flex-shrink: 0;
+      box-shadow: 0 0 0 3px rgba(183, 148, 246, 0.2);
+      z-index: 1;
+    }
+
+    .timeline-item::before {
+      content: "";
+      position: absolute;
+      left: 4px;
+      top: 15px;
+      bottom: 0;
+      width: 1.5px;
+      background: rgba(183, 148, 246, 0.2);
+    }
+
+    .timeline-item:last-child::before {
+      display: none;
+    }
+
+    .timeline-text {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #d2c9e8;
+    }
+
+    /* ===== 底部翻页 ===== */
+    .bottom-nav {
+      display: flex;
+      padding: 16px 24px 24px;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 380px;
+      margin: 0 auto;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      /* 始终占位，避免翻开时位置跳动 */
+      min-height: 74px;
+    }
+
+    .bottom-nav.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .nav-arrow {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.04);
+      color: var(--text-secondary);
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .nav-arrow:disabled {
+      opacity: 0.25;
+      cursor: not-allowed;
+    }
+
+    .nav-center {
+      text-align: center;
+    }
+
+    .nav-center .page-date {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .nav-center .dots {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      margin-bottom: 4px;
+    }
+
+    .nav-center .dots i {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: rgba(183, 148, 246, 0.3);
+      display: block;
+    }
+
+    .nav-center .dots i.on {
+      background: var(--primary);
+      box-shadow: 0 0 6px rgba(183, 148, 246, 0.5);
+    }
+
+    .nav-center .latest {
+      font-size: 12px;
+      color: var(--primary-soft);
+      cursor: pointer;
+      opacity: 0.85;
+    }
+
+    /* 目录 */
+    .toc-mask {
+      position: absolute;
+      inset: 0;
+      background: rgba(8, 5, 16, 0.7);
+      z-index: 40;
+      display: none;
+      align-items: flex-end;
+    }
+
+    .toc-mask.show {
+      display: flex;
+    }
+
+    .toc-sheet {
+      width: 100%;
+      background: #1a1430;
+      border-radius: 18px 18px 0 0;
+      border-top: 1px solid rgba(183, 148, 246, 0.2);
+      padding: 18px 18px 28px;
+      max-height: 65vh;
+      overflow-y: auto;
+    }
+
+    .toc-sheet h3 {
+      font-size: 15px;
+      color: var(--primary-soft);
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .toc-sheet h3 span {
+      font-size: 13px;
+      color: var(--text-dim);
+      cursor: pointer;
+    }
+
+    .toc-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .toc-row:active, .toc-row.active {
+      background: rgba(183, 148, 246, 0.1);
+    }
+
+    .toc-row .num {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      width: 28px;
+    }
+
+    .toc-row .info .t {
+      font-size: 14px;
+      margin-bottom: 2px;
+    }
+
+    .toc-row .info .d {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    /* ===== v17: 三点菜单 / 确认弹窗 / 编辑器 ===== */
+    .menu-btn {
+      width: 30px; height: 30px; border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.05);
+      color: var(--text-secondary);
+      font-size: 15px; font-weight: 700; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0; user-select: none;
+    }
+    .menu-btn:active { background: rgba(183,148,246,0.2); }
+    .page-menu-btn {
+      margin-top: -20px;
+      margin-right: -12px;
+      width: auto; height: auto;
+      border: none; background: none; border-radius: 0;
+      padding: 2px 3px;
+      font-size: 17px;
+    }
+    .page-menu-btn:active { background: none; opacity: 0.55; }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+    .title-dots {
+      width: auto; height: auto;
+      border: none; background: none; border-radius: 0;
+      padding: 2px 3px;
+      font-size: 17px;
+      margin-left: 3px;
+    }
+    .title-dots:active { background: none; opacity: 0.55; }
+
+    .menu-mask {
+      position: absolute; inset: 0;
+      background: rgba(8, 5, 16, 0.7);
+      z-index: 60; display: none; align-items: flex-end;
+    }
+    .menu-mask.show { display: flex; }
+    .menu-sheet {
+      width: 100%; background: #1a1430;
+      border-radius: 18px 18px 0 0;
+      border-top: 1px solid rgba(183, 148, 246, 0.2);
+      padding: 18px 18px 28px;
+    }
+    .menu-sheet h3 {
+      font-size: 15px; color: var(--primary-soft);
+      margin-bottom: 14px; display: flex; justify-content: space-between;
+    }
+    .menu-sheet h3 span { font-size: 13px; color: var(--text-dim); cursor: pointer; }
+    .menu-item {
+      display: flex; align-items: center;
+      padding: 14px 10px; border-radius: 10px; cursor: pointer;
+      font-size: 14px; color: var(--text);
+    }
+    .menu-item:active { background: rgba(183, 148, 246, 0.1); }
+    .menu-item.danger { color: #f56565; }
+
+    .confirm-mask {
+      position: absolute; inset: 0;
+      background: rgba(8, 5, 16, 0.75);
+      z-index: 70; display: none; align-items: center; justify-content: center;
+    }
+    .confirm-mask.show { display: flex; }
+    .confirm-box {
+      width: 82%; max-width: 320px;
+      background: #1a1430;
+      border: 1px solid rgba(183, 148, 246, 0.25);
+      border-radius: 16px; padding: 22px 20px 18px;
+    }
+    .confirm-box h4 { font-size: 16px; color: var(--text); margin-bottom: 10px; }
+    .confirm-box p { font-size: 13px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 18px; }
+    .confirm-btns { display: flex; gap: 10px; }
+    .confirm-btns button {
+      flex: 1; height: 40px; border-radius: 20px; border: none;
+      font-size: 14px; cursor: pointer;
+    }
+    .btn-cancel { background: rgba(255,255,255,0.08); color: var(--text); }
+    .btn-danger { background: #e53e3e; color: white; font-weight: 600; }
+
+    .editor-mask {
+      position: absolute; inset: 0;
+      background: var(--bg);
+      z-index: 80; display: none;
+      flex-direction: column;
+      padding: 16px; box-sizing: border-box;
+    }
+    .editor-mask.show { display: flex; }
+    .editor-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .editor-head .t { font-size: 15px; color: var(--primary-soft); }
+    .editor-head .save {
+      height: 34px; padding: 0 18px; border-radius: 20px; border: none;
+      background: linear-gradient(135deg, #9f7aea, #805ad5);
+      color: white; font-size: 13px; font-weight: 500; cursor: pointer;
+    }
+    .editor-mask textarea {
+      flex: 1; width: 100%; box-sizing: border-box;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(183, 148, 246, 0.2);
+      border-radius: 12px; padding: 14px;
+      color: var(--text); font-size: 14px; line-height: 1.8;
+      resize: none; outline: none;
+    }
+    .editor-hint { font-size: 11px; color: var(--text-dim); margin-top: 8px; line-height: 1.5; }
+
+    .final-badge {
+      font-size: 10px; color: var(--primary-soft);
+      border: 1px solid rgba(183, 148, 246, 0.4);
+      border-radius: 8px; padding: 1px 6px; margin-left: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 顶部 -->
+    <div class="top-bar">
+      <div class="top-left">
+        <button class="circle-btn" onclick="handleBack()">‹</button>
+      </div>
+      <div class="title-center">
+        <div class="title-row">
+          <h1>记忆</h1>
+          <div class="menu-btn title-dots" onclick="coverMenu();">⋯</div>
+        </div>
+        <div class="sub">MEMORY · DIARY</div>
+      </div>
+      <div class="top-right">
+        <button class="circle-btn" id="btnClose" style="display:none;" onclick="closeBook()">合</button>
+        <button class="pill-btn" id="btnToc" style="display:none;" onclick="toggleToc()">☰ 目录</button>
+      </div>
+    </div>
+
+    <!-- 舞台 -->
+    <div class="stage">
+      <div class="book-slot">
+        <!-- 关闭的书 -->
+        <div class="book-closed" id="closedBook" onclick="openBook()">
+          <div class="book-thickness"></div>
+          <div class="book-spine"></div>
+          <div class="book-cover">
+            <div class="cover-border"></div>
+            <div class="cover-content">
+              <div class="cover-avatar">🐱</div>
+              <div class="cover-title">Nyral 的日记</div>
+              <div class="cover-since" id="coverSince">DIARY · SINCE ——</div>
+              <div class="cover-hint">点一下翻开 ›</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 打开的书 -->
+        <div class="book-open" id="openBook">
+          <div class="open-book-body">
+            <div class="page-texture"></div>
+            <div id="pagesHost"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部导航 -->
+    <div class="bottom-nav" id="bottomNav">
+      <button class="nav-arrow" id="prevBtn" onclick="changePage(-1)">‹</button>
+      <div class="nav-center">
+        <div class="page-date" id="navDate"></div>
+        <div class="dots" id="navDots"></div>
+        <div class="latest" onclick="goToLatest()">回到最新一页 ›</div>
+      </div>
+      <button class="nav-arrow" id="nextBtn" onclick="changePage(1)">›</button>
+    </div>
+
+    <!-- 目录 -->
+    <div class="toc-mask" id="tocMask" onclick="toggleToc()">
+      <div class="toc-sheet" onclick="event.stopPropagation()">
+        <h3>目录 <span onclick="toggleToc()">关闭</span></h3>
+        <div id="tocHost"></div>
+      </div>
+    </div>
+
+    <!-- 三点菜单 -->
+    <div class="menu-mask" id="menuMask" onclick="hideMenu()">
+      <div class="menu-sheet" onclick="event.stopPropagation()">
+        <h3 id="menuTitle">操作 <span onclick="hideMenu()">关闭</span></h3>
+        <div id="menuHost"></div>
+      </div>
+    </div>
+
+    <!-- 确认弹窗 -->
+    <div class="confirm-mask" id="confirmMask">
+      <div class="confirm-box">
+        <h4 id="cfTitle"></h4>
+        <p id="cfMsg"></p>
+        <div class="confirm-btns">
+          <button class="btn-cancel" onclick="hideConfirm()">取消</button>
+          <button class="btn-danger" id="cfBtn"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 编辑器 -->
+    <div class="editor-mask" id="editorMask">
+      <div class="editor-head">
+        <div class="t" id="editorTitle">编辑本页</div>
+        <button class="save" onclick="saveEdit()">保存</button>
+      </div>
+      <textarea id="editorArea" spellcheck="false"></textarea>
+      <div class="editor-hint" id="editorHint"></div>
+    </div>
+  </div>
+
+  <script>
+    // ===== 数据桥接 =====
+    function android() { return (typeof Android !== "undefined") ? Android : null; }
+    function esc(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+    function escNL(s) { return esc(s).replace(/\n/g, "<br>"); }
+
+    // 页面模型: {date, title, kind:"diary"|"daylog", prose:[], daylog:[{t,text}]}
+    let pages = [];
+    let total = 0;
+    let current = -1;
+    let dates = [];
+
+    function buildPages(raw) {
+      pages = [];
+      let since = "";
+      try {
+        const arr = JSON.parse(raw || "[]");
+        for (const d of arr) {
+          const prose = Array.isArray(d.prose) ? d.prose : [];
+          const daylog = Array.isArray(d.daylog) ? d.daylog : [];
+          if (!since) since = d.date;
+          if (prose.length > 0) pages.push({ date: d.date, kind: "diary", title: d.title, prose: prose, final: !!d.final });
+          if (daylog.length > 0) pages.push({ date: d.date, kind: "daylog", title: d.title, daylog: daylog, final: !!d.final });
+        }
+      } catch (e) { pages = []; }
+      total = pages.length;
+      dates = pages.map(p => p.date);
+      const sinceEl = document.getElementById("coverSince");
+      if (sinceEl) sinceEl.textContent = since ? ("DIARY · SINCE " + since.replace(/-/g, ".")) : "DIARY · SINCE ——";
+      renderHosts();
+    }
+
+    function fmtDate(ymd) {
+      if (!ymd || ymd.length < 10) return { md: "", full: "", y: "", wd: "" };
+      const parts = ymd.split("-");
+      const y = parts[0], m = parseInt(parts[1], 10), d = parseInt(parts[2], 10);
+      const wd = ["日", "一", "二", "三", "四", "五", "六"][new Date(y, m - 1, d).getDay()];
+      return { md: m + "月" + d + "日", full: m + "月" + d + "日 星期" + wd, y: y, wd: "星期" + wd };
+    }
+
+    function renderHosts() {
+      const host = document.getElementById("pagesHost");
+      const toc = document.getElementById("tocHost");
+      let ph = "", th = "";
+      if (total === 0) {
+        ph = '<div class="page-content" id="page-0" style="display:none;">' +
+          '<div class="diary-body"><p>还没有可以写的日子，等我们的对话攒出第一页喵。</p></div></div>';
+        total = 1; dates = [""]; pages = [{ empty: true }];
+      }
+      let no = 0;
+      for (let i = 0; i < total; i++) {
+        if (pages[i].empty) break;
+        no++;
+        const f = fmtDate(pages[i].date);
+        const tag = pages[i].kind === "diary" ? "日记" : "今日概要";
+        const fin = pages[i].final ? '<span class="final-badge">定稿</span>' : "";
+        ph += '<div class="page-content" id="page-' + i + '" style="display:none;">' +
+          '<div class="page-header"><div class="ribbon"><div class="label">No.</div><div class="num">' +
+          String(no).padStart(2, "0") + '</div></div>' +
+          '<div class="meta"><div class="date">' + esc(f.md) + '</div>' +
+          '<div class="sub"><span>' + esc(f.y) + ' · ' + esc(f.wd) + '</span><span class="tag">' + tag + '</span>' + fin + '</div></div>' +
+          '<div class="menu-btn page-menu-btn" onclick="pageMenu(' + i + ')">⋯</div></div>' +
+          '<div class="diary-body">' + pageBody(pages[i]) + '</div></div>';
+        th += '<div class="toc-row" onclick="goToPage(' + i + ')"><div class="num">' +
+          String(no).padStart(2, "0") + '</div><div class="info"><div class="t">' +
+          esc(pages[i].title || (pages[i].kind === "diary" ? "日记" : "今日概要")) +
+          '</div><div class="d">' + esc(f.md) + ' · ' + (pages[i].kind === "diary" ? "日记" : "概要") + '</div></div></div>';
+      }
+      host.innerHTML = ph;
+      toc.innerHTML = th;
+    }
+
+    function pageBody(p) {
+      if (p.kind === "diary") {
+        return p.prose.map(s => "<p>" + escNL(s) + "</p>").join("");
+      }
+      let h = '<div class="summary-box"><div class="summary-title"><span>Nyral 的今日概要</span><span class="en">DAY LOG</span></div>';
+      for (const it of p.daylog) {
+        h += '<div class="timeline-item"><div class="dot"></div><div class="timeline-text">' +
+          (it.t ? esc(it.t) + " " : "") + escNL(it.text) + '</div></div>';
+      }
+      return h + "</div>";
+    }
+
+    // ===== 翻页逻辑(与原型一致) =====
+    function openBook() {
+      document.getElementById("closedBook").classList.add("hidden");
+      document.getElementById("openBook").classList.add("active");
+      document.getElementById("bottomNav").classList.add("show");
+      document.getElementById("btnClose").style.display = "flex";
+      document.getElementById("btnToc").style.display = "flex";
+      goToPage(0);
+    }
+
+    function closeBook() {
+      current = -1;
+      document.getElementById("closedBook").classList.remove("hidden");
+      document.getElementById("openBook").classList.remove("active");
+      document.getElementById("bottomNav").classList.remove("show");
+      document.getElementById("btnClose").style.display = "none";
+      document.getElementById("btnToc").style.display = "none";
+      document.getElementById("tocMask").classList.remove("show");
+      document.querySelectorAll(".page-content").forEach(p => p.style.display = "none");
+    }
+
+    function goToPage(i) {
+      if (i < 0 || i >= total) return;
+      current = i;
+      document.querySelectorAll(".page-content").forEach(p => p.style.display = "none");
+      const el = document.getElementById("page-" + i);
+      if (el) el.style.display = "flex";
+
+      document.getElementById("navDate").textContent = dates[i] ? fmtDate(pages[i].date).full : "";
+      const dots = document.getElementById("navDots");
+      dots.innerHTML = "";
+      for (let k = 0; k < total; k++) {
+        const el2 = document.createElement("i");
+        if (k === i) el2.classList.add("on");
+        dots.appendChild(el2);
+      }
+
+      document.getElementById("prevBtn").disabled = i === 0;
+      document.getElementById("nextBtn").disabled = i === total - 1;
+      document.getElementById("tocMask").classList.remove("show");
+    }
+
+    function changePage(d) { goToPage(current + d); }
+    function goToLatest() { goToPage(total - 1); }
+    function toggleToc() { document.getElementById("tocMask").classList.toggle("show"); }
+
+    function handleBack() {
+      if (document.getElementById("editorMask").classList.contains("show")) {
+        hideEditor();
+      } else if (document.getElementById("confirmMask").classList.contains("show")) {
+        hideConfirm();
+      } else if (document.getElementById("menuMask").classList.contains("show")) {
+        hideMenu();
+      } else if (document.getElementById("tocMask").classList.contains("show")) {
+        toggleToc();
+      } else if (current >= 0) {
+        closeBook();
+      } else {
+        const a = android();
+        if (a && a.exitBook) a.exitBook();
+      }
+    }
+
+
+    // ===== v17: 三点菜单 / 编辑 / 删除 / 清空 =====
+    let editIndex = -1;       // 当前编辑的页索引
+    let editKind = "diary";   // diary=散文, daylog=概要
+
+    function showMenu(title, items) {
+      const t = document.getElementById("menuTitle");
+      t.childNodes[0].textContent = title + " ";
+      const host = document.getElementById("menuHost");
+      host.innerHTML = "";
+      for (const it of items) {
+        const d = document.createElement("div");
+        d.className = "menu-item" + (it.danger ? " danger" : "");
+        d.textContent = it.label;
+        d.onclick = () => { hideMenu(); it.fn(); };
+        host.appendChild(d);
+      }
+      document.getElementById("menuMask").classList.add("show");
+    }
+    function hideMenu() { document.getElementById("menuMask").classList.remove("show"); }
+
+    function coverMenu() {
+      showMenu("Nyral 的日记", [
+        { label: "清空日记", danger: true, fn: confirmClearAll }
+      ]);
+    }
+
+    function pageMenu(i) {
+      const p = pages[i];
+      if (!p || p.empty) return;
+      showMenu("No." + String(i + 1).padStart(2, "0") + " " + fmtDate(p.date).md, [
+        { label: "编辑本页", fn: () => startEdit(i) },
+        { label: "删除本页", danger: true, fn: () => confirmDelete(i) }
+      ]);
+    }
+
+    function showConfirm(title, msg, btnText, fn) {
+      document.getElementById("cfTitle").textContent = title;
+      document.getElementById("cfMsg").textContent = msg;
+      const b = document.getElementById("cfBtn");
+      b.textContent = btnText;
+      b.onclick = () => { hideConfirm(); fn(); };
+      document.getElementById("confirmMask").classList.add("show");
+    }
+    function hideConfirm() { document.getElementById("confirmMask").classList.remove("show"); }
+
+    function confirmDelete(i) {
+      const p = pages[i];
+      if (!p || !p.date) return;
+      showConfirm("删除本页",
+        "撕掉 " + (fmtDate(p.date).full || p.date) + " 这一页? 这页不会再长回来, 但它仍记得那天的事。",
+        "删除", () => {
+          const a = android();
+          if (a && a.deleteDiaryPage) a.deleteDiaryPage(p.date);
+          reloadPages();
+        });
+    }
+
+    function confirmClearAll() {
+      showConfirm("清空日记",
+        "整本日记和底下的记忆将一起被清空, 无法恢复。确定吗?",
+        "全部清空", () => {
+          const a = android();
+          if (a && a.clearDiaryAll) a.clearDiaryAll();
+          closeBook();
+          reloadPages();
+        });
+    }
+
+    function startEdit(i) {
+      const p = pages[i];
+      if (!p || p.empty) return;
+      editIndex = i;
+      editKind = p.kind;
+      const area = document.getElementById("editorArea");
+      const md = fmtDate(p.date).md || p.date;
+      if (p.kind === "diary") {
+        document.getElementById("editorTitle").textContent = "编辑本页 · " + md;
+        area.value = p.prose.join("\n\n");
+        document.getElementById("editorHint").textContent = "空行分段 · 保存后本页定稿, 不再自动重写, 修订会同步进它的记忆";
+      } else {
+        document.getElementById("editorTitle").textContent = "编辑概要 · " + md;
+        area.value = p.daylog.map(it => (it.t ? it.t + " " : "") + it.text).join("\n");
+        document.getElementById("editorHint").textContent = "一行一条, 行首可写 HH:MM 时间 · 保存后本页定稿, 修订会同步进它的记忆";
+      }
+      document.getElementById("editorMask").classList.add("show");
+    }
+
+    function saveEdit() {
+      const p = pages[editIndex];
+      const a = android();
+      if (!p || !p.date || !a || !a.saveDiaryPage) { hideEditor(); return; }
+      const val = document.getElementById("editorArea").value;
+      let proseJson, daylogJson;
+      if (editKind === "diary") {
+        const prose = val.split(/\n\s*\n/).map(x => x.trim()).filter(x => x);
+        proseJson = JSON.stringify(prose);
+        daylogJson = JSON.stringify(p.daylog.map(it => ({ t: it.t, text: it.text })));
+      } else {
+        const lines = val.split("\n").map(x => x.trim()).filter(x => x);
+        const daylog = lines.map(line => {
+          const m = line.match(/^([01]?\d|2[0-3]):[0-5]\d\s+/);
+          if (m) return { t: m[0].trim(), text: line.slice(m[0].length).trim() };
+          return { t: "", text: line };
+        });
+        proseJson = JSON.stringify(p.prose);
+        daylogJson = JSON.stringify(daylog);
+      }
+      a.saveDiaryPage(p.date, p.title || "", proseJson, daylogJson);
+      hideEditor();
+      reloadPages();
+    }
+    function hideEditor() { document.getElementById("editorMask").classList.remove("show"); }
+
+    // 数据刷新: 保持当前页索引 clamp 后不动
+    function reloadPages() {
+      const a = android();
+      if (!a || !a.getPages) return;
+      let raw = null;
+      try { raw = a.getPages(); } catch (e) { return; }
+      const keep = current;
+      buildPages(raw);
+      if (keep >= 0) {
+        const clamped = Math.min(keep, total - 1);
+        current = -1;
+        goToPage(clamped);
+      }
+    }
+    // 初始加载: load 时桥已注入, 拉一次数据
+    window.addEventListener("load", reloadPages);
+  </script>
+</body>
+</html>

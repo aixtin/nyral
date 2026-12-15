@@ -5,7 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import java.util.concurrent.locks.ReentrantLock
 
-class MemoryDb(context: Context) : SQLiteOpenHelper(context, "memory.db", null, 15) {
+class MemoryDb(context: Context) : SQLiteOpenHelper(context, "memory.db", null, 17) {
     internal val appCtx = context.applicationContext
 
     companion object {
@@ -64,6 +64,10 @@ class MemoryDb(context: Context) : SQLiteOpenHelper(context, "memory.db", null, 
 
     /** 重建 summary 用的轻量行(不带 embedding, 避免无谓反序列化) */
     data class ContentRow(val content: String, val ts: Long)
+
+    /** v16 日记页: date=yyyy-MM-dd, prose=散文段落, daylog=时间线条目 */
+    data class DiaryLog(val t: String, val text: String)
+    data class DiaryPage(val date: String, val title: String, val prose: List<String>, val daylog: List<DiaryLog>, val updatedAt: Long)
 
     /** v14 索引行: 上下文注入的最小单元 */
     data class IndexRow(val memId: Long, val title: String, val status: Int, val ts: Long)

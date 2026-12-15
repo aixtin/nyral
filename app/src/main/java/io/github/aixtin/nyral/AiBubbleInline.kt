@@ -11,6 +11,23 @@ import android.widget.TextSwitcher
 import android.widget.TextView
 
 // ===================== 内联呈现(2026-12-01, 青春版同款) =====================
+
+// 12-15: 展开中的内联抽屉全局登记, 供返回键统一收起; 随行回收的悬挂登记在收起时顺手清掉
+internal val openInlineDrawers = mutableListOf<View>()
+
+/** 收起所有展开中的内联抽屉: 返回 true 表示至少收起了一个 */
+internal fun MainActivity.closeAllInlineDrawers(): Boolean {
+    var closed = false
+    val iter = openInlineDrawers.iterator()
+    while (iter.hasNext()) {
+        val d = iter.next()
+        if (d.parent == null) { iter.remove(); continue }   // 行已回收, 清悬挂登记
+        (d.parent as? ViewGroup)?.removeView(d)
+        iter.remove()
+        closed = true
+    }
+    return closed
+}
 // 整条回复一个头像: 思考行/工具行/正文段按真实顺序竖排在同一列(contentCol),
 // 思考行/工具行点击打开底部「查看过程」面板(2026-12-09 统一入口, 不再原地展开抽屉);
 // 行样式对齐青春版(2026-12-01 二次调整): 扁平通栏行(无胶囊壳), 文字占满一行,
@@ -155,6 +172,7 @@ internal fun toggleInlineDrawer(
     val existing = col.findViewWithTag<View>(anchor)
     if (existing != null) {
         col.removeView(existing)
+        openInlineDrawers.remove(existing)   // 12-15: 同步清登记
         return false
     }
     val drawer = buildThinkingDrawer(host, events, onBody)
@@ -176,6 +194,7 @@ internal fun toggleInlineDrawer(
         ViewGroup.LayoutParams.MATCH_PARENT, targetH).apply {
         topMargin = host.dp(4)
     })
+    openInlineDrawers.add(drawer)   // 12-15: 登记供返回键收起
     // 下一帧校正一次滚动: 锁定摘要行屏幕位置, 抽屉只向下伸展(轻量版同款)
     host.chatRec.viewTreeObserver.addOnPreDrawListener(
         object : android.view.ViewTreeObserver.OnPreDrawListener {

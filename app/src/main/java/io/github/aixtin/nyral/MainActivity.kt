@@ -732,6 +732,13 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
             hideTokenPanel()
             return true
         }
+        // 12-15: 只读查看面板(过程全文等)返回键关闭; 门禁/询问面板必须显式决策, 不接返回键
+        if (securitySheetHost?.visibility == View.VISIBLE && securitySheetReqId == null) {
+            hideSecuritySheet()
+            return true
+        }
+        // 12-15: 内联抽屉(思考/工具)展开时返回键收起
+        if (closeAllInlineDrawers()) return true
         // 二次确认退出: 第一次返回弹提示, 2秒内再返回才真正退到桌面(防误触)
         val now = System.currentTimeMillis()
         if (now - lastExitPressTime > 2000) {

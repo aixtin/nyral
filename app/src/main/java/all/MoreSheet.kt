@@ -276,6 +276,7 @@ internal fun MainActivity.showMoreSheet() {
         textSize = 17f
         setTextColor(Ui.TEXT)
         setTypeface(typeface, android.graphics.Typeface.BOLD)
+        gravity = Gravity.CENTER_HORIZONTAL
         setPadding(0, 0, 0, dp(Ui.SP1))
     })
     val scroll = ScrollView(this).apply {

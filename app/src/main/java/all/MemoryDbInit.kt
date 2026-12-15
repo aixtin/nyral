@@ -2,6 +2,7 @@ package io.github.aixtin.nyral
 
 import android.database.sqlite.SQLiteDatabase
 internal fun MemoryDb.createAll(db: SQLiteDatabase) {
+    ensureDiaryPages(db)
     db.execSQL(
         "CREATE TABLE memory (" +
             "id INTEGER PRIMARY KEY AUTOINCREMENT," +
