@@ -262,12 +262,12 @@
     <string name="persona_user_name">我的名字</string>
     <string name="persona_user_hobby">我的爱好</string>
     <string name="persona_hint_user_name">输入你的名字（可留空）</string>
-    <string name="persona_hint_user_name_sub">最多 20 字 · 随资料一起保存</string>
+    <string name="persona_hint_user_name_sub">中文最多 8 字，英文 16 字母 · 随资料一起保存</string>
     <string name="persona_hint_user_hobby">描述你的爱好、兴趣…（可留空）</string>
     <string name="persona_hint_user_hobby_sub">可留空 · 最多 100 字</string>
     <string name="persona_toast_user_saved">我的资料已保存</string>
     <string name="persona_hint_ai_name">输入 AI 名字（留空恢复默认 Nyral）</string>
-    <string name="persona_hint_ai_name_sub">留空恢复默认 · 最多 20 字 · 随人设一起保存</string>
+    <string name="persona_hint_ai_name_sub">留空恢复默认 · 中文最多 8 字，英文 16 字母 · 随人设一起保存</string>
     <string name="persona_hint_ai_persona">描述 AI 的身份与回答风格…</string>
     <string name="persona_hint_ai_persona_sub">已预填内置默认人设, 直接修改即可覆盖 · 清空保存则恢复默认 · 最多 200 字</string>
     <string name="persona_toast_saved">AI 人设与名字已保存</string>

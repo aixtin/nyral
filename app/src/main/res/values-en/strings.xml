@@ -184,12 +184,12 @@
     <string name="persona_user_name">My Name</string>
     <string name="persona_user_hobby">My Hobbies</string>
     <string name="persona_hint_user_name">Enter your name (empty shows "Me")</string>
-    <string name="persona_hint_user_name_sub">Empty = "Me" · max 20 chars · saved with profile</string>
+    <string name="persona_hint_user_name_sub">Empty = "Me" · max 8 CJK / 16 Latin chars · saved with profile</string>
     <string name="persona_hint_user_hobby">Describe your hobbies and interests… (optional)</string>
     <string name="persona_hint_user_hobby_sub">Optional · max 100 chars</string>
     <string name="persona_toast_user_saved">Profile saved</string>
     <string name="persona_hint_ai_name">Enter AI name (empty to restore default Nyral)</string>
-    <string name="persona_hint_ai_name_sub">Empty = default · max 20 chars · saved with persona</string>
+    <string name="persona_hint_ai_name_sub">Empty = default · max 8 CJK / 16 Latin chars · saved with persona</string>
     <string name="persona_hint_ai_persona">Describe the AI identity and reply style…</string>
     <string name="persona_hint_ai_persona_sub">Prefilled with the built-in default persona, edit to overwrite · clear and save to restore · max 200 chars</string>
     <string name="persona_toast_saved">AI persona and name saved</string>
