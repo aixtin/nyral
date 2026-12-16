@@ -44,10 +44,10 @@ while IFS= read -r line; do
   else
     echo "  [命中] $line"; fail=1
   fi
-done < <(git grep -nE "$HARD" -- . ':(exclude)scripts/sensitive_scan.sh' 2>/dev/null)
+done < <(git grep -InE "$HARD" -- . ':(exclude)scripts/sensitive_scan.sh' 2>/dev/null)
 
 echo "== 软敏感扫描（人工判断语境）"
-git grep -nE "$SOFT" -- . ':(exclude)scripts/sensitive_scan.sh' 2>/dev/null | head -20 || true
+git grep -InE "$SOFT" -- . ':(exclude)scripts/sensitive_scan.sh' 2>/dev/null | head -20 || true
 
 if [[ $fail -ne 0 ]]; then echo "结论: 未通过，处理命中项后再发布"; exit 1; fi
 echo "结论: 通过（豁免项 ${#EXEMPT[@]} 条，均已人工确认）"

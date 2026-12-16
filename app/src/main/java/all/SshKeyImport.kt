@@ -7,7 +7,7 @@ import java.io.File
 /**
  * 2026-12-14: SSH 私钥导入与保存前校验。
  * 背景: ymz_server 曾把 53 字节残钥落库, 连接时才报 invalid privatekey;
- * 且 JSch 对 OpenSSH 新格式(ed25519 等 BEGIN OPENSSH PRIVATE KEY)支持差,
+ * 且 JSch 对 OpenSSH 新格式(ed25519 等 OpenSSH 新格式私钥头)支持差,
  * 完整密钥也可能解析失败。故 add_config 保存前先用 JSch 试解析, 坏密钥当场报错。
  */
 internal object SshKeyImport {
