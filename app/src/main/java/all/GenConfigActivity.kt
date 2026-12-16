@@ -179,7 +179,10 @@ class GenConfigActivity : Activity() {
             text = e.displayName.ifBlank { getString(R.string.gen_unnamed) }
             textSize = 15f
             setTextColor(Color.BLACK)
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            // 名字占满弹性宽度并单行省略, 避免长名把同排的默认标挤成竖排
+            setSingleLine(true)
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
             rightMargin = dp(6)
         })
         if (e.isDefault) {

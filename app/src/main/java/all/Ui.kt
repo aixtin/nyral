@@ -101,7 +101,17 @@ internal const val USER_FOLD_LINES = 6
         private val glowR = coreR * 1.5f
         private val glowColor = android.graphics.Color.argb(110,
             android.graphics.Color.red(color), android.graphics.Color.green(color), android.graphics.Color.blue(color))
-        override fun getSize(paint: android.graphics.Paint, text: CharSequence?, start: Int, end: Int, fm: android.graphics.Paint.FontMetricsInt?): Int = (glowR * 2f).toInt() + gapPx
+        override fun getSize(paint: android.graphics.Paint, text: CharSequence?, start: Int, end: Int, fm: android.graphics.Paint.FontMetricsInt?): Int {
+            // 独立 TextView 只含本 span 时, 行高完全由 fm 决定; 不上报则整行高度为 0, 视图被裁剪不绘制
+            if (fm != null) {
+                val h = glowR.toInt()
+                fm.ascent = -h
+                fm.descent = h
+                fm.top = -h
+                fm.bottom = h
+            }
+            return (glowR * 2f).toInt() + gapPx
+        }
         override fun draw(canvas: android.graphics.Canvas, text: CharSequence?, start: Int, end: Int, x: Float, top: Int, y: Int, bottom: Int, paint: android.graphics.Paint) {
             val cy = (top + bottom) / 2f
             val cx = x + glowR

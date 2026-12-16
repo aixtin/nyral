@@ -323,6 +323,14 @@
       pointer-events: auto;
     }
 
+    /* 页面宿主: 撑满书本并纵向排布, 让 .page-content 的 flex:1 生效 */
+    #pagesHost {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
     /* 打开后的书本外形 */
     .open-book-body {
       width: 100%;
@@ -921,8 +929,8 @@
           const prose = Array.isArray(d.prose) ? d.prose : [];
           const daylog = Array.isArray(d.daylog) ? d.daylog : [];
           if (!since) since = d.date;
-          if (prose.length > 0) pages.push({ date: d.date, kind: "diary", title: d.title, prose: prose, final: !!d.final });
-          if (daylog.length > 0) pages.push({ date: d.date, kind: "daylog", title: d.title, daylog: daylog, final: !!d.final });
+          if (prose.length > 0) pages.push({ date: d.date, kind: "diary", title: d.title, prose: prose, daylog: daylog, final: !!d.final });
+          if (daylog.length > 0) pages.push({ date: d.date, kind: "daylog", title: d.title, prose: prose, daylog: daylog, final: !!d.final });
         }
       } catch (e) { pages = []; }
       total = pages.length;
@@ -1144,7 +1152,7 @@
       if (editKind === "diary") {
         const prose = val.split(/\n\s*\n/).map(x => x.trim()).filter(x => x);
         proseJson = JSON.stringify(prose);
-        daylogJson = JSON.stringify(p.daylog.map(it => ({ t: it.t, text: it.text })));
+        daylogJson = JSON.stringify((p.daylog || []).map(it => ({ t: it.t, text: it.text })));
       } else {
         const lines = val.split("\n").map(x => x.trim()).filter(x => x);
         const daylog = lines.map(line => {
@@ -1152,7 +1160,7 @@
           if (m) return { t: m[0].trim(), text: line.slice(m[0].length).trim() };
           return { t: "", text: line };
         });
-        proseJson = JSON.stringify(p.prose);
+        proseJson = JSON.stringify(p.prose || []);
         daylogJson = JSON.stringify(daylog);
       }
       a.saveDiaryPage(p.date, p.title || "", proseJson, daylogJson);

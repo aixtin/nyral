@@ -179,6 +179,8 @@ class AppearanceActivity : Activity() {
             text = title
             textSize = 15f
             setTextColor(Ui.TEXT)
+            setSingleLine(true)
+            ellipsize = android.text.TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(14) }
         })
         Ui.press(this)
@@ -208,6 +210,9 @@ class AppearanceActivity : Activity() {
             textSize = 13f
             setTextColor(Ui.SUB)
             text = value()
+            setSingleLine(true)
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            maxWidth = (resources.displayMetrics.widthPixels * 0.5f).toInt()
             rowRefreshers.add { text = value() }
         })
         r.addView(Ui.arrow(this))

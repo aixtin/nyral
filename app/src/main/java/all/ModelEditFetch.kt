@@ -1,6 +1,7 @@
 package io.github.aixtin.nyral
 
 import android.view.ViewGroup
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -126,7 +127,10 @@ internal fun ModelEditActivity.showModelPicker(models: List<String>) {
             }
         }
         renderPickCapsRow()
-        listBox.addView(capsRow)
+        listBox.addView(HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(capsRow, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
     contentBox.addView(listBox)
 

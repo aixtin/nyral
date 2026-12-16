@@ -1,6 +1,7 @@
 package io.github.aixtin.nyral
 
 import android.view.ViewGroup
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -75,7 +76,10 @@ internal fun ModelEditActivity.renderSelectedModels() {
                 rightMargin = dp(6)
             })
         }
-        body.addView(capsRow)
+        body.addView(HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(capsRow, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         card.addView(body)
         // 右侧 ✕：相对整卡垂直居中
         card.addView(android.widget.ImageView(this).apply {

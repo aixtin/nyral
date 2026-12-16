@@ -176,26 +176,23 @@ internal fun MainActivity.showMoreSheet() {
                 Ui.press(this)
             }
             row.addView(TextView(this).apply {
-                text = run {
-                    val sb = android.text.SpannableStringBuilder(p.label)
-                    if (isCur) {
-                        sb.append("  ")
-                        val s = sb.length
-                        sb.append("●")
-                        sb.setSpan(Ui.centerDot(this@showMoreSheet, Ui.GREEN, 6), s, sb.length,
-                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    }
-                    sb
-                }
+                text = p.label
                 textSize = 14f
                 setPadding(dp(Ui.SP4), dp(Ui.SP3), dp(Ui.SP2), dp(Ui.SP3))
                 setTextColor(if (isCur) Ui.PRIMARY else Ui.TEXT)
+                // 单行省略: 第三方字体/系统字体放大下也不会把行撑高
+                setSingleLine(true)
+                ellipsize = android.text.TextUtils.TruncateAt.END
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             })
             row.addView(TextView(this).apply {
                 text = if (hasSub) curModel else ""
                 textSize = 12f
                 setTextColor(Ui.SUB)
+                // 字体/显示大小无关: 交给系统按实际宽度中间省略, 不再数字符
+                setSingleLine(true)
+                ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
+                maxWidth = (resources.displayMetrics.widthPixels * 0.42f).toInt()
             })
             row.addView(TextView(this).apply {
                 text = if (hasSub) (if (expanded) "⌄" else "›") else ""
@@ -222,7 +219,7 @@ internal fun MainActivity.showMoreSheet() {
                         Ui.press(this)
                     }
                     item.addView(TextView(this).apply {
-                        text = "· $m"
+                        text = m
                         textSize = 13f
                         setPadding(dp(28), dp(Ui.SP2), dp(Ui.SP4), dp(2))
                         setTextColor(if (isCurModel) Ui.PRIMARY else Ui.TEXT)
@@ -246,7 +243,10 @@ internal fun MainActivity.showMoreSheet() {
                             })
                         }
                     }
-                    item.addView(capsRow)
+                    item.addView(HorizontalScrollView(this).apply {
+                        isHorizontalScrollBarEnabled = false
+                        addView(capsRow, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
                     list.addView(item)
                 }
             }

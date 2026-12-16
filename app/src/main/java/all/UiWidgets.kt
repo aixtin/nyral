@@ -93,6 +93,7 @@ internal fun Ui.divider(a: Activity, indentDp: Int = 0): View = View(a).apply {
  * 选中 = 主色浅底 + 主色文字 + 1px 主色描边；未选 = 浅灰底 + 正文色文字
  */
 internal fun Ui.chip(tv: TextView, selected: Boolean, a: Activity, radiusDp: Int = 14) {
+    tv.setSingleLine(true)
     tv.setTextColor(if (selected) PRIMARY else TEXT)
     tv.background = GradientDrawable().apply {
         setColor(if (selected) PRIMARY_LIGHT else INPUT_BG)

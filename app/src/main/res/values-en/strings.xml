@@ -354,8 +354,8 @@
     <string name="log_01">Run Logs</string>
     <string name="log_02">Main Log</string>
     <string name="log_03">Assist AI Log</string>
-    <string name="log_04">🔄 Refresh</string>
-    <string name="log_05">🗑 Clear Current</string>
+    <string name="log_04">Refresh</string>
+    <string name="log_05">Clear Current</string>
     <string name="log_06">(no logs)\n</string>
     <string name="log_07">\n— total </string>
     <string name="log_08"> entries —</string>
