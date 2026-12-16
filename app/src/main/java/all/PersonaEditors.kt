@@ -28,13 +28,24 @@ internal fun PersonalityActivity.aiNameEdit(current: String): EditText {
             setMargins(dp(12), dp(8), dp(12), 0)
         }
         addTextChangedListener(object : TextWatcher {
+            private var trimming = false
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) {
-                if (s?.length ?: 0 > 20) {
-                    val keep = s!!.substring(0, 20)
+                if (trimming || s == null) return
+                var width = 0; var end = 0
+                while (end < s.length) {
+                    val cp = Character.codePointAt(s, end)
+                    val w = if (cp >= 0x1100) 2 else 1
+                    if (width + w > 16) break
+                    width += w; end += Character.charCount(cp)
+                }
+                if (end < s.length) {
+                    trimming = true
+                    val keep = s.substring(0, end)
                     setText(keep)
                     setSelection(keep.length)
+                    trimming = false
                 }
             }
         })

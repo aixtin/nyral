@@ -34,7 +34,15 @@ object UserConfig {
     }
 
     fun setUserName(v: String) {
-        prefs()?.edit()?.putString(K_NAME, v.trim())?.apply()
+        val t = v.trim()
+        var width = 0; var end = 0
+        while (end < t.length) {
+            val cp = Character.codePointAt(t, end)
+            val w = if (cp >= 0x1100) 2 else 1
+            if (width + w > 16) break
+            width += w; end += Character.charCount(cp)
+        }
+        prefs()?.edit()?.putString(K_NAME, t.substring(0, end))?.apply()
     }
 
     fun setUserHobby(v: String) {
