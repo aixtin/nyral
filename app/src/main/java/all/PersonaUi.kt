@@ -71,14 +71,9 @@ internal fun PersonalityActivity.avatarBig(): TextView {
         if (custom != null) {
             background = custom
         } else {
-            text = "N"
-            textSize = 26f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(Color.parseColor("#5A6478"))
-            }
+            text = ""
+            background = AvatarConfig.letterDrawable(
+                "N", Color.parseColor("#5A6478"), s)
         }
         layoutParams = LinearLayout.LayoutParams(s, s)
     }

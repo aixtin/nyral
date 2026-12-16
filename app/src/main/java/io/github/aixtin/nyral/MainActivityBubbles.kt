@@ -174,14 +174,10 @@ internal fun MainActivity.bindAvatar(v: TextView, isAi: Boolean, sizePx: Int = d
         v.background = custom
         v.text = ""
     } else {
-        v.text = if (isAi) "N" else "A"
-        v.textSize = 15f
-        v.setTextColor(Color.WHITE)
-        v.gravity = Gravity.CENTER
-        v.background = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(if (isAi) Color.parseColor("#5A6478") else Ui.PRIMARY)
-        }
+        v.text = ""
+        v.background = AvatarConfig.letterDrawable(
+            if (isAi) "N" else "A",
+            if (isAi) Color.parseColor("#5A6478") else Ui.PRIMARY, sizePx)
     }
 }
 

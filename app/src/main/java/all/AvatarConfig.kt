@@ -109,6 +109,32 @@ object AvatarConfig {
         return BitmapDrawable(app?.resources, circle)
     }
 
+    /** 默认文字圆头像: 字母按字形实际边界精确居中绘制成位图。
+     *  TextView 排版受各机型字体度量影响, 字母会上下漂移, 故不用 TextView 画。 */
+    fun letterDrawable(letter: String, bgColor: Int, px: Int,
+                       textColor: Int = android.graphics.Color.WHITE,
+                       strokeColor: Int = 0, strokePx: Float = 0f): BitmapDrawable {
+        val size = maxOf(px, 8)
+        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.color = bgColor
+        c.drawCircle(size / 2f, size / 2f, size / 2f, p)
+        if (strokePx > 0f) {
+            p.style = Paint.Style.STROKE; p.strokeWidth = strokePx; p.color = strokeColor
+            c.drawCircle(size / 2f, size / 2f, size / 2f - strokePx / 2f, p)
+            p.style = Paint.Style.FILL
+        }
+        p.color = textColor
+        p.textSize = size * 0.5f
+        p.textAlign = Paint.Align.CENTER
+        val bounds = android.graphics.Rect()
+        p.getTextBounds(letter, 0, letter.length, bounds)
+        val baseline = size / 2f - (bounds.top + bounds.bottom) / 2f
+        c.drawText(letter, size / 2f, baseline, p)
+        return BitmapDrawable(app?.resources, out)
+    }
+
     /** 解码 uri 图片，采样缩放避免 OOM */
     private fun decodeUri(ctx: Context, uri: Uri): Bitmap? =
         BitmapLoader.decodeSampledUri(ctx, uri, STORE_SIZE * 2)

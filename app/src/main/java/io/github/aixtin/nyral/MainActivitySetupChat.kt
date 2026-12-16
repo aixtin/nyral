@@ -138,7 +138,7 @@ internal fun MainActivity.setupRootLayout() {
     val avatarFace = TextView(this@setupRootLayout).apply {
         layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         gravity = Gravity.CENTER
-        textSize = 15f
+        setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 15f)
         setTextColor(Color.WHITE)
     }
     avatarBtn.addView(avatarFace)
@@ -148,7 +148,9 @@ internal fun MainActivity.setupRootLayout() {
     titleAvatarFace = avatarFace
     titleBar.addView(TextView(this).apply {
         text = PersonaConfig.aiName()
-        textSize = 16f
+        setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16f)
+        maxLines = 1
+        ellipsize = android.text.TextUtils.TruncateAt.END
         setTypeface(typeface, Typeface.BOLD)
         // 顶栏标题用主题色(2026-12-13): 这里是 AI 的名字, 跟正文黑白拉开
         setTextColor(Ui.PRIMARY)
