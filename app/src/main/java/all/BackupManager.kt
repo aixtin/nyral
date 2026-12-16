@@ -24,7 +24,8 @@ import javax.crypto.spec.SecretKeySpec
  * 数据备份/还原(2026-11-02): 一键备份 = 对话库 + 产物附件 + 设置 打包。
  * - 包格式: ZIP(含 backup.json 清单) / 加密时外层为 [MAGIC][salt16][iv12][AES-GCM密文]
  * - 范围: dataDir/databases + dataDir/shared_prefs + filesDir
- *   (filesDir 根下大于 MAX_ROOT_FILE_BYTES 的文件视为可重下模型, 不进包)
+ *   (filesDir 根下大于 MAX_ROOT_FILE_BYTES 的文件视为可重下模型, 不进包;
+ *    运行期临时文件见 RUNTIME_DIRS/RUNTIME_FILES, 不是用户数据, 备份还原两端都跳过)
  * - 还原 = 覆盖写回 + 重启进程
  */
 object BackupManager {
@@ -34,6 +35,21 @@ object BackupManager {
     private const val KEY_BITS = 256
     private const val PBKDF2_ITERATIONS = 60000
     private const val MAX_ROOT_FILE_BYTES = 2L * 1024 * 1024
+
+    /**
+     * 运行期临时文件(2026-12-16 还原失败修复): 脚本执行/日志/遥测/崩溃报告都是运行产物, 不进备份包。
+     * 关键是 scripts/ —— root 身份跑脚本时 .out/.rc 由 root shell 落盘, 归 root 所有,
+     * 应用删不掉(finally 里的 delete 静默失败)就留在目录里被备份进包; 还原覆盖写回时
+     * 对 root 属主文件 open EACCES, 整次还原失败。这类文件没有还原价值, 两端直接跳过。
+     */
+    private val RUNTIME_DIRS = setOf("scripts", "logs", "obs_queue", "crash", "model_parts")
+    private val RUNTIME_FILES = setOf("procs.json", "timer_trace.log")
+
+    /** files 相对路径是否为运行期临时文件(首段目录/散文件命中即跳过) */
+    private fun isRuntimeFile(rel: String): Boolean {
+        val first = rel.substringBefore('/')
+        return first in RUNTIME_DIRS || first in RUNTIME_FILES
+    }
 
     data class Report(val ok: Boolean, val message: String)
 
@@ -57,7 +73,8 @@ object BackupManager {
                 val dataDir = context.applicationInfo.dataDir
                 addTree(z, File(dataDir, "databases"), "databases", Long.MAX_VALUE)
                 addTree(z, File(dataDir, "shared_prefs"), "shared_prefs", Long.MAX_VALUE)
-                addTree(z, context.filesDir, "files", MAX_ROOT_FILE_BYTES)
+                addTree(z, context.filesDir, "files", MAX_ROOT_FILE_BYTES,
+                    skip = { isRuntimeFile(it) })
             }
             if (password.isNullOrBlank()) {
                 tmp.inputStream().use { it.copyTo(out) }
@@ -183,7 +200,12 @@ object BackupManager {
                     val (root, relativeName) = when {
                         name.startsWith("databases/") -> File(dataDir, "databases") to name.removePrefix("databases/")
                         name.startsWith("shared_prefs/") -> File(dataDir, "shared_prefs") to name.removePrefix("shared_prefs/")
-                        name.startsWith("files/") -> context.filesDir to name.removePrefix("files/")
+                        name.startsWith("files/") -> {
+                            val rel = name.removePrefix("files/")
+                            // 旧包里混进的运行期临时文件(含 root 属主残留)直接跳过, 不再让整次还原失败
+                            if (isRuntimeFile(rel)) continue
+                            context.filesDir to rel
+                        }
                         else -> continue
                     }
                     pending += e to resolveRestoreTarget(root, relativeName)
@@ -238,12 +260,14 @@ object BackupManager {
         } catch (_: Exception) { /* 检查点失败不阻断备份, 主文件仍是有效快照 */ }
     }
 
-    /** 递归打包目录; rootFileCap 只限制根下散文件(大文件跳过), 子目录不受限 */
-    private fun addTree(z: ZipOutputStream, dir: File, zipDir: String, rootFileCap: Long) {
+    /** 递归打包目录; rootFileCap 只限制根下散文件(大文件跳过), 子目录不受限; skip 命中的相对路径不进包 */
+    private fun addTree(z: ZipOutputStream, dir: File, zipDir: String, rootFileCap: Long,
+                        skip: (String) -> Boolean = { false }) {
         if (!dir.isDirectory) return
         dir.walk().forEach { f ->
             if (!f.isFile) return@forEach
             val rel = f.relativeTo(dir).path.replace(File.separatorChar, '/')
+            if (skip(rel)) return@forEach
             if (!rel.contains('/') && f.length() > rootFileCap) return@forEach
             z.putNextEntry(ZipEntry("$zipDir/$rel"))
             f.inputStream().use { it.copyTo(z) }
