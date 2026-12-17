@@ -13,6 +13,8 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.view.View
+import android.view.ViewGroup
 import android.os.SystemClock
 import io.github.aixtin.nyral.Diag
 import java.io.File
@@ -90,6 +92,7 @@ class NyralApp : Application() {
         checkUnexplainedExit()
         installLifecycleMarkers()
         installOrientationLock()
+        installPageScrim()
         exportPendingCrashes()
         // 2026-10-31: 回收上次运行遗留的本机脚本进程组(崩溃/被杀/断电后仍占 CPU 的场景)
         ProcGuard.sweepAsync(this)
@@ -441,6 +444,44 @@ class NyralApp : Application() {
             LogStore.e("ANR", "main blocked " + idleMs + "ms, wrote anr file")
         } catch (ignored: Exception) {
         }
+    }
+
+    /**
+     * 页面转场的层间暗遮罩(2026-12-18)。
+     * 前进打开新页时, 给旧页窗口 decor 叠一层极淡的暗色视图并随转场淡出:
+     * 它夹在新旧两层窗口之间, 让旧页有轻微被压下去的纵深感。
+     * 只在前进方向叠加(返回时旧页重新 resume, 前一页正在 finishing, 自然跳过);
+     * 遮罩不可点击、转场结束即移除, 不影响交互与常驻层级。
+     */
+    private fun installPageScrim() {
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            private var lastResumed: Activity? = null
+            override fun onActivityResumed(activity: Activity) {
+                val prev = lastResumed
+                lastResumed = activity
+                // 冷启动首页 / 同页重复 resume / 返回(前一页 finishing)都不加
+                if (prev == null || prev === activity || prev.isFinishing) return
+                try {
+                    val decor = prev.window?.decorView as? ViewGroup ?: return
+                    val scrim = View(prev)
+                    scrim.background = android.graphics.drawable.ColorDrawable(0x0A000000)
+                    decor.addView(scrim, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                    scrim.animate().alpha(0f).setDuration(320L)
+                        .withEndAction { (scrim.parent as? ViewGroup)?.removeView(scrim) }
+                        .start()
+                } catch (_: Throwable) {
+                }
+            }
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+            override fun onActivityStarted(activity: Activity) {}
+            override fun onActivityPaused(activity: Activity) {}
+            override fun onActivityStopped(activity: Activity) {}
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+            override fun onActivityDestroyed(activity: Activity) {
+                // 防持有: 页面销毁时清掉引用
+                if (lastResumed === activity) lastResumed = null
+            }
+        })
     }
 
     /** 手动触发待发日志上传(2026-11-17): 诊断面板导出帧统计后立刻走一次, 不必等下次冷启动 */

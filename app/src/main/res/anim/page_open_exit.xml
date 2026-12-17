@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 前进: 旧页向左让位 30%(不加透明度, 避免露出窗口底闪黑) -->
+<!-- 前进: 旧页向左让位 1/4 宽(视差跟随), 不透明度轻微下降制造后退纵深感;
+     只压 5% 且与新页滑入同步, 露出的窗口底几乎不可见 -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
     android:duration="320"
     android:interpolator="@android:interpolator/decelerate_cubic">
     <translate
         android:fromXDelta="0%"
-        android:toXDelta="-30%" />
+        android:toXDelta="-25%" />
+    <alpha
+        android:fromAlpha="1.0"
+        android:toAlpha="0.95" />
 </set>
