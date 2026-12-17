@@ -78,6 +78,9 @@ internal fun MainActivity.setupRootLayout() {
     }
     root.addView(bgLayer, 0, FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    // 动态噪声渐变层: 与 bgLayer 同尺寸, 画在背景之上、内容层之下(抽屉圆角裁剪一并生效)
+    noiseOverlay = NoiseGradientView(this)
+    bgLayer.addView(noiseOverlay, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
     main = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         // 透明: 让挂在 bgLayer 的聊天背景(预设渐变/自定义图)透出来, 否则不透明底色会盖住背景

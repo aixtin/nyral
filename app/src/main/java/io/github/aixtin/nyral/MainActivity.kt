@@ -211,6 +211,8 @@ class MainActivity : Activity() {
     private var backCallback: OnBackInvokedCallback? = null
     // 独立固定全屏背景层: 壁纸/渐变背景挂此层(不随键盘压缩上移), root 为透明壳
     internal lateinit var bgLayer: FrameLayout
+    /** 动态噪声渐变层: 挂在 bgLayer 内, 预设渐变/纯色底上叠加低强度流动噪声(自定义壁纸不叠加) */
+    internal var noiseOverlay: NoiseGradientView? = null
     internal lateinit var bodyWrap: LinearLayout
     // 层级: bodyWrap = 消息区(chatArea)+输入框整体(dockContent)+表情抽屉(占位, 展开顶起输入框)
     /** 输入框整体(attachPreviewWrap+inputBar), 基础层, 只被键盘 insets 顶起/回落 */

@@ -40,6 +40,17 @@ internal fun MainActivity.applyChatBackground() {
         }
         else -> android.graphics.drawable.ColorDrawable(Ui.BG)
     }
+    // 动态噪声层: 预设渐变取预设双色, 纯色底取 Ui.BG 与其微暗变体; 自定义壁纸不叠加(保持原图干净)
+    noiseOverlay?.updateBackground(
+        when (type) {
+            "preset" -> {
+                val idx = ChatBackgroundActivity.loadPreset(this).coerceIn(0, presets.size - 1)
+                presets[idx][0] to presets[idx][1]
+            }
+            "custom" -> null
+            else -> Ui.BG to NoiseGradientView.subtleDarker(Ui.BG)
+        }
+    )
     // 顶栏/输入框栏透明化(普通透明 / 静态毛玻璃), 消息区不参与
     applyBarStyle()
     // 全局消息气泡透明度: 按聊天背景页滑条换算 alpha 并刷新已渲染气泡(文字类; 图片/视频/文件跳过)
