@@ -70,8 +70,6 @@ internal object TableFiller {
                         val tagVal = if (streaming) "\u0001$src" else src
                         if (tv.tag != tagVal) {
                             synchronized(renderLock) { markwon.setMarkdown(tv, CjkEmphasisFix.fix(display)) }
-                            // 单元格长路径插零宽断行点: 修复长串不折行被硬裁、无省略号(12-18 真机取证)
-                            tv.text = BreakAll.whole(tv.text)
                             tv.tag = tagVal
                             changed?.add(tv)
                         }

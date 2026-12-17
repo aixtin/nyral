@@ -45,9 +45,6 @@ internal object TableSegmentView {
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             )
             isStretchAllColumns = false
-            // 超宽列整体收缩进容器宽: 配合单元格断行点, 收缩后的长串折行显示,
-            // 内容完整可见且不再依赖横向滑动(12-18 溢出修复)
-            isShrinkAllColumns = true
         }
         hsv.addView(table)
         // 整行始终保持同一透明度；新字过渡统一交给墨迹 Span，避免两套明暗状态叠加。

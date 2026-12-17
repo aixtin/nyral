@@ -25,9 +25,6 @@ internal object TextSegmentView {
             setLineSpacing(Dimens.dp(context, Ui.AI_BODY_LINE_EXTRA_DP).toFloat(), Ui.AI_BODY_LINE_MULT)
             maxWidth = maxWidthPx
             synchronized(renderLock) { markwon.setMarkdown(this, CjkEmphasisFix.fix(text)) }
-            // 长无空格串(代码块内 URL/路径)插零宽断行点: 修复长 URL 不折行、画出代码块底色
-            // 右缘且尾部被屏幕裁掉(12-18 真机取证); 只动渲染层 Spannable, 原文不受影响
-            this.text = BreakAll.codeBlocks(this.text)
             attachCards(text)
             visibility = visibilityOf(text, streaming)
         }
@@ -38,7 +35,6 @@ internal object TextSegmentView {
     fun update(view: TextView, markwon: Markwon, renderLock: Any, text: String, streaming: Boolean = false) {
         view.visibility = visibilityOf(text, streaming)
         synchronized(renderLock) { markwon.setMarkdown(view, CjkEmphasisFix.fix(text)) }
-        view.text = BreakAll.codeBlocks(view.text)
         view.attachCards(text)
         view.markInfoSpans()
     }
