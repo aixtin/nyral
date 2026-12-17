@@ -162,7 +162,7 @@ internal class NoiseGradientView(context: Context) : View(context) {
         flowM1.postTranslate(t * 5f, t * 3.2f)
         s1.setLocalMatrix(flowM1)
         layerPaint.shader = s1
-        layerPaint.alpha = (34 + 10 * sin(t * 0.57f)).toInt().coerceIn(0, 255)
+        layerPaint.alpha = (92 + 20 * sin(t * 0.57f)).toInt().coerceIn(0, 255)
         canvas.drawRect(0f, 0f, w, h, layerPaint)
         // 流动层2: 反向不同速, 视差流动(周期约 13s)
         val s2 = flowShader2 ?: return
@@ -170,7 +170,7 @@ internal class NoiseGradientView(context: Context) : View(context) {
         flowM2.postTranslate(-t * 3.4f, t * 4.1f)
         s2.setLocalMatrix(flowM2)
         layerPaint.shader = s2
-        layerPaint.alpha = (26 + 8 * sin(t * 0.48f + 1.7f)).toInt().coerceIn(0, 255)
+        layerPaint.alpha = (72 + 18 * sin(t * 0.48f + 1.7f)).toInt().coerceIn(0, 255)
         canvas.drawRect(0f, 0f, w, h, layerPaint)
         // 颗粒层: 静态细颗粒(1px 级), 不逐帧重算
         val s3 = grainShader ?: return
@@ -240,9 +240,9 @@ internal class NoiseGradientView(context: Context) : View(context) {
 
     companion object {
         private const val FRAME_INTERVAL_MS = 33L   // 30fps 上限
-        private const val NOISE_AMP = 0.16f         // 噪声对渐变混合的扰动幅度
+        private const val NOISE_AMP = 0.42f         // 噪声对渐变混合的扰动幅度
         private const val FLOW_SCALE = 2.6f         // 回退路径噪声位图放大倍数(决定噪声频率)
-        private const val GRAIN_ALPHA = 8           // 回退路径颗粒层透明度(0-255)
+        private const val GRAIN_ALPHA = 24           // 回退路径颗粒层透明度(0-255)
 
         private val NOISE_AGSL = """
             uniform float2 uRes;
@@ -272,17 +272,17 @@ internal class NoiseGradientView(context: Context) : View(context) {
             half4 main(float2 fragCoord) {
                 float2 uv = fragCoord / uRes;
                 float t = uTime;
-                float n = fbm(uv * float2(2.6, 2.2) + float2(t * 0.024, t * 0.016));
+                float n = fbm(uv * float2(2.6, 2.2) + float2(t * 0.04, t * 0.028));
                 float m = clamp(uv.x * 0.55 + uv.y * 0.45 + (n - 0.5) * uAmp, 0.0, 1.0);
                 float3 col = mix(uColA, uColB, m);
-                float g = (hash(fragCoord + float2(fract(t * 0.011) * 61.7, 0.0)) - 0.5) * 0.016;
+                float g = (hash(fragCoord + float2(fract(t * 0.011) * 61.7, 0.0)) - 0.5) * 0.045;
                 return half4(clamp(col + g, 0.0, 1.0), 1.0);
             }
         """.trimIndent()
 
         /** 纯色底的噪声渐变第二色: 原色微暗一档, 色相不变 */
         internal fun subtleDarker(c: Int): Int {
-            fun d(v: Int) = (v * 0.96f).toInt().coerceIn(0, 255)
+            fun d(v: Int) = (v * 0.90f).toInt().coerceIn(0, 255)
             return Color.rgb(d(Color.red(c)), d(Color.green(c)), d(Color.blue(c)))
         }
     }
