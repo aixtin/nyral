@@ -13,6 +13,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import android.widget.LinearLayout
 import android.widget.TextView
+import io.github.aixtin.nyral.render.BreakAll
 import java.lang.ref.WeakReference
 /** 生成一条消息气泡 View (用户右深色 / AI 左浅色) */
 internal fun MainActivity.bubble(content: String, isUser: Boolean): View {
@@ -55,6 +56,8 @@ internal fun MainActivity.bubble(content: String, isUser: Boolean): View {
             // 第四批: 渲染缓存域退役, 直接 markwon 同步渲染 + 产物卡描边
             val md = ModeConfig.stripChatProtocolPrefix(content.trim())
             synchronized(markwonRenderLock) { markwon.setMarkdown(this, md) }
+            // 长无空格串(代码块内 URL/路径)插零宽断行点, 流式期与收尾同视觉(12-18 溢出修复)
+            text = BreakAll.codeBlocks(text)
             (text as? android.text.Spannable)?.let { attachArtifactCardBorders(it) }
             applyArtifactCardPadding(this)
         }
