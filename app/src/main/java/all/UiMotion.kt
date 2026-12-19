@@ -33,6 +33,8 @@ internal object UiMotion {
     /** ease-out 的减速强度与果冻展开的超调量 */
     private const val EASE_OUT_POWER = 1.2f
     private const val JELLY_OVERSHOOT = 0.8f
+    /** 日记翻页平移过渡 */
+    const val DURATION_PAGE_SLIDE = 320L
     /** 通用 ease-out, 与抽屉/浏览器/汉堡面板同款 */
     fun easeOut(): DecelerateInterpolator = DecelerateInterpolator(EASE_OUT_POWER)
     /** 果冻弹窗展开的轻回弹 */
