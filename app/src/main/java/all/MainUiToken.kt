@@ -102,17 +102,16 @@ internal fun MainActivity.hideTokenPanel() {
 /** 主页状态带: 左"供应商 · 模型"(可压缩) / 右"上下文 tok"(永不压缩), 圆点随输出状态变色 */
 internal fun MainActivity.refreshStatusStrip() {
     if (!statusStripReady) return
-    val pid = ApiConfig.providerId()
-    val p = ApiConfig.providerById(pid)
+    val cfg = ApiConfig.snapshot()
     // 未配 Key(且非本地模型)时不要显示预设的兜底模型名, 否则用户会误以为已经可用
-    if (ApiConfig.apiKey().isBlank() && ApiConfig.localUri().isBlank()) {
+    if (cfg.apiKey.isBlank() && cfg.localUri.isBlank()) {
         statusModel.text = getString(R.string.status_model_unconfigured)
         statusCtx.visibility = View.GONE
         statusDot.setBackgroundColor(Ui.SUB)
         return
     }
-    val model = shortModelLabel(ApiConfig.currentModelOf(pid).ifBlank { getString(R.string.model_default) }, pid)
-    statusModel.text = (p?.label ?: pid) + " · " + model
+    val model = shortModelLabel(cfg.model.ifBlank { getString(R.string.model_default) }, cfg.providerId)
+    statusModel.text = cfg.label.ifBlank { cfg.providerId } + " · " + model
     val ctx = TokenStore.lastPrompt(this)
     statusCtx.text = if (ctx > 0) getString(R.string.status_ctx, formatTokens(ctx)) else ""
     // D21: 状态带仅浏览器打开时可见且只承载面板/接管入口, 模型名/上下文不再展示

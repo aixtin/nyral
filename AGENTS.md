@@ -13,7 +13,7 @@ Nyral 由 **atin**（GitHub [@aixtin](https://github.com/aixtin)，Gitee 同名�
 
 - 项目：Nyral 安卓 App（包名 `io.github.aixtin.nyral`），Kotlin 单模块，构建 gradle 8.13
 - 源码：`app/src/main/java/`，业务模块文件集中在 `app/src/main/java/all/`（按功能域拆分，同包）
-- 规模：367 个 Kotlin 文件、63,825 行（非空非注释 51,175 行）
+- 规模：369 个 Kotlin 文件、64,449 行（非空非注释 51,022 行）
 - 数据：`ApiConfig.kt` 的密钥存在 `MODE_PRIVATE` 的 SharedPreferences 里（应用私有目录，代码没显式设 Unix 权限位，旧文档写的 600 不准确），严禁改动或外发
 - 硬门禁：`SecurityConfig.kt` 阻塞式确认（弹窗即暂停，拒绝即停，允许才继续）；同参数别老弹窗
 
@@ -25,7 +25,7 @@ Nyral 由 **atin**（GitHub [@aixtin](https://github.com/aixtin)，Gitee 同名�
 # 关1 编译（最快，改完先跑这个）
 ./gradlew :app:compileDebugKotlin --console=plain -q
 
-# 关2 单测（39 个测试文件、268 个用例）
+# 关2 单测（42 个测试文件、296 个用例）
 ./gradlew :app:testDebugUnitTest --console=plain
 
 # 关3 APK

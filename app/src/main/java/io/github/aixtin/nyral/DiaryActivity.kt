@@ -93,6 +93,9 @@ class DiaryActivity : Activity() {
     private lateinit var navDots: LinearLayout
     private lateinit var btnPrev: TextView
     private lateinit var btnNext: TextView
+    private lateinit var backfillBar: LinearLayout
+    private lateinit var backfillText: TextView
+    private lateinit var backfillToggle: TextView
 
     private fun dp(v: Int): Int = Ui.dp(this, v)
 
@@ -111,6 +114,7 @@ class DiaryActivity : Activity() {
         }
         AvatarConfig.init(this)
         PersonaConfig.init(this)
+        BackgroundBackfill.init(this)
         Ui.statusBar(this)
 
         val root = FrameLayout(this).apply {
@@ -248,6 +252,38 @@ class DiaryActivity : Activity() {
         }
         buildClosedBook(slot)
         buildOpenBook(slot)
+
+        // ---- 补写脚注: 欠账多时才出现的一行小字 + 暂停开关 ----
+        // 不弹窗、不进书里: 书是用来读的, 后台在烧谁的钥匙这种事放在书外脚注就够了。
+        // 一轮能清完的欠账不出这行, 暂停了则一直留着, 不然用户找不到继续的入口。
+        backfillBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(24), dp(2), dp(24), dp(2))
+            visibility = View.GONE
+        }
+        backfillText = TextView(this).apply {
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 12f)
+            setTextColor(Ui.SUB)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        backfillBar.addView(backfillText, LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        backfillToggle = TextView(this).apply {
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 12f)
+            setTextColor(Ui.PRIMARY)
+            setPadding(dp(12), dp(6), dp(4), dp(6))
+            isClickable = true
+            Ui.press(this)
+            setOnClickListener {
+                BackgroundBackfill.setPaused(!BackgroundBackfill.isPaused())
+                refreshBackfillHint()
+            }
+        }
+        backfillBar.addView(backfillToggle)
+        main.addView(backfillBar, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         // ---- 底部翻页 ----
         navBar = LinearLayout(this).apply {
@@ -633,6 +669,29 @@ class DiaryActivity : Activity() {
         coverQuote.text = if (quote.isNullOrEmpty()) "「把每一天，都认真记下来。」"
         else "「" + quote.substringBefore("。").take(44) + "」"
         if (current >= 0) goToPage(current.coerceAtMost(totalPages() - 1))
+        refreshBackfillHint()
+    }
+
+    /** 脚注那行字: 欠账超过一轮的量才出, 暂停状态一直出(继续的入口不能藏没了) */
+    private fun refreshBackfillHint() {
+        if (!::backfillBar.isInitialized) return
+        val paused = BackgroundBackfill.isPaused()
+        val backlog = DiaryWriter.backlogDays(this)
+        if (!BackgroundBackfill.shouldShowHint(backlog, paused)) {
+            backfillBar.visibility = View.GONE
+            return
+        }
+        backfillText.text = when {
+            paused && backlog > 0 -> getString(R.string.diary_backfill_paused, backlog)
+            paused -> getString(R.string.diary_backfill_paused_none)
+            else -> getString(
+                R.string.diary_backfill_hint, backlog, BackgroundBackfill.DIARY_PER_ROUND
+            )
+        }
+        backfillToggle.text = getString(
+            if (paused) R.string.diary_backfill_resume else R.string.diary_backfill_pause
+        )
+        backfillBar.visibility = View.VISIBLE
     }
 
     // ===== 翻页: 覆盖式平移 =====

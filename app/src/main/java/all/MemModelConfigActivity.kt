@@ -8,6 +8,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -33,6 +34,9 @@ class MemModelConfigActivity : Activity() {
     private lateinit var keyInput: EditText
     private lateinit var modelInput: EditText
     private lateinit var enableBox: TextView
+    private lateinit var authTypeContainer: LinearLayout
+    private lateinit var authHeaderInput: EditText
+    private var selectedAuthType = "bearer"
     private lateinit var modelFileStatus: TextView
     private var enabled = false
 
@@ -54,6 +58,7 @@ class MemModelConfigActivity : Activity() {
 
         val cfg = MemoryApiConfig.load()
         enabled = cfg.enabled
+        selectedAuthType = ModelSnapshot.normalizeAuthType(cfg.authType)
 
         val root = Ui.pageRoot(this)
 
@@ -122,6 +127,26 @@ class MemModelConfigActivity : Activity() {
         }
         card.addView(keyInput)
 
+        // 鉴权方式: 跟主模型页同一套。以前辅助配置没有这一项, 后台一律写死 Bearer,
+        // 配了 x-api-key 的厂商就只能一直 401
+        card.addView(Ui.fieldLabel(this, getString(R.string.label_auth_type)))
+        authTypeContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        card.addView(HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(authTypeContainer, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            bottomMargin = dp(8)
+        })
+        renderAuthTypeSelector()
+        authHeaderInput = Ui.input(this, getString(R.string.hint_auth_header_example)).apply {
+            setText(cfg.authHeader)
+        }
+        card.addView(authHeaderInput)
+
         // 模型名 + 拉取
         card.addView(Ui.fieldLabel(this, getString(R.string.mmcfg_08)))
         val modelRow = LinearLayout(this).apply {
@@ -166,6 +191,40 @@ class MemModelConfigActivity : Activity() {
         setContentView(root)
     }
 
+    /** 鉴权方式 chips, 跟主模型页一样: bearer / x-api-key / 自定义 Header */
+    private fun renderAuthTypeSelector() {
+        authTypeContainer.removeAllViews()
+        val types = listOf(
+            "bearer" to "Bearer",
+            "x-api-key" to "x-api-key",
+            "header" to getString(R.string.auth_header_custom)
+        )
+        types.forEach { (key, name) ->
+            val chip = TextView(this).apply {
+                text = name
+                textSize = 12f
+                Ui.chip(this, key == selectedAuthType, this@MemModelConfigActivity, 16)
+                setPadding(dp(10), dp(5), dp(10), dp(5))
+                isClickable = true
+                setOnClickListener {
+                    selectedAuthType = key
+                    renderAuthTypeSelector()
+                }
+                Ui.press(this)
+            }
+            authTypeContainer.addView(chip, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                rightMargin = dp(6)
+            })
+        }
+    }
+
+    /** 表单当前这套值对应的鉴权头; 进线程之前一次取齐, 中途改表单也拼不乱 */
+    private fun formAuthHeaders(key: String): Map<String, String> =
+        ModelSnapshot.authHeadersFor(
+            selectedAuthType, authHeaderInput.text.toString().trim(), key
+        )
+
     private fun renderModelFile() {
         modelFileStatus.text = ModelUpdater.statusText()
     }
@@ -177,7 +236,8 @@ class MemModelConfigActivity : Activity() {
     /** 连通性测试结果: canSave=true 表示可保存(通过或放行), message 为提示/警告 */
     private class TestResult(val canSave: Boolean, val message: String)
 
-    private fun testConnectivity(base: String, key: String, model: String): TestResult {
+    @Suppress("CyclomaticComplexMethod") // 存量: 同主模型页的分型判定, 这轮只换了鉴权头来源
+    private fun testConnectivity(base: String, model: String, headers: Map<String, String>): TestResult {
         val body = JSONObject().apply {
             put("model", model)
             put("messages", JSONArray().put(JSONObject().apply {
@@ -189,7 +249,7 @@ class MemModelConfigActivity : Activity() {
         }
         val result = ApiClient.postJson(
             "$base/chat/completions", body.toString(),
-            headers = ApiClient.bearer(key),
+            headers = headers,
             connectMs = 10_000, readMs = 20_000,
         )
         return when {
@@ -214,6 +274,8 @@ class MemModelConfigActivity : Activity() {
         val key = keyInput.text.toString().trim()
         val model = modelInput.text.toString().trim()
         val label = labelInput.text.toString().trim()
+        val authType = selectedAuthType
+        val authHeader = authHeaderInput.text.toString().trim().ifBlank { "Authorization" }
 
         if (enabled && (base.isEmpty() || key.isEmpty() || model.isEmpty())) {
             Toast.makeText(this, getString(R.string.mmcfg_16), Toast.LENGTH_SHORT).show()
@@ -222,21 +284,22 @@ class MemModelConfigActivity : Activity() {
 
         if (!enabled) {
             // 未启用：直接保存（字段可留空，不生效）
-            MemoryApiConfig.save(MemoryApiConfig.Config(false, label, base, key, model))
+            MemoryApiConfig.save(MemoryApiConfig.Config(false, label, base, key, model, authType, authHeader))
             Toast.makeText(this, getString(R.string.mmcfg_17), Toast.LENGTH_SHORT).show()
             finish()
             return
         }
 
+        val headers = formAuthHeaders(key)
         Toast.makeText(this, getString(R.string.mmcfg_18), Toast.LENGTH_SHORT).show()
         Thread {
-            val res = testConnectivity(base, key, model)
+            val res = testConnectivity(base, model, headers)
             uiScope.launch {
                 if (!res.canSave) {
                     Toast.makeText(this@MemModelConfigActivity, getString(R.string.mmcfg_27, res.message), Toast.LENGTH_LONG).show()
                     return@launch
                 }
-                MemoryApiConfig.save(MemoryApiConfig.Config(true, label, base, key, model))
+                MemoryApiConfig.save(MemoryApiConfig.Config(true, label, base, key, model, authType, authHeader))
                 val tip = if (res.message.isNotEmpty()) getString(R.string.mmcfg_28, res.message) else getString(R.string.mmcfg_19)
                 Toast.makeText(this@MemModelConfigActivity, tip, Toast.LENGTH_LONG).show()
                 finish()
@@ -252,9 +315,10 @@ class MemModelConfigActivity : Activity() {
             Toast.makeText(this, getString(R.string.mmcfg_20), Toast.LENGTH_SHORT).show()
             return
         }
+        val headers = formAuthHeaders(key)
         Toast.makeText(this, getString(R.string.mmcfg_21), Toast.LENGTH_SHORT).show()
         Thread {
-            val models = fetchModelsFromNetwork(base, key)
+            val models = fetchModelsFromNetwork(base, headers)
             uiScope.launch {
                 when {
                     models == null -> Toast.makeText(this@MemModelConfigActivity, getString(R.string.mmcfg_22), Toast.LENGTH_SHORT).show()
@@ -265,10 +329,11 @@ class MemModelConfigActivity : Activity() {
         }.start()
     }
 
-    private fun fetchModelsFromNetwork(base: String, key: String): List<String>? {
+    @Suppress("ReturnCount") // 存量: 请求失败/无 data/正常 各一条出口
+    private fun fetchModelsFromNetwork(base: String, headers: Map<String, String>): List<String>? {
         val jb = ApiClient.getJson(
             "$base/models",
-            headers = ApiClient.bearer(key),
+            headers = headers,
             connectMs = 10_000, readMs = 15_000,
         ).getOrNull() ?: return null
         val arr = jb.optJSONArray("data") ?: return emptyList()

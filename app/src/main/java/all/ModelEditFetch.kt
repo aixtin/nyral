@@ -15,9 +15,10 @@ internal fun ModelEditActivity.fetchModels() {
         Toast.makeText(this, getString(R.string.toast_fill_base_and_key), Toast.LENGTH_SHORT).show()
         return
     }
+    val headers = authHeaders(key)
     Toast.makeText(this, getString(R.string.toast_fetching_models), Toast.LENGTH_SHORT).show()
     Thread {
-        val models = fetchModelsFromNetwork(base, key)
+        val models = fetchModelsFromNetwork(base, headers)
         uiScope.launch {
             when {
                 models == null -> Toast.makeText(this@fetchModels, getString(R.string.toast_fetch_fail), Toast.LENGTH_SHORT).show()
@@ -29,10 +30,11 @@ internal fun ModelEditActivity.fetchModels() {
 }
 
 /** OpenAI 兼容 GET /models，解析 data[].id；失败返回 null */
-internal fun ModelEditActivity.fetchModelsFromNetwork(base: String, key: String): List<String>? {
+@Suppress("ReturnCount") // 存量: 请求失败/无 data/正常 各一条出口
+internal fun ModelEditActivity.fetchModelsFromNetwork(base: String, headers: Map<String, String>): List<String>? {
     val jb = ApiClient.getJson(
         "$base/models",
-        headers = authHeaders(key),
+        headers = headers,
         connectMs = 10_000, readMs = 15_000,
     ).getOrNull() ?: return null
     val arr = jb.optJSONArray("data") ?: return emptyList()

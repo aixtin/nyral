@@ -157,11 +157,8 @@ internal fun ModelEditActivity.renderAuthTypeSelector() {
 }
 
 /** 按当前认证类型构造鉴权头（供 ApiClient 统一请求使用） */
-internal fun ModelEditActivity.authHeaders(key: String): Map<String, String> = when (selectedAuthType) {
-    "x-api-key" -> mapOf("x-api-key" to key)
-    "header" -> mapOf(selectedAuthHeader.ifBlank { "Authorization" } to key)
-    else -> mapOf("Authorization" to "Bearer $key")
-}
+internal fun ModelEditActivity.authHeaders(key: String): Map<String, String> =
+    ModelSnapshot.authHeadersFor(selectedAuthType, selectedAuthHeader, key)
 
 /** 渲染模型能力 chips：预设=只读徽标；自定义=可勾选（文本必选固定） */
 internal fun ModelEditActivity.renderCapSelector() {

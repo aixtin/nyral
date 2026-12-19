@@ -21,15 +21,14 @@ import java.util.concurrent.atomic.AtomicBoolean
  *  - 原文入库优先: 即使索引生成失败, 原文已在 memory 表, 语义检索不丢
  *  - AtomicBoolean 防并发重复归档
  */
+@Suppress("TooManyFunctions") // 归档、补写调度、索引精修本就是一个管家的活, 拆对象只会多一层转发
 object MemoryKeeper {
 
     private const val ARCHIVE_SIZE = 40            // 攒够 40 条(约20轮)强制归档
     private const val IDLE_TIMEOUT_MS = 30 * 60 * 1000L // 30 分钟无消息 = 会话结束, 归档
     private const val CHUNK_CHARS = 800            // 归档块大小(字符), 每块一条向量
     private const val MAX_INDEX_TEXT = 6000        // 单条索引生成的输入上限
-    private const val REFRESH_PER_ARCHIVE = 8      // 每次归档后精修的索引条数(单条一次调用, 控成本)
-    private const val REFRESH_PER_RUN = 20         // 引导/维护时每次精修条数
-    private const val REFRESH_BOOTSTRAP = 200      // 升级首启: 只精修最近 N 条, 更早的留本地占位标题
+    // 精修条数不再自己定: 跟日记共用一轮的预算, 见 BackgroundBackfill(旧版首启一轮 200 条)
     private const val INDEX_API_GAP_MS = 300L      // 相邻两次索引生成的间隔, 让出 CPU/限流
     private const val BATCH_SIZE = 10              // 每次向量化+落库的条数上限(2026-10-20 发热修复)
     private const val BATCH_GAP_MS = 800L          // 批次间隔, 让出 CPU 防止持续 200% 占用
@@ -47,6 +46,12 @@ object MemoryKeeper {
     }
     private val archiving = AtomicBoolean(false)
 
+    /** 上一轮补写结束的时刻, 用来合并紧挨着排的两轮(启动+归档后) */
+    @Volatile private var lastBackfillEndedAt = 0L
+
+    /** MainActivity 重建会再 init 一次, 启动那轮补写每进程只排一次 */
+    private val startupBackfillScheduled = AtomicBoolean(false)
+
     /** 供日记修订等场景向量化; 模型未就绪返回 null, 调用方自行降级 */
     fun embedOnce(text: String): FloatArray? {
         if (!::embedder.isInitialized || !embedder.isReady()) return null
@@ -57,30 +62,23 @@ object MemoryKeeper {
         appContext = context.applicationContext
         LogStore.init(appContext)
         MemoryApiConfig.init(appContext)   // 保证归档线程一定能读到独立辅助配置
+        BackgroundBackfill.init(appContext) // 补写预算/暂停/配置黑名单
         db = MemoryDb(appContext)
         ModelUpdater.init(appContext)
         embedder = MemoryEmbedder(appContext)
         DiaryWriter.init(appContext)
         // 恢复残留队列: 若上次会话已结束则归档, 否则等新消息
         maybeArchive()
-        // v14: 索引页引导 —— 先把缺口行补上本地占位标题(零模型成本), 再后台精修最近的若干条
+        // 启动补写一轮: 先把索引缺口补上本地占位标题(零模型成本), 再日记和索引共用
+        // 一个预算顺序跑。旧版是两条线程各跑各的, 日记补全部历史、索引首启 200 条。
+        if (!startupBackfillScheduled.compareAndSet(false, true)) return
         executor.execute {
             try {
                 val gap = db.backfillTitlesLocal()
-                if (gap > 0) {
-                    LogStore.i(LogStore.MEM, "索引页补齐: 待精修 $gap 条(本轮上限 $REFRESH_BOOTSTRAP)")
-                    refineIndexes(REFRESH_BOOTSTRAP)
-                }
+                LogStore.i(LogStore.MEM, "索引占位已补齐, 待精修 $gap 条")
+                runBackfillRound("启动")
             } catch (e: Exception) {
-                LogStore.w(LogStore.MEM, "索引页初始化失败: ${e.message}")
-            }
-        }
-        // v16: 升级首启补历史日记
-        executor.execute {
-            try {
-                DiaryWriter.refresh()
-            } catch (e: Exception) {
-                LogStore.w(LogStore.MEM, "日记初始化失败: ${e.message}")
+                LogStore.w(LogStore.MEM, "启动补写失败: ${e.message}")
             }
         }
     }
@@ -157,25 +155,15 @@ object MemoryKeeper {
             }
             LogStore.i(LogStore.MEM, "原文已入库")
 
-            // 3) 索引层(v14): 新入库行先补本地占位标题(零成本, 只补缺口), 再把占位行逐条精修成
-            //    「标题|状态|触发词|锚点」写进 mem_index。一条记忆一行索引, 不再整段覆盖重建。
-            //    索引失败不影响原文入库, 也不影响队列状态
+            // 3) 索引占位先补齐(零成本, 只补缺口), 然后跑一轮后台补写:
+            //    日记最近几天 + 索引精修, 共用预算。补写失败不影响原文入库, 也不影响队列状态。
             try {
                 val pending = db.backfillTitlesLocal()
                 LogStore.i(LogStore.MEM, "索引占位已补齐, 待精修 $pending 条, 配置: ${MemoryApiConfig.statusText()}")
-                val done = refineIndexes(REFRESH_PER_ARCHIVE)
-                LogStore.i(LogStore.MEM, "本次精修索引 $done 条")
+                runBackfillRound("归档后")
             } catch (e: Exception) {
-                LogStore.w(LogStore.MEM, "索引生成失败(不影响原文): ${e.message}")
-                Diag.w("MemoryKeeper", "索引生成失败(不影响原文): ${e.message}")
-            }
-            // v16: 本批消息涉及的日期排进日记生成队列(日记失败不影响归档结果)
-            try {
-                val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
-                val diaryDates = batch.map { fmt.format(java.util.Date(it.ts)) }.toSet()
-                DiaryWriter.enqueue(diaryDates)
-            } catch (e: Exception) {
-                LogStore.w(LogStore.MEM, "日记排队失败(不影响归档): ${e.message}")
+                LogStore.w(LogStore.MEM, "后台补写失败(不影响原文): ${e.message}")
+                Diag.w("MemoryKeeper", "后台补写失败(不影响原文): ${e.message}")
             }
             true
         } catch (e: Exception) {
@@ -217,58 +205,86 @@ object MemoryKeeper {
     }
 
     /**
-     * 逐条精修占位索引: 每次取 limit 条, 一条记忆一次调用, 生成「标题|状态|触发词|锚点」。
+     * 一轮后台补写: 日记先跑(最多 10 天、最近优先、今天不写), 索引精修拿剩下的预算,
+     * 一轮模型调用总共不超过 30 次。日记撞了配置错误/被暂停/配置不能用, 整轮就停,
+     * 索引不拿同一套配置再撞一次。没补完的留在队列里, 下次启动或归档接着来。
+     */
+    private fun runBackfillRound(trigger: String) {
+        if (BackgroundBackfill.isPaused()) {
+            LogStore.i(LogStore.MEM, "后台补写跳过($trigger): 用户已暂停历史补写")
+            return
+        }
+        if (BackgroundBackfill.isTooSoon(lastBackfillEndedAt, System.currentTimeMillis())) {
+            LogStore.i(LogStore.MEM, "后台补写合并($trigger): 刚跑完一轮, 这轮不重复跑")
+            return
+        }
+        try {
+            val round = BackfillRound()
+            val diary = DiaryWriter.runRound(round)
+            val index = if (diary.stopsRound) SectionResult(0, diary.stop) else refineIndexes(round)
+            if (round.budget.used > 0 || diary.done > 0 || index.done > 0) {
+                LogStore.i(
+                    LogStore.MEM,
+                    "后台补写一轮($trigger): 日记 ${diary.done} 天, 索引 ${index.done} 条, " +
+                        "模型调用 ${round.budget.used}/${round.budget.total} 次"
+                )
+            }
+        } finally {
+            lastBackfillEndedAt = System.currentTimeMillis()
+        }
+    }
+
+    /**
+     * 逐条精修占位索引: 一条记忆一次调用, 生成「标题|状态|触发词|锚点」, 条数由本轮剩下的预算定。
      * 失败分两种:
-     *  - API 调用异常(未配置/网络/额度): 不写任何标记, 该行留在队列里, 配置恢复后下次启动自动补上;
-     *    连续异常 3 次即中断本轮, 防止配置错误时空转烧额度。
+     *  - API 调用异常: 不写任何标记, 该行留在队列里; 配置类错误(401/403)整轮立刻停,
+     *    临时错误连着 3 次也先停本轮(规矩在 BackgroundBackfill.runSection);
      *  - 内容为空/解析不出标题(脏数据): 把 anchor 写成空串标记"已尝试", 不再反复重试。
      */
-    fun refineIndexes(limit: Int = REFRESH_PER_RUN): Int {
-        if (!::db.isInitialized) return 0
-        var done = 0
-        var fails = 0
+    @Suppress("ReturnCount") // 没初始化/预算空/查库失败/没待精修 各一条出口
+    private fun refineIndexes(round: BackfillRound): SectionResult {
+        if (!::db.isInitialized || round.budget.remaining <= 0) {
+            return SectionResult(0, BackfillStop.BUDGET)
+        }
         val rows = try {
-            db.pendingIndexRows(limit)
+            db.pendingIndexRows(round.budget.remaining)
         } catch (e: Exception) {
             LogStore.w(LogStore.MEM, "取待精修行失败: ${e.message}")
-            return 0
+            return SectionResult(0, BackfillStop.NONE)
         }
-        for (row in rows) {
-            val out = try {
-                callIndexOne(row.content)
-            } catch (e: Exception) {
-                LogStore.w(LogStore.MEM, "索引精修失败 memId=${row.id}: ${e.message}")
-                fails++
-                if (fails >= 3) {
-                    LogStore.w(LogStore.MEM, "索引精修连续失败 $fails 次, 本轮中断(配置恢复后下次启动继续)")
-                    break
-                }
-                if (rows.size > 1) {
-                    try { Thread.sleep(INDEX_API_GAP_MS) } catch (_: InterruptedException) {}
-                }
-                continue
-            }
-            fails = 0
+        if (rows.isEmpty()) return SectionResult(0, BackfillStop.NONE)
+        return BackgroundBackfill.runSection(
+            round, "索引精修", rows, INDEX_API_GAP_MS, { "memId=" + it.id }
+        ) { row, cfg -> refineOne(row, cfg) }
+    }
+
+    /** 精修一条并落库; 原文是空的就不发请求, 直接标记已尝试 */
+    private fun refineOne(row: MemoryDb.PendingIndexRow, cfg: ModelSnapshot): ItemOutcome {
+        if (row.content.isBlank()) {
+            markIndexTried(row)
+            return ItemOutcome.NO_CALL
+        }
+        val out = callIndexOne(row.content, cfg)
+        return try {
             if (out != null) {
-                try {
-                    db.upsertMemIndex(row.id, out.title, out.status, row.ts, out.anchor, out.triggers)
-                    done++
-                } catch (e: Exception) {
-                    LogStore.w(LogStore.MEM, "索引写库失败 memId=${row.id}: ${e.message}")
-                }
+                db.upsertMemIndex(row.id, out.title, out.status, row.ts, out.anchor, out.triggers)
             } else {
                 // 解析不出有效标题: 标记已尝试(anchor 写空串, 非 NULL), 不再进队列; 标题保留本地占位
-                try {
-                    db.upsertMemIndex(row.id, null, 0, row.ts, "", "")
-                } catch (e: Exception) {
-                    LogStore.w(LogStore.MEM, "索引占位标记失败 memId=${row.id}: ${e.message}")
-                }
+                db.upsertMemIndex(row.id, null, 0, row.ts, "", "")
             }
-            if (rows.size > 1) {
-                try { Thread.sleep(INDEX_API_GAP_MS) } catch (_: InterruptedException) {}
-            }
+            ItemOutcome.DONE
+        } catch (e: Exception) {
+            LogStore.w(LogStore.MEM, "索引写库失败 memId=${row.id}: ${e.message}")
+            ItemOutcome.FAILED
         }
-        return done
+    }
+
+    private fun markIndexTried(row: MemoryDb.PendingIndexRow) {
+        try {
+            db.upsertMemIndex(row.id, null, 0, row.ts, "", "")
+        } catch (e: Exception) {
+            LogStore.w(LogStore.MEM, "索引占位标记失败 memId=${row.id}: ${e.message}")
+        }
     }
 
     /** 索引解析结果: 一条记忆对应一行 */
@@ -278,25 +294,25 @@ object MemoryKeeper {
      * 单条记忆 -> 一行索引: 「标题|状态|触发词|锚点」。
      * 不与旧索引拼接、不整段覆盖, 从根上消除"索引条数忽 3 忽 5"和"删了记忆还在摘要里"的问题。
      */
-    private fun callIndexOne(content: String): IdxOut? {
-        if (content.isBlank()) return null
+    private fun callIndexOne(content: String, cfg: ModelSnapshot): IdxOut? {
         val text = content.take(MAX_INDEX_TEXT)
         val messages = JSONArray()
         messages.put(JSONObject().put("role", "system").put("content", PromptText.MEMORY_INDEX_SYSTEM))
         messages.put(JSONObject().put("role", "user").put("content", text))
 
         val body = JSONObject()
-        body.put("model", MemoryApiConfig.model())
+        body.put("model", cfg.model)
         body.put("messages", messages)
         body.put("temperature", 0.1)
 
+        // 地址/钥匙/模型/鉴权整套来自快照; 接口错误原样抛, 401/403 要靠状态码认
         val obj = ApiClient.postJson(
-            MemoryApiConfig.chatUrl(),
+            cfg.chatUrl,
             body.toString(),
-            headers = ApiClient.bearer(MemoryApiConfig.apiKey()),
+            headers = cfg.authHeaders(),
             connectMs = 20_000,
             readMs = 60_000,
-        ).getOrElse { throw RuntimeException("API 失败: ${it.message}") }
+        ).getOrElse { throw it }
         val content = obj.getJSONArray("choices").getJSONObject(0)
             .getJSONObject("message").getString("content").trim()
         // 辅助 AI token 统计: 有真实 usage 用真实值, 否则本地估算(仅成功请求计入)

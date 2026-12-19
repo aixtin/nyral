@@ -31,6 +31,7 @@ object KnowledgeSinker {
         if (sessionId == null) return
         if (messages.isEmpty()) return
         val app = context.applicationContext
+        BackgroundBackfill.init(app) // 配置错误黑名单跟后台补写共用一份
         executor.execute {
             try {
                 sinkOnce(app, sessionId, sessionBaseSeq, messages, toolTrace)
@@ -190,23 +191,22 @@ object KnowledgeSinker {
      * 返回 null 表示调用/解析失败(游标不动, 下轮重试)。
      */
     private fun callSinkAi(transcript: String, catalog: String): JSONObject? {
-        val url = ApiConfig.chatUrl()
-        val key = ApiConfig.apiKey()
-        if (key.isBlank()) {
-            Log.w(TAG, "no api key, skip sink")
+        // 整套主配置快照, 每条请求现拿一份。旧版地址/钥匙/模型/鉴权分五次读,
+        // 鉴权还判错了: x-api-key 拿自定义头名去发、自定义头反而落回 Bearer。
+        // 知识沉淀一直跟主对话走、不读辅助配置, 这个语义没动。
+        val cfg = ApiConfig.snapshot()
+        val skip = cfg.backgroundSkip()
+        if (skip != null) {
+            Log.w(TAG, "sink 跳过: " + BackgroundBackfill.skipText(skip) + " (" + cfg.logDesc() + ")")
             return null
         }
-        val model = ApiConfig.model()
-        val providerId = ApiConfig.providerId()
-        val authType = ApiConfig.authTypeOf(providerId)
-        val authHeader = ApiConfig.authHeaderOf(providerId)
-        val headers = when (authType) {
-            "x-api-key", "custom" -> mapOf(authHeader to key)
-            else -> ApiClient.bearer(key)
+        if (BackgroundBackfill.gate().isBlocked(cfg.fingerprint())) {
+            Log.w(TAG, "sink 跳过: 这套配置上次被接口拒了(401/403), 配置没变不再撞 (" + cfg.logDesc() + ")")
+            return null
         }
         val sys = PromptText.knowledgeSinkSystem(catalog)
         val body = JSONObject().apply {
-            put("model", model)
+            put("model", cfg.model)
             put("messages", org.json.JSONArray().apply {
                 put(JSONObject().put("role", "system").put("content", sys))
                 put(JSONObject().put("role", "user").put("content", "对话片段:\n$transcript"))
@@ -214,10 +214,19 @@ object KnowledgeSinker {
             put("temperature", 0.1)
             put("stream", false)
         }.toString()
-        val res = ApiClient.postJson(url, body, headers, readMs = SINK_TIMEOUT_MS).getOrElse { e ->
-            Log.w(TAG, "sink ai postJson failed: ${e.message}")
-            return null
-        }
+        val res = ApiClient.postJson(cfg.chatUrl, body, cfg.authHeaders(), readMs = SINK_TIMEOUT_MS)
+            .getOrElse { e ->
+                val code = BackgroundBackfill.configErrorCode(e)
+                if (code != null) {
+                    BackgroundBackfill.gate().block(cfg.fingerprint())
+                    Log.w(TAG, "sink 配置类错误 HTTP $code, 配置没变不再撞 (" + cfg.logDesc() + ")")
+                } else {
+                    // 临时错误不记黑名单: 游标不动, 下轮对话再试
+                    Log.w(TAG, "sink ai postJson failed: ${e.message} (" + cfg.logDesc() + ")")
+                }
+                return null
+            }
+        BackgroundBackfill.gate().clear(cfg.fingerprint())
         val content = res.optJSONArray("choices")
             ?.optJSONObject(0)
             ?.optJSONObject("message")

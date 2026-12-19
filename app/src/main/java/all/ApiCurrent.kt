@@ -74,6 +74,17 @@ internal fun apiConfigSetSelectedModel(id: String, model: String) {
 /** 拼出 /chat/completions 完整地址 */
 internal fun apiConfigChatUrl(): String = apiConfigBaseUrl().trimEnd('/') + "/chat/completions"
 
+/**
+ * 当前主配置的整套快照, 发请求的地方只许用它。
+ * 先读当前 id、再取一次 providers 列表, 找到的那个 Provider 对象本身是原子的:
+ * 读取途中用户切了模型, 拿到的也还是某一份完整配置, 不会地址是新厂商、钥匙是旧厂商。
+ * 上面 baseUrl()/apiKey()/model() 那几个单字段入口只剩界面展示在用, 别拿它们拼请求。
+ */
+internal fun apiConfigSnapshot(): ModelSnapshot {
+    val id = apiConfigProviderId()
+    return ModelSnapshot.fromProvider(id, apiConfigProviders().find { it.id == id })
+}
+
 /** 保存某个 ApiConfig.Provider 的配置，可选设为当前。
  *  models 非 null 时表示用户从"拉取模型"多选得到的子模型集合，直接写入；为 null 时沿用编辑前逻辑
  *  thinkingEffort 非 null 时覆盖思考强度档位；为 null 时保留原值
@@ -107,6 +118,8 @@ internal fun apiConfigSaveProvider(id: String, base: String, key: String, model:
     }
     apiConfigSaveProviders(list)
     if (setAsCurrent) apiConfigSetCurrent(id)
+    // 用户存了配置就当"再试一次", 别让后台还被旧的 401 黑名单挡着
+    BackgroundBackfill.onConfigSaved()
 }
 
 // ============ 鉴权方式读取 ============
@@ -156,9 +169,15 @@ internal fun apiConfigThinkingLevelsOf(id: String, model: String): List<String> 
  *  返回 null 表示该模型不支持思考开关/档位，调用方不传任何 thinking 参数（交模型默认）。
  *  支持关系按"供应商 label + 当前模型名"动态判断，不支持的厂商档位一律忽略兜底。 */
 internal fun apiConfigThinkingEffortParams(id: String, model: String, effort: String): JSONObject? {
-    if (effort == ApiConfig.THINK_AUTO) return null
     val p = apiConfigProviderById(id)
-    val label = (p?.label ?: "").lowercase()
+    return apiConfigThinkingParamsFor(p?.label ?: "", p?.defaultBase ?: "", model, effort)
+}
+
+/** 同上, 但判定只用传入的厂商名/地址/模型: 配置快照用它, 一轮任务中途切模型也换不了参数口径 */
+@Suppress("CyclomaticComplexMethod", "ReturnCount") // 存量厂商映射表原样搬过来, 只是判定输入改成快照字段
+internal fun apiConfigThinkingParamsFor(rawLabel: String, base: String, model: String, effort: String): JSONObject? {
+    if (effort == ApiConfig.THINK_AUTO) return null
+    val label = rawLabel.lowercase()
     val m = model.lowercase()
     return when {
         // OpenAI o 系：reasoning_effort low/medium/high；off/超高 不支持则忽略
@@ -177,7 +196,7 @@ internal fun apiConfigThinkingEffortParams(id: String, model: String, effort: St
         m.contains("qwen3") || label.contains("qwen") ->
             JSONObject().put("enable_thinking", effort != ApiConfig.THINK_OFF)
         // NVIDIA NIM（Nemotron 3.5 等）：reasoning_effort none/low/high（2026-12-15，官方文档实查）
-        label.contains("nvidia") || m.contains("nemotron") || (p?.defaultBase ?: "").lowercase().contains("nvidia") -> when (effort) {
+        label.contains("nvidia") || m.contains("nemotron") || base.lowercase().contains("nvidia") -> when (effort) {
             ApiConfig.THINK_OFF -> JSONObject().put("reasoning_effort", "none")
             ApiConfig.THINK_LOW -> JSONObject().put("reasoning_effort", "low")
             ApiConfig.THINK_ON, ApiConfig.THINK_MEDIUM, ApiConfig.THINK_HIGH, ApiConfig.THINK_ULTRA ->

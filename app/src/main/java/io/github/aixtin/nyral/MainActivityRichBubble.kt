@@ -138,7 +138,6 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
             if (activeAiHolder?.hasActiveTypewriter() == true) return@OnLongClickListener false
             val _key = if (rowSeq >= 0) rowSeq - sessionBaseSeq else messages.size.toLong() - 1 // RECALLSRC_FIX
             val _rsDbg = if (rowSeq < 0 && activeRecallSrcSeq != _key) null else recallSourceBySeq[_key]
-            LogStore.i(LogStore.MEM, "[recallsrc] get seq=" + rowSeq + " key=" + _key + " hit=" + (_rsDbg != null) + " keys=" + recallSourceBySeq.keys.toString()) // RECALLSRC_DBG
             openRawText(rawSeg, _rsDbg)
             true
         }

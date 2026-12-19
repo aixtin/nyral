@@ -36,27 +36,39 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
     } else null
     // 本轮实际执行过的工具名序列(保序去重), 结束按成败写入 PatternStore
     val toolSeqUsed = LinkedHashSet<String>()
+    // 一轮任务一份配置快照: 地址/钥匙/模型/鉴权/思考档位/能力整套同源, 工具循环、
+    // 断线重连、降级重跑全用它。用户中途切模型不会让任务跑到一半换脑子(更不会拼出
+    // 新厂商地址+旧厂商钥匙), 下一条消息自然拿新配置。
+    val cfg = ApiConfig.snapshot()
+    Log.i("LocalEngine", "本轮配置 " + cfg.logDesc())
+    if (cfg.apiKey.isBlank() && !cfg.isLocal) {
+        // 2026-11-08: 区分“真没配”与“配置读不出来”(Keystore 解密失败会静默回退预设)
+        val msg = if (ApiConfig.loadFailed) {
+            "模型配置读取失败(密钥库异常), 请到「设置 → 模型配置」重新填写 API Key"
+        } else {
+            "未配置 API Key, 请先到「设置 → 模型配置」填写"
+        }
+        cb.onError(msg)
+        return
+    }
+    if (cfg.isLocal) {
+        cb.onError("本地 GGUF 推理引擎待接入，请先在模型配置中切换回 API 模型")
+        return
+    }
+    if (cfg.baseUrl.isBlank() || cfg.model.isBlank()) {
+        // 以前没填地址/模型会兜底成 DeepSeek 的, 拿用户别家的钥匙去敲门; 现在直接说清缺什么
+        cb.onError("模型配置不完整(接口地址或模型名没填), 请到「设置 → 模型配置」补齐")
+        return
+    }
     while (true) {
     try {
         McpClientManager.ensureLoaded(context)
-        if (ApiConfig.apiKey().isBlank() && !ApiConfig.isCurrentLocal()) {
-            // 2026-11-08: 区分“真没配”与“配置读不出来”(Keystore 解密失败会静默回退预设)
-            val msg = if (ApiConfig.loadFailed) {
-                "模型配置读取失败(密钥库异常), 请到「设置 → 模型配置」重新填写 API Key"
-            } else {
-                "未配置 API Key, 请先到「设置 → 模型配置」填写"
-            }
-            cb.onError(msg)
-            return
-        }
-        if (ApiConfig.isCurrentLocal()) {
-            cb.onError("本地 GGUF 推理引擎待接入，请先在模型配置中切换回 API 模型")
-            return
-        }
         // 记忆按需拉取(2026-12-14): 不再每轮预判+预注入。旧记忆抢在当前语境前面污染回答
         // ("记忆错乱/结尾清点待办"的主要来源); system 里已写明规则, 由模型自己调 memory_search 查证。
         val interruptHint = InterruptMemo.take(context)
-        val messages = buildRouteMessages(context, history, attachments, patHint = patHint, interruptHint = interruptHint)
+        val messages = buildRouteMessages(
+            context, cfg, history, attachments, patHint = patHint, interruptHint = interruptHint
+        )
         var toolCount = 0
         var retriedEmpty = false
         // 文本协议降级模式下已注入完整 schema 的工具集
@@ -70,7 +82,7 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
                 cb.onDone(scrubXmlLeak(full.toString()))
                 return
             }
-            val res = streamOnce(context, messages, cb, hotLoaded, taskId = taskId)
+            val res = streamOnce(context, cfg, messages, cb, hotLoaded, taskId = taskId)
             // 弱网续跑: 流中断但已有部分输出 -> 携带已输出内容让模型从断点续写, 不重来不静默
             if (res.interrupted && res.accumulated.isNotBlank()) {
                 attempt++
@@ -96,7 +108,9 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
                     Log.i("Nyral", "BudgetExhaustedSummary")
                     val finalMsg = PromptText.budgetExhausted(MAX_TOOL_CALLS)
                     messages.put(JSONObject().put("role", "user").put("content", finalMsg))
-                    val resFinal = streamOnce(context, messages, cb, hotLoaded, forceNoTools = true, taskId = taskId)
+                    val resFinal = streamOnce(
+                        context, cfg, messages, cb, hotLoaded, forceNoTools = true, taskId = taskId
+                    )
                     val finalText = resFinal.accumulated.trim()
                     if (finalText.isNotBlank()) {
                         full.append(capOut(finalText))
@@ -130,7 +144,7 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
                     execResults.add(name to result)
                     toolSeqUsed.add(name)
                     // 上下文瘦身仅文本协议模式用; 原生模式的 schema 在 tools 字段, 此处仅兜底补全
-                    val schemaHint = if (!toolsDegradedNow() && injectedTools.add(name)) "" else {
+                    val schemaHint = if (!toolsDegradedNow(cfg) && injectedTools.add(name)) "" else {
                         toolRegistry.find { it.name == name }?.let { spec ->
                             "[参数说明:$name] ${spec.desc}\n参数格式: ${spec.params}"
                         } ?: McpClientManager.spec(name)?.let { (n, d, p) ->
@@ -166,10 +180,9 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
                     }
                 }
                 // 无对应能力时不发字节, 改为注入能力边界提示(避免非视觉/非音频模型收到媒体占位符误判通道故障)
-                val curPid = ApiConfig.providerId()
-                val curModel = ApiConfig.model()
-                val canSeeImage = ApiConfig.modelHasCap(curPid, curModel, ApiConfig.CAP_IMAGE)
-                val canHearAudio = ApiConfig.modelHasCap(curPid, curModel, ApiConfig.CAP_AUDIO)
+                val curModel = cfg.model
+                val canSeeImage = cfg.hasCap(ApiConfig.CAP_IMAGE)
+                val canHearAudio = cfg.hasCap(ApiConfig.CAP_AUDIO)
                 for ((vName, vResult) in execResults) {
                     if ((vName == "pdf_page" || vName == "image_view") && vResult.contains(" FRAME:data:image/jpeg;base64,")) {
                         if (canSeeImage) {

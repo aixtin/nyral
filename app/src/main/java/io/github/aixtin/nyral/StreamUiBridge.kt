@@ -210,7 +210,6 @@ internal class StreamUiBridge(
                     val _rsKey = (activity.messages.size - 1).coerceAtLeast(0).toLong()
                     activity.activeRecallSrcSeq = _rsKey
                     roundSrc?.let { activity.recallSourceBySeq[_rsKey] = it }
-                    LogStore.i(LogStore.MEM, "[recallsrc] put key=" + activity.messages.size + " src=" + (roundSrc ?: "null")) // RECALLSRC_DBG
                     activity.discardStreamingDraft()
                     session.setAiStage(0)
                     activity.updateJumpFab()

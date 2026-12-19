@@ -31,7 +31,7 @@ internal fun MainActivity.showMoreSheet() {
 
     fun rebuild() {
         box.removeAllViews()
-        val caps = ApiConfig.modelCapabilities(ApiConfig.providerId(), ApiConfig.model())
+        val caps = ApiConfig.snapshot().capabilities
         val cameraOk = hasUsableCamera()
         val albumOk = ApiConfig.CAP_IMAGE in caps || ApiConfig.CAP_VIDEO in caps
 

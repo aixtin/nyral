@@ -43,11 +43,8 @@ internal fun GuideActivity.testConnection(p: ApiConfig.Provider) {
                 .readTimeout(5, TimeUnit.SECONDS)
                 .build()
             val reqB = Request.Builder().url(p.defaultBase.trimEnd('/') + "/models")
-            when (p.authType) {
-                "x-api-key" -> reqB.header("x-api-key", key)
-                "header" -> reqB.header(p.authHeader.ifBlank { "Authorization" }, key)
-                else -> reqB.header("Authorization", "Bearer $key")
-            }
+            ModelSnapshot.authHeadersFor(p.authType, p.authHeader, key)
+                .forEach { (k, v) -> reqB.header(k, v) }
             client.newCall(reqB.build()).execute().use { resp ->
                 ok = resp.code in 200..299
                 if (!ok) {
@@ -199,11 +196,8 @@ internal fun GuideActivity.fetchModelsFromNetwork(p: ApiConfig.Provider, key: St
         .readTimeout(5, TimeUnit.SECONDS)
         .build()
     val reqB = Request.Builder().url(p.defaultBase.trimEnd('/') + "/models")
-    when (p.authType) {
-        "x-api-key" -> reqB.header("x-api-key", key)
-        "header" -> reqB.header(p.authHeader.ifBlank { "Authorization" }, key)
-        else -> reqB.header("Authorization", "Bearer $key")
-    }
+    ModelSnapshot.authHeadersFor(p.authType, p.authHeader, key)
+        .forEach { (k, v) -> reqB.header(k, v) }
     val body = client.newCall(reqB.build()).execute().use { resp ->
         if (resp.code in 200..299) resp.body?.string() else null
     }

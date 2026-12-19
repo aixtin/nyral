@@ -3,28 +3,21 @@ package io.github.aixtin.nyral
 import org.json.JSONArray
 import org.json.JSONObject
 import android.content.Context
-import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * DiaryWriter: 记忆日记生成器。
  * 每天一次辅助模型调用, 把当天记忆写成 Nyral 的日记页(第一人称、猫格、记「我们」的日子)。
  * diary_pages 是纯派生物: 生成失败不标记, 下次触发自动重试, 无状态自愈。
+ *
+ * 什么时候跑、跑多少不归它管了: [MemoryKeeper] 一轮补写里先叫它写最近的几天,
+ * 再把剩下的预算给索引精修。以前它有自己的线程, 一启动就把全部历史从最旧开始逐日写完,
+ * 跟索引精修互不通气, 90 天旧库首启能排出约 300 次调用。
  */
 object DiaryWriter {
 
     private const val DAY_API_GAP_MS = 500L   // 相邻两天生成的间隔
     private const val MAX_DAY_TEXT = 12_000   // 单日输入上限(字符)
-    private const val MAX_FAILS = 3           // 连续 API 异常中断本轮, 防空转烧额度
 
-    // 独立单线程: 与归档/索引线程互不干扰; 低优先级避免抢 CPU
-    private val executor = Executors.newSingleThreadExecutor { r ->
-        Thread(r, "diary-writer").apply {
-            isDaemon = true
-            priority = Thread.MIN_PRIORITY
-        }
-    }
-    private val running = AtomicBoolean(false)
     private lateinit var appContext: Context
     private lateinit var db: MemoryDb
 
@@ -34,71 +27,73 @@ object DiaryWriter {
         db = MemoryDb(appContext)
     }
 
-    /** 归档后由 MemoryKeeper 调用: 把本批涉及的日期排进队列 */
-    fun enqueue(dates: Collection<String>) {
-        if (dates.isEmpty()) return
-        executor.execute { refresh() }
-    }
-
-    /** 扫描过期日期并逐日生成; 可重入, 正在跑时直接返回 */
-    fun refresh() {
-        if (!running.compareAndSet(false, true)) return
-        executor.execute {
-            try {
-                val dates = try { db.staleDiaryDates() } catch (e: Exception) {
-                    LogStore.w(LogStore.MEM, "日记过期日期扫描失败: ${e.message}")
-                    return@execute
-                }
-                if (dates.isEmpty()) return@execute
-                LogStore.i(LogStore.MEM, "日记待生成 ${dates.size} 天: $dates")
-                var fails = 0
-                for (d in dates) {
-                    val ok = try {
-                        writeDay(d)
-                    } catch (e: Exception) {
-                        LogStore.w(LogStore.MEM, "日记生成异常 $d: ${e.message}")
-                        false
-                    }
-                    if (ok) {
-                        fails = 0
-                    } else {
-                        fails++
-                        if (fails >= MAX_FAILS) {
-                            LogStore.w(LogStore.MEM, "日记生成连续失败 $fails 次, 本轮中断(下次触发继续)")
-                            break
-                        }
-                    }
-                    try { Thread.sleep(DAY_API_GAP_MS) } catch (_: InterruptedException) {}
-                }
-            } catch (e: Exception) {
-                LogStore.w(LogStore.MEM, "日记生成失败: ${e.message}")
-            } finally {
-                running.set(false)
-            }
+    /**
+     * 写这一轮该写的日记: 欠账里最近的 [BackgroundBackfill.DIARY_PER_ROUND] 天, 今天不写。
+     * 没写完的下次启动或归档接着补, 队列就是 diary_pages 缺哪天, 不用额外记进度。
+     */
+    @Suppress("ReturnCount") // 扫描失败/没欠账/跑完 各一条出口
+    internal fun runRound(round: BackfillRound): SectionResult {
+        val stale = try { db.staleDiaryDates() } catch (e: Exception) {
+            LogStore.w(LogStore.MEM, "日记过期日期扫描失败: ${e.message}")
+            return SectionResult(0, BackfillStop.NONE)
         }
+        val today = BackgroundBackfill.today()
+        val backlog = BackgroundBackfill.diaryBacklog(stale, today)
+        if (backlog.isEmpty()) return SectionResult(0, BackfillStop.NONE)
+        val planned = backlog.take(BackgroundBackfill.DIARY_PER_ROUND)
+        LogStore.i(
+            LogStore.MEM,
+            "日记欠账 ${backlog.size} 天, 本轮补最近 ${planned.size} 天" +
+                "(${planned.first()} 往前, 今天不写)"
+        )
+        val result = BackgroundBackfill.runSection(
+            round, "日记补写", planned, DAY_API_GAP_MS, { it }
+        ) { date, cfg -> writeDay(date, cfg) }
+        if (result.done > 0) {
+            LogStore.i(LogStore.MEM, "日记本轮写成 ${result.done} 天, 还剩 ${backlog.size - result.done} 天")
+        }
+        return result
     }
 
-    /** 单日生成: 取当天记忆 -> 辅助模型 -> 解析 JSON -> 落库; 失败返回 false(不标记, 下次重试) */
-    private fun writeDay(date: String): Boolean {
-        val text = try { db.diaryDayText(date) } catch (e: Exception) { return false }
-        if (text.isBlank()) return false
+    /** 日记页提示用: 还欠多少天(今天不算)。查不到就当 0, 提示宁可不出也别报错 */
+    internal fun backlogDays(context: Context): Int = try {
+        BackgroundBackfill.diaryBacklog(
+            MemoryDb(context).staleDiaryDates(), BackgroundBackfill.today()
+        ).size
+    } catch (e: Exception) {
+        LogStore.w(LogStore.MEM, "日记欠账查询失败: ${e.message}")
+        0
+    }
+
+    /**
+     * 单日生成: 取当天记忆 -> 辅助模型 -> 解析 JSON -> 落库。
+     * 配置整套来自 [cfg] 这份快照; 接口错误原样抛上去, 401/403 要靠状态码认,
+     * 包一层 RuntimeException 就认不出来了。解析不出日记算这条失败, 不标记, 下轮再试。
+     */
+    @Suppress("ReturnCount") // 取原文失败/原文空/解析不出/写成, 每种结果预算口径都不一样
+    private fun writeDay(date: String, cfg: ModelSnapshot): ItemOutcome {
+        val text = try { db.diaryDayText(date) } catch (e: Exception) {
+            LogStore.w(LogStore.MEM, "日记取原文失败 $date: ${e.message}")
+            return ItemOutcome.NO_CALL
+        }
+        if (text.isBlank()) return ItemOutcome.NO_CALL
 
         val messages = JSONArray()
         messages.put(JSONObject().put("role", "system").put("content", PromptText.MEMORY_DIARY_SYSTEM))
         messages.put(JSONObject().put("role", "user").put("content", text.take(MAX_DAY_TEXT)))
 
         val body = JSONObject()
-        body.put("model", MemoryApiConfig.model())
+        body.put("model", cfg.model)
         body.put("messages", messages)
         body.put("temperature", 0.7)
 
         val obj = ApiClient.postJson(
-            MemoryApiConfig.chatUrl(),
+            cfg.chatUrl,
             body.toString(),
-            headers = ApiClient.bearer(MemoryApiConfig.apiKey()),
+            headers = cfg.authHeaders(),
             connectMs = 20_000,
             readMs = 60_000,
-        ).getOrElse { throw RuntimeException("API 失败: ${it.message}") }
+        ).getOrElse { throw it }
         val raw = obj.getJSONArray("choices").getJSONObject(0)
             .getJSONObject("message").getString("content").trim()
         // 辅助 AI token 统计: 有真实 usage 用真实值, 否则本地估算(仅成功请求计入)
@@ -115,10 +110,14 @@ object DiaryWriter {
             )
         }
 
-        val out = parseDiary(raw) ?: return false
+        val out = parseDiary(raw)
+        if (out == null) {
+            LogStore.w(LogStore.MEM, "日记解析不出 $date, 留队列下轮再试 (" + cfg.logDesc() + ")")
+            return ItemOutcome.FAILED
+        }
         db.upsertDiaryPage(date, out.first, out.second, out.third)
         LogStore.i(LogStore.MEM, "日记已生成: $date「${out.first}」")
-        return true
+        return ItemOutcome.DONE
     }
 
     /** 解析模型输出: 剥 markdown 围栏, 取第一个 { 到最后一个 }; prose/daylog 缺省给空数组 */

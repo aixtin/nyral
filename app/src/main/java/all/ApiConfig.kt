@@ -141,8 +141,11 @@ object ApiConfig {
     /** 设置某供应商当前选中的子模型 */
     fun setSelectedModel(id: String, model: String) = apiConfigSetSelectedModel(id, model)
 
-    /** 拼出 /chat/completions 完整地址 */
+    /** 拼出 /chat/completions 完整地址(仅界面/调试展示; 发请求用 snapshot, 单字段拼请求会拼出怪物配置) */
     fun chatUrl(): String = apiConfigChatUrl()
+
+    /** 当前主配置的整套快照: 地址/钥匙/模型/鉴权/厂商永远同源, 发请求只许用它 */
+    internal fun snapshot(): ModelSnapshot = apiConfigSnapshot()
 
     /** 保存某个 Provider 的配置，可选设为当前 */
     fun saveProvider(id: String, base: String, key: String, model: String, setAsCurrent: Boolean, models: List<String>? = null, thinkingEffort: String? = null, capabilities: Set<String>? = null, modelCaps: Map<String, Set<String>>? = null, authType: String? = null, authHeader: String? = null) =

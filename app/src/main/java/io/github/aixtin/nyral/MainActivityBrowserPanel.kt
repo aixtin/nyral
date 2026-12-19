@@ -3,7 +3,7 @@ package io.github.aixtin.nyral
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
 /** 当前模型是否支持语音输入: 预设=内置能力表, 手动=用户配置勾选(与附件弹窗能力判断同一来源) */
 internal fun MainActivity.currentModelSupportsVoice(): Boolean =
-    ApiConfig.modelHasCap(ApiConfig.providerId(), ApiConfig.model(), ApiConfig.CAP_AUDIO)
+    ApiConfig.snapshot().hasCap(ApiConfig.CAP_AUDIO)
 
 /** 面板入口按钮: 展开右侧汉堡面板(引擎管理/登录数据/URL); 浏览器未开先开再展开, 已开直接展开, 已展开则收起 */
 internal fun MainActivity.toggleBrowserPanel() {

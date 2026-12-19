@@ -27,14 +27,18 @@ internal fun apiConfigCapLabel(ctx: Context, cap: String): String = when (cap) {
 /** 某供应商/模型支持的能力集合（文件上传选项/工具开关按此渲染）。
  *  优先级: 手动模型级勾选 modelCaps[model] → 预设内置表/启发式 → 供应商级勾选兜底 → 手动默认仅文本 */
 internal fun apiConfigModelCapabilities(id: String, model: String): Set<String> {
-    val p = apiConfigProviderById(id)
-    if (p == null) return apiConfigDefaultCaps()
+    val p = apiConfigProviderById(id) ?: return apiConfigDefaultCaps()
+    return apiConfigCapabilitiesFor(p, model)
+}
+
+/** 同上, 但只看传入的这一个 Provider 对象: 配置快照用它, 保证能力和地址/钥匙/模型同源 */
+internal fun apiConfigCapabilitiesFor(p: ApiConfig.Provider, model: String): Set<String> {
     val caps = p.modelCaps[model]
-    if (caps != null && caps.isNotEmpty()) return caps
-    if (!p.isPreset) {
-        return if (p.capabilities.isNotEmpty()) p.capabilities else setOf(ApiConfig.CAP_TEXT)
+    return when {
+        caps != null && caps.isNotEmpty() -> caps
+        !p.isPreset -> p.capabilities.ifEmpty { setOf(ApiConfig.CAP_TEXT) }
+        else -> apiConfigPresetCapabilities(p, model)
     }
-    return apiConfigPresetCapabilities(p, model)
 }
 
 internal fun apiConfigDefaultCaps(): Set<String> = setOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_TOOL)

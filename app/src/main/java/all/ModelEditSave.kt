@@ -16,7 +16,9 @@ import kotlin.math.ceil
  *  配置错误(401/403/404/400) -> canSave=false 阻止保存;
  *  余额不足(402/insufficient/balance) -> canSave=true 放行但提示;
  *  网络异常/超时 -> canSave=true 放行但提示无法验证. */
-internal fun ModelEditActivity.testConnectivity(base: String, key: String, model: String): ModelEditActivity.TestResult {
+// 测的是表单里还没保存的值, 所以不用已保存配置的快照; 但整套在主线程一次取齐再进线程, 中途改表单也拼不乱
+@Suppress("CyclomaticComplexMethod") // 存量: 余额/配置错/网络错的分型判定, 这轮只换了鉴权头来源
+internal fun ModelEditActivity.testConnectivity(base: String, model: String, headers: Map<String, String>): ModelEditActivity.TestResult {
     val body = JSONObject().apply {
         put("model", model)
         put("messages", JSONArray().put(JSONObject().apply {
@@ -28,7 +30,7 @@ internal fun ModelEditActivity.testConnectivity(base: String, key: String, model
     }
     val result = ApiClient.postJson(
         "$base/chat/completions", body.toString(),
-        headers = authHeaders(key),
+        headers = headers,
         connectMs = 10_000, readMs = 20_000,
     )
     return when {
@@ -58,9 +60,10 @@ internal fun ModelEditActivity.saveWithTest(setAsCurrent: Boolean, successMsg: S
         Toast.makeText(this, getString(R.string.toast_fill_base_and_model), Toast.LENGTH_SHORT).show()
         return
     }
+    val headers = authHeaders(key)
     Toast.makeText(this, getString(R.string.toast_testing), Toast.LENGTH_SHORT).show()
     Thread {
-        val res = testConnectivity(base, key, model)
+        val res = testConnectivity(base, model, headers)
         uiScope.launch {
             if (!res.canSave) {
                 Toast.makeText(this@saveWithTest, getString(R.string.toast_test_fail, res.message), Toast.LENGTH_LONG).show()

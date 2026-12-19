@@ -211,8 +211,15 @@ object LocalEngine {
     @Volatile
     internal var toolsBackoffMs = 0L
 
+    // 存量流式状态机: 这轮只把配置来源换成快照参数, 没动解析逻辑; 拆分仍待真机回归兜底
+    @Suppress(
+        "LongMethod", "CyclomaticComplexMethod", "NestedBlockDepth",
+        "ThrowsCount", "LongParameterList"
+    )
     internal fun streamOnce(
         context: Context,
+        // 本轮任务的配置快照: 工具循环、断线重连、降级重跑全用它, 中途切模型不换脑子
+        cfg: ModelSnapshot,
         messages: JSONArray,
         cb: Callback,
         hotLoaded: Set<String>,
@@ -220,14 +227,15 @@ object LocalEngine {
         taskId: Long = 0L
     ): StreamResult {
         val body = JSONObject()
-        body.put("model", ApiConfig.model())
+        body.put("model", cfg.model)
         body.put("messages", messages)
         // temperature(2026-12-14): 聊天/Agent 双模式取消, 同一个人格既闲聊也干活, 不再按模式分档;
         // 取 0.45 兼顾口语自然度与命令/参数的稳定性。
         body.put("temperature", 0.45)
         body.put("stream", true)
         // 原生 function calling: 请求携带 tools(模型支持时); probe 失败过则降级纯文本
-        val useTools = !toolsDegradedNow() && !forceNoTools
+        val useTools = !toolsDegradedNow(cfg) && !forceNoTools
+        val thinkingOff = cfg.thinkingEffort == ApiConfig.THINK_OFF
         // 请求侧工具白名单(批次D-2): 下发的 tools 数组既是模型可调用清单, 也是净化器壳识别白名单的唯一来源
         var issuedNames: Set<String> = emptySet()
         if (useTools) {
@@ -239,11 +247,11 @@ object LocalEngine {
             Log.d("Nyral", "请求侧白名单: tools=${issuedNames.size} tool_choice=auto")
         }
         // 默认厂商支持流式返回真实 usage(最后一块); 其余厂商未知, 不加避免报错, 靠本地估算
-        if (ApiConfig.providerId() == "deepseek") {
+        if (cfg.providerId == "deepseek") {
             body.put("stream_options", JSONObject().put("include_usage", true))
         }
         // 思考强度: 六档按当前供应商/模型映射厂商参数; 不支持/自动 时返回 null 不传
-        ApiConfig.thinkingEffortParams(ApiConfig.providerId(), ApiConfig.model(), ApiConfig.thinkingEffortOf(ApiConfig.providerId()))?.let { params ->
+        cfg.thinkingParams()?.let { params ->
             val keys = params.keys()
             while (keys.hasNext()) {
                 val k = keys.next()
@@ -256,13 +264,9 @@ object LocalEngine {
         var usedCompletion = 0L
 
         val reqBuilder = Request.Builder()
-            .url(ApiConfig.chatUrl())
+            .url(cfg.chatUrl)
             .post(body.toString().toRequestBody("application/json".toMediaType()))
-        when (ApiConfig.authTypeOf(ApiConfig.providerId())) {
-            "x-api-key" -> reqBuilder.header("x-api-key", ApiConfig.apiKey())
-            "header" -> reqBuilder.header(ApiConfig.authHeaderOf(ApiConfig.providerId()), ApiConfig.apiKey())
-            else -> reqBuilder.header("Authorization", "Bearer ${ApiConfig.apiKey()}")
-        }
+        cfg.authHeaders().forEach { (k, v) -> reqBuilder.header(k, v) }
         // 定时岗位任务来源标识(2026-10-13): 静默执行带 taskId, 远端可识别请求归属
         if (taskId > 0L) reqBuilder.header("X-Nyral-Task-ID", taskId.toString())
         val call = streamClient.newCall(reqBuilder.build())
@@ -360,20 +364,20 @@ object LocalEngine {
 
             // 4xx 中疑似"不支持 tools/function calling"的报错 -> 降级纯文本模式重试一次
             if (code in 400..499 && useTools && looksLikeToolsUnsupported(err)) {
-                markToolsUnsupported()
+                markToolsUnsupported(cfg)
                 Log.w("Nyral", "provider 不支持 tools, 降级文本协议: ${err.take(200)}")
                 throw NoToolsException("PROVIDER_NO_TOOLS")
             }
             // 视频直发被拒(2026-10-26): 请求里带 video_url 且 4xx -> 记下该 provider|model 组合,
             // 立即重跑; 重跑时附件改发索引卡, 由 AI 调 file_export 导出(附件已落库, 不丢内容)
             if (code in 400..499 && hasVideoPart(messages)) {
-                videoDirectDisabledKey = ApiConfig.providerId() + "|" + ApiConfig.model()
+                videoDirectDisabledKey = cfg.combo
                 Log.w("Nyral", "video_url 直发被拒($code), 降级抽帧: ${err.take(200)}")
                 throw VideoDirectRejectedException("VIDEO_DIRECT_REJECTED")
             }
             // 音频直发被拒(2026-10-26): 请求里带 input_audio 且 4xx -> 记组合, 重跑改走 audio_read 索引卡
             if (code in 400..499 && hasAudioPart(messages)) {
-                audioDirectDisabledKey = ApiConfig.providerId() + "|" + ApiConfig.model()
+                audioDirectDisabledKey = cfg.combo
                 Log.w("Nyral", "input_audio 直发被拒($code), 降级 audio_read: ${err.take(200)}")
                 throw VideoDirectRejectedException("AUDIO_DIRECT_REJECTED")
             }
@@ -548,7 +552,7 @@ object LocalEngine {
                             if (mode == MODE_CONTENT) sink("\n")
                             continue
                         }
-                        val stop = processRow(row, mode, cb, { m -> mode = m }) { s -> sink(s) }
+                        val stop = processRow(thinkingOff, row, mode, cb, { m -> mode = m }) { s -> sink(s) }
                         if (stop != null) {
                             // 原生名称归一: 文本协议也可能输出带引号/引用的工具名
                             toolCalls.add(stop)
@@ -646,7 +650,7 @@ object LocalEngine {
                     // 批次 C: 断链残余一律过净化器, 泄漏块不会漏成裸标签
                     sink(tail)
                 } else {
-                    val stop = processRow(tail.trimEnd(), mode, cb, { m -> mode = m }) { s -> sink(s) }
+                    val stop = processRow(thinkingOff, tail.trimEnd(), mode, cb, { m -> mode = m }) { s -> sink(s) }
                     if (stop != null) {
                         toolCalls.add(stop)
                         toolCallIds.add("txt_${toolCalls.size}")
@@ -674,7 +678,7 @@ object LocalEngine {
             if (useTools) {
                 sink(tail)
             } else {
-                val stop = processRow(tail.trimEnd(), mode, cb, { m -> mode = m }) { s -> sink(s) }
+                val stop = processRow(thinkingOff, tail.trimEnd(), mode, cb, { m -> mode = m }) { s -> sink(s) }
                 if (stop != null) {
                     toolCalls.add(stop)
                     toolCallIds.add("txt_${toolCalls.size}")

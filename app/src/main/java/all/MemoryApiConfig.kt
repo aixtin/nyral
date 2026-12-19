@@ -5,8 +5,10 @@ import android.content.SharedPreferences
 
 /**
  * 记忆辅助模型配置（独立于主对话 API）。
- * - 供 MemoryKeeper 生成 summary 主题索引的辅助调用。
- * - 未启用 / 配置不完整时自动回退主对话 ApiConfig（保底机制，行为与旧版完全一致）。
+ * - 供后台补写（日记、索引精修）使用；知识沉淀跟主对话走，不读这里。
+ * - 取配置只有一个入口 [snapshot]：独立配置启用且齐全才整套用它，缺任何一样整套回退主对话。
+ *   旧版 model()/chatUrl()/apiKey() 三个入口各读一次、各回退一次，缺个钥匙就会拿主配置的
+ *   钥匙去敲辅助的地址，已经删掉，别再加回来。
  */
 object MemoryApiConfig {
     private const val PREF = "mem_api_config"
@@ -15,6 +17,8 @@ object MemoryApiConfig {
     private const val K_BASE = "base"
     private const val K_KEY = "key"
     private const val K_MODEL = "model"
+    private const val K_AUTH_TYPE = "auth_type"
+    private const val K_AUTH_HEADER = "auth_header"
 
     @Volatile private var app: Context? = null
 
@@ -29,36 +33,41 @@ object MemoryApiConfig {
         val label: String,
         val base: String,
         val key: String,
-        val model: String
-    )
+        val model: String,
+        // 辅助配置以前没有鉴权方式，后台一律写死 Bearer；老配置读出来默认还是 bearer，行为不变
+        val authType: String = "bearer",
+        val authHeader: String = "Authorization"
+    ) {
+        /** 齐全到能整套用：启用 + 地址/钥匙/模型都有 */
+        val isComplete: Boolean
+            get() = enabled && base.isNotBlank() && key.isNotBlank() && model.isNotBlank()
+    }
 
     fun load(): Config {
         val p = prefs() ?: return Config(false, "", "", "", "")
-        val rawKey = p.getString(K_KEY, "") ?: ""
+        // 一次把整张表拿出来再拆字段：逐个 getString 中间用户存了新配置，会读到半套旧的半套新的
+        val all = p.all
+        fun str(k: String): String = all[k] as? String ?: ""
+        val rawKey = str(K_KEY)
         // 安全加固: 辅助模型 Key 加密落盘; 旧明文兼容(解密失败按明文, 并迁移为加密)
         val decrypted = app?.let { Secrets.decrypt(rawKey) }
         val key = if (rawKey.isEmpty()) "" else decrypted ?: rawKey
-        if (rawKey.isNotEmpty() && decrypted == null) {
-            runCatching {
-                save(Config(
-                    p.getBoolean(K_ENABLED, false),
-                    p.getString(K_LABEL, "") ?: "",
-                    p.getString(K_BASE, "") ?: "",
-                    key,
-                    p.getString(K_MODEL, "") ?: ""
-                ))
-            }
-        }
-        return Config(
-            p.getBoolean(K_ENABLED, false),
-            p.getString(K_LABEL, "") ?: "",
-            p.getString(K_BASE, "") ?: "",
+        val cfg = Config(
+            all[K_ENABLED] as? Boolean ?: false,
+            str(K_LABEL),
+            str(K_BASE),
             key,
-            p.getString(K_MODEL, "") ?: ""
+            str(K_MODEL),
+            str(K_AUTH_TYPE).ifBlank { "bearer" },
+            str(K_AUTH_HEADER).ifBlank { "Authorization" }
         )
+        if (rawKey.isNotEmpty() && decrypted == null) {
+            runCatching { save(cfg, userAction = false) }
+        }
+        return cfg
     }
 
-    fun save(c: Config) {
+    fun save(c: Config, userAction: Boolean = true) {
         try {
             prefs()?.edit()?.apply {
                 putBoolean(K_ENABLED, c.enabled)
@@ -66,23 +75,24 @@ object MemoryApiConfig {
                 putString(K_BASE, c.base)
                 putString(K_KEY, app?.let { Secrets.encrypt(c.key) } ?: c.key)
                 putString(K_MODEL, c.model)
+                putString(K_AUTH_TYPE, c.authType)
+                putString(K_AUTH_HEADER, c.authHeader)
             }?.apply()
         } catch (e: Exception) {
             LogStore.e("SEC", "MemoryApiConfig save failed, skip disk write: " + (e.message ?: e.javaClass.simpleName))
         }
+        // 用户存了配置就当"再试一次"；旧明文迁移那种内部重存不算，别把黑名单悄悄清了
+        if (userAction) BackgroundBackfill.onConfigSaved()
     }
 
     /** 独立配置是否真正可用（启用 + base/key/model 齐全） */
-    fun isActive(): Boolean {
-        val c = load()
-        return c.enabled && c.base.isNotBlank() && c.key.isNotBlank() && c.model.isNotBlank()
-    }
+    fun isActive(): Boolean = load().isComplete
 
     /** 设置页副标题用：当前生效的辅助配置描述 */
     fun statusText(): String {
         val a = app ?: return ""
         val c = load()
-        return if (isActive()) {
+        return if (c.isComplete) {
             if (c.label.isNotBlank()) a.getString(R.string.mem_enabled_label, c.label, c.model.trim())
             else a.getString(R.string.mem_enabled, c.model.trim())
         } else {
@@ -90,22 +100,10 @@ object MemoryApiConfig {
         }
     }
 
-    // ---- 供 MemoryKeeper 使用：优先独立配置，否则回退主对话配置（保底=原机制） ----
-
-    fun model(): String {
-        val c = load()
-        return if (c.enabled && c.model.isNotBlank()) c.model.trim() else ApiConfig.model()
-    }
-
-    fun chatUrl(): String {
-        val c = load()
-        return if (c.enabled && c.base.isNotBlank()) {
-            c.base.trim().trimEnd('/') + "/chat/completions"
-        } else ApiConfig.chatUrl()
-    }
-
-    fun apiKey(): String {
-        val c = load()
-        return if (c.enabled && c.key.isNotBlank()) c.key.trim() else ApiConfig.apiKey()
-    }
+    /**
+     * 后台补写这一条请求要用的整套配置。辅助配置只读一次，主配置也只读一次，
+     * 二选一整套用，不拼。调用方每条请求开跑时拿一份新的，用户中途切模型下一条就跟上。
+     */
+    internal fun snapshot(): ModelSnapshot =
+        ModelSnapshot.resolveBackground(load(), ApiConfig.snapshot())
 }

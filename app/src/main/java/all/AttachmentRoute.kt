@@ -27,7 +27,7 @@ internal fun AttachmentSender.buildVideoAttachment(uri: Uri, mime: String, name:
     }
     // 直发判定(2026-10-26): 模型支持视频输入 + (用户强制直发 或 文件/时长在阈值内) -> 内联 video_url 直发;
     // 否则只发索引卡, 由 AI 按需 video_frame 抽帧(几百 KB), 避免大视频上传超时/内存溢出/服务端时长上限
-    val canVideo = ApiConfig.modelHasCap(ApiConfig.providerId(), ApiConfig.model(), ApiConfig.CAP_VIDEO)
+    val canVideo = ApiConfig.snapshot().hasCap(ApiConfig.CAP_VIDEO)
     val sizeOk = size in 1..SMALL_VIDEO_BYTES
     val durOk = durMs <= 0L || durMs <= SMALL_VIDEO_SEC // 时长未知(retriever 失败)时以大小为准
     // 编码闸门(2026-11-23): 仅 H.264 直发; HEVC/AV1/VP9/取不到编码 一律走本地抽帧链路, 避免服务端 400
@@ -81,7 +81,7 @@ internal fun AttachmentSender.imageAttachments(uri: Uri, name: String, real: Str
 /** 图片附件统一出口(2026-10-26): 识图模型内联 image_url 直发(图片已压缩几百KB, 省一轮 image_view 往返);
  *  非识图模型维持落库索引卡(字节不发送)。两种情况附件均已落库, att:// 引用与 image_view 均可用 */
 private fun AttachmentSender.imageAtt(bytes: ByteArray, key: String): LocalEngine.Attachment {
-    return if (ApiConfig.modelHasCap(ApiConfig.providerId(), ApiConfig.model(), ApiConfig.CAP_IMAGE)) {
+    return if (ApiConfig.snapshot().hasCap(ApiConfig.CAP_IMAGE)) {
         LocalEngine.Attachment("image/jpeg", Base64.encodeToString(bytes, Base64.NO_WRAP), key)
     } else {
         LocalEngine.Attachment("image/jpeg", "", key, stored = true)
@@ -111,7 +111,7 @@ internal fun AttachmentSender.audioOrStore(uri: Uri, name: String, realMime: Str
     }
     // 音频直发(2026-10-26): 支持音频输入的模型 + 小音频(≤10MB 且 ≤120s) 内联 input_audio, 省一轮 audio_read 往返;
     // 超限/不支持音频的模型落库索引卡。直发被服务端 400 拒绝时 LocalEngine 会记组合并降级 audio_read
-    val canAudio = ApiConfig.modelHasCap(ApiConfig.providerId(), ApiConfig.model(), ApiConfig.CAP_AUDIO)
+    val canAudio = ApiConfig.snapshot().hasCap(ApiConfig.CAP_AUDIO)
     if (canAudio && size in 1..MAX_AUDIO_DIRECT_BYTES && (dur <= 0L || dur <= MAX_AUDIO_DIRECT_SEC)) {
         val bytes = try { AttachmentStore.fileOf(host, key)?.readBytes() } catch (e: Exception) { null }
         if (bytes != null && bytes.size in 1..MAX_AUDIO_DIRECT_BYTES) {
@@ -156,7 +156,7 @@ internal fun AttachmentSender.fileOrStore(uri: Uri, name: String, claimedMime: S
         }
         toast(io.github.aixtin.nyral.R.string.toast_video_stored_lib, host.getString(io.github.aixtin.nyral.R.string.att_label_file))
         val atts = mutableListOf<LocalEngine.Attachment>()
-        if (ApiConfig.modelHasCap(ApiConfig.providerId(), ApiConfig.model(), ApiConfig.CAP_IMAGE)) {
+        if (ApiConfig.snapshot().hasCap(ApiConfig.CAP_IMAGE)) {
             val f = AttachmentStore.fileOf(host, key)
             if (f != null) {
                 val (first, total) = renderPdfPageJpeg(f, 0)

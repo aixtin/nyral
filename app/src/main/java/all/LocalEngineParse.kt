@@ -14,8 +14,12 @@ internal fun LocalEngine.looksLikeToolsUnsupported(err: String): Boolean {
 }
 
 
-@Suppress("SameParameterValue")
+// 存量文本协议状态机: 这轮只把思考档位改成参数传入, 没动判定本身
+@Suppress("SameParameterValue", "LongParameterList", "LongMethod",
+    "CyclomaticComplexMethod", "NestedBlockDepth", "ReturnCount")
 internal fun LocalEngine.processRow(
+    // 本轮快照的思考档位: 流到一半用户改了设置, 这一轮的解析口径也不跟着变
+    thinkingOff: Boolean,
     row: String,
     mode: Int,
     cb: LocalEngine.Callback,
@@ -32,7 +36,7 @@ internal fun LocalEngine.processRow(
             when {
                 // 2026-12-14: 前缀识别容错引号变体(『思考:』等, 实测 Nemotron 带引号输出致思考泄漏进正文)
                 ProtocolRow.isThink(row) -> {
-                    if (ApiConfig.thinkingEffortOf(ApiConfig.providerId()) == ApiConfig.THINK_OFF) {
+                    if (thinkingOff) {
                         setMode(MODE_NONE)
                         return null
                     }

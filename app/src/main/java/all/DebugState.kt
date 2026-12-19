@@ -16,11 +16,13 @@ internal fun DebugServer.stateJson(c: Context): JSONObject {
     val o = JSONObject()
     try {
         val m = JSONObject()
-        m.put("provider", ApiConfig.providerId())
-        m.put("model", ApiConfig.model())
-        m.put("chat_url", ApiConfig.chatUrl())
-        m.put("api_key_set", ApiConfig.apiKey().isNotBlank())
-        m.put("is_local", ApiConfig.isCurrentLocal())
+        // 整套快照: 诊断信息自己先别拼出怪物配置, 不然排查时会被它带偏
+        val cfg = ApiConfig.snapshot()
+        m.put("provider", cfg.providerId)
+        m.put("model", cfg.model)
+        m.put("chat_url", cfg.chatUrl)
+        m.put("api_key_set", cfg.apiKey.isNotBlank())
+        m.put("is_local", cfg.isLocal)
         o.put("model", m)
     } catch (e: Exception) { o.put("model_error", e.message) }
 

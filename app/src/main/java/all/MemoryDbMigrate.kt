@@ -1,41 +1,13 @@
 package io.github.aixtin.nyral
 
 import android.database.sqlite.SQLiteDatabase
+/**
+ * 迁移链严格按版本号从小到大跑。以前的顺序是 16/17/15/14/13/9/2… 倒着来的,
+ * v13 以后的库碰巧没事(表都在), 但更老的库有真漏洞: v13 的 ensureSessionKind 会建
+ * (kind, mode, updated_at) 索引, 而 mode 列要到 v9 才加, 倒序跑到那里就炸了。
+ * 往后加新版本就往末尾接, 别再插队。
+ */
 internal fun MemoryDb.upgradeAll(db: SQLiteDatabase, oldVersion: Int) {
-    if (oldVersion < 16) {
-        ensureDiaryPages(db)
-    }
-    if (oldVersion < 17) {
-        // v17: 日记定稿列 + 删页不再生成名单(已装 v16 的设备补列)
-        ensureDiaryFinal(db)
-    }
-    if (oldVersion < 15) {
-        // ask_user 留痕退出聊天流(2026-12-07): 清掉历史版本写入的"AI 确认: ... → ..."系统留痕
-        db.execSQL("DELETE FROM session_msgs WHERE role='system' AND content LIKE 'AI 确认: %'")
-    }
-    if (oldVersion < 14) {
-        ensureMemIndex(db)
-    }
-    if (oldVersion < 13) {
-        ensureSessionKind(db)
-        ensureSessionLastUsed(db)
-        ensureDiagArchive(db)
-    }
-    if (oldVersion < 9) {
-        // sessions 新增 mode 列(v9)：0=Agent 模式, 1=聊天模式，会话隔离
-        val sessMode = db.rawQuery("PRAGMA table_info(sessions)", null)
-        var hasMode = false
-        while (sessMode.moveToNext()) {
-            if (sessMode.getString(1) == "mode") {
-                hasMode = true
-                break
-            }
-        }
-        sessMode.close()
-        if (!hasMode) {
-            db.execSQL("ALTER TABLE sessions ADD COLUMN mode INTEGER NOT NULL DEFAULT 0")
-        }
-    }
     if (oldVersion < 2) {
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS summary (" +
@@ -142,6 +114,21 @@ internal fun MemoryDb.upgradeAll(db: SQLiteDatabase, oldVersion: Int) {
             db.execSQL("ALTER TABLE session_msgs ADD COLUMN timeline TEXT")
         }
     }
+    if (oldVersion < 9) {
+        // sessions 新增 mode 列(v9)：0=Agent 模式, 1=聊天模式，会话隔离
+        val sessMode = db.rawQuery("PRAGMA table_info(sessions)", null)
+        var hasMode = false
+        while (sessMode.moveToNext()) {
+            if (sessMode.getString(1) == "mode") {
+                hasMode = true
+                break
+            }
+        }
+        sessMode.close()
+        if (!hasMode) {
+            db.execSQL("ALTER TABLE sessions ADD COLUMN mode INTEGER NOT NULL DEFAULT 0")
+        }
+    }
     if (oldVersion < 10) {
         // v10: pending/memory 新增来源指针(会话id + 消息序号), 支撑删除联动清同源块
         val pCols = db.rawQuery("PRAGMA table_info(pending)", null)
@@ -195,5 +182,24 @@ internal fun MemoryDb.upgradeAll(db: SQLiteDatabase, oldVersion: Int) {
         if (!mSid12) db.execSQL("ALTER TABLE memory ADD COLUMN src_session_id INTEGER")
         if (!mMno12) db.execSQL("ALTER TABLE memory ADD COLUMN src_msg_no INTEGER")
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_mem_src ON memory(src_session_id, src_msg_no)")
+    }
+    if (oldVersion < 13) {
+        ensureSessionKind(db)
+        ensureSessionLastUsed(db)
+        ensureDiagArchive(db)
+    }
+    if (oldVersion < 14) {
+        ensureMemIndex(db)
+    }
+    if (oldVersion < 15) {
+        // ask_user 留痕退出聊天流(2026-12-07): 清掉历史版本写入的"AI 确认: ... → ..."系统留痕
+        db.execSQL("DELETE FROM session_msgs WHERE role='system' AND content LIKE 'AI 确认: %'")
+    }
+    if (oldVersion < 16) {
+        ensureDiaryPages(db)
+    }
+    if (oldVersion < 17) {
+        // v17: 日记定稿列 + 删页不再生成名单(已装 v16 的设备补列)
+        ensureDiaryFinal(db)
     }
 }

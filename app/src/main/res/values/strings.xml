@@ -1174,4 +1174,9 @@
     <string name="req_allow">✔ 允许执行</string>
     <string name="req_reject">✘ 拒绝</string>
     <string name="req_allow_task">✔ 创建任务</string>
+    <string name="diary_backfill_hint">还有 %1$d 天日记待补写 · 每次启动补最近 %2$d 天</string>
+    <string name="diary_backfill_paused">日记补写已暂停 · 还剩 %1$d 天</string>
+    <string name="diary_backfill_paused_none">历史补写已暂停</string>
+    <string name="diary_backfill_pause">暂停补写</string>
+    <string name="diary_backfill_resume">继续补写</string>
 </resources>

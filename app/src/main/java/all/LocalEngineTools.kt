@@ -6,8 +6,9 @@ import io.github.aixtin.nyral.Diag as Log
 import org.json.JSONArray
 import org.json.JSONObject
 @Suppress("ReturnCount") // 三层早退（无降级/未到点/组合不符）比嵌套 if 更直白
-internal fun LocalEngine.toolsDegradedNow(): Boolean {
-    val combo = ApiConfig.providerId() + "|" + ApiConfig.model()
+internal fun LocalEngine.toolsDegradedNow(cfg: ModelSnapshot): Boolean {
+    // 组合看本轮快照: 一轮任务中途切模型, 降级状态也不该跟着跳
+    val combo = cfg.combo
     if (toolsUnsupportedCombo != combo) return false
     if (System.currentTimeMillis() - toolsUnsupportedAt >= toolsBackoffMs) {
         // 冷却到期: 放行一次重探; 若仍不支持, markToolsUnsupported() 会重新置位并加倍退避
@@ -19,10 +20,10 @@ internal fun LocalEngine.toolsDegradedNow(): Boolean {
 }
 
 /** 记录当前组合不支持 tools, 并推进退避档位 */
-internal fun LocalEngine.markToolsUnsupported() {
+internal fun LocalEngine.markToolsUnsupported(cfg: ModelSnapshot) {
     toolsBackoffMs = if (toolsBackoffMs == 0L) TOOLS_BACKOFF_MIN_MS
                     else (toolsBackoffMs * 3).coerceAtMost(TOOLS_BACKOFF_MAX_MS)
-    toolsUnsupportedCombo = ApiConfig.providerId() + "|" + ApiConfig.model()
+    toolsUnsupportedCombo = cfg.combo
     toolsUnsupportedAt = System.currentTimeMillis()
     Log.w("Nyral", "tools 降级置位, 退避 " + (toolsBackoffMs / MS_PER_SEC) + "s: " + toolsUnsupportedCombo)
 }

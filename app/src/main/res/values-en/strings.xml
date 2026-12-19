@@ -1176,4 +1176,9 @@
     <string name="req_allow">✔ Allow</string>
     <string name="req_reject">✘ Reject</string>
     <string name="req_allow_task">✔ Create task</string>
+    <string name="diary_backfill_hint">%1$d days of diary still to write · %2$d most recent each launch</string>
+    <string name="diary_backfill_paused">Diary backfill paused · %1$d days left</string>
+    <string name="diary_backfill_paused_none">History backfill paused</string>
+    <string name="diary_backfill_pause">Pause</string>
+    <string name="diary_backfill_resume">Resume</string>
 </resources>

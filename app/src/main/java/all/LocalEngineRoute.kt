@@ -6,7 +6,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 // 存量: system 组装本就单函数线性拼接，拆开会让提示词顺序难以对照，按单函数保留
 @Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod", "NestedBlockDepth")
-internal fun LocalEngine.buildRouteMessages(context: Context, history: String, attachments: List<LocalEngine.Attachment> = emptyList(), memInject: String? = null, patHint: String? = null, interruptHint: String? = null): JSONArray {
+internal fun LocalEngine.buildRouteMessages(context: Context, cfg: ModelSnapshot, history: String, attachments: List<LocalEngine.Attachment> = emptyList(), memInject: String? = null, patHint: String? = null, interruptHint: String? = null): JSONArray {
     val messages = JSONArray()
     val sshList = SshConfigStore.load(context).joinToString("\n") {
         "- ${it.name}: ${it.user}@${it.host}:${it.port}" +
@@ -20,7 +20,7 @@ internal fun LocalEngine.buildRouteMessages(context: Context, history: String, a
             "标准 ssh/scp/sftp 命令可直接用该绝对路径执行(如 ${bundledSsh.absolutePath} -p 端口 用户@主机 命令), " +
             "支持 -o StrictHostKeyChecking=no / -o UserKnownHostsFile=/dev/null 等标准参数; 连接信息/文档上的标准 OpenSSH 命令可原样照抄, 把开头的 ssh 换成该绝对路径即可。"
     else ""
-    val thinkingOff = ApiConfig.thinkingEffortOf(ApiConfig.providerId()) == ApiConfig.THINK_OFF
+    val thinkingOff = cfg.thinkingEffort == ApiConfig.THINK_OFF
     // 保留文本协议说明作为降级时模型兜底写法
     // NVIDIA 源隔离(2026-12-14): Nemotron 照抄提示词里的『』记法, 仅 NVIDIA 源用裸标记写法, 其他厂商不变
     val fmtRules = PromptText.fmtRules(thinkingOff)
@@ -37,8 +37,8 @@ internal fun LocalEngine.buildRouteMessages(context: Context, history: String, a
     // 按需注入(2026-11-30): 仅当本轮确有直发视频(模型具 CAP_VIDEO 且未禁直发)才注入;
     // 存量视频只发索引卡、不吃视频的模型更用不上, 常驻四行只添提示词负担与思考诱因
     val hasDirectVideo = attachments.any { it.mime.startsWith("video/") && !it.stored } &&
-        ApiConfig.modelHasCap(ApiConfig.providerId(), ApiConfig.model(), ApiConfig.CAP_VIDEO) &&
-        videoDirectDisabledKey != ApiConfig.providerId() + "|" + ApiConfig.model()
+        cfg.hasCap(ApiConfig.CAP_VIDEO) &&
+        videoDirectDisabledKey != cfg.combo
     val visionBlock = if (!hasDirectVideo) "" else PromptText.VISION_RULE
     messages.put(JSONObject().put("role", "system").put("content",
         personaBlock + userBlock +
@@ -92,7 +92,7 @@ internal fun LocalEngine.buildRouteMessages(context: Context, history: String, a
                         parts.put(JSONObject().put("type", "text")
                             .put("text", "[音频附件 $disp | ${a.mime} | $sizeStr | 时长约${durS}s | 已落私有附件库 att://${a.name} | 音频字节未发送: 支持音频输入的模型可调 audio_read(name=\"att://${a.name}\") 注入听取; 否则调 file_export(name=\"att://${a.name}\") 导出到公共工作目录]"))
                     } else {
-                        val audioOff = audioDirectDisabledKey == ApiConfig.providerId() + "|" + ApiConfig.model()
+                        val audioOff = audioDirectDisabledKey == cfg.combo
                         if (audioOff) {
                             // 音频直发被服务端拒过(本会话): 改走索引卡, 由 AI 按需 audio_read 注入
                             parts.put(JSONObject().put("type", "text")
@@ -126,8 +126,8 @@ internal fun LocalEngine.buildRouteMessages(context: Context, history: String, a
                             .put("text", "[视频附件 $disp | ${a.mime} | $sizeStr | 时长约${durS}s | 已落私有附件库 att://${a.name} | 视频字节未发送, 需处理时调 file_export(name=\"att://${a.name}\") 导出到公共工作目录]"))
                     } else {
                         // 先放文字索引, 万一服务端拒绝直发(400)降级后这行仍在, 可指引 file_export 导出
-                        val canVideo = ApiConfig.modelHasCap(ApiConfig.providerId(), ApiConfig.model(), ApiConfig.CAP_VIDEO)
-                        val directOff = videoDirectDisabledKey == ApiConfig.providerId() + "|" + ApiConfig.model()
+                        val canVideo = cfg.hasCap(ApiConfig.CAP_VIDEO)
+                        val directOff = videoDirectDisabledKey == cfg.combo
                         if (!canVideo || directOff) {
                             parts.put(JSONObject().put("type", "text")
                                 .put("text", "[视频附件 ${a.name} | 已落私有附件库 att://${a.name} | 视频字节未直发, 需处理时调 file_export(name=\"att://${a.name}\") 导出]"))
