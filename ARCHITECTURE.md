@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — Nyral 架构说明
 
-> 按 v2.15.0（versionCode 164）源码整理。规模：`app/src/main/java` 共 332 个 Kotlin 文件、57,452 行（非空非注释 46,711 行），Manifest 注册 35 个 Activity。
+> 规模按 v2.19.0（versionCode 172）更新：`app/src/main/java` 共 367 个 Kotlin 文件、63,825 行（非空非注释 51,175 行），Manifest 注册 35 个 Activity。架构叙述主体仍是 v2.15.0 时整理的，记忆日记等之后新增的部分还没补进本文，别把它当完整现状。
 
 ## 1. 顶层结构
 

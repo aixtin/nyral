@@ -13,8 +13,8 @@ Nyral 由 **atin**（GitHub [@aixtin](https://github.com/aixtin)，Gitee 同名�
 
 - 项目：Nyral 安卓 App（包名 `io.github.aixtin.nyral`），Kotlin 单模块，构建 gradle 8.13
 - 源码：`app/src/main/java/`，业务模块文件集中在 `app/src/main/java/all/`（按功能域拆分，同包）
-- 规模：332 个 Kotlin 文件、57,452 行（非空非注释 46,711 行）
-- 数据：`ApiConfig.kt` 等含密钥文件权限 600，严禁改动或外发
+- 规模：367 个 Kotlin 文件、63,825 行（非空非注释 51,175 行）
+- 数据：`ApiConfig.kt` 的密钥存在 `MODE_PRIVATE` 的 SharedPreferences 里（应用私有目录，代码没显式设 Unix 权限位，旧文档写的 600 不准确），严禁改动或外发
 - 硬门禁：`SecurityConfig.kt` 阻塞式确认（弹窗即暂停，拒绝即停，允许才继续）；同参数别老弹窗
 
 ## 2. 构建与验证命令（四关）
@@ -25,7 +25,7 @@ Nyral 由 **atin**（GitHub [@aixtin](https://github.com/aixtin)，Gitee 同名�
 # 关1 编译（最快，改完先跑这个）
 ./gradlew :app:compileDebugKotlin --console=plain -q
 
-# 关2 单测（25 个测试文件、175 个用例）
+# 关2 单测（39 个测试文件、268 个用例）
 ./gradlew :app:testDebugUnitTest --console=plain
 
 # 关3 APK
@@ -79,7 +79,7 @@ BrowserPage 已按此模式拆 8 刀（1796 → 169 行），产物 14 个域文
 
 | 场景 | 命令 |
 |---|---|
-| <DEV_MACHINE> 经 VPS 回连 | `ssh -i <SSH_KEY_188> -p 2222 <USER>@127.0.0.1` |
+| <DEV_MACHINE> 经 VPS 回连 | `ssh -i <SSH_KEY_188> -p <TUNNEL_PORT> <USER>@127.0.0.1` |
 | 有线真机 | `adb -s <DEVICE_SERIAL> install -r <apk>` |
 | 无线（局域网） | `~/adb-hotspot.sh` 自动探测后 `adb install` |
 | 无线（WireGuard） | VPS 上 `adb connect <WG_PHONE_IP>:5555` 后 install |

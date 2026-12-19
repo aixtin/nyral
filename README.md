@@ -11,9 +11,9 @@ Android 端个人 AI Agent。数据存在本机，推理走用户自填的 OpenA
 </p>
 
 - 包名：`io.github.aixtin.nyral`
-- 版本：2.18.4（versionCode 171）
+- 版本：2.19.0（versionCode 172）
 - 平台：Android 12+（minSdk 31，targetSdk 36），仅 `arm64-v8a`
-- 许可：MIT
+- 许可：Nyral 自身代码 MIT；APK 含闭源与非自由成分，边界见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
 ## 边界
 
@@ -224,7 +224,7 @@ JDK 17，Android SDK 36。
 
 ## 测试与 CI
 
-- 25 个测试文件、175 个用例：工具注册表、参数配对、SSE 解析、流式清洗与 fuzz、Markdown、MCP 客户端、安全门禁与危险分级、扫描去重、登录态判定、大文件流式、Robolectric 冷启动冒烟。
+- 39 个测试文件、268 个用例：工具注册表、参数配对、SSE 解析、流式清洗与 fuzz、Markdown、MCP 客户端、安全门禁与危险分级、扫描去重、登录态判定、大文件流式、Robolectric 冷启动冒烟。
 - `android.yml` 六个 Job：单元测试、Lint、Detekt、Debug APK、Release APK、许可证白名单检查（`license-check.py`）。
 - `nightly.yml`：长时间 fuzz。
 
@@ -234,7 +234,7 @@ JDK 17，Android SDK 36。
 app/src/main/java/
 ├── io/github/aixtin/nyral/   # 入口与主界面拆分（MainActivity 扩展）
 │   └── render/               # Markdown 分段渲染：切段、表格、流式应用
-└── all/                      # 功能域文件，286 个
+└── all/                      # 功能域文件，299 个
     ├── LocalEngine*.kt       # 请求、路由、工具循环、SSE、超时探测
     ├── Stream*.kt            # 增量累积、清洗、行解析
     ├── Tool*.kt              # 执行、白名单、配对、热度、确认
@@ -252,7 +252,7 @@ app/src/main/java/
     └── ...
 ```
 
-332 个 Kotlin 文件、57,452 行（非空非注释 46,711 行）、35 个注册 Activity；`MainActivity.kt` 为最大单文件（1,036 行）。
+367 个 Kotlin 文件、63,825 行（非空非注释 51,175 行）、35 个注册 Activity；最大单文件是 `DiaryActivity.kt`（1,703 行，记忆日记整本书都在里面），`MainActivity.kt` 976 行。
 
 ## 数据文件
 
@@ -283,6 +283,6 @@ app/src/main/java/
 
 ## 许可
 
-MIT，见 [LICENSE](LICENSE)。
+Nyral 自身的代码是 MIT，见 [LICENSE](LICENSE)。但分发的 APK 不是纯 MIT 的：里面有闭源的友盟 SDK、非自由许可的 junrar、静态编译的 OpenSSH 客户端，嵌入模型则是首次启动才下载的。边界和再分发时要注意的事都写在 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-依赖：OkHttp、JSch、commons-compress、XZ、junrar、BouncyCastle、Rhino、ONNX Runtime、Markwon、Media3、Shizuku、友盟 SDK 等。
+主要依赖：OkHttp、JSch、commons-compress、XZ、junrar、BouncyCastle、Rhino、ONNX Runtime、Markwon、commonmark、AndroidX（Media3、core-ktx、RecyclerView）、kotlinx-coroutines、Guava 等传递依赖、友盟 SDK；内置 OpenSSH/OpenSSL/zlib/musl 静态二进制；嵌入模型是 BAAI bge-small-zh-v1.5 的量化版（MIT）。

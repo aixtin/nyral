@@ -1,10 +1,10 @@
 # Nyral 待办
 
-> 版本基线：v2.18.4 / versionCode 171。代码现状：362 个 Kotlin 文件 / 61564 行，26 个内置工具，37 个测试文件，MainActivity 987 行。
+> 版本基线：v2.19.0 / versionCode 172（已备好，未发布）。代码现状：367 个 Kotlin 文件 / 63825 行，39 个测试文件 / 268 个用例，MainActivity 976 行，DiaryActivity 1703 行。
 
 ## 待办
 
-- [ ] MainActivity 继续瘦身：现 1,036 行（`io/github/aixtin/nyral/MainActivity.kt`），UI 构建已外提到 25 个 `MainActivity*.kt` 扩展文件与 `render/` 分段渲染，剩余为生命周期与分发逻辑
+- [ ] MainActivity 继续瘦身：现 976 行（`io/github/aixtin/nyral/MainActivity.kt`），UI 构建已外提到 25 个 `MainActivity*.kt` 扩展文件与 `render/` 分段渲染，剩余为生命周期与分发逻辑
 - [ ] UI 打磨：聊天界面视觉细节、SSH 配置页交互
 - [ ] 真机待验：`workdir` 各子动作、`site_auth` Cookie 回灌、中文搜索弹窗、`file_export` 落盘、开源许可证扫描
 - [ ] 发版自动化：`scripts/` 现只有 `sensitive_scan.sh` 与 `ui-regression/`，`release.sh`（校验 versionCode 递增 + 全仓 grep 旧版本号）尚未落地，见 [docs/RELEASE_PROCESS.md](./docs/RELEASE_PROCESS.md) §7
@@ -12,6 +12,7 @@
 
 ## 版本记录（倒序）
 
+- [ ] v2.19.0 待发布（2026-12-19 备好，versionCode 172）：记忆日记翻页定版为覆盖平移，封面与内页同一套滑动语言，仿真卷页整套删除；发版收尾一轮——lint 8 个 error 归零、detekt 关掉两条与工程约定冲突的规则并重生成基线、敏感扫描脚本重写（具体值移到仓库外配置，缺配置直接报错）、junrar/Rhino/OkHttp 安全补丁、补 `THIRD_PARTY_NOTICES.md` 并让 APK 保留 LICENSE/NOTICE、撤 AVFIX 日志与带聊天正文的日志、靶场地址移出仓库。发布前还差真机冒烟、正式包与 SHA256、双端推送与 tag
 - [x] v2.18.4 发版（2026-12-13，versionCode 171）：新增 Diag 全量诊断日志框架（logcat 与自有文件双写 `/sdcard/Nyral/logs/app/diag.log`、按 tag 限流、崩溃前 flushSync 保证现场落盘、崩溃报告带上最近日志，全量替换 `android.util.Log`）；修复打字机触摸卡死与孤儿 holder 自旋死锁（`userTakeover` 被可点击子 View 消费 DOWN/UP 后永久 stuck → 改在 `dispatchTouchEvent` 跟踪 `fingerDown` + 2s 看门狗驱动，新增 `forceFinishTypewriter` 把未追平段推到全文并注销帧循环清理孤儿 holder）；修复旋转后不再自动滚动（`scrollUserScrolled` 一旦置位 `alignTurnToViewport` 提前返回致 `onScrolled` 永不回调 → `resolveUserScrolled` 从真实几何推导解除钉住，新增 `RotationFollow` 旋转后 900ms 过渡窗逐帧补底），手机锁竖屏（`smallestScreenWidthDp<600` 锁竖屏，平板/折叠展开放开旋转，首帧布局前设定不触发重建）；MCP「模型拿不到工具」根因修复（中文服务名生成非 ASCII function name 导致整个请求 400 + `loaded` 加载失败也置 true 永不重试 → `sanitizeName` 强制 ASCII + 全失败 30s 退避重试），新增 `mcp_config` 自助接入工具（add/list/test/del，add/del 弹原生对话框展示真实 URL 与声明工具列表二次确认，静默定时任务不可调 add/del）；新增 DeepSeek 流式 TTS（边生成边读，默认关闭，仅自动朗读开 + DeepSeek 音色 + 有 key 时生效，含流式文本切句/超时看门狗/PCM 实时写轨道/代际计数器作废过期回调/早结束自动续播）；思考行改用与工具行一致的卡片样式（抽出 `applyInlineCardStyle` 共用圆角 + AI 气泡底色外壳，思考行此前为扁平无底色）
 - [x] v2.18.3 发版（2026-12-11，versionCode 170）：模型选择弹窗点击区域修复（供应商行与子模型块改整行/整卡可点，不再要求精确点中文字；仅当前供应商/当前模型带卡片底色，与抽屉会话卡片同款，其余保持无底色，文字高亮与绿点不变）；流式正文不输出修复（按下不再立即冻结打字机，位移超触摸阈值才冻结，收尾清接管标记并按内容块状态补注册，解决"只有思考没有正文、重启后才出现"）；输入区与键盘逐帧同步修复（insets 恢复去掉抽屉态限制；抽屉内搜索框与聊天输入栏共用 insets 时不再互相顶起），并清理键盘诊断日志（ime_diag.log）与 400ms 巡检看守；抽屉关闭自动收回搜索框、搜索后放大镜不再跳位、搜索框展开/收起动效统一到 UiMotion；主题色微调（Discord 底 #FCFCFC、卡片 #F7F7F7），会话列表当前会话改主题色文字 + 浅卡片底（撤描边）；预测性返回开启 enableOnBackInvokedCallback，Android 15+ 返回键恢复生效；浏览器后退不再落入欢迎页/about:blank（新增 BrowserBackHistory 与单测）；ANR 修复（悬浮球偏好后台预热、补授权等待移出主线程）；果冻弹窗统一走 UiMotion 时长与插值器
 - [x] v2.18.2 发版（2026-12-10，versionCode 169）：思考行/工具行点击统一为底部「查看过程」面板（流式中不再原地展开抽屉，改弹面板展示当时快照；摘要行点击改读数据侧时间线，与行点击同源同格式；流式/收尾/历史三态共用同一正文构建，思考全文超 12000 字截断标注、落库仍存全文）；流式跟随修复（移除残留的接管标记，输出中点思考/工具/摘要行不再冻结自动追底、正文不再流到屏外；空输出兜底扩展到无工具轮次，只输出思考不出正文时引导重试一次，重试仍空则显式占位提示，不再静默落库空消息）；修复思考行抽屉误插水平动作槽导致的大段空白（抽屉改插所在竖直容器，行归档进历史时顺手收掉孤儿抽屉）；清理退役状态行/片段轮播/原地展开机制及 500 余行死代码与配套字符串；分屏适配（模型选择弹窗改为内容区滚动+按钮钉底，模型下拉弹层按锚点上方空间限高、按窗格内宽限宽；浏览器字幕条改为恒锚定输入栏上缘，矮窗格下不再叠压输入区）；外观页标题设置分组置顶，避免展开键盘时输入框被遮挡；抽屉与搜索框重做（推挤式抽屉：主界面右移并缩为 0.96 圆角卡片、抽屉内容 0.14W 视差、220ms 临界阻尼弹簧吸附，面板沉底常驻、开启后垫在主界面之下；拖拽与动画收敛到 DrawerMotion/DrawerDragController 的同一进度量，替换旧 animateDrawer；标题行搜索框点击放大镜向左展开，动画结束后聚焦并弹出键盘，收起时清空输入并收起键盘）；代码审查清理（删除 17 个零引用内部声明、重复文件、无用扩展与资源，清理 1792 处未使用 import 与全部已确认的无效参数并同步调用点；修复 SSH 私钥字段状态分裂；detekt baseline 随签名变化同步）

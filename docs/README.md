@@ -16,7 +16,7 @@
 
 ## 工程结构
 
-源码分两处：主包 `app/src/main/java/io/github/aixtin/nyral/` 放入口、会话、渲染；功能域集中在 `app/src/main/java/all/`。合计 362 个 Kotlin 文件、61,564 行，Manifest 注册 36 个 Activity。
+源码分两处：主包 `app/src/main/java/io/github/aixtin/nyral/` 放入口、会话、渲染；功能域集中在 `app/src/main/java/all/`。合计 367 个 Kotlin 文件、63,825 行，Manifest 注册 35 个 Activity。
 
 ### 引擎与对话
 
@@ -186,7 +186,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ### 许可合规
 
-- 主许可 MIT；第三方依赖见根 README 表格与 `.github/ci/license-check.py` 白名单。
+- 主许可 MIT；第三方成分与边界见根目录 `THIRD_PARTY_NOTICES.md`，`.github/ci/license-check.py` 里友盟与 junrar 是显式登记的已知例外。
 - `rhino`（MPL-2.0）与 `junrar`（UnRAR freeware）属受限许可，声明随 jar 内嵌；junrar 仅用于解压。
 
 ---
