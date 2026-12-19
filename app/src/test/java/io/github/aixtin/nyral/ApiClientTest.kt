@@ -12,7 +12,7 @@ import java.net.Socket
 /**
  * ApiClient 单元测试（2026-09-05，纯 JVM 运行）。
  * Mock HTTP 服务基于 JDK java.base 的 ServerSocket 手写（不依赖 jdk.httpserver 模块，
- * 规避 188 构建环境下 com.sun.net.httpserver 编译不可见的问题）。
+ * 规避 开发机构建环境下 com.sun.net.httpserver 编译不可见的问题）。
  */
 private class MockServer(
     private val handler: (path: String, headers: Map<String, String>) -> Pair<Int, String>,

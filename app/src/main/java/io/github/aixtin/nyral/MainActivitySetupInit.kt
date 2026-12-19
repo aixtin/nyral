@@ -52,7 +52,6 @@ internal fun MainActivity.initConfigs() {
     ModeConfig.init(this)
     AvatarConfig.init(this)
     lastAvatarStamp = AvatarConfig.avatarStamp()
-    Log.d("AVFIX", "init lastAvatarStamp=" + lastAvatarStamp)
     LogStore.init(this)
     MemoryKeeper.init(this)
     db = MemoryDb(this)

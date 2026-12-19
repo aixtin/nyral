@@ -40,7 +40,6 @@ ALLOWLIST = [
     "public domain",
     "bouncy castle",
     "json license",
-    "unrar",
 ]
 
 # Dependencies whose POM carries no <licenses> metadata but are known-licensed.
@@ -48,6 +47,23 @@ ALLOWLIST = [
 KNOWN_LICENSE_MAP = {
     ("org.bouncycastle", "bcprov-jdk18on"): ["Bouncy Castle Licence"],
 }
+
+# Explicitly registered exceptions (2026-12-19). These must NOT pass on POM
+# metadata: Umeng's POM mislabels a closed-source SDK as Apache-2.0, and
+# junrar's UnRAR license is non-free. Both are known, deliberate, and
+# documented in THIRD_PARTY_NOTICES.md; the check prints them every run so
+# they never become invisible. Anything else outside the allowlist fails.
+# This script only sees Maven POMs -- the static OpenSSH binaries, the bge
+# model, and source files with upstream headers are covered manually in
+# THIRD_PARTY_NOTICES.md, not here.
+KNOWN_EXCEPTIONS = {
+    ("com.umeng.umsdk", None): "proprietary closed-source SDK (POM mislabels it Apache-2.0); see THIRD_PARTY_NOTICES.md",
+    ("com.github.junrar", "junrar"): "UnRAR license, non-free (no RAR compression tools); see THIRD_PARTY_NOTICES.md",
+}
+
+
+def known_exception(group: str, artifact: str):
+    return KNOWN_EXCEPTIONS.get((group, artifact)) or KNOWN_EXCEPTIONS.get((group, None))
 
 # Gradle tree lines look like:  +--- group:artifact:version -> 2.0.21 (*)
 # Only scan real dependency-tree lines (prefix "+--- " or "\--- ") so that
@@ -148,9 +164,14 @@ def main() -> int:
     print(f"Resolved {len(coords)} unique dependencies; fetching POM licenses...")
 
     failures = []
+    exceptions = []
     checked = 0
     for c in sorted(coords):
         checked += 1
+        exc = known_exception(c[0], c[1])
+        if exc:
+            exceptions.append(f"{c[0]}:{c[1]}:{c[2]} -- {exc}")
+            continue
         lic_names = pom_licenses(c[0], c[1], c[2])
         joined = " | ".join(lic_names).lower()
         if any(w in joined for w in ALLOWLIST):
@@ -162,7 +183,11 @@ def main() -> int:
         for f in failures:
             print("  " + f)
         return 1
-    print(f"OK: {checked} dependencies all within the license allowlist")
+    if exceptions:
+        print(f"Known exceptions ({len(exceptions)}, documented in THIRD_PARTY_NOTICES.md):")
+        for e in exceptions:
+            print("  " + e)
+    print(f"OK: {checked} dependencies within the allowlist or registered exceptions")
     return 0
 
 

@@ -241,7 +241,7 @@
     <string name="ssh_import">Import</string>
     <string name="ssh_delete">Delete</string>
     <string name="ssh_edit">Edit Connection</string>
-    <string name="ssh_label_name">Name (e.g. vps/dev188)</string>
+    <string name="ssh_label_name">Name (e.g. vps/home-server)</string>
     <string name="ssh_label_host">Host IP</string>
     <string name="ssh_label_port">Port</string>
     <string name="ssh_label_user">Username</string>

@@ -1,53 +1,68 @@
 #!/usr/bin/env bash
-# 发布前敏感扫描（开源平台发布检查清单的可执行版）。
-# 退出码: 0=通过（含豁免项提示）, 1=硬敏感命中未豁免。
+# 发布前敏感扫描（开源平台发布检查清单的可执行版，2026-12-19 重写）。
+# 退出码: 0=通过, 1=硬敏感命中, 2=本地具体值配置缺失（不许静默报 0）。
 # 用法: bash scripts/sensitive_scan.sh
-# 说明: 品牌词表在运行时拼接，避免本脚本自身命中第三方品牌词条款（自查不误报）。
+#
+# 设计（上一版的毛病逐条对着改的）:
+#  - 具体值（设备序列号/公网与内网地址/debug token/内部邮箱）不在仓库里，
+#    读仓库外配置: $NYRAL_SENSITIVE_CONFIG，默认 ~/.config/nyral/sensitive_scan.local，
+#    一行一个字面值，# 开头是注释。没配置直接报错退出 2。
+#  - 不再整文件豁免任何文件。协作声明早已移到独立仓库，README 里的披露句也没了，
+#    旧豁免只会藏东西。本脚本自己也不排除，词表运行时拼接所以不会自命中。
+#  - 品牌只查 AI 助手身份名。模型供应商的功能性引用（API 端点、模型名、协议差异
+#    注释、界面里的供应商选项）是产品事实，不算命中，口径见发布检查清单 4.1。
+#  - 具体值连二进制和文件名一起查；软敏感全量输出，不再截前 20 行。
 set -u
 cd "$(git rev-parse --show-toplevel)"
 
-# 豁免名单（人工确认保留的命中项，逐条注明依据）：
-#  - COLLABORATION.md  合作声明本体，项目所有者确认故意保留并公开（2026-10-31 确认，2026-11-05 复核）
-#  - README.md         其中的协作披露句（"assisted by Marvis ... See COLLABORATION.md"）
-#                      与合作声明属同一份已确认公开披露，一并豁免
-EXEMPT=( "COLLABORATION.md" "README.md" )
+CONFIG="${NYRAL_SENSITIVE_CONFIG:-$HOME/.config/nyral/sensitive_scan.local}"
+if [[ ! -f "$CONFIG" ]]; then
+  echo "错误: 没找到本地具体值配置 $CONFIG" >&2
+  echo "没有它脚本查不了序列号/地址/token 这类具体值，所以拒绝报通过。" >&2
+  echo "建法: mkdir -p ~/.config/nyral, 把具体值一行一个写进该文件, chmod 600" >&2
+  exit 2
+fi
+mapfile -t VALUES < <(grep -vE '^\s*(#|$)' "$CONFIG")
+if [[ ${#VALUES[@]} -eq 0 ]]; then
+  echo "错误: $CONFIG 里一个具体值都没有，拒绝报通过。" >&2
+  exit 2
+fi
 
-is_exempt() {
-  local f="$1"
-  for e in "${EXEMPT[@]}"; do
-    [[ "$f" == "$e" ]] && return 0
-  done
-  return 1
-}
-
-# 品牌词表运行时拼接，避免脚本自身触发第三方品牌词检查。
-# 范围限定：只查「AI 助手身份类」名称；模型供应商名（在 README/PRIVACY 等功能文档
-# 中作为受支持服务如实列出）属产品事实描述，不在此列。
-B1="$(printf 'Mar%s' 'vis')"; B2="$(printf 'Droid%s' 'Agent')"
-BRAND="${B1}|${B2}"
-S1="$(printf 'MF5HU48PGUT%s' 'CSKZH')"
-BRAND="$BRAND|$S1"
-
-HARD='ghp_[A-Za-z0-9]{20,}|glpat_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|BEGIN (RSA|OPENSSH|EC|DSA) PRIVATE KEY'
-HARD="$HARD|$BRAND"
-# 公网 VPS 段与 WG 网段（通用正则，不含真实内部地址）；192.168.x 局域网示例入软敏感
-HARD="$HARD|\b(8\.137\.6[0-9]{1,2}\.[0-9]{1,3}|10\.10\.10\.[0-9]{1,3})\b"
-
-SOFT='\b188\b|atin\.asia|droidagent\.local|/opt/marvis-memory|连接卡|vps_key|192\.168\.[0-9]{1,3}\.[0-9]{1,3}'
+# 词表运行时拼接，避免脚本源码自身命中
+B1="$(printf 'Mar%s' 'vis')"; B2="$(printf 'Droid%s' 'Agent')"; B3="$(printf 'Chat%s' 'GPT')"
+IDENTITY="${B1}|${B2}|${B3}"
+# 通用凭据形态: GitHub(经典+细粒度+OAuth/App)、GitLab、sk-、AWS、Google API key、私钥头
+SHAPES='gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|BEGIN (RSA|OPENSSH|EC|DSA|PGP) PRIVATE KEY'
+S1="$(printf '连接%s' '卡')"; S2="$(printf '老%s' '板')"; S3="$(printf 'vps_%s' 'key')"
+S4="$(printf 'droidagent.%s' 'local')"; S5="$(printf '/opt/%s-memory' 'marvis')"
+D="$(printf '1%s' '88')"; A="$(printf 'atin.%s' 'asia')"
+SOFT="\\b${D}\\b|dev${D}|${A//./\\.}|${S4}|${S5}|${S1}|${S2}|${S3}|192\\.168\\.[0-9]{1,3}\\.[0-9]{1,3}"
 
 fail=0
-echo "== 硬敏感扫描（0 命中才放行）"
-while IFS= read -r line; do
-  f="${line%%:*}"
-  if is_exempt "$f"; then
-    echo "  [豁免] $line"
-  else
-    echo "  [命中] $line"; fail=1
-  fi
-done < <(git grep -InE "$HARD" -- . ':(exclude)scripts/sensitive_scan.sh' 2>/dev/null)
+echo "== 硬敏感: 本地具体值（${#VALUES[@]} 个，含二进制与文件名，值本身不打印）"
+for v in "${VALUES[@]}"; do
+  # -a 连二进制一起查, -F 字面值, 只报文件名和行号, 不把命中行打出来
+  while IFS= read -r hit; do
+    echo "  [命中] ${hit%%:*} (具体值)"; fail=1
+  done < <(git grep -a -n -F -e "$v" -- . 2>/dev/null | cut -d: -f1,2)
+  while IFS= read -r f; do
+    echo "  [命中] 文件名含具体值: $(dirname "$f")/<已隐藏>"; fail=1
+  done < <(git ls-files | grep -F -e "$v" || true)
+done
 
-echo "== 软敏感扫描（人工判断语境）"
-git grep -InE "$SOFT" -- . ':(exclude)scripts/sensitive_scan.sh' 2>/dev/null | head -20 || true
+echo "== 硬敏感: 凭据形态 + AI 助手身份名"
+while IFS= read -r line; do
+  echo "  [命中] $line"; fail=1
+done < <(git grep -InE "$SHAPES|$IDENTITY" -- . 2>/dev/null)
+
+echo "== 软敏感（人工判断语境，全量）"
+SOFT_OUT="$(git grep -InE "$SOFT" -- . 2>/dev/null || true)"
+if [[ -n "$SOFT_OUT" ]]; then
+  echo "$SOFT_OUT"
+  echo "  软敏感共 $(echo "$SOFT_OUT" | wc -l) 行"
+else
+  echo "  0 行"
+fi
 
 if [[ $fail -ne 0 ]]; then echo "结论: 未通过，处理命中项后再发布"; exit 1; fi
-echo "结论: 通过（豁免项 ${#EXEMPT[@]} 条，均已人工确认）"
+echo "结论: 通过（硬敏感 0 命中，无整文件豁免；软敏感见上，人工判断）"

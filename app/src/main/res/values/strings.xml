@@ -320,7 +320,7 @@
     <string name="ssh_import">导入</string>
     <string name="ssh_delete">删除</string>
     <string name="ssh_edit">编辑连接</string>
-    <string name="ssh_label_name">名称(如 vps/dev188)</string>
+    <string name="ssh_label_name">名称(如 vps/home-server)</string>
     <string name="ssh_label_host">主机 IP</string>
     <string name="ssh_label_port">端口</string>
     <string name="ssh_label_user">用户名</string>

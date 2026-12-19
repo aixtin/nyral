@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Nyral 第4级发版回归: 固定靶场 6 条历史问题复测脚本 v2 (2026-10-06)
-靶场: https://atin.asia/nyral-range/  (?level=none|normal|heavy|empty 切档)
+靶场地址不入库: 环境变量 NYRAL_RANGE_URL, 或 ~/.config/nyral/range_url.local  (?level=none|normal|heavy|empty 切档)
 历史问题清单:
   1. scan 空数组    - 空页 scan 不崩溃, count=0
   2. 重复采集        - 同一页连续重扫 count 恒定(容器+叶子去重不累积)
@@ -28,9 +28,21 @@ import time
 
 PKG = "io.github.aixtin.nyral"
 EMULATOR_SERIAL = "emulator-5554"
-ADB = os.environ.get("ADB") or shutil.which("adb") or "/home/ymz/android-sdk/platform-tools/adb"
+ADB = os.environ.get("ADB") or shutil.which("adb") or "adb"
 PORT = 8765
-RANGE = "https://atin.asia/nyral-range/"
+def _range_url():
+    u = os.environ.get("NYRAL_RANGE_URL", "").strip()
+    if u:
+        return u
+    p = os.path.expanduser("~/.config/nyral/range_url.local")
+    if os.path.exists(p):
+        u = open(p, encoding="utf-8").read().strip()
+        if u:
+            return u
+    print("[FATAL] 没配置靶场地址: 设 NYRAL_RANGE_URL, 或把地址一行写进 ~/.config/nyral/range_url.local")
+    sys.exit(2)
+
+RANGE = _range_url()
 RESULTS = []
 
 

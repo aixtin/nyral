@@ -25,7 +25,7 @@ import time
 PKG = "io.github.aixtin.nyral"
 ACTIVITY = "io.github.aixtin.nyral/.MainActivity"
 EMULATOR_SERIAL = "emulator-5554"
-ADB = os.environ.get("ADB") or shutil.which("adb") or "/home/ymz/android-sdk/platform-tools/adb"
+ADB = os.environ.get("ADB") or shutil.which("adb") or "adb"
 PORT = 8765
 COLD_RUNS = 3
 

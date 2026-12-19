@@ -144,7 +144,7 @@ internal fun MainActivity.buildDrawer() {
                 layoutParams = LinearLayout.LayoutParams(dp(20), dp(20))
             }.also { this@buildDrawer.kbEntryBtn = it })
         })
-        // 设备面板入口(2026-10-30 老板): 只读设备面板 —— CPU/温度/内存/电池实时读数 + 曲线,
+        // 设备面板入口(2026-10-30 决定): 只读设备面板 —— CPU/温度/内存/电池实时读数 + 曲线,
         // 不做消费级体检打分。样式用浅底副按钮, 不与"新会话"主 CTA 抢位。
         addView(ScrollView(this@buildDrawer).apply {
             layoutParams = LinearLayout.LayoutParams(
@@ -268,7 +268,7 @@ internal fun MainActivity.openDrawer() {
     imm?.hideSoftInputFromWindow(window.decorView.windowToken, 0)
     drawerOpen = true
     refreshSessionList()
-    // 知识库入口显隐随开关联动(2026-10-19 老板): 开启则显示第三个入口, 关闭则隐藏
+    // 知识库入口显隐随开关联动(2026-10-19 决定): 开启则显示第三个入口, 关闭则隐藏
     kbEntryBtn?.visibility = if (KnowledgeBaseConfig.isEnabled(this)) View.VISIBLE else View.GONE
     // 面板/遮罩/主界面下沉三路统一动画
     animateDrawerTo(true)

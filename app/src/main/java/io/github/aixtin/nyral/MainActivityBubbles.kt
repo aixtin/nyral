@@ -141,7 +141,6 @@ internal fun MainActivity.activePlayerOf(v: View): ExoPlayer? {
 /** AI 头像: 圆形深灰蓝底 + 固定 N(Nyral), 放气泡上方(与 MD 排版解耦) */
 internal fun MainActivity.aiAvatar(): TextView = TextView(this@aiAvatar).apply {
     tag = AVATAR_AI_TAG
-    Log.d("AVFIX", "aiAvatar NEW stamp=" + AvatarConfig.avatarStamp())
     bindAvatar(this, isAi = true)
     layoutParams = LinearLayout.LayoutParams(dp(30), dp(30)).apply {
         bottomMargin = dp(Ui.SP1)
@@ -155,7 +154,6 @@ internal fun MainActivity.aiAvatar(): TextView = TextView(this@aiAvatar).apply {
 /** 用户头像: 圆形蓝底"A"(对外昵称 atin 首字母), 聊天模式用户消息右侧并排; 点击进入我的资料(与AI头像平级) */
 internal fun MainActivity.userAvatar(): TextView = TextView(this@userAvatar).apply {
     tag = AVATAR_USER_TAG
-    Log.d("AVFIX", "userAvatar NEW stamp=" + AvatarConfig.avatarStamp())
     bindAvatar(this, isAi = false)
     layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
     // 点击用户头像进入我的资料（UserProfileActivity），与点 AI 头像进 AI 个性化对称
@@ -169,7 +167,6 @@ internal fun MainActivity.userAvatar(): TextView = TextView(this@userAvatar).app
 internal fun MainActivity.bindAvatar(v: TextView, isAi: Boolean, sizePx: Int = dp(30)) {
     val file = if (isAi) AvatarConfig.aiAvatarFile() else AvatarConfig.userAvatarFile()
     val custom = AvatarConfig.avatarDrawable(file, sizePx)
-    Log.d("AVFIX", "bindAvatar isAi=" + isAi + " stamp=" + AvatarConfig.avatarStamp() + " custom=" + (custom != null) + " v=" + System.identityHashCode(v))
     if (custom != null) {
         v.background = custom
         v.text = ""

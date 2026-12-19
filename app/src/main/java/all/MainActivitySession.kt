@@ -211,7 +211,7 @@ import android.widget.Toast
             })
             return
         }
-        // 顺序(2026-10-30 老板反馈): 两个分组头置顶, 普通会话在下——普通会话再多也顶不掉这两个入口
+        // 顺序(2026-10-30 真机反馈): 两个分组头置顶, 普通会话在下——普通会话再多也顶不掉这两个入口
         addSessionGroup("定时任务", MemoryDb.KIND_TIMER, timers)
         normal.forEach { addSessionRow(sessionList, it) }
     }

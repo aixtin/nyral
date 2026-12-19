@@ -39,8 +39,8 @@ android {
         applicationId = "io.github.aixtin.nyral"
         minSdk = 31
         targetSdk = 36
-        versionCode = 171
-        versionName = "2.18.4"
+        versionCode = 172
+        versionName = "2.19.0"
         // 崩溃上报 token 构建时注入(local.properties 不入库); 空串时禁用上报鉴权将 401
         val crashProps = rootProject.file("local.properties")
         val crashToken = Properties().apply {
@@ -91,12 +91,15 @@ android {
 
     packaging {
         resources {
+            // 2026-12-19: 不再排除 LICENSE/NOTICE —— Apache/MIT/BSD/MPL 都要求声明跟二进制走,
+            // 此前 APK 里只剩一份 publicsuffix 的 NOTICE。重名的 NOTICE 合并、LICENSE 取一份,
+            // 完整清单与闭源/非自由成分的边界见仓库根 THIRD_PARTY_NOTICES.md。
             excludes += setOf(
                 "META-INF/versions/**",
-                "META-INF/DEPENDENCIES",
-                "META-INF/LICENSE*",
-                "META-INF/NOTICE*"
+                "META-INF/DEPENDENCIES"
             )
+            merges += setOf("META-INF/NOTICE", "META-INF/NOTICE.txt", "META-INF/NOTICE.md")
+            pickFirsts += setOf("META-INF/LICENSE", "META-INF/LICENSE.txt", "META-INF/LICENSE.md")
         }
     }
 
@@ -146,13 +149,13 @@ configure<com.efs.sdk.plugin.EfsExtension> {
 
 dependencies {
     // 安全审查修复(2026-10-03): 安全相关库升级到最新稳定版(jsch/commons-compress/bcprov/xz 均有 CVE 历史)
-    implementation("com.squareup.okhttp3:okhttp:4.12.0") // 2026-11-29: 统一 HTTP 栈, 逐步替换散落的 HttpURLConnection
+    implementation("com.squareup.okhttp3:okhttp:4.12.1") // 2026-11-29: 统一 HTTP 栈, 逐步替换散落的 HttpURLConnection
     implementation("com.github.mwiede:jsch:0.2.26")
     implementation("org.apache.commons:commons-compress:1.28.0")
     implementation("org.tukaani:xz:1.12")
-    implementation("com.github.junrar:junrar:7.6.0") // CVE-2026-41245/CVE-2026-28208 修复
+    implementation("com.github.junrar:junrar:7.6.1") // 2026-12-19: 7.6.0 受 CVE-2026-97370(RarVM 无限循环)/CVE-2026-86071(目录逃逸) 影响
     implementation("org.bouncycastle:bcprov-jdk18on:1.87")
-    implementation("org.mozilla:rhino:1.7.15")
+    implementation("org.mozilla:rhino:1.7.15.1") // 2026-12-19: CVE-2025-66453(toFixed 吃满 CPU)
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.26.0")
     // 排除 markwon 传递的旧版 commonmark(com.atlassian.commonmark:0.13, 类包名同为 org.commonmark),
     // 换 org.commonmark 0.21: 渲染核心分段依赖 sourceSpans(0.21 才有), 与青春版同方案

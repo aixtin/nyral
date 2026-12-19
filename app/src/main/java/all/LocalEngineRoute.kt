@@ -18,7 +18,7 @@ internal fun LocalEngine.buildRouteMessages(context: Context, history: String, a
     val sshBinHint = if (bundledSsh.exists())
         "\n内置OpenSSH客户端(静态编译): ${bundledSsh.absolutePath}\n" +
             "标准 ssh/scp/sftp 命令可直接用该绝对路径执行(如 ${bundledSsh.absolutePath} -p 端口 用户@主机 命令), " +
-            "支持 -o StrictHostKeyChecking=no / -o UserKnownHostsFile=/dev/null 等标准参数; 连接卡/文档上的标准 OpenSSH 命令可原样照抄, 把开头的 ssh 换成该绝对路径即可。"
+            "支持 -o StrictHostKeyChecking=no / -o UserKnownHostsFile=/dev/null 等标准参数; 连接信息/文档上的标准 OpenSSH 命令可原样照抄, 把开头的 ssh 换成该绝对路径即可。"
     else ""
     val thinkingOff = ApiConfig.thinkingEffortOf(ApiConfig.providerId()) == ApiConfig.THINK_OFF
     // 保留文本协议说明作为降级时模型兜底写法

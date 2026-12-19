@@ -94,3 +94,16 @@ sm-*/
 !/app/src/main/jniLibs/arm64-v8a/libnyral_scp.so
 !/app/src/main/jniLibs/arm64-v8a/libnyral_sftp.so
 /app/src/main/assets/alpine.tgz
+
+# 发版扫描 2026-12-19 补洞
+*.aab
+*.tmp
+.vscode/
+*.swp
+id_ymz188
+vps_key
+.memory_api_token
+.git-credentials
+config.json
+sensitive_scan.local
+range_url.local

@@ -6,7 +6,7 @@ Nyral DebugServer 冒烟测试脚本(第2级集成测试, 2026-10-05)
       -> UI 发送链路(message_count 增量, 确认消息已渲染落库到会话)。
 用法:
   python3 smoke_debug.py                    # 默认无线设备 <WG_PHONE_IP>:5555
-  python3 smoke_debug.py 192.168.2.132:5555 # 指定设备
+  python3 smoke_debug.py <PHONE_LAN_IP>:5555 # 指定设备
   python3 smoke_debug.py --usb              # 优先 USB 有线设备
   python3 smoke_debug.py --message "现在几点了？用工具回答"   # 自定义冒烟消息
 退出码: 0=通过, 1=失败
@@ -18,7 +18,7 @@ import sys
 import time
 
 PKG = "io.github.aixtin.nyral"
-ADB = "/home/ymz/android-sdk/platform-tools/adb"
+ADB = "adb"
 PORT = 8765
 MSG = "现在几点了？用工具回答"
 

@@ -529,7 +529,7 @@ object LocalEngine {
                 val text = nativeDelta?.content.orEmpty()
                 if (text.isEmpty()) continue
                 markProgress()
-                Log.d("Nyral", "SSE-CONTENT len=" + text.length + " head=" + text.take(60).replace("\n", " "))
+                Log.d("Nyral", "SSE-CONTENT len=" + text.length)  // 正文不进日志: Diag 会落盘到 /sdcard
                 // content 出现即思考结束
                 if (mode == MODE_THINKING) {
                     mode = MODE_NONE
@@ -857,7 +857,7 @@ internal val toolRegistry = listOf(
     LocalEngine.ToolSpec("js_run", "应用内就地执行 JS 脚本(纯计算/逻辑/数据操作, 无文件/网络权限, 断网可用不依赖服务器)", "JSON: {\"code\":\"要执行的JS脚本\",\"timeoutMs\":8000}", summary = "应用内就地执行 JS 脚本(纯计算/逻辑/数据操作, 断网可用)", schema = tObj(listOf("code"),
             "code" to tStr("要执行的 JS 脚本(应用内就地, 纯计算/逻辑/数据操作)"),
             "timeoutMs" to tInt("超时毫秒, 默认 8000, 防死循环", 8000))),
-    LocalEngine.ToolSpec("sh_run", "本机系统级执行 Shell 脚本(就地, 断网可用): 设备已 root 则 su -c 提权执行, 未 root 降级普通 sh 执行; 危险命令(rm -rf / /mkfs/dd 写设备/重启等)自动整脚本拦截; 返回 exit code + 输出(超2万字符截断)。用于清目录/查系统/禁自启/冻结App等系统级操作。App 内置静态编译的 OpenSSH 客户端(libnyral_ssh.so, 绝对路径见系统提示), 标准 ssh/scp/sftp 命令(含 -o 参数)可直接用该绝对路径执行, 连接卡上的标准命令原样照抄即可", "JSON: {\"script\":\"脚本内容\",\"timeout_ms\":15000} 参数名是 script(传 command/cmd 也会被自动兼容)。本工具在手机本机就地执行, 不需要任何 SSH 连接, 与远端 ssh_run 完全不同", summary = "本机系统级执行 Shell 脚本(root 自动 su 提权, 危险命令拦截, 内置 OpenSSH 客户端)", schema = tObj(listOf("script"),
+    LocalEngine.ToolSpec("sh_run", "本机系统级执行 Shell 脚本(就地, 断网可用): 设备已 root 则 su -c 提权执行, 未 root 降级普通 sh 执行; 危险命令(rm -rf / /mkfs/dd 写设备/重启等)自动整脚本拦截; 返回 exit code + 输出(超2万字符截断)。用于清目录/查系统/禁自启/冻结App等系统级操作。App 内置静态编译的 OpenSSH 客户端(libnyral_ssh.so, 绝对路径见系统提示), 标准 ssh/scp/sftp 命令(含 -o 参数)可直接用该绝对路径执行, 连接信息里的标准命令原样照抄即可", "JSON: {\"script\":\"脚本内容\",\"timeout_ms\":15000} 参数名是 script(传 command/cmd 也会被自动兼容)。本工具在手机本机就地执行, 不需要任何 SSH 连接, 与远端 ssh_run 完全不同", summary = "本机系统级执行 Shell 脚本(root 自动 su 提权, 危险命令拦截, 内置 OpenSSH 客户端)", schema = tObj(listOf("script"),
             "script" to tStr("要执行的 Shell 脚本内容(多行用 \\n)。参数名必须是 script 而不是 command(sh_run 与 ssh_run 参数名不同)"),
             "timeout_ms" to tInt("超时毫秒(默认15000)", 15000))),
     LocalEngine.ToolSpec("ask_user", "当用户指令模糊/多义/缺关键信息、无法可靠推断时, 向用户当面澄清: 在手机弹原生选择框, 列出候选选项让用户点选(可选自定义输入)。用户的选择会作为本工具结果返回, 据此继续。仅在确实拿不准时才调用, 不要滥用", "JSON: {\"question\":\"要确认的问题\",\"options\":[\"选项1\",\"选项2\"],\"allow_custom\":true}", summary = "需求模糊/多义/缺关键信息时弹窗向用户澄清(候选选项+可选自定义输入), 用户选择作为结果返回", schema = tObj(listOf("question", "options"),

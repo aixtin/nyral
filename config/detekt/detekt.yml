@@ -16,3 +16,15 @@ console-reports:
 output-reports:
   active: true
   exclude: []
+
+# 2026-12-19 发版收尾: 关掉两条跟工程约定打架的规则。
+# MagicNumber: 界面是代码画的, 尺寸/透明度/间距就是内容本身, 抽成常量反而没法读;
+#   基线里它占一半以上, 新增也几乎全是它, 门禁因此每次必红、没人再看。
+# InvalidPackageDeclaration: all/ 下同包拆分是有意设计(见 AGENTS.md 第 3 节),
+#   该改的是规则不是工程。
+style:
+  MagicNumber:
+    active: false
+naming:
+  InvalidPackageDeclaration:
+    active: false

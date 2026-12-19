@@ -122,7 +122,7 @@ internal fun LocalEngine.scrubXmlLeak(s: String): String {
         val f = line.trimStart()
         if (f.startsWith("```") && Regex("```").findAll(f).count() == 1) inFence = !inFence
         if (!inFence && isXmlLeakRow(line)) {
-            Log.w("Nyral", "落库前剔除泄漏行: " + line.trim().take(80))
+            Log.w("Nyral", "落库前剔除泄漏行 len=" + line.trim().length)  // 正文不进日志
             continue
         }
         sb.append(line).append('\n')

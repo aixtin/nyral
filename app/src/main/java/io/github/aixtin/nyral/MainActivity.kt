@@ -82,7 +82,7 @@ class MainActivity : Activity() {
     /** 全程流式: 流式渲染器与 markwon 收尾共用的表格主题(圆角+斑马纹+居中) */
     internal val mdTableTheme by lazy {
         TableTheme.buildWithDefaults(this)
-            .tableCellPadding((7.5f * resources.displayMetrics.scaledDensity).toInt()) // 2026-09-30 老板: 单元格内边距改半个字
+            .tableCellPadding((7.5f * resources.displayMetrics.scaledDensity).toInt()) // 2026-09-30 决定: 单元格内边距改半个字
             .tableBorderWidth((1 * resources.displayMetrics.density).toInt())
             .tableBorderColor(Ui.STROKE)
             .tableHeaderRowBackgroundColor(Ui.SURFACE)
@@ -611,7 +611,6 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         // 否则窄↔宽切换后旧行仍按旧宽度排版(Markdown 换行/表格/代码块全错位)。
         if (::chatRec.isInitialized) applyChatLayoutIfChanged()
         // 从设置页更换头像返回: 头像文件版本变化时重建当前会话气泡, 旧气泡无需重启即刷新
-        Log.d("AVFIX", "onResume pre-refresh stamp=" + AvatarConfig.avatarStamp() + " last=" + lastAvatarStamp)
         refreshChatAvatars()
     }
 

@@ -179,7 +179,6 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
         }
         row.removeAllViews()
         val pooled = aiAvatarPool.removeLastOrNull()
-        if (pooled != null) Log.d("AVFIX", "aiAvatar POOL reuse stamp=" + AvatarConfig.avatarStamp())
         val avatar = pooled?.also { bindAvatar(it as TextView, isAi = true) } ?: aiAvatar()
         row.addView(avatar, LinearLayout.LayoutParams(dp(40), dp(40)).apply {
             rightMargin = dp(Ui.SP2)

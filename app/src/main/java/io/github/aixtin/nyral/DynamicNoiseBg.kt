@@ -11,6 +11,7 @@ import android.graphics.Paint
 import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
+import androidx.annotation.RequiresApi
 import android.view.Choreographer
 import android.view.View
 import java.util.Random
@@ -131,6 +132,8 @@ internal class NoiseGradientView(context: Context) : View(context) {
 
     // ===== AGSL 路径 =====
 
+    // 调用方 onDraw 已按 SDK_INT >= 33 分派, 注解把这个事实告诉 lint
+    @RequiresApi(33)
     private fun drawAgsl(canvas: Canvas) {
         val sh = agsl ?: RuntimeShader(NOISE_AGSL).also { agsl = it }
         sh.setFloatUniform("uRes", width.toFloat(), height.toFloat())

@@ -57,7 +57,6 @@ internal class ChatAdapter(
     private val viewPool = HashMap<Int, View>()
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-        Log.d("AVFIX", "CTA onCreateViewHolder viewType=" + viewType)
         return VH(LinearLayout(parent.context).apply {
             orientation = LinearLayout.VERTICAL
             clipChildren = false   // 行内气泡阴影不被裁剪
@@ -75,13 +74,11 @@ internal class ChatAdapter(
         lp.height = if (row is ChatRow.Welcome) ViewGroup.LayoutParams.MATCH_PARENT
         else ViewGroup.LayoutParams.WRAP_CONTENT
         holder.root.layoutParams = lp
-        Log.d("AVFIX", "CTA onBind pos=" + position + " type=" + row.javaClass.simpleName)
         if (row is ChatRow.Streaming) {
             row.bubbleBox?.let { box ->
                 (box.parent as? ViewGroup)?.removeView(box)
                 holder.root.addView(box)
                 // 2026-11-06: 流式行空壳自检 —— 重挂后仍无子视图说明气泡内容丢失, 留痕便于抓现场
-                if ((box as? ViewGroup)?.childCount == 0) Log.w("AVFIX", "CTA STREAM-EMPTY pos=" + position)
             }
             return
         }
@@ -89,13 +86,11 @@ internal class ChatAdapter(
         if (pt >= 0) {
             val cached = viewPool[pt]
             if (cached != null && cached.parent == null) {
-                Log.d("AVFIX", "CTA POOL-HIT pos=" + position + " pt=" + pt)
                 holder.root.addView(cached)
                 bindView(cached, row)
                 return
             }
         }
-        Log.d("AVFIX", "CTA BUILD-NEW pos=" + position + " pt=" + pt)
         val nv = buildRow(row)
         holder.root.addView(nv)
         if (pt >= 0) viewPool[pt] = nv
