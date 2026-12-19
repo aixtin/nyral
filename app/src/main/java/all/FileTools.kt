@@ -81,7 +81,9 @@ object FileTools {
             val MAX_B64_PER_CMD = 32 * 1024
             if (b64.length <= MAX_B64_PER_CMD) {
                 val op = if (append) ">>" else ">"
-                val cmd = "echo '$b64' | base64 -d $op ${q(path)} && echo '[OK] 已${if (append) "追加" else "写入"}: $path (${content.length} 字符)' 2>&1"
+                // 成功提示里路径同样要转义: 原始拼接时路径带单引号即可突破引号执行任意 shell(PR #3)
+                val cmd = "echo '$b64' | base64 -d $op ${q(path)} && " +
+                    "echo '[OK] 已${if (append) "追加" else "写入"}: ${shellQuote(path)} (${content.length} 字符)' 2>&1"
                 return runRemote(context, conn, cmd)
             }
             val chunks = b64.chunked(MAX_B64_PER_CMD)
