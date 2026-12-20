@@ -116,7 +116,7 @@ class MemoryDbUpgradeTest {
 
     private fun assertUpgraded(helper: MemoryDb, days: Int) {
         val db = helper.readableDatabase
-        assertEquals(17, db.version)
+        assertEquals(18, db.version)
         assertTrue(tables(db).containsAll(listOf("mem_index", "diary_pages", "diary_skip", "memory")))
         assertTrue(columns(db, "diary_pages").contains("final"))
         assertTrue(columns(db, "memory").containsAll(listOf("src_session_id", "src_msg_no")))
@@ -135,7 +135,7 @@ class MemoryDbUpgradeTest {
     }
 
     @Test
-    fun `v13 真机用过的旧库能干净升到 v17`() {
+    fun `v13 真机用过的旧库能干净升到 v18`() {
         createV13(days = 30, withOpenColumns = true)
         assertUpgraded(MemoryDb(context), 30)
     }

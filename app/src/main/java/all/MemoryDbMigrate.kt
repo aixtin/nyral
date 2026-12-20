@@ -202,4 +202,10 @@ internal fun MemoryDb.upgradeAll(db: SQLiteDatabase, oldVersion: Int) {
         // v17: 日记定稿列 + 删页不再生成名单(已装 v16 的设备补列)
         ensureDiaryFinal(db)
     }
+    if (oldVersion < 18) {
+        // v18: memory.ts 从归档入库时刻修回消息原始时刻, 受影响日记页作废重写
+        MemoryTsRepair.repair(db)
+        invalidateVectorCache()
+    }
 }
+

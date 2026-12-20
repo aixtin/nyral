@@ -142,7 +142,7 @@ object MemoryKeeper {
                     val line = if (MemoryDb.fmtTs(p.ts).isEmpty()) "${p.role}: ${p.content}" else "${p.role}[${MemoryDb.fmtTs(p.ts)}]: ${p.content}"
                     for (seg in chunkText(line, CHUNK_CHARS)) {
                         if (seg.isBlank()) continue
-                        chunks.add(MemoryDb.PendingChunk(seg, embedder.embed(seg), p.sessionId, p.msgNo))
+                        chunks.add(MemoryDb.PendingChunk(seg, embedder.embed(seg), p.sessionId, p.msgNo, p.ts))
                     }
                 }
                 // 2) 原子"入库 + 清队列": 同一事务, 索引生成即使失败也不会导致同一批 pending 重复入库

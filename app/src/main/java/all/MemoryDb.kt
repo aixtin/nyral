@@ -5,7 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import java.util.concurrent.locks.ReentrantLock
 
-class MemoryDb(context: Context) : SQLiteOpenHelper(context, "memory.db", null, 17) {
+class MemoryDb(context: Context) : SQLiteOpenHelper(context, "memory.db", null, 18) {
     internal val appCtx = context.applicationContext
 
     companion object {
@@ -60,7 +60,10 @@ class MemoryDb(context: Context) : SQLiteOpenHelper(context, "memory.db", null, 
     data class SessionMsg(val role: String, val content: String, val thinking: String = "", val tools: String = "", val timeline: String = "", val ts: Long = 0L, val seq: Int = -1, val rendered: String = "", val renderedVersion: Int = 0, val date: String = "")
 
     /** 归档落库单元: 原文块 + 向量 + 来源指针(会话id + 消息序号) */
-    data class PendingChunk(val content: String, val vec: FloatArray, val sessionId: Long?, val msgNo: Int?)
+    data class PendingChunk(
+        val content: String, val vec: FloatArray, val sessionId: Long?,
+        val msgNo: Int?, val ts: Long = 0L
+    )
 
     /** 重建 summary 用的轻量行(不带 embedding, 避免无谓反序列化) */
     data class ContentRow(val content: String, val ts: Long)

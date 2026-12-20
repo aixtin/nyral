@@ -32,7 +32,12 @@ internal fun MemoryDb.consumePending(ids: List<Long>, chunks: List<MemoryDb.Pend
                 if (!exists) {
                     db.execSQL(
                         "INSERT INTO memory(content, ts, embedding, session_title, src_session_id, src_msg_no) VALUES(?, ?, ?, ?, ?, ?)",
-                        arrayOf(ch.content, System.currentTimeMillis(), FloatArrayToBytes(ch.vec), sessionTitle, ch.sessionId?.toString(), ch.msgNo?.toString())
+                        // ts 填消息原始时刻, 不是入库时刻: 归档攒久了才跑时, 入库时刻会让日记整天错位(v18 修过历史)
+                        arrayOf(
+                            ch.content, if (ch.ts > 0) ch.ts else System.currentTimeMillis(),
+                            FloatArrayToBytes(ch.vec), sessionTitle,
+                            ch.sessionId?.toString(), ch.msgNo?.toString()
+                        )
                     )
                 }
             }
@@ -109,12 +114,12 @@ internal fun MemoryDb.clearAll() {
     }
 }
 
-/** 修改单条记忆: 更新内容 + 语义向量 + 时间戳 */
+/** 修改单条记忆: 更新内容 + 语义向量。ts 是消息原始时刻, 编辑不该把记忆挪到今天 */
 internal fun MemoryDb.update(id: Long, content: String, embedding: FloatArray) {
     lock.withLock {
         writableDatabase.execSQL(
-            "UPDATE memory SET content = ?, embedding = ?, ts = ? WHERE id = ?",
-            arrayOf(content, FloatArrayToBytes(embedding), System.currentTimeMillis(), id.toString())
+            "UPDATE memory SET content = ?, embedding = ? WHERE id = ?",
+            arrayOf(content, FloatArrayToBytes(embedding), id.toString())
         )
         invalidateVectorCache()
     }
