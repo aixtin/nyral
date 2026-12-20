@@ -79,7 +79,8 @@ object DiaryWriter {
         if (text.isBlank()) return ItemOutcome.NO_CALL
 
         val messages = JSONArray()
-        messages.put(JSONObject().put("role", "system").put("content", PromptText.MEMORY_DIARY_SYSTEM))
+        val diarySystem = PromptText.memoryDiarySystem(PromptText.uiLocaleTag(appContext))
+        messages.put(JSONObject().put("role", "system").put("content", diarySystem))
         messages.put(JSONObject().put("role", "user").put("content", text.take(MAX_DAY_TEXT)))
 
         val body = JSONObject()

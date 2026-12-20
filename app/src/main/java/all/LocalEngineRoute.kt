@@ -41,7 +41,8 @@ internal fun LocalEngine.buildRouteMessages(context: Context, cfg: ModelSnapshot
         videoDirectDisabledKey != cfg.combo
     val visionBlock = if (!hasDirectVideo) "" else PromptText.VISION_RULE
     messages.put(JSONObject().put("role", "system").put("content",
-        personaBlock + userBlock +
+        // 语言块常开紧跟人设(2026-12-20): 越靠前越不容易被后面大段中文规矩带跑; 界面语言只作冷启动兜底
+        personaBlock + PromptText.languageBlock(PromptText.uiLocaleTag(context)) + userBlock +
         // 工具发现入口(2026-12-14): 内置工具已全量进函数清单(含完整描述), 索引行删除;
         // 本提示仅对未下发的 MCP 工具生效: 先 tool_detail(name) 激活。
         PromptText.TOOL_ACTIVATE_HINT +
