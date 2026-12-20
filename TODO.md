@@ -1,6 +1,6 @@
 # Nyral 待办
 
-> 版本基线：v2.19.1 / versionCode 173。代码现状：369 个 Kotlin 文件 / 64449 行，42 个测试文件 / 296 个用例，MainActivity 976 行，DiaryActivity 1762 行。
+> 版本基线：v2.19.2 / versionCode 174。代码现状：370 个 Kotlin 文件 / 64657 行，43 个测试文件 / 301 个用例，MainActivity 976 行，DiaryActivity 1762 行。
 
 ## 待办
 
@@ -12,6 +12,7 @@
 
 ## 版本记录（倒序）
 
+- [x] v2.19.2 发版（2026-12-20，versionCode 174）：日记日期错位修复——归档入库保留消息原始时间（不再填归档时刻），数据库迁移 v18 保守解析正文时间前缀一次性修回历史记忆时间（省年分按消息不晚于入库定年，同源块整组跟随，解析不了不动），受影响日记页作废后走限量补写重写，定稿页不动；编辑记忆不再挪时间
 - [x] v2.19.1 发版（2026-12-20，versionCode 173）：补丁版——配置快照同源（主对话一轮一份快照、后台每条现拿，辅助配置缺字段整套回退主模型，不再拼出新地址+旧钥匙），401/403 一次就停本轮后台任务（SHA-256 指纹黑名单，改配置自动放行），本地模型/空钥匙跳过后台；辅助模型页补鉴权（Bearer / x-api-key / 自定义 Header，跟随主模型）；老用户升级首启日记限量补写（最近优先、今天不写、每轮最多 10 天，与记忆索引共用 30 次预算且索引至少留 20，60 秒合并窗口，欠账超 10 天时日记页脚注提示并可暂停）；摘 [recallsrc] 日志，记忆库 upgradeAll 按版本号调序并补 v13 回归测试
 - [x] v2.19.0 发版（2026-12-19，versionCode 172）：记忆日记翻页定版为覆盖平移，封面与内页同一套滑动语言，仿真卷页整套删除；发版收尾一轮——lint 8 个 error 归零、detekt 关掉两条与工程约定冲突的规则并重生成基线、敏感扫描脚本重写（具体值移到仓库外配置，缺配置直接报错）、junrar/Rhino/OkHttp 安全补丁、补 `THIRD_PARTY_NOTICES.md` 并让 APK 保留 LICENSE/NOTICE、撤 AVFIX 日志与带聊天正文的日志、靶场地址移出仓库
 - [x] v2.18.4 发版（2026-12-13，versionCode 171）：新增 Diag 全量诊断日志框架（logcat 与自有文件双写 `/sdcard/Nyral/logs/app/diag.log`、按 tag 限流、崩溃前 flushSync 保证现场落盘、崩溃报告带上最近日志，全量替换 `android.util.Log`）；修复打字机触摸卡死与孤儿 holder 自旋死锁（`userTakeover` 被可点击子 View 消费 DOWN/UP 后永久 stuck → 改在 `dispatchTouchEvent` 跟踪 `fingerDown` + 2s 看门狗驱动，新增 `forceFinishTypewriter` 把未追平段推到全文并注销帧循环清理孤儿 holder）；修复旋转后不再自动滚动（`scrollUserScrolled` 一旦置位 `alignTurnToViewport` 提前返回致 `onScrolled` 永不回调 → `resolveUserScrolled` 从真实几何推导解除钉住，新增 `RotationFollow` 旋转后 900ms 过渡窗逐帧补底），手机锁竖屏（`smallestScreenWidthDp<600` 锁竖屏，平板/折叠展开放开旋转，首帧布局前设定不触发重建）；MCP「模型拿不到工具」根因修复（中文服务名生成非 ASCII function name 导致整个请求 400 + `loaded` 加载失败也置 true 永不重试 → `sanitizeName` 强制 ASCII + 全失败 30s 退避重试），新增 `mcp_config` 自助接入工具（add/list/test/del，add/del 弹原生对话框展示真实 URL 与声明工具列表二次确认，静默定时任务不可调 add/del）；新增 DeepSeek 流式 TTS（边生成边读，默认关闭，仅自动朗读开 + DeepSeek 音色 + 有 key 时生效，含流式文本切句/超时看门狗/PCM 实时写轨道/代际计数器作废过期回调/早结束自动续播）；思考行改用与工具行一致的卡片样式（抽出 `applyInlineCardStyle` 共用圆角 + AI 气泡底色外壳，思考行此前为扁平无底色）
