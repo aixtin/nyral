@@ -29,14 +29,17 @@ internal fun AiBubbleHolder.ensureSegContainer(b: AiBubbleHolder.ContentBlock): 
         parent.removeView(tv)
         parent.addView(c, idx)
     }
-    // 长按弹原文本(与块容器一致)
-    c.setOnLongClickListener {
-        if (host.aiTypewriting()) return@setOnLongClickListener false
+    // 长按弹原文本(与静态路径统一, 2026-12-20): 此前只挂外层容器, 流式行收尾不重建,
+    // 屏幕上留的是流式树——文字段/表格自己吃掉触摸时长按到不了容器, 时好时坏全看按在哪段。
+    // 每次增量渲染后整树补挂(新段、新表格格都覆盖), 见 bindLongPressTree
+    val longClick = host.longPressRawListener("stream") {
         host.openRawText(ModeConfig.stripChatProtocolPrefix(b.text.toString()))
-        true
     }
-    c.isLongClickable = true
-    b.segApplier = SegmentStreamApplier(host.renderCore()).also { it.bind(c) }
+    bindLongPressTree(c, longClick)
+    b.segApplier = SegmentStreamApplier(host.renderCore()).also {
+        it.bind(c)
+        it.afterApply = { container -> bindLongPressTree(container, longClick) }
+    }
     return c
 }
 

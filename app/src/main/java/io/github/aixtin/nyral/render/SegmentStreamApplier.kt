@@ -19,6 +19,10 @@ internal class SegmentStreamApplier(private val renderer: MarkdownContentRendere
 
     fun touchedViews(): List<View> = touched
 
+    /** 每次增量渲染真正改动视图树后回调(宿主用它给新段/新单元格补长按监听):
+     *  末段原地更新会长出新子视图(表格新行新格), 只在建容器时挂一次必然漏 */
+    var afterApply: ((LinearLayout) -> Unit)? = null
+
     fun bind(c: LinearLayout) {
         container = c
     }
@@ -65,6 +69,7 @@ internal class SegmentStreamApplier(private val renderer: MarkdownContentRendere
         }
         segs.clear()
         segs.addAll(newSegs)
+        afterApply?.invoke(c)
         return true
     }
 }

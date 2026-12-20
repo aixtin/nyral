@@ -133,20 +133,14 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
         for (s in core.segments(renderContent)) {
             col.addView(core.renderSegment(this@fillAiRich, s, renderContent, false))
         }
-        // 长按弹原文本(与块化路径一致)
-        val longClick = View.OnLongClickListener {
-            if (activeAiHolder?.hasActiveTypewriter() == true) return@OnLongClickListener false
+        // 长按弹原文本(与流式路径统一, 2026-12-20): 整树挂监听——此前只到直接子段,
+        // 表格的 HorizontalScrollView 不走 View 长按检测, 单元格没监听时长按表格永远不弹
+        val longClick = longPressRawListener("static") {
             val _key = if (rowSeq >= 0) rowSeq - sessionBaseSeq else messages.size.toLong() - 1 // RECALLSRC_FIX
             val _rsDbg = if (rowSeq < 0 && activeRecallSrcSeq != _key) null else recallSourceBySeq[_key]
             openRawText(rawSeg, _rsDbg)
-            true
         }
-        col.setOnLongClickListener(longClick)
-        col.isLongClickable = true
-        for (i in 0 until col.childCount) {
-            col.getChildAt(i).setOnLongClickListener(longClick)
-            col.getChildAt(i).isLongClickable = true
-        }
+        bindLongPressTree(col, longClick)
         return col
     }
 
