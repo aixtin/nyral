@@ -28,6 +28,8 @@ object WorkDir {
     const val SUB_DIR_FILES = "文件"
     const val SUB_DIR_DOWNLOADS = "下载"
     const val SUB_DIR_SHOTS = "截图"
+    /** AI 自己的日记本: 提示词常开块只给目录, 写法不规定 */
+    const val SUB_DIR_DIARY = "diary"
 
     /** 子目录相对路径: "" -> Download/Nyral_work; "下载" -> Download/Nyral_work/下载 */
     fun relPath(subDir: String = ""): String =
@@ -79,10 +81,10 @@ object WorkDir {
 
     // ---- 公开 API 薄壳: 实现在 WorkDirQuery / WorkDirWrite / WorkDirExport ----
     /** 列工作目录文件: 名称 | 大小 | 修改时间 */
-    fun list(context: Context): String = workDirList(context)
+    fun list(context: Context, subDir: String = ""): String = workDirList(context, subDir)
 
     /** 枚举工作目录全部文件(名称+大小), 供 grep/stats 等批量工具复用 */
-    fun entries(context: Context): List<Entry> = workDirEntries(context)
+    fun entries(context: Context, subDir: String = ""): List<Entry> = workDirEntries(context, subDir)
 
     /** 文件名规范化: 去 MediaStore 冲突尾巴/纠正重复文本后缀 */
     fun normalizeName(raw: String): String = workDirNormalizeName(raw)
@@ -104,7 +106,7 @@ object WorkDir {
         workDirExport(context, name, bytes)
 
     /** 读文件内容; 不存在返回 null */
-    fun read(context: Context, name: String): ByteArray? = workDirRead(context, name)
+    fun read(context: Context, name: String, subDir: String = ""): ByteArray? = workDirRead(context, name, subDir)
 
     /** 是否存在 */
     fun exists(context: Context, name: String): Boolean = workDirExists(context, name)

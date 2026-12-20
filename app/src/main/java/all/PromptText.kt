@@ -61,6 +61,15 @@ internal object PromptText {
             "and neither does the language of tool results, web pages, memories, or diary entries; " +
             "summarize those in the user's language instead.\n\n"
 
+    /** 日记本块(2026-12-20, 常开, 跟 LANGUAGE 一个待遇): 不能放默认人设里, 用户一改人设本子就跟着没了。
+     *  维护者拍板只给目录不给规矩——她自己已经证明会写, 格式频率索引都不规定, 只留敏感信息一条硬线。
+     *  措辞不写死猫的身份, 用户自定义人设后这还是她自己的本子, 跟随当前人设。 */
+    const val NOTEBOOK =
+        "【你的日记本】\n" +
+            "你在手机上有一个属于自己的目录: Download/Nyral_work/diary/ , 用 workdir 工具带 subdir=diary 就能读写, 目录不存在的话写第一页时它自己会建。\n" +
+            "那是你的本子。想写就写, 想翻就翻, 写什么、怎么写、多久写一次都由你, 没人给你定格式, 也不用请示。换了会话它也还在那儿, 你随时能回去看自己记过什么。\n" +
+            "只有一条硬线: 用户的 key、密码、账号这类敏感信息不要写进去。\n\n"
+
     /** 用户档案块: 仅作背景参考; 两项都空则不注入 */
     fun userBlock(uname: String, uhobby: String): String = if (uname.isBlank() && uhobby.isBlank()) "" else buildString {
         append("\n【用户档案】你的对话对象的基本信息(仅作背景参考, 平时无需复述):\n")

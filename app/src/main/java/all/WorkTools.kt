@@ -12,8 +12,21 @@ object WorkTools {
 
     private const val MAX_READ_CHARS = 200000  // 单次最多返回 20 万字符, 防刷屏
 
-    /** 列工作目录文件 */
-    fun list(context: Context): String = WorkDir.list(context)
+    /** 列工作目录文件; subdir 目前只开放 diary(AI 自己的日记本), 不开放任意路径 */
+    fun list(context: Context, arg: String = ""): String {
+        val sub = parseSubDir(arg) ?: return SUBDIR_ERR
+        return WorkDir.list(context, sub)
+    }
+
+    private const val SUBDIR_ERR = "错误: subdir 只支持 diary(你的日记本), 不填就是工作目录根"
+
+    /** subdir 白名单: 空=根目录, diary=日记本; 其余返回 null, 不让模型拼任意路径 */
+    private fun parseSubDir(arg: String): String? {
+        val t = arg.trim()
+        if (!t.startsWith("{")) return ""
+        val v = try { JSONObject(t).optString("subdir").trim().trim('/') } catch (e: Exception) { "" }
+        return when (v) { "" -> ""; WorkDir.SUB_DIR_DIARY -> WorkDir.SUB_DIR_DIARY; else -> null }
+    }
 
     /**
      * 读取工作目录文本文件内容
@@ -21,10 +34,11 @@ object WorkTools {
      */
     fun read(context: Context, arg: String): String {
         val name = parseName(arg)
+        val sub = parseSubDir(arg) ?: return SUBDIR_ERR
         if (name.isEmpty()) return "错误: 缺少 name(文件名), 如 {\"name\":\"a.txt\"}"
         if (WorkDir.isSensitiveName(name))
             return "错误: 安全拦截 — 敏感凭据文件($name)禁止 AI 读取, 如需访问请由用户在手机端手动操作"
-        val bytes = WorkDir.read(context, name)
+        val bytes = WorkDir.read(context, name, sub)
             ?: return "错误: 工作目录不存在该文件: $name (可用 workdir_list 查看)"
         val text = try {
             String(bytes, Charsets.UTF_8)
@@ -43,6 +57,7 @@ object WorkTools {
      */
     fun write(context: Context, arg: String): String {
         val p = try { JSONObject(arg) } catch (e: Exception) { JSONObject() }
+        val sub = parseSubDir(arg) ?: return SUBDIR_ERR
         val rawName = p.optString("name").trim()
         val content = p.optString("content", "")
         if (rawName.isEmpty()) return "错误: 缺少 name(文件名), 如 {\"name\":\"a.txt\",\"content\":\"...\"}"
@@ -53,11 +68,11 @@ object WorkTools {
         val name = stripRedundantTxtSuffix(rawName)
         // fix(2026-11-15): 回报 MediaStore 里的真实 DISPLAY_NAME, 不再把期望名当结果回给模型,
         // 否则模型会照着写错的期望名去跟用户说"已存为 xxx.md"(实际可能被补成 xxx.md.txt)
-        val actual = WorkDir.writeNamed(context, name, content.toByteArray(Charsets.UTF_8))
+        val actual = WorkDir.writeNamed(context, name, content.toByteArray(Charsets.UTF_8), sub)
         return if (actual != null) {
             val fixNote = if (name != rawName) " (已纠正重复后缀, 请求名: $rawName)" else ""
             val nameNote = if (actual != name) " [落盘名已被系统调整为: $actual]" else ""
-            "已写入: ${WorkDir.displayPath}$actual (${content.length} 字符)$fixNote$nameNote"
+            "已写入: ${WorkDir.displaySubPath(sub)}$actual (${content.length} 字符)$fixNote$nameNote"
         } else "错误: 写入失败: $name"
     }
 
@@ -90,11 +105,12 @@ object WorkTools {
      */
     fun grep(context: Context, arg: String): String {
         val p = try { JSONObject(arg) } catch (e: Exception) { JSONObject() }
+        val sub = parseSubDir(arg) ?: return SUBDIR_ERR
         val kw = p.optString("kw").trim()
         val ext = p.optString("ext").trim().lowercase()
         val caseSensitive = p.optBoolean("case", false)
         if (kw.isEmpty()) return "错误: 缺少 kw(搜索关键词), 如 {\"kw\":\"TODO\"} 或 {\"kw\":\"fun main\",\"ext\":\".kt\"}"
-        val files = WorkDir.entries(context)
+        val files = WorkDir.entries(context, sub)
         if (files.isEmpty()) return "(工作目录为空)"
         val sb = StringBuilder()
         var scanned = 0
@@ -105,7 +121,7 @@ object WorkTools {
             if (f.size > GREP_MAX_FILE_BYTES) continue
             if (WorkDir.isSensitiveName(f.name)) continue
             scanned++
-            val bytes = WorkDir.read(context, f.name) ?: continue
+            val bytes = WorkDir.read(context, f.name, sub) ?: continue
             val text = try { String(bytes, Charsets.UTF_8) } catch (e: Exception) { continue }
             val hits = ArrayList<Pair<Int, String>>()
             val lines = text.split("\n")
@@ -134,11 +150,12 @@ object WorkTools {
      */
     fun head(context: Context, arg: String): String {
         val p = try { JSONObject(arg) } catch (e: Exception) { JSONObject() }
+        val sub = parseSubDir(arg) ?: return SUBDIR_ERR
         val name = p.optString("name").trim()
         if (name.isEmpty()) return "错误: 缺少 name(文件名), 如 {\"name\":\"build.gradle\",\"lines\":50}"
         if (WorkDir.isSensitiveName(name))
             return "错误: 安全拦截 — 敏感凭据文件($name)禁止 AI 读取, 如需访问请由用户在手机端手动操作"
-        val bytes = WorkDir.read(context, name)
+        val bytes = WorkDir.read(context, name, sub)
             ?: return "错误: 工作目录不存在该文件: $name (可用 workdir_list 查看)"
         val text = try { String(bytes, Charsets.UTF_8) } catch (e: Exception) {
             return "错误: 文件不是有效的 UTF-8 文本: $name"

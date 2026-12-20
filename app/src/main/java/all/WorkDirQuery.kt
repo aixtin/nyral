@@ -13,27 +13,27 @@ internal fun workDirFileReadable(): Boolean = WorkDir.hasBroadFileAccess()
 internal fun workDirCollection() = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
 
 /** 列工作目录文件: 名称 | 大小 | 修改时间 */
-internal fun workDirList(context: Context): String {
+internal fun workDirList(context: Context, subDir: String = ""): String {
     // MediaStore 索引缺失自愈: adb push 等非 MediaStore 落盘的文件默认不在索引里,
     // 第一次查询为空时触发系统媒体扫描补索引后再查一次
-    var result = workDirQueryList(context)
+    var result = workDirQueryList(context, subDir)
     if (result.isEmpty()) {
         WorkDir.rescan(context)
-        result = workDirQueryList(context)
+        result = workDirQueryList(context, subDir)
     }
     if (result.isEmpty()) {
         // 作用域存储 owner 过滤: MediaStore 查不到非本 App 创建的文件, 降级 File API 直读
-        val fileResult = workDirFileListText()
+        val fileResult = workDirFileListText(subDir)
         if (fileResult != null) return fileResult
     }
-    return if (result.isEmpty()) "(工作目录为空)" else "工作目录 $WorkDir.displayPath 文件:\n$result"
+    return if (result.isEmpty()) "(工作目录为空)" else "工作目录 ${WorkDir.displaySubPath(subDir)} 文件:\n$result"
 }
 
 /** File API 直读列表(需 MANAGE_EXTERNAL_STORAGE); 无授权/失败返回 null */
-internal fun workDirFileListText(): String? {
+internal fun workDirFileListText(subDir: String = ""): String? {
     if (!workDirFileReadable()) return null
     return try {
-        val dir = java.io.File(WorkDir.displayPath)
+        val dir = java.io.File(WorkDir.displaySubPath(subDir))
         val files = dir.listFiles()?.filter { it.isFile } ?: return null
         if (files.isEmpty()) return null
         val sb = StringBuilder()
@@ -45,13 +45,14 @@ internal fun workDirFileListText(): String? {
                 else "${size}B"
             sb.append("${f.name} | $sizeStr | ${sdf.format(java.util.Date(f.lastModified()))}\n")
         }
-        "工作目录 $WorkDir.displayPath 文件(File直读):\n${sb.toString().trim()}"
+        "工作目录 ${WorkDir.displaySubPath(subDir)} 文件(File直读):\n${sb.toString().trim()}"
     } catch (_: Exception) {
         null
     }
 }
 
-internal fun workDirQueryList(context: Context): String {
+internal fun workDirQueryList(context: Context, subDir: String = ""): String {
+    val rel = WorkDir.relPath(subDir)
     val resolver = context.contentResolver
     val sb = StringBuilder()
     try {
@@ -59,7 +60,7 @@ internal fun workDirQueryList(context: Context): String {
             workDirCollection(),
             arrayOf(MediaStore.Downloads.DISPLAY_NAME, MediaStore.Downloads.SIZE, MediaStore.Downloads.DATE_MODIFIED),
             "(${MediaStore.Downloads.RELATIVE_PATH} = ? OR ${MediaStore.Downloads.RELATIVE_PATH} = ?)",
-            arrayOf(WorkDir.RELATIVE, "$WorkDir.RELATIVE/"),
+            arrayOf(rel, "$rel/"),
             "${MediaStore.Downloads.DATE_MODIFIED} DESC"
         )?.use { c ->
             while (c.moveToNext()) {
@@ -81,7 +82,8 @@ internal fun workDirQueryList(context: Context): String {
 }
 
 /** 枚举工作目录全部文件(名称+大小), 供 grep/stats 等批量工具复用 */
-internal fun workDirEntries(context: Context): List<WorkDir.Entry> {
+internal fun workDirEntries(context: Context, subDir: String = ""): List<WorkDir.Entry> {
+    val rel = WorkDir.relPath(subDir)
     val resolver = context.contentResolver
     val out = ArrayList<WorkDir.Entry>()
     try {
@@ -89,7 +91,7 @@ internal fun workDirEntries(context: Context): List<WorkDir.Entry> {
             workDirCollection(),
             arrayOf(MediaStore.Downloads.DISPLAY_NAME, MediaStore.Downloads.SIZE),
             "(${MediaStore.Downloads.RELATIVE_PATH} = ? OR ${MediaStore.Downloads.RELATIVE_PATH} = ?)",
-            arrayOf(WorkDir.RELATIVE, "$WorkDir.RELATIVE/"),
+            arrayOf(rel, "$rel/"),
             null
         )?.use { c ->
             while (c.moveToNext()) {
@@ -102,7 +104,7 @@ internal fun workDirEntries(context: Context): List<WorkDir.Entry> {
     // 作用域存储 owner 过滤兜底: MediaStore 只返回本 App 创建的文件, 用 File API 补齐其余
     if (out.isEmpty() && workDirFileReadable()) {
         try {
-            val dir = java.io.File(WorkDir.displayPath)
+            val dir = java.io.File(WorkDir.displaySubPath(subDir))
             dir.listFiles()?.filter { it.isFile }?.forEach { f ->
                 if (out.none { it.name == f.name }) out.add(WorkDir.Entry(f.name, f.length()))
             }

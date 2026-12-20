@@ -1190,10 +1190,10 @@
     <ID>NestedBlockDepth:VoiceSpeaker.kt$VoiceSpeaker$private fun ensureEngine(): TextToSpeech?</ID>
     <ID>NestedBlockDepth:WebDownload.kt$internal fun download(url: String, ua: String = WebTools.UA, extraHeaders: Map&lt;String, String&gt; = emptyMap()): String?</ID>
     <ID>NestedBlockDepth:WorkDirExport.kt$internal fun workDirExport(context: Context, name: String, bytes: ByteArray): String?</ID>
-    <ID>NestedBlockDepth:WorkDirExport.kt$internal fun workDirRead(context: Context, name: String): ByteArray?</ID>
-    <ID>NestedBlockDepth:WorkDirQuery.kt$internal fun workDirEntries(context: Context): List&lt;WorkDir.Entry&gt;</ID>
+    <ID>NestedBlockDepth:WorkDirExport.kt$internal fun workDirRead(context: Context, name: String, subDir: String = ""): ByteArray?</ID>
+    <ID>NestedBlockDepth:WorkDirQuery.kt$internal fun workDirEntries(context: Context, subDir: String = ""): List&lt;WorkDir.Entry&gt;</ID>
     <ID>NestedBlockDepth:WorkDirQuery.kt$internal fun workDirFindFamilyUri(context: Context, safeName: String, subDir: String = ""): Uri?</ID>
-    <ID>NestedBlockDepth:WorkDirQuery.kt$internal fun workDirQueryList(context: Context): String</ID>
+    <ID>NestedBlockDepth:WorkDirQuery.kt$internal fun workDirQueryList(context: Context, subDir: String = ""): String</ID>
     <ID>NestedBlockDepth:WorkTools.kt$WorkTools$fun grep(context: Context, arg: String): String</ID>
     <ID>NewLineAtEndOfFile:AttachmentSender.kt$io.github.aixtin.nyral.AttachmentSender.kt</ID>
     <ID>NewLineAtEndOfFile:AvatarCropActivity.kt$io.github.aixtin.nyral.AvatarCropActivity.kt</ID>
@@ -1438,8 +1438,8 @@
     <ID>ReturnCount:WebSearch.kt$private fun tavilySearch(query: String, maxResults: Int): List&lt;SearchHit&gt;</ID>
     <ID>ReturnCount:WebSearch.kt$private fun toAbs(base: String, href: String): String?</ID>
     <ID>ReturnCount:WorkDirExport.kt$internal fun workDirExport(context: Context, name: String, bytes: ByteArray): String?</ID>
-    <ID>ReturnCount:WorkDirExport.kt$internal fun workDirRead(context: Context, name: String): ByteArray?</ID>
-    <ID>ReturnCount:WorkDirQuery.kt$internal fun workDirFileListText(): String?</ID>
+    <ID>ReturnCount:WorkDirExport.kt$internal fun workDirRead(context: Context, name: String, subDir: String = ""): ByteArray?</ID>
+    <ID>ReturnCount:WorkDirQuery.kt$internal fun workDirFileListText(subDir: String = ""): String?</ID>
     <ID>ReturnCount:WorkDirQuery.kt$internal fun workDirRenameTo(resolver: android.content.ContentResolver, uri: Uri, safeName: String, subDir: String = "")</ID>
     <ID>ReturnCount:WorkDirWrite.kt$internal fun workDirActualName(context: Context, name: String, subDir: String = ""): String?</ID>
     <ID>ReturnCount:WorkDirWrite.kt$private fun workDirBackup(context: Context, uri: android.net.Uri): java.io.File?</ID>

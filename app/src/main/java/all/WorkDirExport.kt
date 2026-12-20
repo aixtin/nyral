@@ -52,12 +52,12 @@ internal fun workDirExport(context: Context, name: String, bytes: ByteArray): St
 }
 
 /** 读文件内容; 不存在返回 null(索引/owner过滤时先重扫, 再 File 直读兜底) */
-internal fun workDirRead(context: Context, name: String): ByteArray? {
+internal fun workDirRead(context: Context, name: String, subDir: String = ""): ByteArray? {
     val n = workDirSanitize(name)
-    var uri = workDirFindUri(context, n)
+    var uri = workDirFindUri(context, n, subDir)
     if (uri == null) {
         WorkDir.rescan(context)
-        uri = workDirFindUri(context, n)
+        uri = workDirFindUri(context, n, subDir)
     }
     if (uri != null) {
         return try {
@@ -74,7 +74,7 @@ internal fun workDirRead(context: Context, name: String): ByteArray? {
     // 作用域存储 owner 过滤兜底: 用 File API 直读(需 MANAGE_EXTERNAL_STORAGE)
     if (workDirFileReadable()) {
         return try {
-            java.io.File(WorkDir.displayPath, n)
+            java.io.File(WorkDir.displaySubPath(subDir), n)
                 .takeIf { it.isFile && it.length() <= WORKDIR_MAX_BYTES }?.readBytes()
         } catch (e: Exception) {
             null

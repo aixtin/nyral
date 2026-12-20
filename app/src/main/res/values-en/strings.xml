@@ -191,7 +191,7 @@
     <string name="persona_hint_ai_name">Enter AI name (empty to restore default Nyral)</string>
     <string name="persona_hint_ai_name_sub">Empty = default · max 8 CJK / 16 Latin chars · saved with persona</string>
     <string name="persona_hint_ai_persona">Describe the AI identity and reply style…</string>
-    <string name="persona_hint_ai_persona_sub">Prefilled with the built-in default persona, edit to overwrite · clear and save to restore · max 200 chars</string>
+    <string name="persona_hint_ai_persona_sub">Prefilled with the built-in default persona, edit to overwrite · clear and save to restore · max 2000 chars</string>
     <string name="persona_toast_saved">AI persona and name saved</string>
     <string name="persona_change_ai">Change AI Avatar</string>
     <string name="persona_change_user">Change User Avatar</string>

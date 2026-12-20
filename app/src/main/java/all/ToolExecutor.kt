@@ -325,7 +325,7 @@ object ToolExecutor {
             "workdir" -> run {
                 val jo = try { JSONObject(arg.trim()) } catch (e: Exception) { null }
                 when (jo?.optString("action")) {
-                    "list" -> WorkTools.list(context)
+                    "list" -> WorkTools.list(context, arg)
                     "read" -> WorkTools.read(context, arg)
                     "write" -> WorkTools.write(context, arg)
                     "grep" -> WorkTools.grep(context, arg)

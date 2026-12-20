@@ -269,7 +269,7 @@
     <string name="persona_hint_ai_name">输入 AI 名字（留空恢复默认 Nyral）</string>
     <string name="persona_hint_ai_name_sub">留空恢复默认 · 中文最多 8 字，英文 16 字母 · 随人设一起保存</string>
     <string name="persona_hint_ai_persona">描述 AI 的身份与回答风格…</string>
-    <string name="persona_hint_ai_persona_sub">已预填内置默认人设, 直接修改即可覆盖 · 清空保存则恢复默认 · 最多 200 字</string>
+    <string name="persona_hint_ai_persona_sub">已预填内置默认人设, 直接修改即可覆盖 · 清空保存则恢复默认 · 最多 2000 字</string>
     <string name="persona_toast_saved">AI 人设与名字已保存</string>
     <string name="persona_change_ai">更换 AI 头像</string>
     <string name="persona_change_user">更换用户头像</string>

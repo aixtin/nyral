@@ -796,6 +796,7 @@ internal val toolRegistry = listOf(
     LocalEngine.ToolSpec("workdir", "手机工作目录(Download/Nyral_work)文件操作: action=list 列文件, read 读文本文件(name), write 写文件(name+content, 同名覆盖, name 必须带真实扩展名如 早报.md, 不要额外再叠加 .txt), grep 全文搜索(kw, 可选ext扩展名过滤/case大小写), head 读前N行或N字符(name+lines或chars), stats 统计概览", "JSON: {\"action\":\"list|read|write|grep|head|stats\",...}", summary = "手机工作目录文件: list 列文件, read 读, write 写, grep 搜索, head 读前N行, stats 统计", schema = tObj(listOf("action"),
             "action" to tStr("操作", enums = listOf("list", "read", "write", "grep", "head", "stats")),
             "name" to tStr("read/write/head 时: 工作目录下的文件名"),
+            "subdir" to tStr("可选: 填 diary 操作你自己的日记本(Download/Nyral_work/diary), 不填是工作目录根"),
             "content" to tStr("write 时: 文件内容"),
             "kw" to tStr("grep 时: 要搜索的关键词"),
             "ext" to tStr("grep 时: 可选扩展名过滤, 如 .kt"),

@@ -88,8 +88,8 @@ internal fun PersonalityActivity.personaEdit(current: String, ref: (EditText) ->
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) {
-                if (s?.length ?: 0 > 200) {
-                    val keep = s!!.substring(0, 200)
+                if (s?.length ?: 0 > 2000) {
+                    val keep = s!!.substring(0, 2000)
                     setText(keep)
                     setSelection(keep.length)
                 }
