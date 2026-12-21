@@ -186,6 +186,20 @@ object ObsEvent {
         return o.toString()
     }
 
+    /**
+     * 发之前再过一道: 队列里可能躺着旧版本写下的事件, 里面有任务名、时间描述和
+     * 具体槽位。新版本根本不写这些字段, 但升级那一刻没发完的旧文件不能因此
+     * 顺手发出去, 所以发送口把这几样一律摘掉。解析不了的行原样留着——那不是
+     * 本应用写出的事件形态, 乱删反而掩盖问题。
+     */
+    internal fun scrubLine(line: String): String = try {
+        val o = JSONObject(line)
+        val k = o.optJSONObject("k")
+        if (k != null) for (key in listOf("cron", "task_name", "slot", "last_slot",
+            "run_start", "run_end", "run_result", "lag_s", "gap_h", "stuck_s")) k.remove(key)
+        o.toString()
+    } catch (e: Exception) { line }
+
     private fun clip(s: String): String =
         if (s.length <= FIELD_HEAD) s else s.substring(0, FIELD_HEAD) + "..."
 
@@ -230,7 +244,7 @@ object ObsEvent {
             for (i in 1 until lines.size) {
                 val ln = lines[i].trim()
                 if (ln.isNotEmpty()) {
-                    sb.append(ln).append('\n')
+                    sb.append(scrubLine(ln)).append('\n')
                     n++
                 }
             }

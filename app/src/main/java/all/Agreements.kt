@@ -17,8 +17,20 @@ import android.widget.TextView
  */
 object Agreements {
 
-    /** 隐私政策版本：v3 补全作者服务器实收数据（崩溃日志 40 条、定时任务对账事件、意见反馈）与联网去向（2026-12-02）；v2 新增友盟+SDK 披露（2026-12-01）。升版后老用户需重新同意 */
-    const val POLICY_VERSION = 3
+    /**
+     * 协议版本, 隐私政策和免责声明共用这一个字段。免责声明从来没有自己的版本号,
+     * 老用户升级时也只弹过隐私政策; 这一版两份一起改, 升级弹窗就把两份拼成一份
+     * 请他一次读完、一次同意, 不弹两次。以后哪份单独改, 同样升这个数。
+     * v4: Termux 下载源与探速、RUN_COMMAND、root 全局视野、后台进程与一次性提醒,
+     * 对账事件改为只报粗粒度结论(2026-12-21)。v3 补全作者服务器实收数据与联网去向
+     * (2026-12-02); v2 新增友盟+SDK 披露(2026-12-01)。升版后老用户需重新同意。
+     */
+    const val POLICY_VERSION = 4
+
+    /** 升级重新同意用的合订本: 隐私政策在前、免责声明在后, 一次滚动、一次同意。 */
+    fun upgradeText(ctx: Context): String =
+        ctx.getString(R.string.guide_privacy) + "\n\n" + privacyText(ctx) +
+            "\n\n———\n\n" + ctx.getString(R.string.guide_disclaimer) + "\n\n" + disclaimerText(ctx)
 
     /** 免责声明（与仓库 DISCLAIMER.md 同口径的 App 内简版，文案见 strings.xml） */
     fun disclaimerText(ctx: Context): String = ctx.getString(R.string.agr_disclaimer)

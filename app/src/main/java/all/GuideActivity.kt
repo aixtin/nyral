@@ -74,10 +74,10 @@ class GuideActivity : Activity() {
         // 已看过引导（老用户/升级安装）直接进主界面，不再展示
         if (prefs().getBoolean("guide_done", false)) {
             if (prefs().getInt("policy_version", 0) < Agreements.POLICY_VERSION) {
-                // 隐私政策升版（新增友盟+SDK 披露）：老用户需重新同意后才能继续使用
+                // 协议升版: 隐私政策和免责声明拼成一份, 老用户一次读完、一次同意后才能继续
                 showAgreementDialog(
-                    getString(R.string.guide_privacy),
-                    Agreements.privacyText(this),
+                    getString(R.string.agr_upgrade_title),
+                    Agreements.upgradeText(this),
                     onAgree = {
                         prefs().edit().putInt("policy_version", Agreements.POLICY_VERSION).apply()
                         (application as NyralApp).initUmengAfterConsent()

@@ -107,7 +107,7 @@ object McpTools {
             return "【安全确认】静默定时任务不能自行接入 MCP 服务, 已拒绝。请提示用户在对话中发起接入。"
         }
         val existed = McpConfigStore.load(context).any { it.name == name }
-        val display = buildDisplay(name, url, token != null, probe.tools, existed)
+        val display = buildDisplay(context, name, url, token != null, probe.tools, existed)
         // 审计用参数不含 Token: requestConfirm 的 arg 会写入审计文件
         val auditArg = JSONObject()
             .put("action", "add").put("name", name).put("url", url)
@@ -121,23 +121,14 @@ object McpTools {
     }
 
     private fun buildDisplay(
-        name: String,
-        url: String,
+        c: Context, name: String, url: String,
         hasToken: Boolean,
         tools: List<String>,
         existed: Boolean
-    ): String {
-        val sb = StringBuilder()
-        sb.append("服务名: ").append(name).append('\n')
-        sb.append("地址: ").append(url).append('\n')
-        sb.append("Token: ").append(if (hasToken) "已填写" else "无").append('\n')
-        sb.append("该服务声明的工具 ").append(tools.size).append(" 个:").append('\n')
-        sb.append(preview(tools)).append('\n').append('\n')
-        if (existed) sb.append("（同名服务已存在, 本次将覆盖）").append('\n')
-        sb.append("批准后写入 MCP 配置库并立即可用。远端服务可声明任意工具(读写文件/执行命令等), ")
-        sb.append("批准即把这些能力授予本机 AI, 请确认地址可信。")
-        return sb.toString()
-    }
+    ): String = c.getString(R.string.sec_mcp_add, name, url,
+        c.getString(if (hasToken) R.string.sec_mcp_token_yes else R.string.sec_mcp_token_no),
+        tools.size, preview(tools),
+        if (existed) c.getString(R.string.sec_mcp_overwrite) else "")
 
     private fun applyAdd(context: Context, name: String, url: String, token: String?, declared: Int): String {
         val all = McpConfigStore.load(context).filter { it.name != name }.toMutableList()
@@ -171,8 +162,8 @@ object McpTools {
         if (silent) {
             return "【安全确认】静默定时任务不能移除 MCP 服务, 已拒绝。请提示用户在对话中发起。"
         }
-        val display = "移除服务「$name」(${target.url}), 其 ${McpClientManager.toolCount(name)} 个工具将立即不可用。" +
-            "配置本身会从本地删除, 之后可重新接入。"
+        val display = context.getString(R.string.sec_mcp_del, name, target.url,
+            McpClientManager.toolCount(name))
         when (SecurityUi.requestConfirm(context, "mcp_config:del", name, SecurityConfig.RiskLevel.HIGH, display)) {
             true -> Unit
             false -> return "【安全确认】用户拒绝了移除 MCP 服务「$name」。"
