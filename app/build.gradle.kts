@@ -39,8 +39,8 @@ android {
         applicationId = "io.github.aixtin.nyral"
         minSdk = 31
         targetSdk = 36
-        versionCode = 175
-        versionName = "2.20.0"
+        versionCode = 176
+        versionName = "2.21.0"
         // 崩溃上报 token 构建时注入(local.properties 不入库); 空串时禁用上报鉴权将 401
         val crashProps = rootProject.file("local.properties")
         val crashToken = Properties().apply {
