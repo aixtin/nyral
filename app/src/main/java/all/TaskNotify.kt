@@ -22,7 +22,7 @@ internal fun TaskService.notifyTimerSkipped(ctx: Context, msg: String) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notif = NotificationCompat.Builder(ctx, TaskService.CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_notify_error)
-            .setContentTitle("定时任务未执行")
+            .setContentTitle(ctx.getString(R.string.notif_timer_skipped))
             .setContentText(msg)
             .setStyle(NotificationCompat.BigTextStyle().bigText(msg))
             .setAutoCancel(true)
@@ -34,6 +34,38 @@ internal fun TaskService.notifyTimerSkipped(ctx: Context, msg: String) {
     }
 }
 
+/**
+ * 一次性提醒到点先响(2026-12-21): 闹钟一到就把任务名和要提醒的事弹出来,
+ * 不等模型跑完 —— 模型那一轮可能几十秒, 提醒迟到几十秒还算提醒, 迟到两分钟就变事后诸葛。
+ * 模型结果回来后用同一通知 id 更新这条, 不刷第二条。
+ */
+internal fun TaskService.notifyOnceDue(ctx: Context, task: TimerTaskDb.Task, late: Boolean, slotTs: Long) {
+    try {
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val pi = PendingIntent.getActivity(ctx, task.id.toInt(),
+            Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val whenText = if (late && slotTs > 0L) {
+            ctx.getString(R.string.notif_reminder_late_when,
+                java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault())
+                    .format(java.util.Date(slotTs)))
+        } else ""
+        val notif = NotificationCompat.Builder(ctx, TaskService.CHANNEL_REMINDER_ID)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setContentTitle(ctx.getString(if (late) R.string.notif_reminder_late else R.string.notif_reminder, task.name))
+            .setContentText(task.goal.take(80))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(whenText + task.goal))
+            .setAutoCancel(true)
+            .setContentIntent(pi)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .build()
+        nm.notify(TaskService.NOTIF_DONE_ID, notif)
+    } catch (e: Exception) {
+        Diag.w("TimerTask", "一次性提醒通知失败: " + e.message)
+    }
+}
+
 /** 定时岗位完成通知(2026-10-13): 静默执行完成后弹低重要性通知, 点击进主界面 */
 internal fun TaskService.notifyTaskDone(ctx: Context, task: TimerTaskDb.Task, reply: String, catchUp: Boolean = false, manual: Boolean = false) {
     try {
@@ -41,14 +73,20 @@ internal fun TaskService.notifyTaskDone(ctx: Context, task: TimerTaskDb.Task, re
         val pi = PendingIntent.getActivity(ctx, task.id.toInt(),
             Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val notif = NotificationCompat.Builder(ctx, TaskService.CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setContentTitle((if (manual) "手动执行完成: " else if (catchUp) "补跑完成: " else "定时任务完成: ") + task.name)
+        val once = TimerScheduler.isOnce(task.cronDesc) && !manual
+        val notif = NotificationCompat.Builder(ctx, if (once) TaskService.CHANNEL_REMINDER_ID else TaskService.CHANNEL_ID)
+            .setSmallIcon(if (once) android.R.drawable.ic_lock_idle_alarm else android.R.drawable.stat_notify_sync)
+            .setContentTitle(ctx.getString(
+                if (once) (if (catchUp) R.string.notif_reminder_late else R.string.notif_reminder)
+                else if (manual) R.string.notif_manual_done
+                else if (catchUp) R.string.notif_catchup_done else R.string.notif_timer_done, task.name))
+            // 一次性的那一声到点时已经响过了, 结果回来只更新内容, 不再响第二遍
+            .setOnlyAlertOnce(once)
             .setContentText(reply.take(80))
             .setStyle(NotificationCompat.BigTextStyle().bigText(reply.take(200)))
             .setAutoCancel(true)
             .setContentIntent(pi)
-            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setCategory(if (once) NotificationCompat.CATEGORY_REMINDER else NotificationCompat.CATEGORY_STATUS)
             .build()
         nm.notify(TaskService.NOTIF_DONE_ID, notif)
     } catch (e: Exception) {
@@ -72,10 +110,10 @@ internal fun TaskService.notifyTaskFailed(ctx: Context, task: TimerTaskDb.Task, 
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notif = NotificationCompat.Builder(ctx, TaskService.CHANNEL_ALERT_ID)
             .setSmallIcon(android.R.drawable.stat_notify_error)
-            .setContentTitle((if (catchUp) "补跑失败: " else "定时任务失败: ") + task.name)
-            .setContentText(msg.take(80) + "  (点击检查定时岗位体检)")
+            .setContentTitle(ctx.getString(if (catchUp) R.string.notif_catchup_failed else R.string.notif_timer_failed, task.name))
+            .setContentText(msg.take(80) + ctx.getString(R.string.notif_failed_hint))
             .setStyle(NotificationCompat.BigTextStyle()
-                .bigText(msg.take(300) + "\n\n点击进入定时岗位体检, 检查精确闹钟、自启动、电池优化等前置条件。"))
+                .bigText(msg.take(300) + ctx.getString(R.string.notif_failed_hint_long)))
             .setAutoCancel(true)
             .setContentIntent(pi)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

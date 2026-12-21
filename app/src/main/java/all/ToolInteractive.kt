@@ -55,10 +55,21 @@ internal fun ToolExecutor.timerTaskCreate(context: Context, argRaw: String, sile
     val j = try { JSONObject(argRaw.trim()) } catch (e: Exception) { return "参数格式错误(需 JSON: name/goal/cron/allow_tools)" }
     val name = j.optString("name", "").trim()
     val goal = j.optString("goal", "").trim()
+    // 一次性提醒(2026-12-21): at 传绝对日期时间, cron 传每日重复; cron 里直接写日期时间也认,
+    // 模型不用先想清楚该用哪个键, 一次调用就办成
+    val at = j.optString("at", "").trim()
     val cron = j.optString("cron", "").trim()
-    val fullCron = if (cron.startsWith("每天")) cron else "每天 $cron"
+    val fullCron = TimerScheduler.normalizeTrigger(at.ifEmpty { cron })
     if (name.isEmpty() || goal.isEmpty()) return "请填写 name(任务名) 与 goal(任务目标)"
-    if (TimerScheduler.parseCron(fullCron) == null) return "cron 格式错误, 请使用 \"每天 HH:mm\"(如 \"每天 09:00\")"
+    val nowText = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
+        .format(java.util.Date())
+    if (fullCron == null) return "触发时间格式错误。一次性提醒用 at=\"2027-01-01 11:00\"(某天某时, 只响一次); " +
+        "每日重复用 cron=\"每天 09:00\"。现在是 $nowText, 请按这个格式重新调用 timer_task_create。"
+    val onceAt = TimerScheduler.onceAt(fullCron)
+    if (onceAt != null && onceAt <= System.currentTimeMillis()) {
+        return "这个时间已经过去了: 你定的是 $fullCron, 现在是 $nowText(手机本地时间)。" +
+            "没有创建任务。请跟用户确认他真正想要的日期时间(比如是不是明天或下周的同一时刻), 确认后再重新调用。"
+    }
     // 解析授权清单: key 必须命中 ALLOW_CATALOG(严格校验, 不静默过滤), 越权/未知名直接报错让 AI 修正
     val reqs = ArrayList<Pair<String, String>>()  // (key, reason)
     val arr = j.optJSONArray("allow_tools")
@@ -76,19 +87,25 @@ internal fun ToolExecutor.timerTaskCreate(context: Context, argRaw: String, sile
     }
     val keys = reqs.joinToString(",") { it.first }
     // 组装 task_create 壳正文: 任务概要 + 权限清单(用途仅展示不落库)
+    // 落库的时间描述是中文规范形, 确认框里按界面语言重新说一遍, 不把存储格式甩给用户
+    val trigger = if (onceAt != null)
+        context.getString(R.string.sec_task_once,
+            java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
+                .format(java.util.Date(onceAt)))
+    else context.getString(R.string.sec_task_daily,
+        TimerScheduler.hhmmOf(fullCron)?.let { "%02d:%02d".format(it.first, it.second) } ?: fullCron)
     val sb = StringBuilder()
-    sb.append("任务名: $name\n")
-    sb.append("触发: $fullCron\n")
-    sb.append("目标: $goal\n")
+    sb.append(context.getString(R.string.sec_task_head, name, trigger, goal))
     if (reqs.isEmpty()) {
-        sb.append("危险工具授权: 无(仅用安全工具, 静默执行无需确认)")
+        sb.append(context.getString(R.string.sec_task_no_auth))
     } else {
-        sb.append("危险工具授权(${reqs.size} 项, 每项附 AI 声明用途):\n")
+        sb.append(context.getString(R.string.sec_task_auth_head, reqs.size))
         reqs.forEachIndexed { i, (k, r) ->
-            sb.append("  ${i + 1}. $k — ").append(if (r.isBlank()) "未说明用途(应补具体用途)" else r).append('\n')
+            sb.append("  ${i + 1}. $k — ")
+                .append(if (r.isBlank()) context.getString(R.string.sec_task_no_reason) else r).append('\n')
         }
     }
-    sb.append("\n批准后创建定时任务; 授权范围=本任务生命周期(删除任务自动回收)。")
+    sb.append(context.getString(R.string.sec_task_footer))
     val created = java.util.concurrent.atomic.AtomicBoolean(false)
     val approved = SecurityUi.request(
         context,
@@ -96,7 +113,7 @@ internal fun ToolExecutor.timerTaskCreate(context: Context, argRaw: String, sile
         arg = argRaw.take(200),
         risk = SecurityConfig.RiskLevel.HIGH,
         template = "task_create",
-        title = "创建定时任务",
+        title = context.getString(R.string.sec_task_title),
         body = sb.toString(),
         allowLabel = context.getString(R.string.req_allow_task),
         rejectLabel = context.getString(R.string.req_reject),
@@ -108,6 +125,10 @@ internal fun ToolExecutor.timerTaskCreate(context: Context, argRaw: String, sile
                     val sessionId = MemoryDb(context).saveSession(name, emptyList(), kind = MemoryDb.KIND_TIMER)
                     db.bindSession(id, sessionId)
                     TimerScheduler.schedule(context, id, fullCron)
+                    // 用户确认期间时刻刚好过去的一次性: 闹钟不会排, 立刻走补跑别让它躺到下次冷启动
+                    if (onceAt != null && onceAt <= System.currentTimeMillis()) {
+                        TimerRecovery.sweepCatchUpAsync(context, "once_created_due")
+                    }
                     SecurityConfig.audit(context, "timer_task_register", "$name / $goal / $keys", "user", "bubble")
                     TimerKeepAliveService.ensure(context)
                     created.set(true)
@@ -120,6 +141,8 @@ internal fun ToolExecutor.timerTaskCreate(context: Context, argRaw: String, sile
     return when {
         approved != true -> "【安全确认】用户拒绝或未确认创建定时任务「$name」, 未产生任何数据残留。请停止创建, 直接向用户说明。"
         !created.get() -> "定时任务创建失败(内部异常), 未产生残留。请检查日志后重试或改用普通轮次执行。"
-        else -> "定时任务「$name」已创建并预授权(${if (reqs.isEmpty()) "无危险工具" else reqs.joinToString("、") { "${it.first}(${it.second})" }}), $fullCron 静默执行; 删除/停用任务时授权同步回收。"
+        else -> "定时任务「$name」已创建并预授权(${if (reqs.isEmpty()) "无危险工具" else reqs.joinToString("、") { "${it.first}(${it.second})" }}), $fullCron " +
+            (if (onceAt != null) "执行一次(到点先弹提醒通知, 响完任务自动删除; 关机错过会在醒来后补响并说明迟到)" else "静默执行") +
+            "; 删除/停用任务时授权同步回收。"
     }
 }

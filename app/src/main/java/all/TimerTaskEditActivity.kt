@@ -38,9 +38,12 @@ class TimerTaskEditActivity : Activity() {
 
     private var hh = 9
     private var mm = 0
+    /** 一次性任务的日期分量(2026-12-21), null 表示每日重复。编辑页不能把提醒悄悄改成每天响 */
+    private var onceYmd: IntArray? = null
     private var allowTools = ""
     // 返回键: targetSdk 35+ 起系统改走 OnBackInvokedCallback, onBackPressed 不再被调用
     private var backCallback: OnBackInvokedCallback? = null
+    private var timeLabel: TextView? = null
 
     // 进入页面时的快照: 返回时用它判断有没有未保存的修改
     private var initName = ""
@@ -48,6 +51,7 @@ class TimerTaskEditActivity : Activity() {
     private var initHh = 9
     private var initMm = 0
     private var initAllow = ""
+    private var initOnce: String? = null
 
     private val presets = listOf(7 * 60, 9 * 60, 12 * 60, 21 * 60)
 
@@ -69,12 +73,16 @@ class TimerTaskEditActivity : Activity() {
         existing?.let {
             allowTools = it.allowTools
             TimerScheduler.hhmmOf(it.cronDesc)?.let { hm -> hh = hm.first; mm = hm.second }
+            TimerScheduler.onceParts(it.cronDesc)?.let { v ->
+                onceYmd = intArrayOf(v[0], v[1], v[2]); hh = v[3]; mm = v[4]
+            }
         }
         initName = existing?.name.orEmpty()
         initGoal = existing?.goal.orEmpty()
         initHh = hh
         initMm = mm
         initAllow = allowTools
+        initOnce = onceYmd?.joinToString("-")
 
         val page = Ui.pageRoot(this)
         // 尾随 lambda 会绑定到最后一个参数 right, 返回动作必须用命名参数
@@ -116,7 +124,9 @@ class TimerTaskEditActivity : Activity() {
             addView(LinearLayout(this@TimerTaskEditActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                addView(Ui.itemTitle(this@TimerTaskEditActivity, getString(R.string.timer_daily)).apply { textSize = 13f })
+                addView(Ui.itemTitle(this@TimerTaskEditActivity,
+                    onceYmd?.let { String.format(java.util.Locale.US, "一次 %04d-%02d-%02d", it[0], it[1], it[2]) }
+                        ?: getString(R.string.timer_daily)).apply { textSize = 13f; timeLabel = this })
                 timeValue = TextView(this@TimerTaskEditActivity).apply {
                     textSize = 20f
                     setTextColor(Ui.PRIMARY)
@@ -220,7 +230,8 @@ class TimerTaskEditActivity : Activity() {
     private fun hasChanges(): Boolean =
         nameEt.text.toString().trim() != initName ||
             goalEt.text.toString().trim() != initGoal ||
-            hh != initHh || mm != initMm || allowTools != initAllow
+            hh != initHh || mm != initMm || allowTools != initAllow ||
+            onceYmd?.joinToString("-") != initOnce
 
     /** 返回前拦截: 有改动才确认, 没改动直接退出(别让用户多点一次) */
     private fun confirmExit() {
@@ -266,6 +277,31 @@ class TimerTaskEditActivity : Activity() {
     }
 
     private fun pickTime() {
+        val ymd = onceYmd
+        if (ymd != null) {
+            // 一次性先选日期再选钟点, 两步都走现有弹窗底座
+            val (ddlg, dbox) = Ui.dialog(this, getString(R.string.timer_pick_time))
+            val dpv = android.widget.DatePicker(this).apply {
+                init(ymd[0], ymd[1] - 1, ymd[2], null)
+            }
+            dbox.addView(dpv, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            dbox.addView(Ui.primaryBtn(this, getString(R.string.btn_ok)) {
+                onceYmd = intArrayOf(dpv.year, dpv.month + 1, dpv.dayOfMonth)
+                timeLabel?.text = String.format(java.util.Locale.US, "一次 %04d-%02d-%02d", dpv.year, dpv.month + 1, dpv.dayOfMonth)
+                ddlg.dismiss()
+                pickClock()
+            }, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(12)
+            })
+            ddlg.show()
+            return
+        }
+        pickClock()
+    }
+
+    private fun pickClock() {
         val (dlg, box) = Ui.dialog(this, getString(R.string.timer_pick_time))
         val tp = TimePicker(this).apply {
             setIs24HourView(true)
@@ -294,7 +330,9 @@ class TimerTaskEditActivity : Activity() {
         val name = nameEt.text.toString().trim()
         val goal = goalEt.text.toString().trim()
         if (name.isEmpty() || goal.isEmpty()) return
-        val cron = String.format(getString(R.string.timer_daily_time), hh, mm)
+        val cron = onceYmd?.let {
+            String.format(java.util.Locale.US, "一次 %04d-%02d-%02d %02d:%02d", it[0], it[1], it[2], hh, mm)
+        } ?: String.format(getString(R.string.timer_daily_time), hh, mm)
         val old = existing
         if (old == null) {
             // 每个岗位创建即绑定一个专属会话
@@ -310,6 +348,10 @@ class TimerTaskEditActivity : Activity() {
             if (old.enabled) TimerScheduler.schedule(this, old.id, cron)
             SecurityConfig.audit(this, "timer_task_update", "${old.name}(id=${old.id}) -> $name / $cron", "ui_user", "timer_task")
             Toast.makeText(this, getString(R.string.timer_saved), Toast.LENGTH_SHORT).show()
+        }
+        // 改到过去的一次性不躺着: 立刻走补跑
+        if (TimerScheduler.onceAt(cron)?.let { it <= System.currentTimeMillis() } == true) {
+            TimerRecovery.sweepCatchUpAsync(this, "once_edited_due")
         }
         TimerKeepAliveService.ensure(this)
         finish()

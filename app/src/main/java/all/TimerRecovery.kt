@@ -172,7 +172,9 @@ object TimerRecovery {
 
         if (!prefs.getBoolean(KEY_BASELINED, false)) {
             seedBaseline(ctx, prefs, now, reason)
-            return
+            // 不 return(2026-12-21 真机抓到): 基线只为挡每日任务的升级前历史。用户人生第一个任务
+            // 若就是一条已错过的一次性提醒(建的时候还没基线, 关机错过, 冷启动才建基线),
+            // return 会让它被水位线永久吞掉。下面循环里一次性不看水位线, 每日照旧被挡。
         }
 
         // 水位线: 早于基线时点的 slot 不进任何补跑判据。
@@ -187,7 +189,7 @@ object TimerRecovery {
             // 这一条同时挡住了"10 分钟后僵尸认领又把刚认领的 slot 当漏跑"的老问题 ——
             // 而且不必伪造任何台账记录(伪造 ok=1 会让成功率虚高, 伪造 ok=0 会变假失败,
             // hasFinishedRun 判的是 ok >= 0, 两种都进详情页与健康页统计)。
-            if (due <= baselineTs) continue
+            if (due <= baselineTs && !TimerScheduler.isOnce(t.cronDesc)) continue
             // fix(2026-11-15): "已认领" 不再直接算跑过。
             // 原先 t.lastSlotTs >= due 就 continue, 而认领发生在执行之前 —— 认领后进程被杀,
             // 这一 slot 既没产物也没台账, 却因为"已认领"永远不补跑, 等于永久丢一次。
@@ -206,8 +208,11 @@ object TimerRecovery {
                 if (t.lastRunTs >= due) continue
             }
             TimerTrace.write(ctx, "任务 " + t.id + " slot=" + TimerScheduler.fmtSlot(due) + " lastSlot=" + TimerScheduler.fmtSlot(t.lastSlotTs) + " lastRun=" + TimerScheduler.fmtSlot(t.lastRunTs) + " zombie=" + zombie)
-            if (now - prefs.getLong("t:" + t.id, 0L) < CATCHUP_THROTTLE_MS) {
-                TimerTrace.write(ctx, "任务 " + t.id + " 24h 节流中, 跳过")
+            // 一次性不用 24h 节流(2026-12-21): 每日任务补跑被杀还有明天, 提醒补跑被杀再等一天就没意义了;
+            // 35 分钟盖住单轮看门狗上限, 不会和正在跑的那一轮抢
+            val throttle = if (TimerScheduler.isOnce(t.cronDesc)) 35 * 60 * 1000L else CATCHUP_THROTTLE_MS
+            if (now - prefs.getLong("t:" + t.id, 0L) < throttle) {
+                TimerTrace.write(ctx, "任务 " + t.id + " 补跑节流中, 跳过")
                 continue
             }
             prefs.edit().putLong("t:" + t.id, now).apply()

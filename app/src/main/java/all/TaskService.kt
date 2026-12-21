@@ -38,6 +38,8 @@ class TaskService : Service() {
         // 第五批(2026-11-14): 失败告警独立渠道。完成通知是 IMPORTANCE_LOW(静默不打扰),
         // 但失败必须能被看见, 所以单独开 DEFAULT 渠道, 用户可单独关掉它而不影响完成通知。
         internal const val CHANNEL_ALERT_ID = "task_alert"
+        /** 一次性提醒渠道(2026-12-21): 提醒必须能响, 不能挤在静默的完成通知里, 用户也可单独调它 */
+        internal const val CHANNEL_REMINDER_ID = "timer_reminder"
         internal const val NOTIF_FAIL_ID = 1006
         /** fix(2026-11-15): 投递被丢弃的提示(固定 id, 不刷屏) */
         internal const val NOTIF_SKIP_ID = 1007
@@ -305,7 +307,7 @@ class TaskService : Service() {
                 " manual=" + manual + " catchUp=" + catchUp + " startId=" + startId)
             if (taskId <= 0L) {
                 TimerTrace.write(this, "task_id 非法(" + taskId + "), 丢弃本次投递")
-                notifyTimerSkipped(this, "触发参数缺失(task_id=" + taskId + "), 本次未执行")
+                notifyTimerSkipped(this, getString(R.string.notif_timer_skipped_bad_id, taskId))
             }
             if (taskId > 0) {
                 val cronDesc = try {
@@ -323,7 +325,7 @@ class TaskService : Service() {
                 if (!admitted) {
                     Diag.i("TimerTask", "投递被闸门拦截 task=" + taskId + " catchUp=" + catchUp)
                     TimerTrace.write(this, "投递被闸门拦截 task=" + taskId + " manual=" + manual + " catchUp=" + catchUp)
-                    if (manual) notifyTimerSkipped(this, "该任务当前不可执行(已停用或状态异常), 本次未执行")
+                    if (manual) notifyTimerSkipped(this, getString(R.string.notif_timer_skipped_disabled))
                     TimerScheduler.rescheduleNext(this, taskId, cronDesc)
                     TaskService.stop(this)
                     return START_NOT_STICKY

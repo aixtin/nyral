@@ -264,10 +264,8 @@ class TimerTaskDetailActivity : Activity() {
         }
 
     private fun nextRunText(t: TimerTaskDb.Task): String {
-        val at = TimerScheduler.nextRunAt(t.cronDesc)
-        if (at <= 0L) return "—"
-        val isToday = TimerTaskUi.fmt(at, "yyyyMMdd") == TimerTaskUi.fmt(System.currentTimeMillis(), "yyyyMMdd")
-        return getString(if (isToday) R.string.today_prefix else R.string.tomorrow_prefix, TimerTaskUi.fmt(at, "HH:mm"))
+        // 一次性可能在几个月后, 不能再按"今天/明天"二选一; 与列表共用同一套文案
+        return TimerTaskUi.nextHhmm(this, t)
     }
 
     /** 停用确认: 授权会被暂停, 需要让用户知道代价; 取消时把开关拨回原位 */

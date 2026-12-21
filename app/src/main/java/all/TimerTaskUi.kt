@@ -85,7 +85,13 @@ object TimerTaskUi {
     /** 启停: 数据库 + 闹钟 + 审计 + 保活四件事必须一起做 */
     fun setEnabled(a: Activity, db: TimerTaskDb, t: TimerTaskDb.Task, enabled: Boolean) {
         db.setEnabled(t.id, enabled)
-        if (enabled) TimerScheduler.schedule(a, t.id, t.cronDesc) else TimerScheduler.cancel(a, t.id)
+        if (enabled) {
+            TimerScheduler.schedule(a, t.id, t.cronDesc)
+            // 重新启用一个已到期的一次性: 闹钟不会排, 立刻补响而不是等下次冷启动
+            if (TimerScheduler.onceAt(t.cronDesc)?.let { it <= System.currentTimeMillis() } == true) {
+                TimerRecovery.sweepCatchUpAsync(a, "once_enabled_due")
+            }
+        } else TimerScheduler.cancel(a, t.id)
         SecurityConfig.audit(
             a, if (enabled) "timer_task_enable" else "timer_task_disable",
             "${t.name}(id=${t.id})", "ui_user", "timer_task"
@@ -155,6 +161,10 @@ object TimerTaskUi {
             add(java.util.Calendar.DAY_OF_YEAR, 1)
         }
         if (sameDay(tomorrow, next)) return ctx.getString(R.string.timer_tomorrow_at, hm)
+        // 跨年的一次性只写 MM-dd 会让人猜年份
+        if (next.get(java.util.Calendar.YEAR) != now.get(java.util.Calendar.YEAR)) {
+            return fmt(at, "yyyy-MM-dd HH:mm")
+        }
         return fmt(at, "MM-dd HH:mm")
     }
 

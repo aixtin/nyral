@@ -40,9 +40,15 @@ internal fun TaskService.createChannel() {
         channel.description = getString(R.string.ts_channel_desc)
         nm.createNotificationChannel(channel)
         // 失败告警渠道: 定时任务失败时唯一的可见通道, 用 DEFAULT 才有提示音与横幅
-        val alert = NotificationChannel(TaskService.CHANNEL_ALERT_ID, "定时任务失败告警", NotificationManager.IMPORTANCE_DEFAULT)
-        alert.description = "定时任务执行失败时提醒, 点击可直达定时岗位体检页排查"
+        val alert = NotificationChannel(TaskService.CHANNEL_ALERT_ID,
+            getString(R.string.notif_channel_alert), NotificationManager.IMPORTANCE_DEFAULT)
+        alert.description = getString(R.string.notif_channel_alert_desc)
         nm.createNotificationChannel(alert)
+        // 一次性提醒: DEFAULT 才有提示音与横幅, 这是提醒的本分
+        val reminder = NotificationChannel(TaskService.CHANNEL_REMINDER_ID,
+            getString(R.string.notif_channel_reminder), NotificationManager.IMPORTANCE_DEFAULT)
+        reminder.description = getString(R.string.notif_channel_reminder_desc)
+        nm.createNotificationChannel(reminder)
 
 }
 

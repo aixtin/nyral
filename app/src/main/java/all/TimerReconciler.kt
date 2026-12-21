@@ -86,13 +86,14 @@ object TimerReconciler {
                     continue
                 }
                 val due = TimerScheduler.latestDueSlot(t.cronDesc, now)
+                // 一次性还没到点就没有到期槽位, 这是正常状态不是表达式坏了
+                if (due <= 0L && TimerScheduler.onceAt(t.cronDesc)?.let { it > now } == true) continue
                 if (due <= 0L) {
                     ObsEvent.emit(
                         ctx, "timer_cron_invalid", "unknown",
                         mapOf(
                             "task" to t.id.toString(),
-                            "task_name" to U.redact(t.name).take(32),
-                            "cron" to t.cronDesc,
+                            "schedule" to scheduleKind(t.cronDesc),
                             "reason" to reason
                         ),
                         "timer:" + t.id + ":cron:" + t.cronDesc
@@ -117,12 +118,9 @@ object TimerReconciler {
         val lagS = (now - due) / 1000
         val common = HashMap<String, String>()
         common["task"] = t.id.toString()
-        common["task_name"] = U.redact(t.name).take(32)
-        common["cron"] = t.cronDesc
-        common["slot"] = slotFmt.format(Date(due))
-        common["lag_s"] = lagS.toString()
-        common["last_slot"] = if (t.lastSlotTs > 0L) slotFmt.format(Date(t.lastSlotTs)) else "none"
-        common["gap_h"] = if (t.lastRunTs > 0L) ((now - t.lastRunTs) / 3600_000L).toString() else "none"
+        common["schedule"] = scheduleKind(t.cronDesc)
+        common["lag"] = durationBucket(lagS * 1000)
+        common["gap"] = if (t.lastRunTs > 0L) durationBucket(now - t.lastRunTs) else "none"
         common["reason"] = reason
 
         val run = try {
@@ -152,10 +150,10 @@ object TimerReconciler {
         }
 
         common["run_ok"] = run.okInt.toString()
-        common["run_start"] = if (run.startTs > 0L) slotFmt.format(Date(run.startTs)) else "0"
-        common["run_end"] = if (run.endTs > 0L) slotFmt.format(Date(run.endTs)) else "0"
-        val res = U.redact(run.result ?: "")
-        common["run_result"] = res.take(120)
+        common["run_dur"] = if (run.startTs > 0L && run.endTs > run.startTs)
+            durationBucket(run.endTs - run.startTs) else "none"
+        // 结果文本只在本机用来判定失败原因, 一个字都不进上报字段
+        val res = run.result ?: ""
         common["catch_up"] = if (run.catchUp) "1" else "0"
 
         when {
@@ -166,7 +164,7 @@ object TimerReconciler {
                     return
                 }
                 common["lane"] = "no_terminal"
-                common["stuck_s"] = (stuckMs / 1000).toString()
+                common["stuck"] = durationBucket(stuckMs)
                 emit(ctx, t, due, "timer_stuck", "blocked", common)
             }
             run.okInt == 0 -> {
@@ -238,20 +236,27 @@ object TimerReconciler {
         }
     }
 
-    /** 事件上报前的轻量脱敏: 邮箱 / user@host / URL query / 绝对路径 */
-    private object U {
-        private val email = Regex("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}")
-        private val userhost = Regex("\\b\\w+@[\\w.-]+\\b")
-        private val query = Regex("([?&][^=\\s&]+)=([^&\\s]+)")
-        private val absPath = Regex("(/[A-Za-z0-9._-]+){2,}")
+    /**
+     * 上报字段只留粗粒度结论, 不留能还原出「哪天几点」的东西。
+     * 一次性提醒的时间描述本身就是具体日期时刻, 槽位、开始/结束时刻也一样;
+     * 就算只发精确的延迟秒数, 拿事件到达时间一减也减得回来。所以这里只报
+     * 任务是哪一类、延迟落在哪个量级, 任务名和运行结果则整段不发——
+     * 诊断要的是「哪一环没办成」, 不是用户几点要干什么。纯函数方便单测钉住。
+     */
+    internal fun scheduleKind(cronDesc: String): String = when {
+        TimerScheduler.onceAt(cronDesc) != null -> "once"
+        TimerScheduler.hhmmOf(cronDesc) != null -> "daily"
+        else -> "invalid"
+    }
 
-        fun redact(s: String): String {
-            var x = s
-            x = email.replace(x, "[redacted]")
-            x = userhost.replace(x, "[redacted]")
-            x = query.replace(x) { m -> m.groupValues[1] + "=[redacted]" }
-            x = absPath.replace(x, "[path]")
-            return x
-        }
+    /** 时长只报量级桶: 桶够宽, 配合事件时间也推不出原定的日期时刻。 */
+    internal fun durationBucket(ms: Long): String = when {
+        ms < 0 -> "none"
+        ms < 15 * 60_000L -> "lt15m"
+        ms < 3600_000L -> "lt1h"
+        ms < 6 * 3600_000L -> "lt6h"
+        ms < 24 * 3600_000L -> "lt1d"
+        ms < 7 * 24 * 3600_000L -> "lt7d"
+        else -> "ge7d"
     }
 }

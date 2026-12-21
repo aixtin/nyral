@@ -38,6 +38,27 @@ internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, ma
     // fix(2026-11-15): 手动执行不占计划 slot, 台账 slot 用本次启动时刻,
     // 避免把计划 slot 的台账与手动这一轮混写(hasFinishedRun / 补跑判定会互相污染)。
     val runSlotTs = if (manual) runStartTs else task.lastSlotTs
+    val once = TimerScheduler.isOnce(task.cronDesc)
+    // 迟到不只看补跑标记: 闹钟被系统压了很久才投递也算, 提醒和摘要都要如实说
+    val late = !manual && (catchUp || (runSlotTs > 0L && runStartTs - runSlotTs > 10 * 60 * 1000L))
+    /**
+     * 一次性终态收摊(2026-12-21): 只在真跑出终态时删任务行并取消闹钟。
+     * 中途被杀不删 —— 台账留 ok=-1, 补跑的僵尸判据会接管重跑; 手动立即执行也不删, 那是试跑不是到点。
+     * 专属会话和执行台账都留着, 用户回头还能看见她提醒过什么。
+     */
+    fun finishOnce() {
+        if (!once || manual) return
+        try {
+            db.delete(taskId)
+            TimerScheduler.cancel(this@runTimerTask, taskId)
+            TimerKeepAliveService.ensure(this@runTimerTask)
+            TimerTrace.write(this@runTimerTask, "一次性任务终态已删除 task=" + taskId)
+        } catch (e: Exception) {
+            Diag.w("TimerTask", "一次性任务删除失败: " + e.message)
+        }
+    }
+    // 到点先响, 不等模型
+    if (once && !manual) notifyOnceDue(this, task, late, runSlotTs)
     val runId = db.beginRun(taskId, runSlotTs, runStartTs, catchUp)
     TimerTrace.write(this, "beginRun runId=" + runId + " slot=" + runSlotTs + " sessionId=" + task.sessionId)
     // 专属会话绑定(2026-10-13): 创建时已建会话; 旧任务(测试用)首次触发时补绑, 模式用任务固化值(旧任务默认 Agent 模式)
@@ -60,7 +81,10 @@ internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, ma
     val allowTools = task.allowTools.split(',').map { SecurityConfig.normalizeAllowKey(it) }.filter { it.isNotEmpty() }.toSet()
     val history = "[当前时间]\n" + now + "\n\n" +
         (if (manual) "[投递类型]\n手动执行 —— 用户在 App 内点「立即执行」触发, 不是定时调度, 摘要开头请标注[手动]\n\n" else "") +
-        (if (catchUp) "[投递类型]\n补跑 —— 该任务上一次定时触发因设备关机/进程被杀等原因被错过, 本次是对那一次的补执行, 请照常执行并在摘要开头标注[补跑]\n\n" else "") +
+        (if (late) "[投递类型]\n补跑 —— 原定 " +
+            java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(runSlotTs)) +
+            " 触发, 因关机/进程被杀/系统推迟错过了, 现在才补上。请照常执行, 摘要开头标注[补跑]并如实说明这条迟到了\n\n" else "") +
+        (if (once) "[触发]\n一次性提醒(" + task.cronDesc + "), 只响这一次, 响完任务自动删除。提醒通知已经弹给用户了, 你把要提醒的事说清就行, 别说成每天都会提醒\n\n" else "") +
         "[定时岗位任务]\n" +
         "任务名: " + task.name + "\n" +
         "目标: " + task.goal + "\n" +
@@ -82,6 +106,7 @@ internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, ma
             db.setLastRun(taskId, System.currentTimeMillis(), "失败: 超时(30min)未返回")
             db.finishRun(runId, taskId, runSlotTs, runStartTs, false, catchUp, "失败: 超时(30min)未返回")
             reconcileAfterRun()
+            finishOnce()
         } catch (_: Exception) {
         }
         try {
@@ -115,7 +140,8 @@ internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, ma
                 SecurityConfig.audit(this@runTimerTask, "timer_task_run",
                     "${task.name} -> 失败: 空回复(上游超时未返回内容)", "alarm", "timer_task")
                 Diag.w("TimerTask", "定时岗位空回复按失败收口: ${task.name}")
-                notifyTaskFailed(this@runTimerTask, task, "上游超时未返回内容", catchUp)
+                notifyTaskFailed(this@runTimerTask, task, getString(R.string.notif_timer_timeout), late)
+                finishOnce()
                 TimerRecovery.sweepCatchUpAsync(this@runTimerTask, "定时任务收尾")
                 TaskService.stop(this@runTimerTask)
                 return
@@ -129,7 +155,8 @@ internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, ma
             SecurityConfig.audit(this@runTimerTask, "timer_task_run",
                 "${task.name} -> ${reply.take(120)}", "alarm", "timer_task")
             Diag.i("TimerTask", "定时岗位执行完成: ${task.name}")
-            notifyTaskDone(this@runTimerTask, task, reply, catchUp, manual)
+            notifyTaskDone(this@runTimerTask, task, reply, late, manual)
+            finishOnce()
             // fix(2026-11-15): 收尾时顺手巡检——别让其它任务因"认领后没跑完"永久失调度
             TimerRecovery.sweepCatchUpAsync(this@runTimerTask, "定时任务收尾")
             TaskService.stop(this@runTimerTask)
@@ -147,7 +174,8 @@ internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, ma
             Diag.w("TimerTask", "定时岗位执行失败: ${task.name}: $msg")
             // 第五批(2026-11-14): 失败原先只写进 timer_runs 台账, 用户在通知栏一无所知,
             // 表现就是"这个任务好像从来没跑过"。失败必须有可见通道。
-            notifyTaskFailed(this@runTimerTask, task, msg, catchUp)
+            notifyTaskFailed(this@runTimerTask, task, msg, late)
+            finishOnce()
             TaskService.stop(this@runTimerTask)
         }
     }
