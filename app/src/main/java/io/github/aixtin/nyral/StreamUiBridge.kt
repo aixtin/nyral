@@ -156,6 +156,11 @@ internal class StreamUiBridge(
                     holder.collapseThinking()
                 }
             }
+            override fun onToolProgress(text: String) {
+                // 下载速度那类一行进度: 只刷工具行状态位, 不写日志(每秒一条会淹了日志), 不落库
+                activity.debugSseSink?.invoke("tool_progress", text)
+                uiScope.launch { if (!session.isCurrent(epoch)) return@launch; holder.showToolProgress(text) }
+            }
             override fun onToolResult(name: String, result: String) {
                 LogStore.i(LogStore.MAIN, "工具结果: $name")
                 activity.debugSseSink?.invoke("tool_result", "$name|$result")

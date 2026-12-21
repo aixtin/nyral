@@ -137,7 +137,11 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
                         throw LocalEngine.CancelWithPartial("")
                     }
                     cb.onTool(name, arg)
-                    val result = ToolExecutor.execute(context, name, arg, hotLoaded, silentMode, allowTools)
+                    // 进度通道(2026-12-21): 下载这类几分钟的工具能在工具行上刷速度, 工具代码
+                    // 不用知道界面长什么样; 静默/调试场合没挂 sink, report 自动是空操作
+                    val result = ToolProgress.withSink({ cb.onToolProgress(it) }) {
+                        ToolExecutor.execute(context, name, arg, hotLoaded, silentMode, allowTools)
+                    }
                     // 工具执行返回后立刻判定: 长耗时工具(sh_run/ssh_run)期间按了停止, 不再回填+继续下一个
                     if (cancelRequested) throw LocalEngine.CancelWithPartial("")
                     cb.onToolResult(name, result)

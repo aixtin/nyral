@@ -96,6 +96,7 @@ class NyralApp : Application() {
         exportPendingCrashes()
         // 2026-10-31: 回收上次运行遗留的本机脚本进程组(崩溃/被杀/断电后仍占 CPU 的场景)
         ProcGuard.sweepAsync(this)
+        Thread { TermuxShell.sweepOld(); BgProcs.schedule(this) }.start()
         // ANR 修复(2026-12-11): 后台预热 slow_ball 偏好, 让 MainActivity 恢复悬浮球时
         // 主线程读开关不再等磁盘加载(12-10 上报 ANR 主线程卡 5078ms)。只在后台线程读, 不阻塞启动。
         SlowBall.prewarm(this)

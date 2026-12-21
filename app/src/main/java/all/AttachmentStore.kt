@@ -277,13 +277,31 @@ class LocalFileProvider : ContentProvider() {
                     java.io.File(WorkDir.displayPath, name), ParcelFileDescriptor.MODE_READ_ONLY)
             }.getOrNull()
         }
+        // 待安装的 APK(content://<pkg>.files/install/<文件名>, 2026-12-21): 没 root 现装
+        // Termux 时把校验过的安装包递给系统安装器, 由用户亲手点确认。只读、只要
+        // cacheDir/install/ 里纯文件名的 .apk, 授权靠 Intent 的 GRANT_READ 临时给,
+        // Provider 本身不导出, 别的应用拿不到这个目录里的东西。
+        if (path.startsWith("/install/")) {
+            val f = installApkOf(ctx, path) ?: return null
+            return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY)
+        }
         val fileName = uri.lastPathSegment ?: return null
         val f = AttachmentStore.fileOf(ctx, fileName) ?: return null
         return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY)
     }
 
+    /** /install/<文件名> -> cacheDir/install/ 下的 APK; 名字带路径、不是 .apk、文件不在, 一律 null。 */
+    private fun installApkOf(ctx: android.content.Context, path: String): java.io.File? {
+        val name = Uri.decode(path.removePrefix("/install/"))
+        if (name.isEmpty() || name.contains('/') || name != java.io.File(name).name ||
+            !name.endsWith(".apk", true)) return null
+        val f = java.io.File(ctx.cacheDir, "install/$name")
+        return if (f.isFile) f else null
+    }
+
     override fun getType(uri: Uri): String {
         val path = uri.path ?: return ""
+        if (path.startsWith("/install/")) return "application/vnd.android.package-archive"
         val name = if (path.startsWith("/work/")) Uri.decode(path.removePrefix("/work/"))
                    else uri.lastPathSegment ?: ""
         return AttachmentStore.mimeOf(name)
@@ -293,10 +311,19 @@ class LocalFileProvider : ContentProvider() {
     override fun query(uri: Uri, projection: Array<String>?, selection: String?,
                        selectionArgs: Array<String>?, sortOrder: String?): Cursor? {
         val path = uri.path ?: return null
-        if (!path.startsWith("/camera/")) return null
-        val name = Uri.decode(path.removePrefix("/camera/"))
         val ctx = context ?: return null
-        val f = java.io.File(ctx.cacheDir, "camera/$name")
+        // 系统安装器会先 query 文件名和大小再读内容, /install/ 跟拍照暂存走同一套回话
+        val (name, f) = when {
+            path.startsWith("/camera/") -> {
+                val n = Uri.decode(path.removePrefix("/camera/"))
+                n to java.io.File(ctx.cacheDir, "camera/$n")
+            }
+            path.startsWith("/install/") -> {
+                val apk = installApkOf(ctx, path) ?: return null
+                apk.name to apk
+            }
+            else -> return null
+        }
         val cols = if (projection != null) projection else arrayOf(
             android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE)
         val mc = android.database.MatrixCursor(cols, 1)

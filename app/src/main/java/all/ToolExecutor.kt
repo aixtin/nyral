@@ -87,6 +87,20 @@ object ToolExecutor {
     )
 
     /**
+     * 静默任务的预授权判定, 跟门禁档位完全分开。门禁三档管的是「用户在场时要不要
+     * 弹确认」: 放行档是用户说聊天里别再问他, 不是替某个定时任务把他没勾的危险
+     * 工具也一并批了; 五分钟的确认票据同理, 那是他刚在聊天里批的一次调用, 不能
+     * 顺手授权半夜跑的任务。所以静默场景只认任务自己的 allowTools, 档位、票据
+     * 一概不看。唯一的例外是能证明只读的 ssh 查询: 它本身不危险, 之前自动档也
+     * 放行, 现在换个档位不该忽通忽不通。纯函数方便单测把这条线钉死。
+     */
+    internal fun silentDenied(key: String, name: String, arg: String, allowTools: Set<String>): Boolean {
+        if (key !in DANGER_CONFIRM_TOOLS && name !in DANGER_CONFIRM_TOOLS) return false
+        if (key in allowTools || name in allowTools) return false
+        return !SecurityConfig.isSshReadOnlyArg(key, arg)
+    }
+
+    /**
      * P0 安全封口(2026-10-30): 门禁类参数不对模型开放。
      * 背景: security_set 属 CRITICAL 工具但模型可调, 模型只要把 danger_mode 改成 off,
      * 之后所有危险工具的确认门禁全局失效——等于给模型留了自我提权后门。
@@ -149,22 +163,27 @@ object ToolExecutor {
         val jo0 = try { JSONObject(arg.trim()) } catch (e: Exception) { null }
         val act0 = jo0?.optString("action", "").orEmpty()
         val key0 = if (act0.isNotEmpty()) "$n:$act0" else n
-        if (SecurityConfig.needsConfirm(context, key0, arg)) {
+        // 静默预授权是独立硬闸, 必须排在门禁档位前面: 放行档 needsConfirm 恒假,
+        // 检查套在它里面时没勾危险工具的任务到点能直接跑 root shell(见 silentDenied)。
+        // 静默过了这道闸就不再走确认: 没人值守时弹确认只会白等两分钟, 严格档也一样。
+        if (silent && silentDenied(key0, n, arg, allowTools)) {
+            return "【安全确认】静默定时任务已自动拒绝危险工具 [$n](未在任务能力授权内)。门禁档位管的是用户在场时要不要弹确认, 替不了这个任务自己的授权。请改用非危险工具(memory_search/calc/get_time/file 只读等)完成目标，不要重试本工具。"
+        }
+        if (!silent && SecurityConfig.needsConfirm(context, key0, arg)) {
             if (key0 in DANGER_CONFIRM_TOOLS || n in DANGER_CONFIRM_TOOLS) {
-                val risk = SecurityConfig.riskOf(key0)
-                // 2026-10-13 fix: 静默定时任务场景无人值守, 不挂起等确认(会白等2分钟), 立即自动拒绝并引导降级
-                // 2026-10-13: 定时岗位任务级预授权(allowTools 白名单)放行, 未授权仍自动拒绝
-                val silentlyAllowed = silent && (key0 in allowTools || n in allowTools)
-                if (silent && !silentlyAllowed) {
-                    return "【安全确认】静默定时任务已自动拒绝危险工具 [$n](未在任务能力授权内)。请改用非危险工具(memory_search/calc/get_time/file 只读等)完成目标，不要重试本工具。"
-                }
-                // 白名单命中即视为已预授权, 静默跳过确认直接执行; 非静默场景照常逐次确认
-                if (!silentlyAllowed) {
+                // Termux 里 su/tsu/sudo 按最高风险算(2026-12-21): 用户给 Termux 授过 root 时
+                // 一句 su 就绕开全部防护, 不能混在普通 Termux 命令里蒙混过关。脚本文件里藏的也算
+                val escRisk = n == "sh_run" && jo0?.optString("env", "").orEmpty().trim().equals("termux", true) &&
+                    run { val st = jo0?.optString("script", "").orEmpty()
+                        .ifBlank { jo0?.optString("command", "").orEmpty() }.ifBlank { jo0?.optString("cmd", "").orEmpty() }
+                        BgProcs.escalates(st) || ScriptRefs.collect(st, true).any { it.content != null && BgProcs.escalates(it.content) } }
+                val risk = if (escRisk) SecurityConfig.RiskLevel.CRITICAL else SecurityConfig.riskOf(key0)
+                run {
                     // R3-3(2026-10-04): ssh_trust 信任类确认直接展示待确认主机指纹, 供用户核对后再批准
                     val displayArg = when {
     n == "security_set" && arg.contains("ssh_trust") -> {
         val fp = SshTools.pendingFingerprint()
-        if (fp != null) "$arg\n\n待信任主机密钥指纹: $fp\n请与 SSH 安全告警中的指纹核对一致后再批准。" else arg
+        if (fp != null) arg + context.getString(R.string.sec_ssh_trust, fp) else arg
     }
     n == "ssh_run" && act0 == "add_config" -> {
         val jo = try { JSONObject(arg.trim()) } catch (e: Exception) { null }
@@ -172,9 +191,64 @@ object ToolExecutor {
             val lines = listOf("name","host","port","user","password","privateKey","privateKeyPath","passphrase","proxyHost","proxyPort","proxyUser","proxyPassword","proxyPrivateKey","proxyPrivateKeyPath","proxyPassphrase")
                 .filter { jo.has(it) }
                 .joinToString("\n") { "$it = ${jo.opt(it)}" }
-            val overwrite = if (jo.has("name") && SshConfigStore.load(context).any { it.name == jo.optString("name") }) "（同名已存在, 本次将覆盖）" else ""
-            "$lines\n\n将写入 SSH 配置库$overwrite, 请核对以上参数后再批准。"
+            val overwrite = if (jo.has("name") && SshConfigStore.load(context).any { it.name == jo.optString("name") }) context.getString(R.string.sec_overwrite) else ""
+            lines + context.getString(R.string.sec_ssh_config_write, overwrite)
         } else arg
+    }
+    n == "sh_run" && jo0?.optString("env", "").orEmpty().trim().equals("termux", true) -> {
+        // 借谁的手跑的必须写在确认框最前面: Termux 里有用户存的密钥和配置, 权限面比本机 shell 大。
+        // 四档梯队里用户批的东西不一样, 确认框得说清这次是哪一档, 不能笼统一句话糊过去。
+        val termuxIn = try { context.packageManager.getPackageInfo(TermuxShell.PKG, 0); true } catch (_: Exception) { false }
+        val root = try { ScriptEngine.isRootAvailable() } catch (_: Throwable) { false }
+        val head = when {
+            jo0?.optString("setup", "").orEmpty().trim().equals("install", true) && termuxIn ->
+                context.getString(R.string.sec_head_setup_resume)
+            jo0?.optString("setup", "").orEmpty().trim().equals("install", true) && root ->
+                context.getString(R.string.sec_head_setup_root)
+            jo0?.optString("setup", "").orEmpty().trim().equals("install", true) ->
+                context.getString(R.string.sec_head_setup_installer)
+            jo0?.optString("setup", "").orEmpty().trim().equals("mirror", true) ->
+                context.getString(R.string.sec_head_mirror)
+            root && termuxIn -> context.getString(R.string.sec_head_termux_root)
+            !termuxIn -> context.getString(R.string.sec_head_termux_missing)
+            else -> context.getString(R.string.sec_head_termux)
+        }
+        val scriptText = jo0?.optString("script", "").orEmpty().ifBlank { jo0?.optString("command", "").orEmpty() }
+            .ifBlank { jo0?.optString("cmd", "").orEmpty() }
+        // 命令要运行脚本文件时, 确认框必须亮出文件内容(2026-12-21): 只看得见 sh py.sh
+        // 等于让用户闭着眼批, 那正是模型当天绕过去的那条路
+        val refs = ScriptRefs.collect(scriptText, true)
+        // 换源本来走工具自己的弹窗; 模型直接改 sources.list 的命令要在确认框顶部挑明
+        val warn = if (TermuxMirror.touchesSourceConfig(scriptText) ||
+            refs.any { it.content != null && TermuxMirror.touchesSourceConfig(it.content) })
+            context.getString(R.string.sec_sources_warn)
+            else ""
+        head + (if (escRisk) BgProcs.escalationWarning(context) else "") + warn + "\n\n" + scriptText.ifBlank { arg } +
+            ScriptRefs.displaySection(context, refs) +
+            // 装包默认值是工具替用户做的决定(保留他改过的配置), 账得摆在确认框里
+            TermuxShell.packageDefaultsNote(context, listOf(scriptText) + refs.mapNotNull { it.content }) +
+            BgProcs.confirmNote(context, jo0?.optString("background", "").orEmpty().trim(),
+                jo0?.optInt("lease_minutes", 0) ?: 0,
+                jo0?.optBoolean("long_compute", false) == true, termux = true)
+    }
+    n == "sh_run" -> {
+        val scriptText = jo0?.optString("script", "").orEmpty().ifBlank { jo0?.optString("command", "").orEmpty() }
+            .ifBlank { jo0?.optString("cmd", "").orEmpty() }.ifBlank { if (jo0 == null) arg.trim() else "" }
+        val refs = ScriptRefs.displaySection(context, ScriptRefs.collect(scriptText, false))
+        // root 命令现在带全局视野跑(RootSu), 能看的东西比以前多, 确认框一句话
+        // 说清就够: 门禁弹出来、话说明白, 点不点是用户自己的事。
+        // Termux 那档不加这句——脚本降回 Termux 自己的身份, 本来就看不了全系统
+        val root = try { ScriptEngine.isRootAvailable() } catch (_: Throwable) { false }
+        val bgNote = BgProcs.confirmNote(context, jo0?.optString("background", "").orEmpty().trim(),
+            jo0?.optInt("lease_minutes", 0) ?: 0,
+            jo0?.optBoolean("long_compute", false) == true, termux = false)
+        when {
+            root -> context.getString(R.string.sec_head_root_shell) +
+                scriptText.ifBlank { arg } + refs + bgNote
+            // 没 root、没脚本文件、也不是后台登记, 才保持原来的样子
+            refs.isEmpty() && bgNote.isEmpty() -> null
+            else -> scriptText.ifBlank { arg } + refs + bgNote
+        }
     }
     else -> null
 }
@@ -528,7 +602,11 @@ object ToolExecutor {
                         if (p.isBlank()) "请指定 APK 绝对路径 path(先用 web(action=download) 下载)"
                         // 静默安装的风险等同执行系统命令: 复用 sh_run 的确认门禁,
                         // 由用户点确认决定, 而不是让模型以"没有权限"自行拒绝。
-                        else if (!SecurityConfig.needsConfirm(context, "sh_run", argRaw)) ScriptEngine.installApk(p)
+                        // 无人值守时同理按 sh_run 记账: 任务没勾 sh_run 就不能装,
+                        // 门禁放行档也替不了任务自己的授权; 勾了就直接装, 不弹没人看的确认。
+                        else if (silent && "sh_run" !in allowTools)
+                            "【安全确认】静默定时任务已自动拒绝安装 app:install(任务没勾 sh_run, 安装应用按系统命令记账)。等用户在的时候再装, 不要换个工具绕。"
+                        else if (silent || !SecurityConfig.needsConfirm(context, "sh_run", argRaw)) ScriptEngine.installApk(p)
                         else when (SecurityUi.requestConfirm(context, "sh_run", argRaw, SecurityConfig.riskOf("sh_run"))) {
                             true -> ScriptEngine.installApk(p)
                             false -> "【安全确认】用户拒绝了安装 app:install($p)，本次调用已停止。"
@@ -561,10 +639,11 @@ object ToolExecutor {
                     // 非 JSON 的裸脚本仍按原行为整段当脚本(老路径兼容)
                     if (jo == null) arg.trim() else ""
                 }
-                if (script.isBlank()) return@run "错误: sh_run 缺少 script 参数(需提供要执行的脚本), 空调用无效, 请带 script 字段重试"
-                val normArg = JSONObject().put("script", script).put("timeout_ms", jo?.optLong("timeout_ms", 15000L) ?: 15000L).toString()
+                if (script.isBlank() && jo?.optString("setup", "").orEmpty().trim().lowercase() !in setOf("install", "mirror") && jo?.optBoolean("background_list", false) != true && jo?.optString("background_stop", "").orEmpty().isBlank()) return@run "错误: sh_run 这次什么都没说要干。跑命令带 script; 查后台带 background_list=true; 停后台带 background_stop=id; 现装或接着配 Termux 带 env=termux 和 setup=install(用户点头之后); 查下载源带 env=termux 和 setup=mirror。后几种不用编 script 凑数。"
+                val normArg = JSONObject().put("script", script).put("timeout_ms", jo?.optLong("timeout_ms", 15000L) ?: 15000L)
+                    .apply { jo?.optString("env", "").orEmpty().trim().ifEmpty { null }?.let { put("env", it) }; jo?.optString("setup", "").orEmpty().trim().ifEmpty { null }?.let { put("setup", it) }; if (jo?.optBoolean("termux_opened", false) == true) put("termux_opened", true); if (jo?.optBoolean("continue_slow", false) == true) put("continue_slow", true); jo?.optString("background", "").orEmpty().trim().ifEmpty { null }?.let { put("background", it) }; jo?.optString("background_stop", "").orEmpty().trim().ifEmpty { null }?.let { put("background_stop", it) }; if (jo?.optBoolean("background_list", false) == true) put("background_list", true); if (jo?.optBoolean("long_compute", false) == true) put("long_compute", true); jo?.optInt("lease_minutes", 0)?.takeIf { it > 0 }?.let { put("lease_minutes", it) } }.toString()
                 // 上方 key0="sh_run" 已走完同参数确认(strict 档曾要点两次), 这里跳过内层重复确认
-                ScriptEngine.runShConfirmed(context, normArg, skipConfirm = true)
+                ScriptEngine.runShConfirmed(context, normArg, skipConfirm = true, silent = silent)
             }
             "security_set" -> SecurityConfig.set(context, arg)
             "mcp_config" -> McpTools.run(context, arg, silent)
@@ -584,15 +663,15 @@ object ToolExecutor {
                 if (McpClientManager.spec(name) != null) {
                     // 硬门禁 v3(2026-10-04): MCP 动态工具纳入门禁, 与内置危险工具同款三档+队列确认
                     val mcpKey = "mcp:$name"
-                    if (SecurityConfig.needsConfirm(context, mcpKey, arg)) {
-                        // 2026-10-13: 静默场景同样走预授权白名单放行/自动拒绝, 不挂起等确认
-                        if (silent) {
-                            if (mcpKey in allowTools || name in allowTools) {
-                                return sanitizeMcpOutput(McpClientManager.callTool(name, arg))
-                            } else {
-                                return "【安全确认】静默定时任务已自动拒绝工具 [$name](未在任务能力授权内)。请改用非危险工具完成目标，不要重试本工具。"
-                            }
+                    // 静默预授权排在档位前面, 跟内置危险工具一条规矩: 放行档不是任务的授权
+                    if (silent) {
+                        if (mcpKey in allowTools || name in allowTools) {
+                            return sanitizeMcpOutput(McpClientManager.callTool(name, arg))
                         } else {
+                            return "【安全确认】静默定时任务已自动拒绝工具 [$name](未在任务能力授权内)。请改用非危险工具完成目标，不要重试本工具。"
+                        }
+                    } else if (SecurityConfig.needsConfirm(context, mcpKey, arg)) {
+                        run {
                             when (SecurityUi.requestConfirm(context, mcpKey, arg, SecurityConfig.riskOf(mcpKey))) {
                                 true -> sanitizeMcpOutput(McpClientManager.callTool(name, arg))
                                 false -> "【安全确认】用户拒绝了工具 [$name] 的执行请求，本次调用已停止。如需执行，请用户重新发起。"

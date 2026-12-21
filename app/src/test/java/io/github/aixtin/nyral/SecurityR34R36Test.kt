@@ -11,9 +11,11 @@ import org.junit.Test
 class SecurityR34R36Test {
 
     private fun block(script: String): String? {
-        val m = ScriptEngine::class.java.getDeclaredMethod("blockReason", String::class.java)
+        // 默认后端(termux=false)那档黑名单, 直接反射真函数, 不为测试留单参重载
+        val m = ScriptEngine::class.java.getDeclaredMethod("blockReason", String::class.java,
+            Boolean::class.javaPrimitiveType)
         m.isAccessible = true
-        return m.invoke(ScriptEngine, script) as String?
+        return m.invoke(ScriptEngine, script, false) as String?
     }
 
     @Test

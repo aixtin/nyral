@@ -27,6 +27,10 @@
     <!-- 所有文件访问: 解决作用域存储下 adb push 落盘文件 owner=NULL 对 MediaStore 查询不可见的问题 -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
 
+    <!-- Termux 后端(2026-12-21): 用户手机装了 Termux 且亲自授权后, sh_run(env=termux) 才能递命令过去;
+         没装/没授权时工具只返回状态说明, 软件里不引导、不提醒 -->
+    <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
+
     <!-- Android 11+ 包可见性: 让 app_launch 能解析第三方应用启动入口 -->
     <queries>
         <intent>
@@ -38,6 +42,17 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <!-- Termux: 不声明就查不到它装没装, RUN_COMMAND 意图也会被包可见性挡掉。
+             官方插件也声明上: 没 root 现装前要查有没有残留插件, 插件跟主程序共用
+             身份, 签名对不上安装必失败, 先问用户比让安装器报错强 -->
+        <package android:name="com.termux" />
+        <package android:name="com.termux.api" />
+        <package android:name="com.termux.boot" />
+        <package android:name="com.termux.float" />
+        <package android:name="com.termux.styling" />
+        <package android:name="com.termux.tasker" />
+        <package android:name="com.termux.widget" />
+        <package android:name="com.termux.x11" />
     </queries>
 
 
@@ -129,6 +144,11 @@
         <!-- 定时岗位唤醒接收器(2026-10-11): AlarmManager 到点触发, 拉起 TaskService 静默执行 -->
         <receiver
             android:name=".TimerWakeReceiver"
+            android:exported="false" />
+
+        <!-- 后台进程巡逻(2026-12-21): 有登记/嫌疑时每十分钟醒一次对账, 没账就撤闹钟 -->
+        <receiver
+            android:name=".BgPatrolReceiver"
             android:exported="false" />
 
         <!-- 定时岗位重排广播入口(2026-10-11 建, 2026-11-10 扩至多触发源):

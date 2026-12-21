@@ -26,11 +26,15 @@ internal fun webSave(context: Context, arg: String): String {
         return "错误: 保存文件名不能含路径分隔符, 只能填文件名"
     }
     val headers = mergeHeaders(context, url, parseHeaders(json))
+    // 用户明确说过慢也接着下(2026-12-21): 看门狗闭嘴, 不许工具反复打断人家拍板的事
+    val patient = json?.optBoolean("continue_slow", false) == true
     var lastErr: String? = null
     // 下载中断(SocketException)自动重试 1 次: ddos-guard 等防护墙常先重置连接再允许访问
     for (attempt in 1..2) {
-        val r = saveOnce(context, url, givenName, headers)
+        val r = saveOnce(context, url, givenName, headers, patient)
         if (r.success) return r.msg
+        // 慢到停下来报告/用户按停止: 这是中间态不是错误, 原样返回, 更不许自己默默重试
+        if (r.stage == "slow" || r.stage == "cancelled") return r.msg
         lastErr = r.msg
         if (r.retryable && attempt == 1) {
             Diag.w("Nyral", "web_download interrupted, retry #1")
@@ -121,9 +125,34 @@ private fun dropPart(context: Context, url: String) {
     runCatching { metaFileOf(context, url).delete() }
 }
 
+/**
+ * 慢到停下来时给模型的话(2026-12-21)。数字全是实测的: 下了多少、最近一段什么
+ * 速度、照这个速度还要多久。重点是把决定权还给用户——慢也接着下、换地址、算了,
+ * 三条路都说清怎么走, 不许模型自己默默重试同一个地址, 也不许它把中间态说成失败。
+ */
+internal fun slowDownloadMessage(name: String, got: Long, total: Long, speedBps: Double?): String {
+    val size = if (total > 0) "${DownloadWatch.fmtBytes(got)}/${DownloadWatch.fmtBytes(total)}"
+        else DownloadWatch.fmtBytes(got) + "(服务器没说总大小)"
+    val eta = if (total > 0 && speedBps != null && speedBps > 0)
+        ", 照这个速度还要 ${DownloadWatch.fmtEta((total - got) / speedBps)}" else ""
+    return "[下载先停下来了: 太慢] $name 下了 $size, 最近一段的速度约 ${TermuxMirror.fmtSpeed(speedBps)}$eta。" +
+        "我没在聊天里死等下去, 这也不是下载失败: 已下的部分保留成断点(在 Nyral 私有目录里, 没放进下载文件夹冒充完整文件)。" +
+        "把这几个数字告诉用户, 问他怎么办: 1) 慢也接着下——他点头了你用同一个地址再调一次 download 并加 \"continue_slow\":true, " +
+        "服务器支持续传就会从断点接着下, 而且这次不会再因为慢打断(不支持续传的服务器只能从头来, 结果里会说清); " +
+        "2) 你手里有别的正规地址或镜像就换一个; 3) 算了, 断点留着不占下载文件夹, 以后想下还能接着。" +
+        "别自己默默重试同一个地址, 速度大概率还是这样, 只会再吊住几分钟。"
+}
+
+internal fun cancelledDownloadMessage(name: String, got: Long, total: Long): String {
+    val size = if (total > 0) "${DownloadWatch.fmtBytes(got)}/${DownloadWatch.fmtBytes(total)}"
+        else DownloadWatch.fmtBytes(got)
+    return "[下载已停止] 用户按了停止, $name 下到 $size 就停了。已下的部分保留成断点, " +
+        "以后用同一个地址再下, 服务器支持续传的话会接着下, 不用从头来。"
+}
+
 // 重定向/SSRF/Cookie/文件名/续传是一条线性流程，拆散后错误收口更难对齐
 @Suppress("LongMethod", "ReturnCount", "CyclomaticComplexMethod", "NestedBlockDepth", "ComplexCondition", "MagicNumber")
-private fun saveOnce(context: Context, url: String, givenName: String, headers: Map<String, String>): DlResult {
+private fun saveOnce(context: Context, url: String, givenName: String, headers: Map<String, String>, patient: Boolean = false): DlResult {
     var current = url
     var hs = headers
     var redirects = 0
@@ -207,6 +236,7 @@ private fun saveOnce(context: Context, url: String, givenName: String, headers: 
                     code = code, total = total, stage = "precheck")
             }
             var got = if (code == HTTP_CODE_PARTIAL) resume else 0L
+            var restarted = false
             if (code == HTTP_CODE_PARTIAL) {
                 // 起点必须等于我们的断点, 否则说明服务端给了别的区间(可能多段/文件已变): 丢掉重来
                 val start = Regex("bytes\\s+(\\d+)-(\\d+)/(\\d+|\\*)")
@@ -220,6 +250,7 @@ private fun saveOnce(context: Context, url: String, givenName: String, headers: 
                 // 服务端忽略 Range 回了 200: 只能从头写, 旧断点作废
                 Diag.i("Nyral", "server ignored Range (http=$HTTP_CODE_OK), restart download from 0")
                 runCatching { mFile.delete() }
+                restarted = true
                 resume = 0L
                 got = 0L
             }
@@ -228,11 +259,23 @@ private fun saveOnce(context: Context, url: String, givenName: String, headers: 
             val ins = resp.body?.byteStream()
                 ?: return DlResult(false, "响应无内容(got=0, stage=body)", code = code, total = total, stage = "body")
             pFile.parentFile?.mkdirs()
+            // 速度看门狗 + 进度上报(2026-12-21, 与 Termux 现装共用 DownloadWatch):
+            // 界面工具行上能看见下了多少、什么速度; 慢到离谱就停下来把数字报给模型,
+            // 而不是一调死等到超时。这里只有一个地址, 没有候选源可自动换——换不换
+            // 地址是用户和模型商量的事, 工具不许自己去别处找文件。完全断流时 read
+            // 阻塞, 这段代码跑不到, 那头靠 60 秒读取超时抛异常走下面的断点保留。
+            var stopStage = ""
+            var stopSpeed: Double? = null
             try {
                 java.io.FileOutputStream(pFile, got > 0).use { fos ->
                     ins.use { st ->
-                        val buf = ByteArray(8192)
+                        val buf = ByteArray(64 * 1024)
+                        val startedAt = System.currentTimeMillis()
+                        val tracker = DownloadWatch.Tracker(got, startedAt)
+                        val reporter = DownloadWatch.Reporter(context, R.string.tool_dl_progress, total, startedAt)
+                        var lastJudge = 0L
                         while (true) {
+                            if (LocalEngine.cancelRequested) { stopStage = "cancelled"; break }
                             val n = st.read(buf)
                             if (n <= 0) break
                             got += n
@@ -242,6 +285,18 @@ private fun saveOnce(context: Context, url: String, givenName: String, headers: 
                                     code = code, got = got, total = total, stage = "body")
                             }
                             fos.write(buf, 0, n)
+                            val now = System.currentTimeMillis()
+                            tracker.onBytes(now, got)
+                            reporter.maybeReport(now, got, tracker.speedBps())
+                            if (now - lastJudge >= 2_000) {
+                                lastJudge = now
+                                val remaining = if (total > 0) (total - got).coerceAtLeast(0) else -1L
+                                if (DownloadWatch.judge(tracker.elapsedMs(now), tracker.speedBps(),
+                                        remaining, null, hasAlternative = false, patient = patient)
+                                        == DownloadWatch.Verdict.REPORT) {
+                                    stopStage = "slow"; stopSpeed = tracker.speedBps(); break
+                                }
+                            }
                         }
                     }
                 }
@@ -262,6 +317,14 @@ private fun saveOnce(context: Context, url: String, givenName: String, headers: 
                     retryable = true, code = code, got = keep, total = total, stage = "body")
             }
             val partLen = runCatching { pFile.length() }.getOrDefault(0L)
+            if (stopStage.isNotEmpty()) {
+                // 停下来的先把断点记稳: 下次同地址再调, 上面的续传逻辑会自己接上
+                if (partLen > 0) writePartMeta(mFile, current, partLen, total, etag, lastMod)
+                return DlResult(false,
+                    if (stopStage == "slow") slowDownloadMessage(name, partLen, total, stopSpeed)
+                    else cancelledDownloadMessage(name, partLen, total),
+                    code = code, got = partLen, total = total, stage = stopStage)
+            }
             if (partLen <= 0L) {
                 dropPart(context, current)
                 return DlResult(false, "响应无内容(got=0, stage=body cause=empty)",
@@ -280,7 +343,7 @@ private fun saveOnce(context: Context, url: String, givenName: String, headers: 
             }
             dropPart(context, current)
             val tot = if (total > 0) ", total=$total" else ""
-            val resumeNote = if (resume > 0) ", 续传自 $resume 字节" else ""
+            val resumeNote = if (resume > 0) ", 续传自 $resume 字节" else if (restarted) ", 服务器不支持续传, 这次是从头下的" else ""
             return DlResult(true, "下载成功: ${WorkDir.displaySubPath(WorkDir.SUB_DIR_DOWNLOADS)}$name" +
                 " ($partLen 字节, http=$code$tot$resumeNote)", code = code, got = partLen, total = total, stage = "done")
         } catch (e: SocketException) {

@@ -9,7 +9,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
-internal fun GuideActivity.items(): List<PermSpec> = PermCatalog.build(this, rootGranted, deviceRooted)
+internal fun GuideActivity.items(): List<PermSpec> = PermCatalog.build(this, rootGranted, deviceRooted).filter { !it.hideInGuide }
 
 internal fun GuideActivity.refreshPerms() {
     val box = listBox ?: return

@@ -44,6 +44,26 @@ internal fun AiBubbleHolder.showTool(name: String, arg: String) {
     host.chatRec.post { host.alignTurnToViewport() }
 }
 
+/**
+ * 工具执行中的进度(2026-12-21): 下载速度那一行就刷在工具行现成的状态位上,
+ * 不新造视图。内联卡改右侧状态(「运行中」那个位置), 行动轨道没有状态位,
+ * 就把进度缀在标题后面; 结果回填时两边都会被「成功 · 耗时」/工具名盖回去,
+ * 进度不落库、不进时间线, 它只是让用户知道这几分钟里真有东西在动。
+ */
+internal fun AiBubbleHolder.showToolProgress(text: String) {
+    val b = toolBlocks.lastOrNull() ?: return
+    if (b.result != null) return
+    val status = b.statusView
+    if (status != null) {
+        if (status.text.toString() != text) status.text = text
+    } else {
+        b.titleView?.let { tv ->
+            val s = b.name + " · " + text
+            if (tv.text.toString() != s) tv.text = s
+        }
+    }
+}
+
 /** 工具结果回填: 内联工具卡状态切到「成功 · 耗时」绿色 */
 internal fun AiBubbleHolder.setToolResult(name: String, result: String) {
     val b = toolBlocks.lastOrNull() ?: return

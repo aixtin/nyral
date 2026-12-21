@@ -1,6 +1,7 @@
 package io.github.aixtin.nyral
 
 import android.content.Context
+import android.util.Log
 import org.json.JSONObject
 import java.io.OutputStream
 
@@ -70,7 +71,10 @@ internal fun DebugServer.jsRun(c: Context, out: OutputStream, body: String) {
 
 /** /v1/sh/run: 就地执行 Shell 脚本(与 LocalEngine.sh_run 工具同源, 含黑名单+H3 门禁) */
 internal fun DebugServer.shRun(c: Context, out: OutputStream, body: String) {
-    val r = ScriptEngine.runShConfirmed(c, body)
+    // 调试通道没有聊天界面接进度, 把工具进度打到 logcat, 不然长命令在真机上没法验进度行
+    val r = ToolProgress.withSink({ Log.i("Nyral", "tool progress: $it") }) {
+        ScriptEngine.runShConfirmed(c, body)
+    }
     writeJson(out, 200, JSONObject().put("result", r))
 }
 

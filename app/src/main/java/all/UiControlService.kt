@@ -75,10 +75,24 @@ class UiControlService : AccessibilityService() {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             try {
                 s.startActivity(intent)
-                return "已启动 $pkg"
             } catch (e: Exception) {
-                return "启动 $pkg 失败: ${e.message}"
+                return "启动 $pkg 没发出去: ${e.message}。这是这一次的结果, 别据此说这个应用打不开。"
             }
+            // 2026-12-21 真机撞上的时序坑: startActivity 发出去不等于应用到了前台——国产 ROM
+            // 常先弹「是否跳转到该应用」等用户点, 旧实现立刻回「已启动」, 模型接着一扫没看见
+            // 目标就下结论说打不开, 用户刚点完确认就看见那句话。现在轮询前台窗口最多十秒:
+            // 真到了才报已打开; 没等到回中间态, 明确禁止模型下终局结论。
+            val t0 = System.currentTimeMillis()
+            while (System.currentTimeMillis() - t0 < 10_000) {
+                val cur = try { s.rootInActiveWindow?.packageName?.toString() } catch (_: Exception) { null }
+                if (cur == pkg.trim()) return "已打开 $pkg(实测它已经在前台了)"
+                try { Thread.sleep(500) } catch (_: InterruptedException) { break }
+            }
+            return "[还没定论] 已经发出打开 $pkg 的请求, 等了十秒它还没到前台。这不是「打不开」: " +
+                "系统很可能正弹着「是否跳转到该应用」之类的确认窗等用户点, 也可能它启动得慢。" +
+                "别跟用户说无法打开或不通。先问他屏幕上是不是有个弹窗, 有就请他点允许/打开; " +
+                "等他回来跟你说一声, 你再用 app(scan) 看一眼前台到底是谁, 以那一次实测为准, " +
+                "别拿这条中间态当最终结果, 更别在后面的对话里一直记着「它打不开」。"
         }
 
         /** 列出已安装的第三方应用(包名+应用名), 供 app_launch 定位包名 */

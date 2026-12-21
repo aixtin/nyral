@@ -68,7 +68,7 @@ object SecurityConfig {
     val ALLOW_CATALOG: Map<String, String> = linkedMapOf(
         "ssh_run" to "SSH 远程执行命令",
         "ssh_run:add_config" to "写入 SSH 配置",
-        "sh_run" to "本地 Shell 执行",
+        "sh_run" to "本地 Shell 执行(含 Termux)",
         "js_run" to "JS 代码执行",
         "web:download" to "下载网页文件",
         "file:write" to "写入本地文件",

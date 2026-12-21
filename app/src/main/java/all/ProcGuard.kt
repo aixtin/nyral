@@ -20,6 +20,9 @@ import java.util.concurrent.TimeUnit
  *  2. 输出与退出码落盘, 脚本脱离父进程后仍可观测, 进程崩溃重启后能识别残留;
  *  3. 运行中的任务 id/pid/root 写 procs.json, App 启动时巡检回收;
  *  4. 轮询等待(100ms), 每轮检查 LocalEngine.cancelRequested, 停止按下后最迟 100ms 收口。
+ *
+ * root 的几处 su 全走 RootSu(全局挂载视图): 普通 su 只有权限没有视野, 别家应用
+ * 的数据在 Nyral 的屋子里根本不存在, 巡逻看 /proc 也一样半瞎。理由和退路见 RootSu。
  */
 object ProcGuard {
     private const val TASK_FILE = "procs.json"
@@ -79,7 +82,7 @@ object ProcGuard {
                 "setsid sh '${wrapFile.absolutePath}' >/dev/null 2>&1 &\n" +
                     "echo \$!\n"
             )
-            val bootCmd = if (root) arrayOf("su", "-c", "sh '${bootFile.absolutePath}'")
+            val bootCmd = if (root) RootSu.command("sh '${bootFile.absolutePath}'")
                           else arrayOf("sh", bootFile.absolutePath)
             val bootProc = ProcessBuilder(*bootCmd).redirectErrorStream(true).start()
             pid = try {
@@ -94,6 +97,7 @@ object ProcGuard {
             rec = Rec(id, pid, root, System.currentTimeMillis(),
                 scriptFile.absolutePath, outFile.absolutePath, rcFile.absolutePath)
             running[id] = rec
+            BgProcs.activeTasks.add(id)
             persist(context)
 
             // 轮询等待: 停止/退出码落盘/超时 三种收口
@@ -119,13 +123,19 @@ object ProcGuard {
                 val head = if (killedReason == "cancel") "$tag 已停止(用户中断, 进程组已终止)" else "$tag 执行超时(>${timeoutMs}ms, 进程组已终止)"
                 return if (out.isBlank()) head else "$head\n[中断前输出]\n${cap(out)}"
             }
+            // 默认清场(2026-12-21): 正常返回也清掉这次命令进程组的残余, nohup & 的
+            // 死循环活不过命令。wrap 是会话头, 它退了孩子还在它的组里; 只清这一个组,
+            // 用户自己的东西不在组里。setsid 逃出去的归巡逻靠 NYRAL_TASK_ID 标记认
+            // (root 下 /proc 全看得见, 没 root 只看得见自己身份的)。
+            if (execOut(root, "kill -0 -$pid 2>/dev/null && echo y").contains("y")) killGroup(pid, root)
             val rc = try { rcFile.readText().trim() } catch (e: Exception) { "?" }
             val out = try { if (outFile.exists()) outFile.readText() else "" } catch (e: Exception) { "" }
             return "$tag exit=$rc\n${cap(out)}"
         } catch (e: Exception) {
             return "$tag 执行失败: ${e.message}"
         } finally {
-            if (rec != null) { running.remove(id); persist(context) }
+            if (rec != null) { running.remove(id); BgProcs.finishTask(id); persist(context) }
+            if (!script.contains("NYRAL_BG_ID=")) BgProcs.noteCommand(context, "local", script)
             try { scriptFile.delete() } catch (_: Exception) {}
             try { wrapFile.delete() } catch (_: Exception) {}
             try { bootFile.delete() } catch (_: Exception) {}
@@ -177,16 +187,27 @@ object ProcGuard {
 
     private fun execShell(root: Boolean, cmd: String) {
         try {
-            val p = if (root) ProcessBuilder("su", "-c", cmd).redirectErrorStream(true).start()
+            val p = if (root) ProcessBuilder(*RootSu.command(cmd)).redirectErrorStream(true).start()
                     else ProcessBuilder("sh", "-c", cmd).redirectErrorStream(true).start()
             p.waitFor(3, TimeUnit.SECONDS)
         } catch (_: Exception) {}
     }
 
+    /** 巡逻采样/杀进程走这里: root 时 su, /proc 全看得见; 没 root 只看得见自己身份的。 */
+    internal fun execOutFor(root: Boolean, cmd: String): String {
+        return try {
+            val p = if (root) ProcessBuilder(*RootSu.command(cmd)).redirectErrorStream(true).start()
+                    else ProcessBuilder("sh", "-c", cmd).redirectErrorStream(true).start()
+            val out = p.inputStream.bufferedReader().readText()
+            p.waitFor(30, TimeUnit.SECONDS)
+            out
+        } catch (_: Exception) { "" }
+    }
+
     /** 执行并取回 stdout(巡检身份核验用); 失败返回空串 */
     private fun execOut(root: Boolean, cmd: String): String {
         return try {
-            val p = if (root) ProcessBuilder("su", "-c", cmd).redirectErrorStream(true).start()
+            val p = if (root) ProcessBuilder(*RootSu.command(cmd)).redirectErrorStream(true).start()
                     else ProcessBuilder("sh", "-c", cmd).redirectErrorStream(true).start()
             val out = p.inputStream.bufferedReader().readText()
             p.waitFor(3, TimeUnit.SECONDS)

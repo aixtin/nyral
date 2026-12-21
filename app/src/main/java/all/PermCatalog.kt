@@ -37,7 +37,10 @@ class PermSpec(
     val isRoot: Boolean = false,
     /** 厂商私有开关(自启动 / 后台运行 / 锁屏 / 弹窗): 无任何标准 API 能读到真实状态,
      *  故不计入"已授权"统计, 只作为可点击的跳转入口, 状态固定显示"手动确认" */
-    val manual: Boolean = false
+    val manual: Boolean = false,
+    /** 引导页不展示(2026-12-21): 折腾党才用得上的项别在首次启动砸普通用户脸上,
+     *  只在权限管理页留一行入口。默认 false, 老行为不变。 */
+    val hideInGuide: Boolean = false
 ) {
     companion object {
         const val GROUP_BASE = 0
@@ -156,6 +159,16 @@ object PermCatalog {
             { rootGranted == 1 },
             { a -> PermActions.rootHint(a) },
             isRoot = true
+        ),
+        // Termux 命令(2026-12-21): 只为弹系统授权窗留一行, 引导页不展示;
+        // 没装 Termux 时 required=false, 权限页显示"无需开启", 不计入进度
+        PermSpec(
+            R.drawable.ic_perm_root, act.getString(R.string.perm_58), act.getString(R.string.perm_59),
+            PermSpec.GROUP_ADV,
+            { try { act.packageManager.getPackageInfo(TermuxShell.PKG, 0); true } catch (e: Exception) { false } },
+            { act.checkSelfPermission(TermuxShell.PERMISSION) == PackageManager.PERMISSION_GRANTED },
+            { a -> a.requestPermissions(arrayOf(TermuxShell.PERMISSION), REQ_RUNTIME) },
+            hideInGuide = true
         )
     )
 

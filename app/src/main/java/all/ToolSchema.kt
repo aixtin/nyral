@@ -32,3 +32,11 @@ internal fun tArr(desc: String, itemDesc: String, min: Int = 2, max: Int = 5): J
         .put("items", JSONObject().put("type", "string").put("description", itemDesc))
         .put("minItems", min)
         .put("maxItems", max)
+
+/** 对象数组(如授权清单): 每一项的字段和必填项都写进 schema, 严格后端不用猜结构 */
+internal fun tArrObj(desc: String, itemRequired: List<String>,
+                     vararg itemProps: Pair<String, JSONObject>): JSONObject =
+    JSONObject()
+        .put("type", "array")
+        .put("description", desc)
+        .put("items", tObj(itemRequired, *itemProps))
