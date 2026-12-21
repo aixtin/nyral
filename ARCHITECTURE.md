@@ -1,22 +1,22 @@
 # ARCHITECTURE.md — Nyral 架构说明
 
-> 规模按 v2.19.1（versionCode 173）更新：`app/src/main/java` 共 369 个 Kotlin 文件、64,449 行（非空非注释 51,022 行），Manifest 注册 35 个 Activity。架构叙述主体仍是 v2.15.0 时整理的，记忆日记等之后新增的部分还没补进本文，别把它当完整现状。
+> 规模按 v2.21.0（2026-12-22）的工作区更新：`app/src/main/java` 共 380 个 Kotlin 文件、69,106 行（非空非注释 54,836 行），Manifest 注册 35 个 Activity。架构叙述主体仍是 v2.15.0 时整理的，这一轮补了 Termux、后台进程和一次性提醒，记忆日记等更早新增的部分还没补全，别把它当完整现状。
 
 ## 1. 顶层结构
 
 | 位置 | 职责 | 规模 |
 |---|---|---|
-| `io/github/aixtin/nyral/MainActivity.kt` | 主界面装配：视图树、侧栏、标题栏、输入栏、发送入口 | 1,036 行 |
-| `io/github/aixtin/nyral/MainActivity*.kt` | 主界面按域拆分：初始化、聊天装配、输入、面板、手势、气泡、滚动、键盘、附件选择、原始文本、安全行、状态下拉等 | 25 个文件 |
+| `io/github/aixtin/nyral/MainActivity.kt` | 主界面装配：视图树、侧栏、标题栏、输入栏、发送入口 | 976 行 |
+| `io/github/aixtin/nyral/MainActivity*.kt` | 主界面按域拆分：初始化、聊天装配、输入、面板、手势、气泡、滚动、键盘、附件选择、原始文本、安全面板、状态下拉等 | 30 个文件（含本体） |
 | `io/github/aixtin/nyral/ChatFlowController.kt` | 一次发送的编排：落库 → 建流式行 → 调引擎 → 回调分派 → 收尾 | — |
-| `io/github/aixtin/nyral/StreamUiBridge.kt` | 引擎回调到 UI 的桥：思考、工具、正文、收尾、错误全分支 | 415 行 |
+| `io/github/aixtin/nyral/StreamUiBridge.kt` | 引擎回调到 UI 的桥：思考、工具、正文、收尾、错误全分支 | 430 行 |
 | `io/github/aixtin/nyral/ChatSessionState.kt` | 会话状态机：收编流式字段 | — |
-| `io/github/aixtin/nyral/render/` | 消息渲染：切段、建 View、原地更新、表格 | 13 个文件 |
-| `all/LocalEngine.kt` | 请求组装、SSE 解析、工具循环、重试与超时 | 870 行 |
-| `all/LocalEngineChat.kt` | 对话主流程与请求体构建 | 361 行 |
-| `all/ToolExecutor.kt` | 工具分发、参数归一、browser 系列、ask_user | 613 行 |
-| `all/NyralApp.kt` | Application：崩溃兜底、ANR 心跳、全局初始化 | 435 行 |
-| `all/` 其余文件 | 功能域实现，共 286 个文件 | — |
+| `io/github/aixtin/nyral/render/` | 消息渲染：切段、建 View、原地更新、表格 | 14 个文件 |
+| `all/LocalEngine.kt` | 工具注册表、请求组装、SSE 解析、工具循环、重试与超时 | 998 行 |
+| `all/LocalEngineChat.kt` | 对话主流程与请求体构建 | 364 行 |
+| `all/ToolExecutor.kt` | 工具分发、参数归一、静默预授权硬闸、确认框组装、browser 系列 | 723 行 |
+| `all/NyralApp.kt` | Application：崩溃兜底、ANR 心跳、全局初始化 | 504 行 |
+| `all/` 其余文件 | 功能域实现，`all/` 共 312 个文件 | — |
 
 ## 2. 启动与单轮对话链路
 
@@ -48,7 +48,7 @@ ChatFlowController
 
 ## 3. 工具层
 
-- 注册表在 `LocalEngine.toolRegistry`，共 25 个 `ToolSpec`；参数为 JSON Schema，按 OpenAI function calling 下发。
+- 注册表在 `LocalEngine.toolRegistry`，共 26 个 `ToolSpec`；参数为 JSON Schema，按 OpenAI function calling 下发。
 - 请求侧白名单：`BUILTIN_TOP_N = 13`（12 个常驻 + `tool_detail` 本身），冷门工具由 `tool_detail` 临时激活；MCP 工具按热度常驻 `MCP_TOP_N = 4`，其余只给索引。
 - 循环约束：`MAX_TOOL_CALLS = 40`、单次输出 60,000 字符、首内容 90s / 停滞 120s / 单轮 600s、请求级重试 3 次。
 - `ToolCallPairer` 保证 `tool_calls` 与 `role=tool` 严格配对；`StreamSanitizer` 剥离正文中泄漏的工具标签。
@@ -98,8 +98,10 @@ ChatFlowController
 - **记忆**：`MemoryDb*`（schema、会话、消息、检索、pending）、`MemoryKeeper`（归档）、`MemoryEmbedder` + `BertTokenizer`（bge-small 量化 ONNX，首次启动按签名清单下载）、`MemoryGate`（检索门控）、`MemoryTools`（`memory_search`）。
 - **知识库**：`KnowledgeBaseDb`、`KnowledgeSinker`（回复后游标沉淀）、`KnowledgeUi` 与书 / 条目 / 回收站 / 审计四类页面。
 - **附件与产物**：`AttachmentRoute`（魔数分流）、`AttachmentMedia`、`AttachmentSender`（直发与降级）、`ArtifactStore` / `ArtifactViewer*`。
-- **定时任务**：`TimerTaskDb`、`TimerScheduler`、`TimerDispatch`、`TimerBootJobService`、`TimerReconciler`、`TimerRecovery`、`TimerRunsDb`、`TaskService`。
-- **安全**：`SecurityConfig`（三档门禁与票据）、`SecurityUi`（阻塞式确认）、`SecurityConfirmReceiver`（通知确认）、审计类页面。
+- **定时任务**：`TimerTaskDb`、`TimerScheduler`（每日重复与一次性提醒共用一套触发解析，落库都是中文规范形）、`TimerDispatch`、`TimerBootJobService`、`TimerReconciler`（对账只报粗粒度结论）、`TimerRecovery`、`TimerRunsDb`、`TaskService`。
+- **Termux 与本机执行**：`ScriptEngine` 是唯一分流口，黑名单和确认在分流之前过完，两个后端共用同一套门禁。`RootSu` 管 root 的视野（`su -M` 全局视图，探一次记下来）；`TermuxShell` 管官方 RUN_COMMAND 通道、配置清单和看守脚本，`TermuxRoot` 管 root 桥（进环境、降回 Termux 身份），`TermuxChannel` 判断该走哪条、冷了怎么办，`TermuxSetup` 管现装与中断续走，`TermuxMirror` 管下载源探速和换源弹窗，`TermuxWatch` 与 `DownloadWatch` 是长命令和下载的看门狗。探速只有一套实现，现装和换源共用，免得同一个源在两个流程里测出两个说法。
+- **后台进程**：`BgProcs` 一份登记册加巡逻，执行层在命令返回时清自己的进程组。巡逻靠通道采样 `/proc/<pid>/stat`，通道冷了就跳过这一轮，不为巡逻去搅动用户的小窗。
+- **安全**：`SecurityConfig`（三档门禁、票据、只读 SSH 判定）、`ToolExecutor.silentDenied`（静默预授权独立硬闸，排在档位前面）、`ScriptRefs`（命令引用的脚本文件，黑名单和确认框共用同一份识别）、`SecurityUi`（阻塞式确认底座，工具执行 / 建任务 / 提问 / 换源共用）、`SecurityConfirmReceiver`（通知确认）、审计类页面。
 - **MCP**：`McpClientManager`（Streamable HTTP 客户端）、`McpServer`（手机端只读服务）、`McpConfigStore`。
 - **调试**：`DebugServer` + `DebugHttp` + `DebugRoutes`（41 个 `/v1/*` 端点，其中 36 个有 Kotlin 对照路由表；仅 debug）。
 
@@ -118,6 +120,7 @@ ChatFlowController
 
 ## 8. 遗留耦合
 
-- `MainActivity.kt`（1,036 行）仍是最大文件，装配与交互混在一起，继续按 `MainActivitySetup*` / `MainActivity*` 拆分。
+- 最大文件是 `DiaryActivity.kt`（1,762 行，整本记忆日记），其次 `LocalEngine.kt`（998 行）和 `MainActivity.kt`（976 行）。MainActivity 装配与交互仍混在一起，继续按 `MainActivitySetup*` / `MainActivity*` 拆分。
+- Termux 那一串文件靠返回值文本沟通状态（`[Termux 未配置: …]` 这类前缀），因为这些话本来就是写给模型转述的。代价是内部判断也得认前缀，改文案时要连判断一起看。
 - `LocalEngine` 与 `ToolExecutor` 共享注册表与回调，边界靠约定维持，尚未抽接口。
 - 浏览器 JS 桥直接操作 `BrowserPage` 的 elements / 高亮状态，拆分时须保留接收者语义。

@@ -1,16 +1,21 @@
 # Nyral 待办
 
-> 版本基线：v2.20.0 / versionCode 175。代码现状：370 个 Kotlin 文件 / 64812 行，44 个测试文件 / 303 个用例，MainActivity 976 行，DiaryActivity 1762 行。
+> 版本基线：v2.21.0 / versionCode 176。代码现状：380 个 Kotlin 文件 / 69106 行，49 个测试文件 / 388 个用例，MainActivity 976 行，DiaryActivity 1762 行。
 
 ## 待办
 
 - [ ] MainActivity 继续瘦身：现 976 行（`io/github/aixtin/nyral/MainActivity.kt`），UI 构建已外提到 25 个 `MainActivity*.kt` 扩展文件与 `render/` 分段渲染，剩余为生命周期与分发逻辑
 - [ ] UI 打磨：聊天界面视觉细节、SSH 配置页交互
 - [ ] 真机待验：`workdir` 各子动作、`site_auth` Cookie 回灌、中文搜索弹窗、`file_export` 落盘、开源许可证扫描
+- [ ] Termux 还没全验的几条腿：root 全自动现装的完整链路（要一台能随便折腾的 root 测试机，别拿日常机卸掉现成环境去试）、现装中断后接着走、直接 root shell 的清场与巡逻、Termux 本身有 root 时的巡逻账目、Play 商店版 Termux、慢网络下下载看门狗的真实手感。没 root 的整条链和 root 桥已经跑通过
+- [ ] 确认框之外的用户可见中文还有尾巴：巡逻通知正文（同一段话也当工具返回值给模型，得先把两边拆开）、定时任务列表和编辑页里落库的时间描述（「每天 08:00」「一次 2026-…」是存储格式，要在显示层重新说一遍）、日记本界面本身那批硬编码、调试服务通知。安全决策那一屏和定时任务通知标题这一轮补全了
+- [ ] `docs/RELEASE_PROCESS.md` 和仓库外规则目录里那份已经分叉（README 口径、系统要求、附录清单各说各的），等维护者定哪份准，别自己合并
 - [ ] 发版自动化：`scripts/` 现只有 `sensitive_scan.sh` 与 `ui-regression/`，`release.sh`（校验 versionCode 递增 + 全仓 grep 旧版本号）尚未落地，见 [docs/RELEASE_PROCESS.md](./docs/RELEASE_PROCESS.md) §7
-- [ ] 工具精简收尾已停止推进：registry 25 个工具（`web`/`browser`/`app`/`workdir`/`file`/`site_auth`/`get_time`/`calc`/`read_file_audit`/`memory_search`/`ssh_run`/`js_run`/`sh_run`/`ask_user`/`tool_detail`/`attach_read`/`pdf_page`/`image_view`/`audio_read`/`file_export`/`security_set`/`write_clipboard`/`artifact`/`timer_task_create`/`gen_image`），原计划的 `device_*` 合并无对应工具，作废
+- [ ] 工具精简收尾已停止推进：registry 26 个工具（后来加了 `mcp_config`）（`web`/`browser`/`app`/`workdir`/`file`/`site_auth`/`get_time`/`calc`/`read_file_audit`/`memory_search`/`ssh_run`/`js_run`/`sh_run`/`ask_user`/`tool_detail`/`attach_read`/`pdf_page`/`image_view`/`audio_read`/`file_export`/`security_set`/`write_clipboard`/`artifact`/`timer_task_create`/`gen_image`），原计划的 `device_*` 合并无对应工具，作废
 
 ## 版本记录（倒序）
+
+- [x] v2.21.0 发版（2026-12-22，versionCode 176）：Termux 工具链——`sh_run(env=termux)` 借手机上的 Termux，root 桥降回它的身份、没 root 走官方 RUN_COMMAND、没装时经用户同意现装官方包（探速选源、钉住校验、系统安装器），下载源慢时弹窗问换不换，冷启动说实话，脚本文件连内容一起过黑名单并在确认框亮出；长命令与下载看门狗，后台进程清场 / 登记租约 / 巡逻三层；一次性提醒；root 命令带全局视野。收尾这一轮把静默预授权改成独立硬闸（放行档和票据替不了任务自己的授权，静默任务不能现装），隐私政策与免责声明升到协议 v4 并合订成一次同意，对账事件不再发任务名和具体日期时刻，安全决策屏补全英文。root 全自动现装的完整链路还没真机全验，见上方待办
 
 - [x] v2.20.0 发版（2026-12-20，versionCode 175）：默认人设与提示词整版重写——薰衣草猫是底色不是表演，记忆与日记进身份，分段呼吸感优先，常开语言块跟随用户当前语言（自定义人设也动不了），工具状态用用户语言且不露内部名；她自己的日记本固定在 `Download/Nyral_work/diary/`（常开块单开，不规定格式频率，只禁止写钥匙和敏感信息，workdir 工具白名单放行 diary 子目录）；自定义人设上限 200→2000 字；长按复制挂到整棵段视图树，流式收尾、表格单元格和链接段都不再时好时坏，长按链接抬手不再跳浏览器
 - [x] v2.19.2 发版（2026-12-20，versionCode 174）：日记日期错位修复——归档入库保留消息原始时间（不再填归档时刻），数据库迁移 v18 保守解析正文时间前缀一次性修回历史记忆时间（省年分按消息不晚于入库定年，同源块整组跟随，解析不了不动），受影响日记页作废后走限量补写重写，定稿页不动；编辑记忆不再挪时间

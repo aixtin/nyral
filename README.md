@@ -11,7 +11,7 @@ Android 端个人 AI Agent。数据存在本机，推理走用户自填的 OpenA
 </p>
 
 - 包名：`io.github.aixtin.nyral`
-- 版本：2.20.0（versionCode 175）
+- 版本：2.21.0（versionCode 176）
 - 平台：最低 Android 12（minSdk 31，targetSdk 36；Android 11 及以下装不上），仅 `arm64-v8a`
 - 许可：Nyral 自身代码 MIT；APK 含闭源与非自由成分，边界见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
@@ -19,7 +19,8 @@ Android 端个人 AI Agent。数据存在本机，推理走用户自填的 OpenA
 
 - 不含端侧 LLM。本地 GGUF 入口是占位，切过去会提示“本地 GGUF 推理引擎待接入”。
 - 会话、记忆、知识库、附件、定时任务存本机 SQLite 与私有目录。
-- 不注册账号。出网仅限：模型接口、联网搜索 / 抓取、AI 生图、MCP、嵌入模型下载、更新检查、崩溃 / 意见反馈、友盟（同意隐私政策后初始化）。
+- 不注册账号。出网仅限：模型接口、联网搜索 / 抓取、AI 生图与官方语音、MCP、嵌入模型下载、更新检查、崩溃 / 定时对账 / 意见反馈、友盟（同意隐私政策后初始化），以及你同意之后的 Termux 下载与下载源探速。地址逐条列在 [PRIVACY.md](PRIVACY.md)。
+- 不内置 Linux 环境。`sh_run` 可以借手机上的 Termux 跑正经工具链，没装时经你同意现装官方 Termux；Nyral 不分发它，许可边界见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ## 首次启动
 
@@ -30,7 +31,7 @@ Android 端个人 AI Agent。数据存在本机，推理走用户自填的 OpenA
 3. 填 API Key，可“测试连接”；
 4. 权限清单 12 项，分基础 / 定时任务保障 / 高级与扩展，带就绪进度；有 root（KernelSU / Magisk / APatch）时用 `pm grant`、`appops` 静默补齐。厂商私有开关（自启动 / 后台运行 / 锁屏显示 / 后台弹窗）无标准读取 API，只做跳转，固定显示“手动确认”，不计入已授权。
 
-隐私政策与免责声明为可滚动弹窗，滑到底才能同意。`guide_done` 为 true 时直接进主界面。
+隐私政策与免责声明为可滚动弹窗，滑到底才能同意，两份共用一个协议版本号（当前 v4）。`guide_done` 为 true 时直接进主界面，协议升版后老用户先看到两份拼成一份的合订本，一次读完、一次同意。
 
 ## 对话与模型
 
@@ -69,7 +70,7 @@ Android 端个人 AI Agent。数据存在本机，推理走用户自填的 OpenA
 
 ## 工具调用
 
-以 OpenAI function calling 注册（JSON Schema），结果按 `role=tool` 回填。不支持 `tools` 的模型降级为文本协议（`TOOL:` / `<tool_call>`）；旧工具名有映射表。共 25 个：
+以 OpenAI function calling 注册（JSON Schema），结果按 `role=tool` 回填。不支持 `tools` 的模型降级为文本协议（`TOOL:` / `<tool_call>`）；旧工具名有映射表。共 26 个：
 
 | 工具 | 作用 |
 |---|---|
@@ -79,7 +80,8 @@ Android 端个人 AI Agent。数据存在本机，推理走用户自填的 OpenA
 | `workdir` | 工作目录 `Download/Nyral_work`：list / read / write / grep / head / stats |
 | `file` | SSH 远端文件：list / read / info / write / upload / download / ls |
 | `ssh_run` | 远端执行命令；`add_config` 新增连接（密码 / 私钥 / 跳板机） |
-| `sh_run` | 本机 shell，有 root 走 `su`，危险命令按脚本整体拦截 |
+| `sh_run` | 本机 shell（有 root 走带全局视野的 `su -M`），或 `env=termux` 借手机上的 Termux；危险命令连脚本文件内容一起拦截，确认框亮出脚本 |
+| `mcp_config` | MCP 服务自助接入：add / list / test / del，add 与 del 弹确认，静默任务不可调 |
 | `js_run` | Rhino 执行 JS，断网可用 |
 | `site_auth` | 管理站点 Cookie，抓取时自动注入 |
 | `memory_search` | 向量 + 关键词混合检索记忆 |
@@ -93,7 +95,7 @@ Android 端个人 AI Agent。数据存在本机，推理走用户自填的 OpenA
 | `file_export` | 私有附件导出到公共工作目录 |
 | `artifact` | 产物登记：text / binary / file |
 | `write_clipboard` | 写系统剪贴板 |
-| `timer_task_create` | 创建定时任务，需用户批准工具授权 |
+| `timer_task_create` | 创建每日定时任务或一次性提醒，危险工具逐项批准 |
 | `gen_image` | 多厂商生图，按月限额，调用需确认 |
 | `security_set` | 仅允许 `ssh_trust`；门禁参数模型不可改 |
 
@@ -102,6 +104,23 @@ Android 端个人 AI Agent。数据存在本机，推理走用户自填的 OpenA
 - `CapabilityScope`：只读域只下发查询类工具；写域常规；`security_set` 等特权工具不下发给模型。
 
 AI 生图：厂商用契约描述（sync / async、prompt / chat 模板、鉴权头、取图路径）。设置页可粘贴官方示例自动解析端点 / 模型 / Key；测试连接通过才保存。自然月限额默认 100 张，先查后扣，调用前需确认。
+
+## Termux 与后台进程
+
+Nyral 不打包 Linux 环境，工具链借手机上的 Termux。这一块没有引导界面，`sh_run(env=termux)` 没配好时返回值会把缺哪一步说清，由模型在聊天里教用户配；可选的高级能力不该占用所有人的首启流程。
+
+| 情形 | 走哪条路 |
+|---|---|
+| 有 root，装了 Termux | root 桥：进 Termux 的环境后降回它自己的身份跑，降不回去就拒绝，不退成 root 身份硬跑。不需要它先开着 |
+| 没 root，装了 Termux | Termux 官方 RUN_COMMAND 通道，要用户授权并打开外部调用开关；冷启动、被冻结、被强制停止各有各的说法，不把「没接单」报成「没配好」 |
+| 没装 Termux | 先只递提议，把下载量、占地和中间要动几次手说清。用户明确同意、确认框再批准，才探速选源下载官方包，校验钉住的版本 / 大小 / SHA-256 / 签名证书；有 root 静默安装，没 root 递给系统安装器由用户亲手点 |
+| 默认后端 | Nyral 自己的 shell，普通活儿不折腾终端 |
+
+已有的 Termux 环境原样借用，不重新配置。下载源按实测速度选，不写死地域：官方快就走官方，镜像快就走镜像。装包前发现当前源明显慢，工具会弹窗说清实测数字，用户点头才备份切换，验证不过自动回滚；配置形态看不懂就一个字都不动。下载和长命令都有看门狗——进度与速度显示在工具行上，联网类命令没动静或慢到离谱会停下来把数字和出路摆出来，纯计算不会因为安静被杀。
+
+后台进程三层防护：命令正常返回时清掉它自己进程组的残留；真要留后台就正式登记，带日志和租约（默认两小时、上限十二小时）；有登记时巡逻每十分钟采样，持续烧满一颗核又没有产出就先停掉再通知。巡逻看不见清掉环境标记再脱钩的进程，也管不住在 Termux 里升到 root 的进程，这个边界写在 [SECURITY.zh-CN.md](SECURITY.zh-CN.md) 里，不含糊。
+
+真机验到哪儿也说实话：没 root 的整条链（现装、配置清单、装 Python、跑命令）和有 root 时的 Termux 桥都跑通过，巡逻在官方通道上真杀过死循环。**root 全自动现装的完整链路还没有在真机上跑过一遍**，现装中断后接着走、直接 root shell 的清场与巡逻同样只到单测和局部验证，要等有一台能随便折腾的 root 测试机再验。
 
 ## 浏览器与 App 自动化
 
@@ -165,7 +184,8 @@ SSH（JSch）：
 
 ## 定时任务
 
-- 创建前由 `timer_task_create` 分析目标，列出所需危险工具与用途，用户整体批准后才创建；拒绝则零残留。授权随任务生命周期回收。
+- 创建前由 `timer_task_create` 分析目标，列出所需危险工具与用途，用户批准后才创建；拒绝则零残留。授权随任务生命周期回收，而且它是独立硬闸：静默任务只认创建时逐项勾过的工具，门禁放行档和聊天里的确认票据都替不了它，能证明只读的 SSH 查询是唯一例外。
+- 两种触发：每日重复（`cron="每天 09:00"`）和一次性提醒（`at="2027-01-01 11:00"`）。过去的时间和不存在的日期会报错回去请模型跟用户确认，不猜。一次性提醒到点先响通知、再跑模型轮次并原地更新，错过的补响并标明迟到，终态自动删除。
 - 调度用 `AlarmManager.setAlarmClock`；前台服务类型 `specialUse` 常驻；`TimerBootJobService` 15 分钟周期 Job 兜底。
 - 开机、应用更新、改时间 / 时区、装卸应用触发重排；`TimerReconciler` 处理宽限，`TimerRecovery` 补跑。
 - 投递用 slot 归属 + 单行 UPDATE 原子占位去重；台账落 `timer.db`。
@@ -175,9 +195,10 @@ SSH（JSch）：
 
 ## 安全模型
 
-- 三档门禁：`strict` 每次确认；`auto`（默认）高危确认，同参数 5 分钟内复用；`off` 放行。
+- 三档门禁管的是用户在场时要不要问：`strict` 每次确认；`auto`（默认）高危确认，同参数 5 分钟内复用，能证明只读的 SSH 查询免确认；`off` 放行。静默定时任务不看档位，只认它自己的预授权。
+- 确认框要说清批的是什么：借谁的手跑的（本机 root / Termux / 现装）、root 能看全系统、命令要运行的脚本文件内容、装包默认值、后台登记的实际租约、Termux 里升权。这一屏的中英文都进 strings，英文界面下不剩中文。
 - 危险工具（`ssh_run`、`sh_run`、`js_run`、`browser_eval`、`web:download`、`file:write` / `upload`、`workdir:write`、`browser:click` / `type` / `upload` / `clear_cache` / `save_cookies`、`app:click` / `text` / `tap` / `launch`、`gen_image` 等）命中即确认；MCP 外部工具一律按高危。指纹为 `sha256(工具名+参数)` 前 12 位。
-- 确认通道：聊天内独立气泡（FIFO 队列）与后台通知（允许 / 拒绝，`PendingIntent` 防伪造）；2 分钟无响应按拒绝。
+- 确认通道：底部确认面板（FIFO 队列）与后台通知（允许 / 拒绝，`PendingIntent` 防伪造）；2 分钟无响应按拒绝。
 - 模型不能改门禁：`security_set` 的 `danger_mode` / `danger_confirm` / `root_auto_grant` 硬拒；档位仅在设置 → 安全中心由用户修改，改档写审计。
 - 审计：安全决策、文件删除、知识库变更分别留痕；删除日志用户不可删，AI 可读。
 - 凭据（API Key、SSH 密码 / 私钥、站点 Cookie）用 AndroidKeyStore AES/GCM 加密；加密失败抛错，不降级明文。
@@ -224,7 +245,7 @@ JDK 17，Android SDK 36。
 
 ## 测试与 CI
 
-- 42 个测试文件、296 个用例：工具注册表、参数配对、SSE 解析、流式清洗与 fuzz、Markdown、MCP 客户端、安全门禁与危险分级、扫描去重、登录态判定、大文件流式、Robolectric 冷启动冒烟。
+- 49 个测试文件、388 个用例：工具注册表、参数配对、SSE 解析、流式清洗与 fuzz、Markdown、MCP 客户端、安全门禁与危险分级、静默预授权、Termux 状态判定与探速、脚本文件识别、后台巡逻门槛、一次性提醒、扫描去重、登录态判定、大文件流式、Robolectric 冷启动冒烟。
 - `android.yml` 六个 Job：单元测试、Lint、Detekt、Debug APK、Release APK、许可证白名单检查（`license-check.py`）。
 - `nightly.yml`：长时间 fuzz。
 
@@ -234,7 +255,7 @@ JDK 17，Android SDK 36。
 app/src/main/java/
 ├── io/github/aixtin/nyral/   # 入口与主界面拆分（MainActivity 扩展）
 │   └── render/               # Markdown 分段渲染：切段、表格、流式应用
-└── all/                      # 功能域文件，299 个
+└── all/                      # 功能域文件，312 个
     ├── LocalEngine*.kt       # 请求、路由、工具循环、SSE、超时探测
     ├── Stream*.kt            # 增量累积、清洗、行解析
     ├── Tool*.kt              # 执行、白名单、配对、热度、确认
@@ -243,7 +264,9 @@ app/src/main/java/
     ├── Knowledge*.kt         # 知识库存储、沉淀、页面
     ├── BrowserPage*.kt       # 浏览器页、JS 桥、点击闭环、搜索引擎
     ├── Web*.kt / Ssh*.kt     # 搜索抓取、SSRF、SSH / SFTP
-    ├── Timer*.kt / Task*.kt  # 定时任务、保活、台账、Live Updates
+    ├── Timer*.kt / Task*.kt  # 定时任务、一次性提醒、保活、台账、Live Updates
+    ├── Termux*.kt / RootSu.kt # Termux 通道、root 桥与全局视野、现装、下载源探速、长命令看门狗
+    ├── BgProcs.kt / ScriptRefs.kt / DownloadWatch.kt  # 后台登记与巡逻、脚本文件识别、下载速度看门狗
     ├── Mcp*.kt               # MCP 客户端与手机端 Server
     ├── Security*.kt          # 门禁、确认、审计
     ├── Attachment*.kt / Doc*.kt
@@ -252,7 +275,7 @@ app/src/main/java/
     └── ...
 ```
 
-369 个 Kotlin 文件、64,449 行（非空非注释 51,022 行）、35 个注册 Activity；最大单文件是 `DiaryActivity.kt`（1,762 行，记忆日记整本书都在里面），`MainActivity.kt` 976 行。
+380 个 Kotlin 文件、69,106 行（非空非注释 54,836 行）、35 个注册 Activity；最大单文件是 `DiaryActivity.kt`（1,762 行，记忆日记整本书都在里面），`LocalEngine.kt` 998 行，`MainActivity.kt` 976 行。
 
 ## 数据文件
 
@@ -271,7 +294,8 @@ app/src/main/java/
 
 - 仅 arm64-v8a；x86 需自行改 `abiFilters`。
 - 本地 GGUF 未接入，必须配 API Key。
-- 无障碍操作依赖各 ROM 实现；厂商后台限制影响定时任务存活。
+- 无障碍操作依赖各 ROM 实现；厂商后台限制影响定时任务存活，一次性提醒同样可能迟到。
+- root 全自动现装 Termux 的完整链路、现装中断续走、直接 root shell 的清场与巡逻，还没有真机全验；Play 商店版 Termux 也没试过。巡逻管不住清掉标记或升到 root 的进程。
 - 首次启动需联网下载嵌入模型，失败可在设置重试。
 - 知识库默认关闭，开启后持续消耗辅助模型 token。
 - 内置友盟 SDK，同意隐私政策后初始化，可关闭。

@@ -16,21 +16,22 @@
 
 ## 工程结构
 
-源码分两处：主包 `app/src/main/java/io/github/aixtin/nyral/` 放入口、会话、渲染；功能域集中在 `app/src/main/java/all/`。合计 369 个 Kotlin 文件、64,449 行，Manifest 注册 35 个 Activity。
+源码分两处：主包 `app/src/main/java/io/github/aixtin/nyral/` 放入口、会话、渲染；功能域集中在 `app/src/main/java/all/`。合计 380 个 Kotlin 文件、69,106 行，Manifest 注册 35 个 Activity。
 
 ### 引擎与对话
 
 | 载体 | 职责 |
 |---|---|
-| `all/LocalEngine.kt`（895 行） | 工具注册表（26 个 `ToolSpec`）、请求组装、SSE 解析、工具循环（上限 40）、超时与重试、MCP 工具合并 |
-| `all/LocalEngineChat.kt`（361 行） | 对话主流程、请求体与上下文构建 |
+| `all/LocalEngine.kt`（998 行） | 工具注册表（26 个 `ToolSpec`）、请求组装、SSE 解析、工具循环（上限 40）、超时与重试、MCP 工具合并 |
+| `all/LocalEngineChat.kt`（364 行） | 对话主流程、请求体与上下文构建 |
 | `all/StreamPipeline.kt`、`StreamSanitizer*.kt`、`StreamTail.kt` | 流式行解析、正文清洗、收尾补尾 |
-| `all/ToolExecutor.kt`（613 行） | 工具分发、参数归一、browser 系列、ask_user |
-| `MainActivity.kt`（987 行） | 主界面装配：视图树、侧栏、标题栏、输入栏、发送入口 |
+| `all/ToolExecutor.kt`（723 行） | 工具分发、参数归一、静默预授权硬闸、确认框组装、browser 系列 |
+| `all/ToolInteractive.kt` | `ask_user` 与 `timer_task_create`（每日 / 一次性、危险工具逐项批准） |
+| `MainActivity.kt`（976 行） | 主界面装配：视图树、侧栏、标题栏、输入栏、发送入口 |
 | `MainActivitySetupInit.kt` / `SetupChat` / `SetupInput` / `SetupPanels` / `SetupGestures` | 启动装配：基础状态、会话与气泡容器、输入栏、面板、手势 |
 | `MainActivityChatAppend.kt` / `RichBubble` / `VideoBubbles` / `Rows` / `Scroll` / `RotationFollow` / `Ime` | 消息上屏、富文本与视频气泡、行构建、滚动、旋转逐帧补底、键盘 |
 | `ChatFlowController.kt` | 一次发送的编排：落库 → 建流式行 → 调引擎 → 回调 → 收尾 |
-| `StreamUiBridge.kt`（415 行） | 引擎回调到 UI：思考、工具、正文、收尾、错误全分支 |
+| `StreamUiBridge.kt`（430 行） | 引擎回调到 UI：思考、工具、正文、收尾、错误全分支 |
 | `ChatSessionState.kt` | 会话状态机：收编流式字段 |
 | `all/InputBarMemDot.kt` | 输入栏记忆召回状态点（骨架，真实检索尚未接入） |
 
@@ -52,7 +53,10 @@
 | `all/SecurityConfig.kt` | 三档门禁（strict / auto / off）、危险分级、同参数 5 分钟票据 |
 | `all/SecurityUi.kt` | 阻塞式确认 UI（2 分钟超时按拒绝） |
 | `all/SecurityConfirmReceiver.kt` | 通知栏允许 / 拒绝 |
-| `all/ScriptEngine.kt` | js_run（Rhino + ClassShutter）/ sh_run（危险命令拦截 + root） |
+| `all/ScriptEngine.kt` | js_run（Rhino + ClassShutter）/ sh_run 唯一分流口：危险命令拦截连脚本文件一起过，确认在分流之前 |
+| `all/ScriptRefs.kt` | 命令引用的脚本文件识别与读取；黑名单、确认框、后台识别共用同一份 |
+| `all/RootSu.kt` | root 的视野：`su -M` 全局视图探测与缓存，退回普通 `su` 时调用方知道自己半瞎 |
+| `all/BgProcs.kt` | 后台登记册（租约 / 日志 / 长计算）与巡逻，含逃逸识别和升权判定 |
 | `all/SecurityCenterActivity.kt`、`AuditActivity.kt` | 安全中心与审计页 |
 
 ### 模型配置
@@ -72,6 +76,17 @@
 | `all/MemoryEmbedder.kt` + `BertTokenizer.kt` | bge-small 量化 ONNX 端内向量 |
 | `all/MemoryGate.kt`、`MemoryTools.kt` | 检索门控、`memory_search` |
 | `all/KnowledgeBaseDb.kt`、`KnowledgeSinker.kt`、`KnowledgeUi.kt` | 知识库存储、游标沉淀、页面 |
+
+### Termux
+
+| 载体 | 职责 |
+|---|---|
+| `all/TermuxShell.kt` | 官方 RUN_COMMAND 通道、状态判定与配置清单、看守脚本、装包环境默认值、日志文件回传与取消信号 |
+| `all/TermuxRoot.kt` | root 桥：静默复活、进 Termux 的挂载命名空间、降回它的身份，降不回去就拒绝 |
+| `all/TermuxChannel.kt` | 该走哪条通道、冷了怎么办、落盘记录算不算配好过 |
+| `all/TermuxSetup.kt`（738 行） | 现装与中断续走：探速选源、下载续传、钉住的校验锚点、系统安装器 / root 静默安装、配源授权、装 Python。root 全自动链路还没真机全验 |
+| `all/TermuxMirror.kt` | 装包前的下载源探速、换源弹窗、备份切换与验证回滚；配置看不懂就不动 |
+| `all/TermuxWatch.kt`、`all/DownloadWatch.kt` | 长命令看门狗（进度 / 静默 / 爬行）与通用下载速度看门狗（换源续传、停下来商量） |
 
 ### SSH / 工作目录
 
@@ -116,8 +131,8 @@
 | 载体 | 职责 |
 |---|---|
 | `all/TimerTaskDb.kt`、`TimerRunsDb.kt`、`TimerTaskUi.kt` | 任务表、运行台账、列表 |
-| `all/TimerScheduler.kt`、`TimerDispatch.kt` | `setAlarmClock` 排布、slot 原子占位 |
-| `all/TimerBootJobService.kt`、`TimerReconciler.kt`、`TimerRecovery.kt` | 15 分钟兜底 Job、宽限对账、补跑 |
+| `all/TimerScheduler.kt`、`TimerDispatch.kt` | 每日与一次性触发的解析和归一、`setAlarmClock` 排布、slot 原子占位 |
+| `all/TimerBootJobService.kt`、`TimerReconciler.kt`、`TimerRecovery.kt` | 15 分钟兜底 Job、宽限对账（上报只留任务类别与时长量级）、补跑与一次性提醒的迟到补响 |
 | `all/TimerTaskActivity.kt` / `TimerTaskEditActivity` / `TimerTaskDetailActivity` / `TimerHealthActivity` | 列表 / 编辑 / 详情 / 体检四页 |
 | `all/TaskService.kt`、`TaskRun.kt`、`TaskFgs.kt` | 执行前台服务、运行、保活通知 |
 
@@ -186,7 +201,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ### 许可合规
 
-- 主许可 MIT；第三方成分与边界见根目录 `THIRD_PARTY_NOTICES.md`，`.github/ci/license-check.py` 里友盟与 junrar 是显式登记的已知例外。
+- 主许可 MIT；第三方成分与边界见根目录 `THIRD_PARTY_NOTICES.md`，`.github/ci/license-check.py` 里友盟与 junrar 是显式登记的已知例外。Termux 是 GPLv3 的独立应用，不进 APK，用户同意后才从上游下载原包并通过公开接口调用，边界在同一份声明里。
 - `rhino`（MPL-2.0）与 `junrar`（UnRAR freeware）属受限许可，声明随 jar 内嵌；junrar 仅用于解压。
 
 ---

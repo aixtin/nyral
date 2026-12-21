@@ -6,7 +6,10 @@
     <ID>ComplexCondition:ArtifactViewerActivity.kt$ArtifactViewerActivity$fileText.isNotBlank() &amp;&amp; (mime.contains("markdown", true) || fileName.lowercase().endsWith(".md") || fileName.lowercase().endsWith(".markdown"))</ID>
     <ID>ComplexCondition:AttachmentRoute.kt$canAudio &amp;&amp; size in 1..MAX_AUDIO_DIRECT_BYTES &amp;&amp; (dur &lt;= 0L || dur &lt;= MAX_AUDIO_DIRECT_SEC)</ID>
     <ID>ComplexCondition:AttachmentRoute.kt$canVideo &amp;&amp; codecOk &amp;&amp; (UploadConfig.videoDirectAlways() || (sizeOk &amp;&amp; durOk))</ID>
+    <ID>ComplexCondition:AttachmentStore.kt$LocalFileProvider$name.isEmpty() || name.contains('/') || name != java.io.File(name).name || !name.endsWith(".apk", true)</ID>
     <ID>ComplexCondition:AttachmentStore.kt$LocalFileProvider$name.isEmpty() || name.contains('/') || name == ".." || name.contains("../") || java.io.File(name).name != name</ID>
+    <ID>ComplexCondition:BgProcs.kt$BgProcs$cores != null &amp;&amp; cores &gt;= HOT_CORES &amp;&amp; s.lastSampleAt &gt; 0 &amp;&amp; now - s.lastSampleAt &gt;= HOT_MIN_INTERVAL_MS</ID>
+    <ID>ComplexCondition:BgProcs.kt$BgProcs$prevTicks &lt; 0 || prevAt &lt;= 0 || clkTck &lt;= 0 || now &lt;= prevAt || ticks &lt; prevTicks</ID>
     <ID>ComplexCondition:BrowserPageActions.kt$t.startsWith("http://") || t.startsWith("https://") || t.startsWith("about:") || t.startsWith("file:")</ID>
     <ID>ComplexCondition:BrowserPageClick.kt$t2 != null &amp;&amp; t2.occ.isBlank() &amp;&amp; vw2 &gt; 0 &amp;&amp; vh2 &gt; 0 &amp;&amp; t2.x in 0 until vw2 &amp;&amp; t2.y in 0 until vh2</ID>
     <ID>ComplexCondition:BrowserPageClick.kt$vw &gt; 0 &amp;&amp; vh &gt; 0 &amp;&amp; t.x in 0 until vw &amp;&amp; t.y in 0 until vh</ID>
@@ -22,6 +25,7 @@
     <ID>ComplexCondition:DiaryActivity.kt$DiaryActivity$token != precacheToken || current != page || slide != null || tracking || coverAnim != null || openBook.visibility != View.VISIBLE</ID>
     <ID>ComplexCondition:DiaryActivity.kt$DiaryActivity$token == precacheToken &amp;&amp; current == page &amp;&amp; slide == null &amp;&amp; !tracking</ID>
     <ID>ComplexCondition:DocTextExtract.kt$b.size &gt;= 3 &amp;&amp; b[0] == 0xEF.toByte() &amp;&amp; b[1] == 0xBB.toByte() &amp;&amp; b[2] == 0xBF.toByte()</ID>
+    <ID>ComplexCondition:DownloadWatch.kt$DownloadWatch$hasAlternative &amp;&amp; altEtaSec != null &amp;&amp; altEtaSec + 15 &lt; eta / 2 &amp;&amp; eta - altEtaSec &gt;= SWITCH_SAVE_SEC</ID>
     <ID>ComplexCondition:FormatSniffer.kt$FormatSniffer$n &gt;= 12 &amp;&amp; (head[4].toInt() and 0xFF) == 0x66 &amp;&amp; (head[5].toInt() and 0xFF) == 0x74 &amp;&amp; (head[6].toInt() and 0xFF) == 0x79 &amp;&amp; (head[7].toInt() and 0xFF) == 0x70</ID>
     <ID>ComplexCondition:FormatSniffer.kt$FormatSniffer$n &gt;= 12 &amp;&amp; b0 == 0x52 &amp;&amp; b1 == 0x49 &amp;&amp; b2 == 0x46 &amp;&amp; b3 == 0x46</ID>
     <ID>ComplexCondition:FormatSniffer.kt$FormatSniffer$n &gt;= 3 &amp;&amp; b0 == 0x49 &amp;&amp; b1 == 0x44 &amp;&amp; b2 == 0x33</ID>
@@ -45,12 +49,16 @@
     <ID>ComplexCondition:PdfTextExtractor.kt$PdfTextExtractor$end &gt; 0 &amp;&amp; (bytes[end - 1] == 0x0a.toByte() || bytes[end - 1] == 0x0d.toByte() || bytes[end - 1] == 0x20.toByte())</ID>
     <ID>ComplexCondition:ScriptEngine.kt$ScriptEngine$i &lt; toks.size &amp;&amp; ((toks[i].contains('=') &amp;&amp; !toks[i].startsWith("/")) || (i + 1 &lt; toks.size &amp;&amp; toks[i + 1] == "="))</ID>
     <ID>ComplexCondition:ScriptEngine.kt$ScriptEngine$j &lt; toks.size &amp;&amp; !toks[j].startsWith("$") &amp;&amp; toks[j] !in setOf("&amp;&amp;", "||", ";", "|")</ID>
+    <ID>ComplexCondition:ScriptEngine.kt$ScriptEngine$refs.isEmpty() &amp;&amp; !esc &amp;&amp; note.isEmpty() &amp;&amp; bg.isEmpty()</ID>
+    <ID>ComplexCondition:ScriptRefs.kt$ScriptRefs$c != null &amp;&amp; !w.startsWith("/") &amp;&amp; !w.startsWith("~") &amp;&amp; !w.startsWith("$")</ID>
     <ID>ComplexCondition:SshConn.kt$cfg.proxyPrivateKey.isNullOrEmpty() &amp;&amp; cfg.proxyPassword.isNullOrEmpty() &amp;&amp; cfg.privateKey.isNullOrEmpty() &amp;&amp; cfg.password.isNullOrEmpty()</ID>
     <ID>ComplexCondition:StreamSanitizerClassify.kt$allClosed &amp;&amp; (str.contains('\n') || str.contains('}') || str.contains('&gt;'))</ID>
     <ID>ComplexCondition:StreamSanitizerClassify.kt$c == ' ' || c == '\t' || c == '/' || c == '&gt;' || c == '\n' || c == '\r' || c == '='</ID>
     <ID>ComplexCondition:StreamSanitizerClassify.kt$i &lt; buf.length &amp;&amp; (buf[i] == ' ' || buf[i] == '\n' || buf[i] == '\r' || buf[i] == '\t')</ID>
+    <ID>ComplexCondition:TermuxMirror.kt$TermuxMirror$(t.startsWith("deb ") || t.startsWith("deb\t") || t.startsWith("deb-src")) &amp;&amp; line.contains(oldUrl)</ID>
     <ID>ComplexCondition:ToolExecutor.kt$ToolExecutor$!mime.startsWith("text/") &amp;&amp; !mime.startsWith("application/json") &amp;&amp; !mime.startsWith("application/xml") &amp;&amp; ext !in textExts</ID>
     <ID>ComplexCondition:ToolExecutor.kt$ToolExecutor$raw.size &gt;= 16 &amp;&amp; raw[4].toInt().toChar() == 'f' &amp;&amp; raw[5].toInt().toChar() == 't' &amp;&amp; raw[6].toInt().toChar() == 'y' &amp;&amp; raw[7].toInt().toChar() == 'p'</ID>
+    <ID>ComplexCondition:ToolExecutor.kt$ToolExecutor$script.isBlank() &amp;&amp; jo?.optString("setup", "").orEmpty().trim().lowercase() !in setOf("install", "mirror") &amp;&amp; jo?.optBoolean("background_list", false) != true &amp;&amp; jo?.optString("background_stop", "").orEmpty().isBlank()</ID>
     <ID>ComplexCondition:UiControlService.kt$UiControlService$n.isClickable || n.isLongClickable || n.isCheckable || n.isEditable</ID>
     <ID>CyclomaticComplexMethod:AboutActivity.kt$AboutActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:AiBubbleThinking.kt$internal fun AiBubbleHolder.appendTrackEvent(b: Any)</ID>
@@ -58,7 +66,6 @@
     <ID>CyclomaticComplexMethod:ApiCaps.kt$internal fun apiConfigGuessModelCaps(model: String): Set&lt;String&gt;</ID>
     <ID>CyclomaticComplexMethod:ApiCaps.kt$internal fun apiConfigPresetCapabilities(p: ApiConfig.Provider, model: String): Set&lt;String&gt;</ID>
     <ID>CyclomaticComplexMethod:ApiClientTest.kt$MockServer$private fun handle(sock: Socket)</ID>
-    <ID>CyclomaticComplexMethod:ApiCurrent.kt$internal fun apiConfigThinkingEffortParams(id: String, model: String, effort: String): JSONObject?</ID>
     <ID>CyclomaticComplexMethod:ApiProviders.kt$internal fun apiConfigProviders(): List&lt;ApiConfig.Provider&gt;</ID>
     <ID>CyclomaticComplexMethod:ArtifactStore.kt$ArtifactStore$fun mimeOf(name: String): String</ID>
     <ID>CyclomaticComplexMethod:ArtifactViewerActions.kt$internal fun ArtifactViewerActivity.buildBottomBar(root: LinearLayout)</ID>
@@ -74,6 +81,8 @@
     <ID>CyclomaticComplexMethod:BackupManager.kt$BackupManager$fun findTooNewDb(context: Context, zipFile: File): String?</ID>
     <ID>CyclomaticComplexMethod:BackupManager.kt$BackupManager$fun restore(context: Context, zipFile: File): Report</ID>
     <ID>CyclomaticComplexMethod:BertTokenizer.kt$BertTokenizer$private fun splitPieces(text: String): List&lt;String&gt;</ID>
+    <ID>CyclomaticComplexMethod:BgProcs.kt$BgProcs$@Synchronized fun patrol(c: Context): String</ID>
+    <ID>CyclomaticComplexMethod:BgProcs.kt$BgProcs$fun start(c: Context, script: String, label: String, leaseMinRaw: Int, longCompute: Boolean, termux: Boolean, silent: Boolean): String</ID>
     <ID>CyclomaticComplexMethod:BrowserPageClick.kt$internal fun BrowserPage.clickIndex(i: Int): String</ID>
     <ID>CyclomaticComplexMethod:BrowserPageClickJs.kt$internal fun BrowserPage.clickWithEventDriven(i: Int, e: Element): String</ID>
     <ID>CyclomaticComplexMethod:BrowserPageEngines.kt$internal fun BrowserPage.refreshDataView()</ID>
@@ -105,6 +114,7 @@
     <ID>CyclomaticComplexMethod:DocArchiveList.kt$private fun listZipFile(f: File): String?</ID>
     <ID>CyclomaticComplexMethod:DocTextExtract.kt$internal fun parseTarText(bytes: ByteArray): String?</ID>
     <ID>CyclomaticComplexMethod:DocTextExtractor.kt$DocTextExtractor$fun extract(name: String, data: ByteArray): String?</ID>
+    <ID>CyclomaticComplexMethod:DownloadWatch.kt$DownloadWatch$internal fun judge(elapsedMs: Long, speedBps: Double?, remainingBytes: Long, altEtaSec: Double?, hasAlternative: Boolean, patient: Boolean = false): Verdict</ID>
     <ID>CyclomaticComplexMethod:FileAuditActivity.kt$FileAuditActivity$private fun card(e: JSONObject): View</ID>
     <ID>CyclomaticComplexMethod:FileListActivity.kt$FileListActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:FileListCards.kt$internal fun FileListActivity.fileCard(f: File): LinearLayout</ID>
@@ -122,9 +132,7 @@
     <ID>CyclomaticComplexMethod:GuideWidgets.kt$internal fun GuideActivity.modeCard( iconRes: Int, title: String, desc: String, points: List&lt;Triple&lt;Int, String, String&gt;&gt;, checked: Boolean = false, onPick: (() -&gt; Unit)? = null ): LinearLayout</ID>
     <ID>CyclomaticComplexMethod:KnowledgeBaseActivity.kt$KnowledgeBaseActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:KnowledgeSinker.kt$KnowledgeSinker$private fun sinkOnce(context: Context, sessionId: Long, sessionBaseSeq: Int, messages: List&lt;MemoryDb.SessionMsg&gt;, toolTrace: List&lt;Pair&lt;String, String&gt;&gt;)</ID>
-    <ID>CyclomaticComplexMethod:LocalEngine.kt$LocalEngine$internal fun streamOnce( context: Context, messages: JSONArray, cb: Callback, hotLoaded: Set&lt;String&gt;, forceNoTools: Boolean = false, taskId: Long = 0L ): StreamResult</ID>
     <ID>CyclomaticComplexMethod:LocalEngineChat.kt$internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEngine.Callback, attachments: List&lt;LocalEngine.Attachment&gt; = emptyList(), silentMode: Boolean = false, allowTools: Set&lt;String&gt; = emptySet(), taskId: Long = 0L)</ID>
-    <ID>CyclomaticComplexMethod:LocalEngineParse.kt$@Suppress("SameParameterValue") internal fun LocalEngine.processRow( row: String, mode: Int, cb: LocalEngine.Callback, setMode: (Int) -&gt; Unit, sink: (String) -&gt; Unit ): Pair&lt;String, String&gt;?</ID>
     <ID>CyclomaticComplexMethod:LogActivity.kt$LogActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?)</ID>
     <ID>CyclomaticComplexMethod:MainActivityBubbles.kt$internal fun MainActivity.bubble(content: String, isUser: Boolean): View</ID>
@@ -154,10 +162,8 @@
     <ID>CyclomaticComplexMethod:MediaPreviewTextAudio.kt$internal fun Activity.showAudioPreviewDialog(fileName: String)</ID>
     <ID>CyclomaticComplexMethod:MediaPreviews.kt$internal fun saveToGallery(act: Activity, fn: String): String</ID>
     <ID>CyclomaticComplexMethod:MemModelConfigActivity.kt$MemModelConfigActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
-    <ID>CyclomaticComplexMethod:MemModelConfigActivity.kt$MemModelConfigActivity$private fun testConnectivity(base: String, key: String, model: String): TestResult</ID>
     <ID>CyclomaticComplexMethod:MemoryDbInit.kt$internal fun MemoryDb.openInit(db: SQLiteDatabase)</ID>
     <ID>CyclomaticComplexMethod:MemoryDbMigrate.kt$internal fun MemoryDb.upgradeAll(db: SQLiteDatabase, oldVersion: Int)</ID>
-    <ID>CyclomaticComplexMethod:MemoryKeeper.kt$MemoryKeeper$fun refineIndexes(limit: Int = REFRESH_PER_RUN): Int</ID>
     <ID>CyclomaticComplexMethod:MemoryKeeper.kt$MemoryKeeper$private fun parseIdx(raw: String): IdxOut?</ID>
     <ID>CyclomaticComplexMethod:ModelConfigActivity.kt$ModelConfigActivity$private fun providerItem(p: ApiConfig.Provider, isCurrent: Boolean): LinearLayout</ID>
     <ID>CyclomaticComplexMethod:ModelDownload.kt$internal fun downloadResume( urlStr: String, target: File, md5: String, size: Long, onProgress: (Long) -&gt; Unit ): Boolean</ID>
@@ -165,7 +171,6 @@
     <ID>CyclomaticComplexMethod:ModelEditFetch.kt$internal fun ModelEditActivity.showModelPicker(models: List&lt;String&gt;)</ID>
     <ID>CyclomaticComplexMethod:ModelEditRender.kt$internal fun ModelEditActivity.renderSelectedModels()</ID>
     <ID>CyclomaticComplexMethod:ModelEditSave.kt$internal fun ModelEditActivity.doSave(setAsCurrent: Boolean): String?</ID>
-    <ID>CyclomaticComplexMethod:ModelEditSave.kt$internal fun ModelEditActivity.testConnectivity(base: String, key: String, model: String): ModelEditActivity.TestResult</ID>
     <ID>CyclomaticComplexMethod:MoreSheet.kt$internal fun MainActivity.showMoreSheet()</ID>
     <ID>CyclomaticComplexMethod:NyralCrashUpload.kt$internal fun NyralApp.exportPendingCrashes()</ID>
     <ID>CyclomaticComplexMethod:ObsEvent.kt$ObsEvent$private fun flushOnce(ctx: Context)</ID>
@@ -176,8 +181,12 @@
     <ID>CyclomaticComplexMethod:ProcGuard.kt$ProcGuard$private fun runShInner(context: Context, script: String, timeoutMsRaw: Long): String</ID>
     <ID>CyclomaticComplexMethod:ScanDeduper.kt$ScanDeduper$fun dedup(list: List&lt;Cand&gt;): List&lt;Cand&gt;</ID>
     <ID>CyclomaticComplexMethod:ScanDeduper.kt$ScanDeduper$fun dropContainers(list: List&lt;Cand&gt;): List&lt;Cand&gt;</ID>
-    <ID>CyclomaticComplexMethod:ScriptEngine.kt$ScriptEngine$private fun blockReasonCmdPos(script: String): String?</ID>
+    <ID>CyclomaticComplexMethod:ScriptEngine.kt$ScriptEngine$fun runShConfirmed(context: android.content.Context, argRaw: String, skipConfirm: Boolean = false, silent: Boolean = false): String</ID>
+    <ID>CyclomaticComplexMethod:ScriptEngine.kt$ScriptEngine$private fun blockReasonCmdPos(script: String, termux: Boolean = false): String?</ID>
     <ID>CyclomaticComplexMethod:ScriptEngine.kt$ScriptEngine$private fun blockReasonSemantic(script: String): String?</ID>
+    <ID>CyclomaticComplexMethod:ScriptRefs.kt$ScriptRefs$internal fun referencedPaths(script: String): List&lt;String&gt;</ID>
+    <ID>CyclomaticComplexMethod:ScriptRefs.kt$ScriptRefs$private fun resolve(written: String, termux: Boolean): Ref</ID>
+    <ID>CyclomaticComplexMethod:ScriptRefs.kt$ScriptRefs$private fun segments(script: String): List&lt;Seg&gt;</ID>
     <ID>CyclomaticComplexMethod:SecurityCenterActivity.kt$SecurityCenterActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:SettingsDialogs.kt$internal fun SettingsActivity.showDebugDialog()</ID>
     <ID>CyclomaticComplexMethod:SettingsDialogs.kt$internal fun SettingsActivity.showTokenStats()</ID>
@@ -191,6 +200,17 @@
     <ID>CyclomaticComplexMethod:TableFiller.kt$TableFiller$fun fill( context: Context, markwon: Markwon, renderLock: Any, hsv: HorizontalScrollView, block: TableBlock, fullText: String, changed: MutableCollection&lt;View&gt;? = null, streaming: Boolean = false, )</ID>
     <ID>CyclomaticComplexMethod:TableFiller.kt$TableFiller$private fun streamingDisplayText(src: String): String</ID>
     <ID>CyclomaticComplexMethod:TaskRun.kt$internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, manual: Boolean = false)</ID>
+    <ID>CyclomaticComplexMethod:TermuxMirror.kt$TermuxMirror$fun beforeCommand(context: Context, explicit: Boolean, silent: Boolean, hasCommand: Boolean = true, exec: (String, Long) -&gt; String): Outcome</ID>
+    <ID>CyclomaticComplexMethod:TermuxMirror.kt$TermuxMirror$internal fun isPackageNetworkCommand(script: String): Boolean</ID>
+    <ID>CyclomaticComplexMethod:TermuxRoot.kt$TermuxRoot$fun run(context: Context, script: String, timeoutMsRaw: Long, info: PackageInfo, patient: Boolean = false): Outcome</ID>
+    <ID>CyclomaticComplexMethod:TermuxSetup.kt$TermuxSetup$fun install(context: Context, patient: Boolean = false): String</ID>
+    <ID>CyclomaticComplexMethod:TermuxSetup.kt$TermuxSetup$private fun continueInstalled(context: Context, root: Boolean, fresh: Boolean, downloadLine: String): String</ID>
+    <ID>CyclomaticComplexMethod:TermuxSetup.kt$TermuxSetup$private fun downloadAttempt(context: Context, p: Probe, part: File, altBps: Double?, hasAlternative: Boolean, patient: Boolean = false): Attempt</ID>
+    <ID>CyclomaticComplexMethod:TermuxSetup.kt$TermuxSetup$private fun fetchApk(context: Context, patient: Boolean = false): Fetch</ID>
+    <ID>CyclomaticComplexMethod:TermuxShell.kt$TermuxShell$fun run(context: Context, script: String, timeoutMsRaw: Long, setup: String = "", silent: Boolean = false, userSaysOpened: Boolean = false, patient: Boolean = false, internal: Boolean = false): String</ID>
+    <ID>CyclomaticComplexMethod:TermuxShell.kt$TermuxShell$internal fun looksLikePackageWork(texts: List&lt;String&gt;): Boolean</ID>
+    <ID>CyclomaticComplexMethod:TermuxShell.kt$TermuxShell$internal fun officialRun(context: Context, script: String, timeoutMsRaw: Long, userSaysOpened: Boolean = false, patient: Boolean = false): String</ID>
+    <ID>CyclomaticComplexMethod:TermuxWatch.kt$TermuxWatch.Monitor$fun tick(now: Long, text: String?, bytes: Long?): Boolean</ID>
     <ID>CyclomaticComplexMethod:TimerHealthActivity.kt$TimerHealthActivity$private fun taskCard(taskId: Long, name: String, runs: List&lt;TimerTaskDb.RunRecord&gt;, enabled: Boolean): LinearLayout</ID>
     <ID>CyclomaticComplexMethod:TimerReconciler.kt$TimerReconciler$fun sweep(ctx: Context, reason: String)</ID>
     <ID>CyclomaticComplexMethod:TimerReconciler.kt$TimerReconciler$private fun judge(ctx: Context, db: TimerTaskDb, t: TimerTaskDb.Task, due: Long, now: Long, reason: String)</ID>
@@ -214,6 +234,7 @@
     <ID>CyclomaticComplexMethod:VoiceSpeaker.kt$VoiceSpeaker$private fun startEngine(idx: Int)</ID>
     <ID>CyclomaticComplexMethod:VoiceUi.kt$internal fun SettingsActivity.buildVoiceCard(): View</ID>
     <ID>CyclomaticComplexMethod:WebDownload.kt$internal fun download(url: String, ua: String = WebTools.UA, extraHeaders: Map&lt;String, String&gt; = emptyMap()): String?</ID>
+    <ID>CyclomaticComplexMethod:WebDownload.kt$internal fun webSave(context: Context, arg: String): String</ID>
     <ID>CyclomaticComplexMethod:WebFetch.kt$internal fun webSiteAuth(context: Context, arg: String): String</ID>
     <ID>CyclomaticComplexMethod:WebSearch.kt$private fun tavilySearch(query: String, maxResults: Int): List&lt;SearchHit&gt;</ID>
     <ID>CyclomaticComplexMethod:WorkTools.kt$WorkTools$fun grep(context: Context, arg: String): String</ID>
@@ -244,7 +265,13 @@
     <ID>EmptyCatchBlock:UiVideo.kt${ }</ID>
     <ID>EmptyElseBlock:BrowserPageJsBridge.kt$BrowserPageJsBridge$if (!sourceOk()) return</ID>
     <ID>EmptyElseBlock:MdSpanText.kt$if (c is Text) t.append(c.literal)</ID>
+    <ID>EmptyElseBlock:ScriptRefs.kt$ScriptRefs$if (r &lt; 0) break</ID>
     <ID>EmptyElseBlock:StreamUiBridge.kt$StreamUiBridge.&lt;no name provided&gt;$if (!session.isCurrent(epoch)) return@launch</ID>
+    <ID>EmptyElseBlock:TermuxSetup.kt$TermuxSetup$if (r &lt; 0) break</ID>
+    <ID>EmptyElseBlock:ToolExecutor.kt$ToolExecutor$if (jo?.optBoolean("background_list", false) == true) put("background_list", true)</ID>
+    <ID>EmptyElseBlock:ToolExecutor.kt$ToolExecutor$if (jo?.optBoolean("continue_slow", false) == true) put("continue_slow", true)</ID>
+    <ID>EmptyElseBlock:ToolExecutor.kt$ToolExecutor$if (jo?.optBoolean("long_compute", false) == true) put("long_compute", true)</ID>
+    <ID>EmptyElseBlock:ToolExecutor.kt$ToolExecutor$if (jo?.optBoolean("termux_opened", false) == true) put("termux_opened", true)</ID>
     <ID>EmptyElseBlock:WorkDir.kt$WorkDir$if (uri != null) indexed.set(true)</ID>
     <ID>EmptyFunctionBlock:AppearanceActivity.kt$AppearanceActivity.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:ChatBgCards.kt$&lt;no name provided&gt;${}</ID>
@@ -292,6 +319,7 @@
     <ID>InstanceOfCheckForException:SshExec.kt$e !is NotStartedException</ID>
     <ID>LargeClass:DiaryActivity.kt$DiaryActivity : Activity</ID>
     <ID>LargeClass:LocalEngine.kt$LocalEngine</ID>
+    <ID>LargeClass:ToolExecutor.kt$ToolExecutor</ID>
     <ID>LongMethod:AboutActivity.kt$AboutActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:AiBubbleThinking.kt$internal fun AiBubbleHolder.appendTrackEvent(b: Any)</ID>
     <ID>LongMethod:AiBubbleTypewriter.kt$internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: Long): Boolean</ID>
@@ -301,6 +329,7 @@
     <ID>LongMethod:AttachmentRoute.kt$internal fun AttachmentSender.fileOrStore(uri: Uri, name: String, claimedMime: String, real: String, isPdf: Boolean): List&lt;LocalEngine.Attachment&gt;</ID>
     <ID>LongMethod:AuditActivity.kt$AuditActivity$private fun auditCard(e: AuditEntry): View</ID>
     <ID>LongMethod:AvatarCropActivity.kt$CropImageView$override fun onTouchEvent(event: MotionEvent): Boolean</ID>
+    <ID>LongMethod:BgProcs.kt$BgProcs$@Synchronized fun patrol(c: Context): String</ID>
     <ID>LongMethod:BrowserPageClickJs.kt$private fun buildScrollCheckJs(idx: Int, snapJson: String): String</ID>
     <ID>LongMethod:BrowserPageEngines.kt$internal fun BrowserPage.refreshDataView()</ID>
     <ID>LongMethod:BrowserPageHamburger.kt$internal fun BrowserPage.buildHamburger(): LinearLayout</ID>
@@ -333,9 +362,7 @@
     <ID>LongMethod:GuideWidgets.kt$internal fun GuideActivity.modeCard( iconRes: Int, title: String, desc: String, points: List&lt;Triple&lt;Int, String, String&gt;&gt;, checked: Boolean = false, onPick: (() -&gt; Unit)? = null ): LinearLayout</ID>
     <ID>LongMethod:KnowledgeBaseActivity.kt$KnowledgeBaseActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:KnowledgeSinker.kt$KnowledgeSinker$private fun sinkOnce(context: Context, sessionId: Long, sessionBaseSeq: Int, messages: List&lt;MemoryDb.SessionMsg&gt;, toolTrace: List&lt;Pair&lt;String, String&gt;&gt;)</ID>
-    <ID>LongMethod:LocalEngine.kt$LocalEngine$internal fun streamOnce( context: Context, messages: JSONArray, cb: Callback, hotLoaded: Set&lt;String&gt;, forceNoTools: Boolean = false, taskId: Long = 0L ): StreamResult</ID>
     <ID>LongMethod:LocalEngineChat.kt$internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEngine.Callback, attachments: List&lt;LocalEngine.Attachment&gt; = emptyList(), silentMode: Boolean = false, allowTools: Set&lt;String&gt; = emptySet(), taskId: Long = 0L)</ID>
-    <ID>LongMethod:LocalEngineParse.kt$@Suppress("SameParameterValue") internal fun LocalEngine.processRow( row: String, mode: Int, cb: LocalEngine.Callback, setMode: (Int) -&gt; Unit, sink: (String) -&gt; Unit ): Pair&lt;String, String&gt;?</ID>
     <ID>LongMethod:LogActivity.kt$LogActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:MainActivityBubbles.kt$internal fun MainActivity.bubble(content: String, isUser: Boolean): View</ID>
     <ID>LongMethod:MainActivityKeyboardInsets.kt$internal fun MainActivity.setupKeyboardInsets()</ID>
@@ -369,6 +396,7 @@
     <ID>LongMethod:MoreSheet.kt$fun rebuild()</ID>
     <ID>LongMethod:PermCatalog.kt$PermCatalog$fun build(act: Activity, rootGranted: Int, rooted: Boolean = RootCheck.cachedRooted() ?: false): List&lt;PermSpec&gt;</ID>
     <ID>LongMethod:ProcGuard.kt$ProcGuard$private fun runShInner(context: Context, script: String, timeoutMsRaw: Long): String</ID>
+    <ID>LongMethod:ScriptRefs.kt$ScriptRefs$internal fun referencedPaths(script: String): List&lt;String&gt;</ID>
     <ID>LongMethod:SecurityCenterActivity.kt$SecurityCenterActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:SettingsActivity.kt$SettingsActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:SettingsDialogs.kt$internal fun SettingsActivity.showDebugDialog()</ID>
@@ -380,6 +408,9 @@
     <ID>LongMethod:StreamUiBridge.kt$StreamUiBridge.&lt;no name provided&gt;$override fun onDone(reply: String)</ID>
     <ID>LongMethod:TableFiller.kt$TableFiller$fun fill( context: Context, markwon: Markwon, renderLock: Any, hsv: HorizontalScrollView, block: TableBlock, fullText: String, changed: MutableCollection&lt;View&gt;? = null, streaming: Boolean = false, )</ID>
     <ID>LongMethod:TaskRun.kt$internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, manual: Boolean = false)</ID>
+    <ID>LongMethod:TermuxMirror.kt$TermuxMirror$fun beforeCommand(context: Context, explicit: Boolean, silent: Boolean, hasCommand: Boolean = true, exec: (String, Long) -&gt; String): Outcome</ID>
+    <ID>LongMethod:TermuxRoot.kt$TermuxRoot$fun run(context: Context, script: String, timeoutMsRaw: Long, info: PackageInfo, patient: Boolean = false): Outcome</ID>
+    <ID>LongMethod:TermuxShell.kt$TermuxShell$internal fun officialRun(context: Context, script: String, timeoutMsRaw: Long, userSaysOpened: Boolean = false, patient: Boolean = false): String</ID>
     <ID>LongMethod:TimerHealthActivity.kt$TimerHealthActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:TimerHealthActivity.kt$TimerHealthActivity$private fun taskCard(taskId: Long, name: String, runs: List&lt;TimerTaskDb.RunRecord&gt;, enabled: Boolean): LinearLayout</ID>
     <ID>LongMethod:TimerReconciler.kt$TimerReconciler$private fun judge(ctx: Context, db: TimerTaskDb, t: TimerTaskDb.Task, due: Long, now: Long, reason: String)</ID>
@@ -397,16 +428,20 @@
     <ID>LongParameterList:ApiCurrent.kt$(id: String, base: String, key: String, model: String, setAsCurrent: Boolean, models: List&lt;String&gt;? = null, thinkingEffort: String? = null, capabilities: Set&lt;String&gt;? = null, modelCaps: Map&lt;String, Set&lt;String&gt;&gt;? = null, authType: String? = null, authHeader: String? = null)</ID>
     <ID>LongParameterList:ApiProviders.kt$(label: String, base: String, key: String, model: String, models: List&lt;String&gt;? = null, thinkingEffort: String = ApiConfig.THINK_AUTO, capabilities: Set&lt;String&gt; = emptySet(), modelCaps: Map&lt;String, Set&lt;String&gt;&gt; = emptyMap(), authType: String = "bearer", authHeader: String = "Authorization")</ID>
     <ID>LongParameterList:AvatarConfig.kt$AvatarConfig$(letter: String, bgColor: Int, px: Int, textColor: Int = android.graphics.Color.WHITE, strokeColor: Int = 0, strokePx: Float = 0f)</ID>
+    <ID>LongParameterList:BgProcs.kt$BgProcs$(c: Context, script: String, label: String, leaseMinRaw: Int, longCompute: Boolean, termux: Boolean, silent: Boolean)</ID>
+    <ID>LongParameterList:BgProcs.kt$BgProcs.Entry$( var id: String, var pid: Int, var channel: String, var root: Boolean, var label: String, var startedAt: Long, var leaseUntil: Long, var longCompute: Boolean, var logPath: String, var escalated: Boolean, var startTicks: Long = -1, var lastCpuTicks: Long = -1, var lastSampleAt: Long = 0, var lastLogBytes: Long = 0, var lastGrowthAt: Long = 0 )</ID>
+    <ID>LongParameterList:BgProcs.kt$BgProcs.Suspect$( var pid: Int, var channel: String, var taskId: String, var comm: String, var startTicks: Long, var firstSeen: Long, var lastCpuTicks: Long = -1, var lastSampleAt: Long = 0 )</ID>
     <ID>LongParameterList:BrowserScanRules.kt$BrowserScanRules$(x: Int, y: Int, w: Int, h: Int, viewportW: Int, viewportH: Int)</ID>
     <ID>LongParameterList:DiaryActivity.kt$DiaryActivity.Slide$(val dir: Int, val from: Int, val target: Int, val under: ImageView, val top: ImageView, val shade: View, val edge: View)</ID>
     <ID>LongParameterList:DocArchiveList.kt$( kind: String, f: File, total: Int, names: List&lt;String&gt;, large: List&lt;Pair&lt;String, Long&gt;&gt;, inner: StringBuilder )</ID>
+    <ID>LongParameterList:DownloadWatch.kt$DownloadWatch$(elapsedMs: Long, speedBps: Double?, remainingBytes: Long, altEtaSec: Double?, hasAlternative: Boolean, patient: Boolean = false)</ID>
     <ID>LongParameterList:GuideWidgets.kt$( iconRes: Int, title: String, desc: String, points: List&lt;Triple&lt;Int, String, String&gt;&gt;, checked: Boolean = false, onPick: (() -&gt; Unit)? = null )</ID>
-    <ID>LongParameterList:LocalEngine.kt$LocalEngine$( context: Context, messages: JSONArray, cb: Callback, hotLoaded: Set&lt;String&gt;, forceNoTools: Boolean = false, taskId: Long = 0L )</ID>
     <ID>LongParameterList:LocalEngineChat.kt$(context: Context, history: String, cb: LocalEngine.Callback, attachments: List&lt;LocalEngine.Attachment&gt; = emptyList(), silentMode: Boolean = false, allowTools: Set&lt;String&gt; = emptySet(), taskId: Long = 0L)</ID>
     <ID>LongParameterList:LocalEngineProbe.kt$( elapsedTotalMs: Long, idleMs: Long, gotProgress: Boolean, firstContentMs: Long = FIRST_CONTENT_TIMEOUT_MS, stallMs: Long = STALL_TIMEOUT_MS, maxStreamMs: Long = MAX_STREAM_DURATION_MS )</ID>
     <ID>LongParameterList:MainActivityRichBubble.kt$(container: LinearLayout, thinking: String, content: String, toolsJson: String, timelineJson: String, rowSeq: Long = -1L)</ID>
+    <ID>LongParameterList:McpTools.kt$McpTools$( c: Context, name: String, url: String, hasToken: Boolean, tools: List&lt;String&gt;, existed: Boolean )</ID>
     <ID>LongParameterList:MemoryDbMem.kt$( memId: Long, title: String?, status: Int?, ts: Long, anchor: String? = null, triggers: String? = null )</ID>
-    <ID>LongParameterList:PermCatalog.kt$PermSpec$( val iconRes: Int, val name: String, val desc: String, /** 展示分组: 基础 / 定时任务保障 / 高级与扩展 */ val group: Int, /** 当前系统是否需要该权限(false 表示本机无需, 展示 perm_17) */ val required: () -&gt; Boolean, /** 是否已授权 */ val granted: () -&gt; Boolean, /** 发起授权(运行时弹窗或跳系统设置页) */ val request: (Activity) -&gt; Unit, /** 是否为 Root 权限项(特殊三态渲染 + 后台探测, 不跳转任何授权软件) */ val isRoot: Boolean = false, /** 厂商私有开关(自启动 / 后台运行 / 锁屏 / 弹窗): 无任何标准 API 能读到真实状态, * 故不计入"已授权"统计, 只作为可点击的跳转入口, 状态固定显示"手动确认" */ val manual: Boolean = false )</ID>
+    <ID>LongParameterList:PermCatalog.kt$PermSpec$( val iconRes: Int, val name: String, val desc: String, /** 展示分组: 基础 / 定时任务保障 / 高级与扩展 */ val group: Int, /** 当前系统是否需要该权限(false 表示本机无需, 展示 perm_17) */ val required: () -&gt; Boolean, /** 是否已授权 */ val granted: () -&gt; Boolean, /** 发起授权(运行时弹窗或跳系统设置页) */ val request: (Activity) -&gt; Unit, /** 是否为 Root 权限项(特殊三态渲染 + 后台探测, 不跳转任何授权软件) */ val isRoot: Boolean = false, /** 厂商私有开关(自启动 / 后台运行 / 锁屏 / 弹窗): 无任何标准 API 能读到真实状态, * 故不计入"已授权"统计, 只作为可点击的跳转入口, 状态固定显示"手动确认" */ val manual: Boolean = false, /** 引导页不展示(2026-12-21): 折腾党才用得上的项别在首次启动砸普通用户脸上, * 只在权限管理页留一行入口。默认 false, 老行为不变。 */ val hideInGuide: Boolean = false )</ID>
     <ID>LongParameterList:PersonaUi.kt$(title: String, current: String, onSave: (String) -&gt; Unit, hint: String = getString(R.string.persona_hint_edit, title), multiline: Boolean = false, maxLength: Int = 0)</ID>
     <ID>LongParameterList:ProcGuard.kt$ProcGuard.Rec$( var id: String, var pid: Int, var root: Boolean, var ts: Long, var script: String, var out: String, var rc: String )</ID>
     <ID>LongParameterList:ScanDeduperGapTest.kt$ScanDeduperGapTest$( id: Int, x: Int, y: Int, w: Int, h: Int, txt: String, interactive: Boolean = false, descendants: Set&lt;Int&gt; = emptySet() )</ID>
@@ -414,6 +449,14 @@
     <ID>LongParameterList:SecurityUi.kt$SecurityUi$( ctx: Context, tool: String, arg: String, risk: SecurityConfig.RiskLevel, display: String? = null, template: String = "tool_exec", title: String? = null, body: String? = null, allowLabel: String = "", rejectLabel: String = "", decision: ((Boolean) -&gt; Unit)? = null, options: List&lt;String&gt; = emptyList(), allowCustom: Boolean = false, textResult: ((String) -&gt; Unit)? = null )</ID>
     <ID>LongParameterList:TableFiller.kt$TableFiller$( context: Context, markwon: Markwon, renderLock: Any, hsv: HorizontalScrollView, block: TableBlock, fullText: String, changed: MutableCollection&lt;View&gt;? = null, streaming: Boolean = false, )</ID>
     <ID>LongParameterList:TableSegmentView.kt$TableSegmentView$(context: Context, markwon: Markwon, renderLock: Any, block: TableBlock, fullText: String, streaming: Boolean = false)</ID>
+    <ID>LongParameterList:TermuxChannel.kt$TermuxChannel$(context: Context, identity: Identity?, failure: Failure, detail: String, userSaysOpened: Boolean, permGranted: Boolean = true, allFiles: Boolean = true)</ID>
+    <ID>LongParameterList:TermuxChannel.kt$TermuxChannel$(detail: String, provenAt: Long?, failure: Failure, userSaysOpened: Boolean, askedBefore: Boolean, suDenied: Boolean = ScriptEngine.suPresentButDenied)</ID>
+    <ID>LongParameterList:TermuxSetup.kt$TermuxSetup$(context: Context, p: Probe, part: File, altBps: Double?, hasAlternative: Boolean, patient: Boolean = false)</ID>
+    <ID>LongParameterList:TermuxShell.kt$TermuxShell$(context: Context, script: String, timeoutMsRaw: Long, setup: String = "", silent: Boolean = false, userSaysOpened: Boolean = false, patient: Boolean = false, internal: Boolean = false)</ID>
+    <ID>LongParameterList:TermuxShell.kt$TermuxShell$(id: String, timeoutMs: Long, noAnswerMs: Long, readLog: () -&gt; String?, pollMs: Long = 200, monitor: TermuxWatch.Monitor? = null, logBytes: () -&gt; Long? = { null }, onFirstLog: () -&gt; Unit = {})</ID>
+    <ID>LongParameterList:TermuxShellTest.kt$DownloadWatchTest$(elapsed: Long = 60_000, speed: Double?, remaining: Long, altEta: Double? = null, alt: Boolean = false, patient: Boolean = false)</ID>
+    <ID>LongParameterList:TermuxWatch.kt$TermuxWatch.Monitor$( script: String, private val timeoutMs: Long, private val patient: Boolean, private val startedAt: Long, private val progressLabel: (String, String) -&gt; String, private val quietLabel: (String) -&gt; String, private val noOutputLabel: String, private val sink: (String) -&gt; Unit = { ToolProgress.report(it) } )</ID>
+    <ID>LongParameterList:TermuxWatch.kt$TermuxWatch.Snapshot$(val trip: Trip, val elapsedMs: Long, val quietMs: Long, val outputBytes: Long?, val lastLine: String, val percent: Double?, val etaSec: Double?)</ID>
     <ID>LongParameterList:TextSegmentView.kt$TextSegmentView$(context: Context, markwon: Markwon, renderLock: Any, text: String, maxWidthPx: Int, streaming: Boolean = false)</ID>
     <ID>LongParameterList:Theme.kt$BaseTheme$( override val id: Int, override val nameRes: Int, override val bg: Int, override val surface: Int, override val primary: Int, override val primaryLight: Int, override val text: Int, override val sub: Int, override val divider: Int, override val inputBg: Int, override val stroke: Int, override val danger: Int, override val dangerLight: Int, override val accent: Int, override val bubbleAi: Int, override val bubbleAiText: Int, override val bubbleUser: Int, override val bubbleUserText: Int, override val thinkBg: Int, override val thinkText: Int, override val radius: RadiusTokens, override val spacing: SpacingTokens, override val typography: TypeTokens, override val shadow: ShadowTokens )</ID>
     <ID>LongParameterList:TimerReconciler.kt$TimerReconciler$( ctx: Context, t: TimerTaskDb.Task, due: Long, kind: String, why: String, fields: Map&lt;String, String&gt; )</ID>
@@ -427,6 +470,7 @@
     <ID>LoopWithTooManyJumpStatements:AiBubbleTypewriter.kt$for</ID>
     <ID>LoopWithTooManyJumpStatements:ApiClientTest.kt$MockServer$while</ID>
     <ID>LoopWithTooManyJumpStatements:BackupManager.kt$BackupManager$while</ID>
+    <ID>LoopWithTooManyJumpStatements:BgProcs.kt$BgProcs$for</ID>
     <ID>LoopWithTooManyJumpStatements:BrowserPageEngines.kt$for</ID>
     <ID>LoopWithTooManyJumpStatements:DebugChat.kt$while</ID>
     <ID>LoopWithTooManyJumpStatements:DebugHttp.kt$while</ID>
@@ -441,7 +485,6 @@
     <ID>LoopWithTooManyJumpStatements:MainActivityVoice.kt$while</ID>
     <ID>LoopWithTooManyJumpStatements:MainUiToken.kt$for</ID>
     <ID>LoopWithTooManyJumpStatements:MdSpannable.kt$MdSpannable$for</ID>
-    <ID>LoopWithTooManyJumpStatements:MemoryKeeper.kt$MemoryKeeper$for</ID>
     <ID>LoopWithTooManyJumpStatements:ModelDownload.kt$while</ID>
     <ID>LoopWithTooManyJumpStatements:ModelManifest.kt$for</ID>
     <ID>LoopWithTooManyJumpStatements:NyralApp.kt$NyralApp$while</ID>
@@ -452,8 +495,11 @@
     <ID>LoopWithTooManyJumpStatements:ProcGuard.kt$ProcGuard$while</ID>
     <ID>LoopWithTooManyJumpStatements:ScanDeduper.kt$ScanDeduper$for</ID>
     <ID>LoopWithTooManyJumpStatements:ScriptEngine.kt$ScriptEngine$for</ID>
+    <ID>LoopWithTooManyJumpStatements:ScriptRefs.kt$ScriptRefs$for</ID>
+    <ID>LoopWithTooManyJumpStatements:ScriptRefs.kt$ScriptRefs$while</ID>
     <ID>LoopWithTooManyJumpStatements:SshExec.kt$while</ID>
     <ID>LoopWithTooManyJumpStatements:StreamSanitizerPump.kt$while</ID>
+    <ID>LoopWithTooManyJumpStatements:TermuxMirror.kt$TermuxMirror$for</ID>
     <ID>LoopWithTooManyJumpStatements:TimerReconciler.kt$TimerReconciler$for</ID>
     <ID>LoopWithTooManyJumpStatements:TimerRecovery.kt$TimerRecovery$for</ID>
     <ID>LoopWithTooManyJumpStatements:TtsTextNormalizer.kt$TtsTextNormalizer$while</ID>
@@ -497,7 +543,6 @@
     <ID>MaxLineLength:ApiCurrent.kt$ApiConfig.THINK_LOW -&gt; "low"</ID>
     <ID>MaxLineLength:ApiCurrent.kt$JSONObject().put("thinking", JSONObject().put("type", if (effort == ApiConfig.THINK_OFF) "disabled" else "enabled"))</ID>
     <ID>MaxLineLength:ApiCurrent.kt$internal</ID>
-    <ID>MaxLineLength:ApiCurrent.kt$label.contains("nvidia") || m.contains("nemotron") || (p?.defaultBase ?: "").lowercase().contains("nvidia")</ID>
     <ID>MaxLineLength:ApiProviders.kt$internal</ID>
     <ID>MaxLineLength:ApiProviders.kt$list.add(ApiConfig.Provider(id, label.ifBlank { "本地模型 $n" }, "", label, "", isPreset = false, type = "local", uri = uri))</ID>
     <ID>MaxLineLength:AppearanceActivity.kt$AppearanceActivity$Toast.makeText(this, getString(if (on) R.string.settings_video_direct_on else R.string.settings_video_direct_off), Toast.LENGTH_SHORT).show()</ID>
@@ -538,6 +583,10 @@
     <ID>MaxLineLength:AuditActivity.kt$AuditActivity$text = if (e.channel == "notification") getString(R.string.audit_channel_notif) else getString(R.string.audit_channel_bubble)</ID>
     <ID>MaxLineLength:BackupManager.kt$BackupManager$name.startsWith("shared_prefs/") -&gt; File(dataDir, "shared_prefs") to name.removePrefix("shared_prefs/")</ID>
     <ID>MaxLineLength:BackupManager.kt$BackupManager$val</ID>
+    <ID>MaxLineLength:BgProcs.kt$BgProcs$"租约到 ${clock(e.leaseUntil)}(还剩 ${TermuxWatch.fmtHuman((e.leaseUntil - now).coerceAtLeast(0))}), 日志 ${e.logPath}"</ID>
+    <ID>MaxLineLength:BgProcs.kt$BgProcs$if (e.escalated) "\n注意这条脚本里有升权(su/tsu/sudo): 登记册记的是启动它的那个进程, su 之后的东西 Nyral 没 root 时未必杀得掉, 巡逻看得见会报账, 别跟用户保证能干净停掉。" else ""</ID>
+    <ID>MaxLineLength:BgProcs.kt$BgProcs$return</ID>
+    <ID>MaxLineLength:BgProcs.kt$BgProcs$toks[i] in setOf("command", "exec", "time", "nohup", "env", "then", "do", "else", "!", "setsid")</ID>
     <ID>MaxLineLength:BigFileStreamTest.kt$BigFileStreamTest$zos.write("ota-type=AB\npost-build=LineageOS/mustang/mustang:17/BP2A/eng.root:userdebug/test-keys\n".toByteArray())</ID>
     <ID>MaxLineLength:BrowserHighlightView.kt$BrowserHighlightView$c.drawRect(0f, r.top.coerceAtLeast(0f), r.left.coerceAtLeast(0f), r.bottom.coerceAtMost(height.toFloat()), maskPaint)</ID>
     <ID>MaxLineLength:BrowserHighlightView.kt$BrowserHighlightView$c.drawRect(r.right.coerceAtMost(width.toFloat()), r.top.coerceAtLeast(0f), width.toFloat(), r.bottom.coerceAtMost(height.toFloat()), maskPaint)</ID>
@@ -640,7 +689,6 @@
     <ID>MaxLineLength:FileListCards.kt$internal</ID>
     <ID>MaxLineLength:FileTools.kt$FileTools$fun</ID>
     <ID>MaxLineLength:FileTools.kt$FileTools$if (chunkFailed(result)) return "file_write 分块写入失败(第 ${i + 1}/${chunks.size} 块), 远端文件已不完整, 请重试整次写入:\n$result"</ID>
-    <ID>MaxLineLength:FileTools.kt$FileTools$val cmd = "echo '$b64' | base64 -d $op ${q(path)} &amp;&amp; echo '[OK] 已${if (append) "追加" else "写入"}: $path (${content.length} 字符)' 2&gt;&amp;1"</ID>
     <ID>MaxLineLength:FrameStats.kt$FrameStats$sb.append("android: ").append(Build.VERSION.RELEASE).append(" / SDK ").append(Build.VERSION.SDK_INT).append('\n')</ID>
     <ID>MaxLineLength:FrameStats.kt$FrameStats$val vn = try { c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "?" } catch (e: Exception) { "?" }</ID>
     <ID>MaxLineLength:GenConfig.kt$GenConfig$sb.append("· ${e.displayName}$flag: ${e.contract.modelId.ifBlank { "模型未填" }}, $price, 本月 $used/$max 张, $keyState\n")</ID>
@@ -665,6 +713,7 @@
     <ID>MaxLineLength:GuideKeys.kt$box</ID>
     <ID>MaxLineLength:GuideKeys.kt$if (listOf("pro", "max", "plus", "ultra", "premium", "reasoner", "thinking", "think", "r1", "o1").any { s.contains(it) }) sc += 3</ID>
     <ID>MaxLineLength:GuideKeys.kt$layoutParams</ID>
+    <ID>MaxLineLength:GuidePerms.kt$internal fun GuideActivity.items(): List&lt;PermSpec&gt;</ID>
     <ID>MaxLineLength:GuideStep0.kt$Toast.makeText(this@buildStep0, getString(R.string.guide_agree_unread, unread), Toast.LENGTH_SHORT).show()</ID>
     <ID>MaxLineLength:GuideStep0.kt$Triple(R.drawable.ic_guide_chat, getString(R.string.guide_f1_t), getString(R.string.guide_point_chat_d))</ID>
     <ID>MaxLineLength:GuideStep0.kt$Triple(R.drawable.ic_guide_folder, getString(R.string.guide_f3_t), getString(R.string.guide_point_file_d))</ID>
@@ -731,17 +780,23 @@
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"\"name\":\"连接名\",\"host\":\"主机\",\"port\":22,\"user\":\"用户\"}"</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"action" to tStr("操作", enums = listOf("scan", "click", "text", "back", "home", "launch", "installed", "install", "tap", "screenshot"))</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"action" to tStr("操作: search 后台静默搜索 / fetch 抓取网页正文 / download 下载到工作目录", enums = listOf("search", "fetch", "download"))</ID>
+    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"allow_tools"</ID>
+    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"at" to tStr("一次性触发: 手机本地时间的绝对日期时间, 如 2027-01-01 11:00(可带秒)。只响一次, 响完自动删除, 关机错过会补响。与 cron 二选一, 两个都填时以 at 为准")</ID>
+    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"background" to tStr("可选: 要把这条 script 留在后台跑时填一句话说明它干什么的(如 静态文件服务/下模型), 工具会正式登记 pid 和租约; 不填就是前台跑完, 命令返回时它带出来的残余会被清掉, nohup &amp; 也留不下")</ID>
+    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"continue_slow" to tBool("可选: 仅当 Termux 长命令或现装下载因为太慢/没动静被工具停下来、用户明确说慢也接着跑时填 true; 长命令同 script 原样重跑, 现装带 setup=install 从断点续传, 看门狗这次不再因为慢打断")</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"kind" to tStr("产物类型: text 纯文本 / binary 二进制(Base64) / file 本地文件直挂", enums = listOf("text", "binary", "file"))</ID>
+    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"reason" to tStr("这个任务为什么需要它, 写具体用途(如 把早报写入 Download/Nyral_work/morning_report.txt), 禁止空话; 会原样亮在用户的确认框里")</ID>
+    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"script" to tStr("要执行的 Shell 脚本内容(多行用 \\n), 跑命令和登记后台时必填。setup=install、background_list=true、background_stop 时不要填(install 会忽略它); setup=mirror 可带可不带, 带了会在查完源之后接着跑。参数名必须是 script 而不是 command(sh_run 与 ssh_run 参数名不同)")</ID>
+    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"setup" to tStr("可选: install 仅当 env=termux 且用户已明确点头同意现装 Termux 时填, 没点头绝对不要填; mirror 仅当用户自己开口让你查/换 Termux 下载源时填(工具探速并弹窗问用户, 你自己永远不要改 sources.list)。两种情况 script 都可留空")</ID>
+    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"termux_opened" to tBool("可选: 只有用户亲口说 Termux 已经打开了、最好是小窗挂着可见时才填 true, 你自己猜的、他没回话的都别填。填了工具会先重新实测, 打开了还是不通才升级处理")</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"主机信任(2026-12-15): 用户指名的连接(地址出现在用户消息或附件中)首次连接自动信任并记录指纹, 无需任何确认; 模型自主发起的陌生主机连接会被拦截并附说明, 按提示走信任流程; 已信任主机指纹变化时会报警拦截(防中间人)"</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"跳板机可选 proxyHost/proxyPort(默认22)/proxyUser/proxyPassword/proxyPrivateKey/proxyPassphrase; 也可用 privateKeyPath/proxyPrivateKeyPath 传手机本地文件路径或对话附件引用(att://附件文件名)直接从文件导入私钥(与 privateKey/proxyPrivateKey 二选一; 对话上传的私钥文件一律用 att:// 引用, 不要读内容); 私钥保存前会校验格式, 坏密钥当场报错不落库。"</ID>
-    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$ApiConfig.thinkingEffortParams(ApiConfig.providerId(), ApiConfig.model(), ApiConfig.thinkingEffortOf(ApiConfig.providerId()))</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$LocalEngine</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$LocalEngine.ToolSpec("calc", "数学计算", "JSON: {\"expr\":\"表达式\"} 如 {\"expr\":\"17*23\"}", summary = "数学计算", schema = tObj(listOf("expr"), "expr" to tStr("数学表达式, 如 17*23")))</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$LocalEngine.ToolSpec("file_export", "导出私有附件库文件到公共工作目录(Download/Nyral_work), 供用户直接查看/使用: 参数 {name: 附件文件名或 att:// 引用}。附件默认私有(用户看不到), 显式导出是唯一公开途径; 用户明确要求把附件/帧图放到下载目录或交付给自己时, 必须调用本工具导出, 并在导出成功后向用户回报导出文件的完整路径", "JSON: {\"name\":\"att://xxx.mp4\"}")</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$LocalEngine.ToolSpec("memory_search", "语义检索本地记忆", "JSON: {\"query\":\"查询内容\"}", summary = "语义检索本地记忆", schema = tObj(listOf("query"), "query" to tStr("要检索的记忆查询内容")))</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$LocalEngine.ToolSpec("pdf_page", "从已落盘附件PDF按需读取指定页(按需翻页): 参数 {name: 附件文件名或 att:// 引用, page: 页码从1开始, mode: \"image\"渲染该页为图片注入对话(默认, 适合支持识图的模型) | \"text\"返回该页文字(适合无识图能力模型, 扫描件无文本层时会明确告知)}。PDF 附件发送时已落私有附件库, 首轮仅预览前几页; 需要看任意页(如用户指定页码)时调用, 按自身识图能力自行选择 mode", "JSON: {\"name\":\"att://xxx.pdf\",\"page\":89,\"mode\":\"text\"}")</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$LocalEngine.ToolSpec("security_set", "安全管理开关(2026-10-30 收紧): 模型侧仅保留 ssh_trust —— 信任待确认的SSH主机密钥。危险门禁三档(danger_mode)与 root 自动补权(root_auto_grant)已从模型侧收回: 调用这些参数会被直接拒绝, 只能由用户在 设置 → 安全中心 手动修改; 用户提出关/改门禁时应引导其自行前往该页面, 不要代为操作", "JSON: {\"ssh_trust\":\"连接名\"}", summary = "信任SSH主机密钥(ssh_trust); 门禁档位/root补权仅用户UI可改, 模型调用会被拒绝")</ID>
-    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$LocalEngine.ToolSpec("timer_task_create", "创建定时岗位任务(2026-10-14 严格key校验): 用户要求\"定时/每天/循环/自动执行某任务\"时调用, 需用户当面确认才生效。参数: name 任务名, goal 任务目标(要 AI 做什么), cron 触发时间(格式 \"每天 HH:mm\" 如 \"每天 09:00\"), allow_tools 危险工具授权清单(数组, 每项 {\"key\":工具key,\"reason\":具体用途})。硬性要求: 1) 先分析 goal 判断完成任务真正需要哪些危险工具, 只申请必需项, 严禁过度打包; 2) 每个授权项必须写清具体用途 reason(如 workdir:write -&gt; \"写入早报文件 Download/Nyral_work/xxx.txt\"), 禁止空话(如\"需要执行命令\"); 3) 用户批准后任务才创建并预授权, 拒绝则零残留; 4) 任务执行后若发现还需其它工具, 不要直接静默使用, 返回提示用户补充授权。", "JSON: {\"name\":\"每日早报\",\"goal\":\"每天早上整理新闻早报\",\"cron\":\"每天 09:00\",\"allow_tools\":[{\"key\":\"workdir:write\",\"reason\":\"把整理好的早报写入工作目录 Download/Nyral_work/morning_report.txt\"}]}", summary = "创建定时岗位任务(name/goal/cron + 危险工具授权清单[每项必须给具体用途]), 需用户确认, 拒绝零残留")</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$Log.i("Nyral", "EOF lineBuf=[$lineBuf] mode=$mode nativeAcc=${nativeAcc.size()} toolCalls=${toolCalls.size} aborted=$aborted")</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$Log.w("Nyral", "流未完整结束(DONE/finish_reason 均缺, eofAborted=$eofAborted)，丢弃原生工具调用 ${nativeAcc.size()} 个 name=${nativeAcc.firstNonBlankName()} argsLen=${nativeAcc.totalArgBytes()}")</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$val rText = if (delta != null &amp;&amp; !delta.isNull("reasoning_content")) delta.optString("reasoning_content") else ""</ID>
@@ -758,7 +813,6 @@
     <ID>MaxLineLength:LocalEngineChat.kt$mime.startsWith("audio/mp4") || mime.startsWith("audio/x-m4a") || mime.startsWith("audio/m4a") -&gt; "audio/mp4" to "m4a"</ID>
     <ID>MaxLineLength:LocalEngineChat.kt$mime.startsWith("audio/wav") || mime.startsWith("audio/x-wav") || mime.startsWith("audio/wave") -&gt; "audio/wav" to "wav"</ID>
     <ID>MaxLineLength:LocalEngineChat.kt$val</ID>
-    <ID>MaxLineLength:LocalEngineChat.kt$val messages = buildRouteMessages(context, history, attachments, patHint = patHint, interruptHint = interruptHint)</ID>
     <ID>MaxLineLength:LocalEngineProbe.kt$p.put("text", "[视频附件 $name | 已落私有附件库 $name | 原视频字节本轮已移除, 需看画面调 file_export(name=\"$name\", dstDir=\"./exports\") 导出后自行处理]")</ID>
     <ID>MaxLineLength:LocalEngineProbe.kt$return if (gotProgress) LocalEngine.ProbeVerdict.NO_PROGRESS_TIMEOUT else LocalEngine.ProbeVerdict.FIRST_CONTENT_TIMEOUT</ID>
     <ID>MaxLineLength:LocalEngineRoute.kt$"支持 -o StrictHostKeyChecking=no / -o UserKnownHostsFile=/dev/null 等标准参数; 连接信息/文档上的标准 OpenSSH 命令可原样照抄, 把开头的 ssh 换成该绝对路径即可。"</ID>
@@ -769,7 +823,6 @@
     <ID>MaxLineLength:LocalEngineRoute.kt$fmtRules</ID>
     <ID>MaxLineLength:LocalEngineRoute.kt$internal</ID>
     <ID>MaxLineLength:LocalEngineRoute.kt$val</ID>
-    <ID>MaxLineLength:LocalEngineRoute.kt$val canVideo = ApiConfig.modelHasCap(ApiConfig.providerId(), ApiConfig.model(), ApiConfig.CAP_VIDEO)</ID>
     <ID>MaxLineLength:LocalEngineRoute.kt$val meta = try { AttachmentStore.metaOf(context, a.name)?.let { JSONObject(it) } } catch (e: Exception) { null }</ID>
     <ID>MaxLineLength:LocalEngineToolsTest.kt$LocalEngineToolsTest$"browser" to listOf("open", "scan", "text", "scroll", "click", "type", "upload", "clear_cache", "save_cookies")</ID>
     <ID>MaxLineLength:LocalEngineToolsTest.kt$LocalEngineToolsTest$check(LocalEngine.looksLikeToolsUnsupported("tools: additional properties are not allowed")) { "additional properties 应识别" }</ID>
@@ -791,7 +844,6 @@
     <ID>MaxLineLength:MainActivityKeyboardInsets.kt$&lt;no name provided&gt;$override</ID>
     <ID>MaxLineLength:MainActivityKeyboardInsets.kt$window.decorView</ID>
     <ID>MaxLineLength:MainActivityPermissionGuide.kt$startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))</ID>
-    <ID>MaxLineLength:MainActivityRichBubble.kt$LogStore.i(LogStore.MEM, "[recallsrc] get seq=" + rowSeq + " key=" + _key + " hit=" + (_rsDbg != null) + " keys=" + recallSourceBySeq.keys.toString())</ID>
     <ID>MaxLineLength:MainActivityRichBubble.kt$e.ms &gt; 0L &amp;&amp; toolIsError(e.result) -&gt; getString(R.string.tool_status_failed) + toolDurationText(e.ms)</ID>
     <ID>MaxLineLength:MainActivityRichBubble.kt$internal</ID>
     <ID>MaxLineLength:MainActivityRows.kt$is ChatRow.AiRich -&gt; aiBubbleWithThinking(row.thinking, row.content, row.tools, row.timeline, row.id)</ID>
@@ -870,7 +922,6 @@
     <ID>MaxLineLength:MemoryDbInit.kt$db.execSQL("UPDATE session_msgs SET " + col + " = substr(" + col + ", 1, " + maxLen + ") WHERE length(" + col + ") &gt; " + maxLen)</ID>
     <ID>MaxLineLength:MemoryDbMem.kt$"INSERT INTO memory(content, ts, embedding, session_title, src_session_id, src_msg_no) VALUES(?, ?, ?, ?, ?, ?)"</ID>
     <ID>MaxLineLength:MemoryDbMem.kt$"SELECT id, content, ts, embedding, session_title, src_session_id, src_msg_no FROM memory WHERE content LIKE ? ESCAPE '\\' ORDER BY ts DESC LIMIT ?"</ID>
-    <ID>MaxLineLength:MemoryDbMem.kt$arrayOf(ch.content, System.currentTimeMillis(), FloatArrayToBytes(ch.vec), sessionTitle, ch.sessionId?.toString(), ch.msgNo?.toString())</ID>
     <ID>MaxLineLength:MemoryDbMem.kt$db.rawQuery("SELECT id, content, ts, embedding, session_title, src_session_id, src_msg_no FROM memory ORDER BY ts DESC", null)</ID>
     <ID>MaxLineLength:MemoryDbMem.kt$db.rawQuery("SELECT src_session_id, src_msg_no FROM memory WHERE id IN ($ph1)", ids.map { it.toString() }.toTypedArray())</ID>
     <ID>MaxLineLength:MemoryDbMem.kt$internal</ID>
@@ -931,13 +982,22 @@
     <ID>MaxLineLength:PersonalityActivity.kt$PersonalityActivity$Toast.makeText(this@PersonalityActivity, getString(R.string.persona_err_album, e.message), Toast.LENGTH_SHORT).show()</ID>
     <ID>MaxLineLength:PersonalityActivity.kt$PersonalityActivity$Toast.makeText(this@PersonalityActivity, getString(R.string.persona_toast_restored), Toast.LENGTH_SHORT).show()</ID>
     <ID>MaxLineLength:PersonalityActivity.kt$PersonalityActivity$box.addView(Ui.hint(this, if (has) getString(R.string.persona_current_custom) else getString(R.string.persona_current_default)))</ID>
+    <ID>MaxLineLength:PrivacyAndConfirmTextTest.kt$PrivacyAndConfirmTextTest$val old = """{"v":1,"kind":"timer_missed","why":"alarm_absent","ts":1,"k":{"task":"7","task_name":"去医院复查","cron":"一次 2027-01-01 11:00","slot":"01-01 11:00","lag_s":"3600","last_slot":"12-31 11:00","gap_h":"24","run_result":"提醒我带病历","run_start":"01-01 11:00","run_end":"01-01 11:02","stuck_s":"60","lane":"never_claimed"}}"""</ID>
     <ID>MaxLineLength:ProcGuard.kt$ProcGuard$val head = if (killedReason == "cancel") "$tag 已停止(用户中断, 进程组已终止)" else "$tag 执行超时(&gt;${timeoutMs}ms, 进程组已终止)"</ID>
     <ID>MaxLineLength:PromptText.kt$PromptText$"工具调用通道规约(强制): 调用工具只能通过原生 function calling 的 tool_calls 字段发起。严禁在正文(content)中输出任何形式的工具调用壳或标记: 不得写 &lt;tool_call&gt;/&lt;tool_calls&gt;/&lt;function=名字&gt;/&lt;function_calls&gt;/&lt;invoke&gt;/&lt;parameter&gt;/&lt;arg_key&gt;/&lt;arg_value&gt;/&lt;dsml&gt;/&lt;tool_use&gt; 等 XML 标签(含其闭合标签), 不得写 [tool_call]/[function_call] 之类的方括号壳, 不得写 {\"name\":..,\"arguments\":{..}} 这类 JSON 调用壳, 也不要为了\"示范\"把工具名和参数抄进正文。正文只写给人读的自然语言; 需要调用就直接发 tool_calls, 参数全部走结构化字段。工具不存在或参数不足时用自然语言说明, 不得伪造调用。\n"</ID>
     <ID>MaxLineLength:PromptText.kt$PromptText$append("- 书 = 话题容器(长期存在): 判断这段内容属于哪个话题。若与已有书是同一话题, 则 book 填该书书名(保持一致)且 is_new_book=false; 全新话题则起简洁新书名且 is_new_book=true。\n")</ID>
     <ID>MaxLineLength:PromptText.kt$PromptText$append("{\"has_content\":true,\"book\":\"书名\",\"is_new_book\":true,\"chapter\":\"章名\",\"chapter_keywords\":\"关键词,逗号分隔\",\"chapter_summary\":\"本章一句话摘要\",\"entry_title\":\"条目标题\",\"entry_content\":\"MD正文\"}\n")</ID>
     <ID>MaxLineLength:PromptText.kt$PromptText$const val TOOL_CALLING_RULE = "调用方式: 使用系统提供的 function calling 原生工具调用(工具名与 JSON 参数已由系统给出 schema), 一次(轮)可并行发起多个工具; 不要自己发明不存在的工具名。\n"</ID>
     <ID>MaxLineLength:PromptText.kt$PromptText$fun</ID>
+    <ID>MaxLineLength:ScriptEngine.kt$ScriptEngine$TermuxShell.packageDefaultsNote(context, listOf(script) + refList.mapNotNull { it.content })</ID>
+    <ID>MaxLineLength:ScriptEngine.kt$ScriptEngine$fun</ID>
+    <ID>MaxLineLength:ScriptEngine.kt$ScriptEngine$if (parseEnv(argRaw) == "termux") return TermuxShell.run(context, script, timeoutMs, parseSetup(argRaw), silent, parseTermuxOpened(argRaw), parseContinueSlow(argRaw))</ID>
+    <ID>MaxLineLength:ScriptEngine.kt$ScriptEngine$private</ID>
+    <ID>MaxLineLength:ScriptEngine.kt$ScriptEngine$return "脚本为空: 跑命令请提供 script; 查后台带 background_list=true, 停后台带 background_stop=id, 配 Termux 带 env=termux 加 setup=install/mirror, 后几种不用编 script"</ID>
     <ID>MaxLineLength:ScriptEngine.kt$ScriptEngine$val recursive = shortOpts.any { it in setOf("-r", "-R", "-f", "-rf", "-fr", "-fR", "--recursive", "--force") }</ID>
+    <ID>MaxLineLength:ScriptRefs.kt$ScriptRefs$ch == '|' || ch == '&amp;' -&gt; { endSeg(); lineStart = false; i++; if (i &lt; script.length &amp;&amp; script[i] == ch) i++ }</ID>
+    <ID>MaxLineLength:ScriptRefs.kt$ScriptRefs$if</ID>
+    <ID>MaxLineLength:ScriptRefs.kt$ScriptRefs$while (i &lt; words.size &amp;&amp; (words[i].startsWith("-") || Regex("""^[A-Za-z_][A-Za-z0-9_]*=""").containsMatchIn(words[i]))) i++</ID>
     <ID>MaxLineLength:Secrets.kt$Secrets$LogStore.e("SEC", "Keystore encrypt failed, refuse plaintext fallback: " + e.javaClass.simpleName + ": " + (e.message ?: ""))</ID>
     <ID>MaxLineLength:Secrets.kt$Secrets$String(cipher.doFinal(data, 4 + ivLen, data.size - 4 - ivLen), Charsets.UTF_8).also { decryptCache[encoded] = it }</ID>
     <ID>MaxLineLength:SecurityCenterActivity.kt$SecurityCenterActivity$SecurityConfig.audit(this@SecurityCenterActivity, "security_mode", "off", "ui_user", "security_center")</ID>
@@ -989,7 +1049,6 @@
     <ID>MaxLineLength:StreamSanitizerTest.kt$StreamSanitizerTest$"&lt;/?\\s*(?:tool_call|tool_calls|tool_name|tool_use|tool_result|tool_detail|function_call|function_calls|invoke|memory_search|arg_key|arg_value)\\b"</ID>
     <ID>MaxLineLength:StreamUiBridge.kt$StreamUiBridge.&lt;no name provided&gt;$(if (hasVec) "（最高相关度 " + String.format(java.util.Locale.US, "%.2f", top) + "）" else "（关键词匹配）")</ID>
     <ID>MaxLineLength:StreamUiBridge.kt$StreamUiBridge.&lt;no name provided&gt;$KnowledgeSinker.maybeSink(activity, activity.currentSessionId, activity.sessionBaseSeq, activity.messages, toolTrace.toList())</ID>
-    <ID>MaxLineLength:StreamUiBridge.kt$StreamUiBridge.&lt;no name provided&gt;$LogStore.i(LogStore.MEM, "[recallsrc] put key=" + activity.messages.size + " src=" + (roundSrc ?: "null"))</ID>
     <ID>MaxLineLength:StreamUiBridge.kt$StreamUiBridge.&lt;no name provided&gt;$MemoryKeeper.push("assistant", body, activity.replySessionId, activity.messages.size - 1)</ID>
     <ID>MaxLineLength:StreamUiBridge.kt$StreamUiBridge.&lt;no name provided&gt;$MemoryKeeper.push("assistant", replyText, activity.replySessionId, activity.messages.size - 1)</ID>
     <ID>MaxLineLength:StreamUiBridge.kt$StreamUiBridge.&lt;no name provided&gt;$activity.messages.add(MemoryDb.SessionMsg("assistant", replyText, snap.first, snap.second, snap.third, nowTs))</ID>
@@ -999,9 +1058,34 @@
     <ID>MaxLineLength:TableSegmentView.kt$TableSegmentView$fun</ID>
     <ID>MaxLineLength:TaskFgs.kt$val alert = NotificationChannel(TaskService.CHANNEL_ALERT_ID, "定时任务失败告警", NotificationManager.IMPORTANCE_DEFAULT)</ID>
     <ID>MaxLineLength:TaskFgs.kt$val channel = NotificationChannel(TaskService.CHANNEL_ID, getString(R.string.ts_channel_name), NotificationManager.IMPORTANCE_LOW)</ID>
+    <ID>MaxLineLength:TaskFgs.kt$val reminder = NotificationChannel(TaskService.CHANNEL_REMINDER_ID, "一次性提醒", NotificationManager.IMPORTANCE_DEFAULT)</ID>
+    <ID>MaxLineLength:TaskNotify.kt$.</ID>
     <ID>MaxLineLength:TaskNotify.kt$internal</ID>
+    <ID>MaxLineLength:TaskNotify.kt$val</ID>
+    <ID>MaxLineLength:TaskRun.kt$(if (once) "[触发]\n一次性提醒(" + task.cronDesc + "), 只响这一次, 响完任务自动删除。提醒通知已经弹给用户了, 你把要提醒的事说清就行, 别说成每天都会提醒\n\n" else "")</ID>
     <ID>MaxLineLength:TaskRun.kt$LocalEngine.chat(this@runTimerTask, history, cb, silentMode = true, allowTools = allowTools, taskId = taskId)</ID>
+    <ID>MaxLineLength:TaskRun.kt$java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(runSlotTs))</ID>
     <ID>MaxLineLength:TaskRun.kt$val allowTools = task.allowTools.split(',').map { SecurityConfig.normalizeAllowKey(it) }.filter { it.isNotEmpty() }.toSet()</ID>
+    <ID>MaxLineLength:TermuxMirror.kt$TermuxMirror$return "cat '$backupPath' &gt; \"\${PREFIX:-/data/data/com.termux/files/usr}/etc/apt/sources.list\" &amp;&amp; echo NYRAL_ROLLED_BACK"</ID>
+    <ID>MaxLineLength:TermuxRoot.kt$TermuxRoot$"cp '${dir.absolutePath}/watch.stage' $stage/watch.sh &amp;&amp; cp '${dir.absolutePath}/alive' $stage/alive &amp;&amp; "</ID>
+    <ID>MaxLineLength:TermuxRoot.kt$TermuxRoot$if</ID>
+    <ID>MaxLineLength:TermuxRoot.kt$TermuxRoot$try { File(dir, "watch.stage").writeText(TermuxShell.watchScript(id, File(stage), envPrefix(), script)) } catch (_: Exception) {}</ID>
+    <ID>MaxLineLength:TermuxRoot.kt$TermuxRoot$val t = Thread { try { p.inputStream.bufferedReader().forEachLine { buf.append(it).append('\n') } } catch (_: Exception) {} }</ID>
+    <ID>MaxLineLength:TermuxSetup.kt$TermuxSetup$"已下的 ${DownloadWatch.fmtBytes(part.length())}/${DownloadWatch.fmtBytes(APK_SIZE)} 留成断点了, 不用从头来。"</ID>
+    <ID>MaxLineLength:TermuxSetup.kt$TermuxSetup$(if (part.isFile &amp;&amp; part.length() &gt; 0) "已下的 ${DownloadWatch.fmtBytes(part.length())} 留成断点了, 以后再叫你能续着下。" else "")</ID>
+    <ID>MaxLineLength:TermuxSetup.kt$TermuxSetup$(if (root) "并一次跑完。" else "并拉起系统安装器; 中途需要他动手的地方, 工具会停下来把现状和下一步说清, 他办完回来你再带 setup=install 调一次接着走, 不会重下也不会重装。")</ID>
+    <ID>MaxLineLength:TermuxSetup.kt$TermuxSetup$(if (sawSlow &amp;&amp; !patient) "他要是明确说慢也接着下, 你再带 {\"env\":\"termux\",\"setup\":\"install\",\"continue_slow\":true} 调一次, 会从断点续传、这次不再因为慢停下来; 他没这么说就别自己带。" else "")</ID>
+    <ID>MaxLineLength:TermuxSetup.kt$TermuxSetup$(rest.firstOrNull()?.let { ", 换${it.name}" + (if (part.isFile &amp;&amp; part.length() &gt; 0) "续传" else "") } ?: "")</ID>
+    <ID>MaxLineLength:TermuxSetup.kt$TermuxSetup$return</ID>
+    <ID>MaxLineLength:TermuxSetup.kt$TermuxSetup$val</ID>
+    <ID>MaxLineLength:TermuxSetup.kt$TermuxSetup$val pmOut = root("cp '${apk.absolutePath}' $tmp &amp;&amp; chmod 644 $tmp &amp;&amp; pm install -r --user 0 $tmp; rm -f $tmp", 180_000)</ID>
+    <ID>MaxLineLength:TermuxShellTest.kt$TermuxChannelTest$val full = TermuxShell.packageDefaults(listOf("DEBIAN_FRONTEND=noninteractive apt-get install -y --force-confold python"))</ID>
+    <ID>MaxLineLength:TermuxShellTest.kt$TermuxMirrorTest$"$p/sources.list.d/root.list" to "deb https://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-root root stable\n"</ID>
+    <ID>MaxLineLength:TermuxShellTest.kt$TermuxMirrorTest$assertEquals(false, TermuxMirror.withinWindow("u", t, "u", t + TermuxMirror.DECLINE_COOLDOWN_MS + 1, TermuxMirror.DECLINE_COOLDOWN_MS))</ID>
+    <ID>MaxLineLength:TermuxShellTest.kt$TermuxMirrorTest$mapOf("$p/sources.list" to "deb https://a.example.com stable main\ndeb https://b.example.com stable main\n")</ID>
+    <ID>MaxLineLength:TermuxShellTest.kt$TermuxSetupTest$assertTrue(TermuxSetup.APK_SOURCES.all { it.second.startsWith("https://") &amp;&amp; it.second.endsWith("com.termux_1002.apk") })</ID>
+    <ID>MaxLineLength:TermuxWatch.kt$TermuxWatch$"1. 换条路再来: 开代理、换个网络, 或者给这个工具指定更近的镜像(proot-distro、pip 这类都有自己的镜像选项, 你可以提议, 但别自作主张改人家的全局配置)。网络一变, 原样重跑往往就快了。\n"</ID>
+    <ID>MaxLineLength:TermuxWatch.kt$TermuxWatch$"2. 慢也接着跑: 他明确点头了, 你把同一条 script 原样再调一次并加 \"continue_slow\":true, 看门狗这次闭嘴, 只剩总超时; timeout_ms 记得报够(上限 600 秒)。"</ID>
     <ID>MaxLineLength:TextSegmentView.kt$TextSegmentView$InlineInfoSpan.apply(it, (Ui.SUB and 0x00FFFFFF) or 0x1A000000, BUBBLE_AI_TEXT, Dimens.dp(context, 4).toFloat())</ID>
     <ID>MaxLineLength:TextSegmentView.kt$TextSegmentView$fun</ID>
     <ID>MaxLineLength:TimerBootJobService.kt$TimerBootJobService.Companion$.</ID>
@@ -1015,6 +1099,7 @@
     <ID>MaxLineLength:TimerRunsDb.kt$"SELECT id, task_id, slot_ts, start_ts, end_ts, ok, catch_up, result FROM timer_runs WHERE start_ts &gt;= ? ORDER BY id DESC"</ID>
     <ID>MaxLineLength:TimerRunsDb.kt$internal</ID>
     <ID>MaxLineLength:TimerScheduler.kt$TimerScheduler$Log.i("TimerScheduler", "续期到 ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(atMs))}")</ID>
+    <ID>MaxLineLength:TimerScheduler.kt$TimerScheduler$private</ID>
     <ID>MaxLineLength:TimerScheduler.kt$TimerScheduler$val m = Regex("每天\\s*(\\d{1,2}):(\\d{2})").find(cronDesc.trim()) ?: run { Log.e("TimerScheduler", "表达式无法解析: $cronDesc"); return null }</ID>
     <ID>MaxLineLength:TimerTaskActivity.kt$TimerTaskActivity$text = getString(R.string.timer_last, TimerTaskUi.fmt(t.lastRunTs)) + " · " + if (ok) getString(R.string.result_ok) else getString(R.string.result_fail)</ID>
     <ID>MaxLineLength:TimerTaskActivity.kt$TimerTaskActivity$text = t.cronDesc + " · " + if (allowCount &gt; 0) getString(R.string.allow_count, allowCount) else getString(R.string.allow_none_short)</ID>
@@ -1027,16 +1112,18 @@
     <ID>MaxLineLength:TimerTaskDetailActivity.kt$TimerTaskDetailActivity$statusRow</ID>
     <ID>MaxLineLength:TimerTaskEditActivity.kt$TimerTaskEditActivity$SecurityConfig.audit(this, "timer_task_update", "${old.name}(id=${old.id}) -&gt; $name / $cron", "ui_user", "timer_task")</ID>
     <ID>MaxLineLength:TimerTaskEditActivity.kt$TimerTaskEditActivity$TimerTaskUi</ID>
-    <ID>MaxLineLength:TimerTaskEditActivity.kt$TimerTaskEditActivity$addView(Ui.itemTitle(this@TimerTaskEditActivity, getString(R.string.timer_daily)).apply { textSize = 13f })</ID>
     <ID>MaxLineLength:TimerTaskEditActivity.kt$TimerTaskEditActivity$addView(Ui.itemTitle(this@TimerTaskEditActivity, getString(R.string.timer_preauth)).apply { textSize = 14f })</ID>
     <ID>MaxLineLength:TimerTaskEditActivity.kt$TimerTaskEditActivity$box</ID>
     <ID>MaxLineLength:TimerTaskEditActivity.kt$TimerTaskEditActivity$page.addView(Ui.titleBar(this, if (existing == null) getString(R.string.timer_edit_new) else getString(R.string.timer_edit_title), onBack = { confirmExit() }))</ID>
     <ID>MaxLineLength:TimerTaskEditActivity.kt$TimerTaskEditActivity$saveBtn = Ui.primaryBtn(this, if (existing == null) getString(R.string.timer_create) else getString(R.string.menu_save)) { save() }</ID>
+    <ID>MaxLineLength:TimerTaskEditActivity.kt$TimerTaskEditActivity$timeLabel?.text = String.format(java.util.Locale.US, "一次 %04d-%02d-%02d", dpv.year, dpv.month + 1, dpv.dayOfMonth)</ID>
     <ID>MaxLineLength:TimerTaskUi.kt$TimerTaskUi$box</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$"[${name}] 第 ${offset + 1}..$next 字符 / 共 $total 字符(已读 ${((next.toFloat() / total) * 100).toInt()}%):\n$chunk"</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$"产物已登记: $name (第 $v 版, ${bytes.size} 字节)。请立即在回复正文中单独一行原样输出 [产物:$name](att://$fn) 向用户展示产物卡片; 不要再重复贴出产物内容。"</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$"产物已登记: $name (第 $v 版, ${content.length} 字符)。请立即在回复正文中单独一行原样输出 [产物:$name](att://$fn) 向用户展示产物卡片; 不要再重复贴出产物全文。"</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$"产物已登记: $name (第 $v 版, ${src.length()} 字节)。请立即在回复正文中单独一行原样输出 [产物:$name](att://$fn) 向用户展示产物卡片; 文件已在卡片里可直接点开, 不要再让用户去文件管理器找。"</ID>
+    <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$.</ID>
+    <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$BgProcs.escalates(st) || ScriptRefs.collect(st, true).any { it.content != null &amp;&amp; BgProcs.escalates(it.content) }</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$SecurityConfig.audit(context, "artifact", "name=$name kind=binary v=$v bytes=${bytes.size}", "ai", "bubble")</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$SecurityConfig.audit(context, "artifact", "name=$name kind=file v=$v bytes=${src.length()}", "ai", "bubble")</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$SecurityConfig.audit(context, "artifact", "name=$name kind=text v=$v len=${content.length}", "ai", "bubble")</ID>
@@ -1048,9 +1135,10 @@
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$if (f.length() &gt; maxBytes) return@run "[audio_read] $rawName 音频过大(${f.length() / 1024 / 1024}MB), 无法整段注入对话; 请提示用户: 已落库可调 file_export(name=\"att://$rawName\") 导出听取"</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$if (idx &lt; 0 || txt.isEmpty()) "请指定 index 与 text(来自 app_scan 结果)" else UiControlService.type(idx, txt)</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$if (ok) "已导出到工作目录 ${WorkDir.displaySubPath(WorkDir.SUB_DIR_FILES)}$raw (用户可见可改)" else "错误: 导出失败(工作目录不可写)"</ID>
+    <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$if (script.isBlank() &amp;&amp; jo?.optString("setup", "").orEmpty().trim().lowercase() !in setOf("install", "mirror") &amp;&amp; jo?.optBoolean("background_list", false) != true &amp;&amp; jo?.optString("background_stop", "").orEmpty().isBlank()) return@run "错误: sh_run 这次什么都没说要干。跑命令带 script; 查后台带 background_list=true; 停后台带 background_stop=id; 现装或接着配 Termux 带 env=termux 和 setup=install(用户点头之后); 查下载源带 env=termux 和 setup=mirror。后几种不用编 script 凑数。"</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$if (txt.isNullOrBlank()) return@run "[pdf_page] 第 $page 页无文本层(扫描件/矢量图), 无法提取文字; 若模型支持识图可改用 mode=\"image\" 渲染该页图片查看"</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$legacy.first == "web" &amp;&amp; legacy.second == "search" -&gt; "{\"action\":\"search\",\"q\":${JSONObject.quote(raw)}}"</ID>
-    <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$return "【安全确认】静默定时任务已自动拒绝危险工具 [$n](未在任务能力授权内)。请改用非危险工具(memory_search/calc/get_time/file 只读等)完成目标，不要重试本工具。"</ID>
+    <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$return "【安全确认】静默定时任务已自动拒绝危险工具 [$n](未在任务能力授权内)。门禁档位管的是用户在场时要不要弹确认, 替不了这个任务自己的授权。请改用非危险工具(memory_search/calc/get_time/file 只读等)完成目标，不要重试本工具。"</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$return@run "[${name}] 提取文本 第 ${from + 1}..$to 字符 / 共 ${txt.length} 字符(已读 $pct%):\n" + txt.substring(from, to)</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$return@run "[attach_read] $name 体积 ${fmtMb(docLen)}，超过单次整读上限 ${fmtMb(MAX_DOC_BYTES)} $tail。可选方案：1) 压缩包可用 file(action=\"info\") 看元信息，或告知具体要读的内层文件名，我可精确流式提取该条目；2) file_export(name=\"att://$name\") 导出后用 ssh_run 在外部处理；3) 在外部解出需要的小文件再上传。"</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$return@run "[attach_read] $name 体积 ${fmtMb(docLen)}，超过整读上限 ${fmtMb(MAX_DOC_BYTES)}，已切换流式解析（内存占用与文件大小无关，可处理超大文件）：\n$streamed"</ID>
@@ -1063,12 +1151,12 @@
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$val bytes = readAttBytes(f) ?: return@run "错误: 读取失败或文件过大(${fmtMb(f.length())})，超过 ${fmtMb(MAX_DOC_BYTES)} 上限: $rawName"</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$val bytes = try { android.util.Base64.decode(dataB64, android.util.Base64.DEFAULT) } catch (e: Exception) { ByteArray(0) }</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$val canStream = ext in setOf("zip", "apk", "jar", "epub", "7z", "rar", "tar", "gz", "tgz") || name.lowercase().endsWith(".tar.gz") || ext in setOf("txt", "md", "log", "json", "csv", "xml")</ID>
-    <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$val normArg = JSONObject().put("script", script).put("timeout_ms", jo?.optLong("timeout_ms", 15000L) ?: 15000L).toString()</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$val outBmp = if (scale &lt; 1f) Bitmap.createScaledBitmap(bmp, (w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1), true) else bmp</ID>
-    <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$val overwrite = if (jo.has("name") &amp;&amp; SshConfigStore.load(context).any { it.name == jo.optString("name") }) "（同名已存在, 本次将覆盖）" else ""</ID>
+    <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$val overwrite = if (jo.has("name") &amp;&amp; SshConfigStore.load(context).any { it.name == jo.optString("name") }) context.getString(R.string.sec_overwrite) else ""</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$val pdfBytes = readAttBytes(f) ?: return@run "[pdf_page] $rawName 体积 ${fmtMb(f.length())} 超过解析上限 ${fmtMb(MAX_DOC_BYTES)}，本次不解析。可先用 file_export 导出后在外部处理"</ID>
+    <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$val termuxIn = try { context.packageManager.getPackageInfo(TermuxShell.PKG, 0); true } catch (_: Exception) { false }</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$val textExts = setOf("txt", "md", "markdown", "log", "csv", "json", "xml", "html", "htm", "css", "js", "mjs", "ts", "java", "kt", "kts", "c", "cpp", "cc", "h", "hpp", "sh", "bash", "zsh", "py", "rb", "php", "go", "rs", "sql", "yml", "yaml", "toml", "ini", "cfg", "conf", "env", "properties", "bat", "cmd", "ps1", "gradle", "lock")</ID>
-    <ID>MaxLineLength:ToolInteractive.kt$else -&gt; "定时任务「$name」已创建并预授权(${if (reqs.isEmpty()) "无危险工具" else reqs.joinToString("、") { "${it.first}(${it.second})" }}), $fullCron 静默执行; 删除/停用任务时授权同步回收。"</ID>
+    <ID>MaxLineLength:ToolInteractive.kt$else</ID>
     <ID>MaxLineLength:ToolInteractive.kt$return "参数错误: allow_tools key \"$k\" 不在授权目录 ALLOW_CATALOG 中, 请改用以下合法 key 之一: ${SecurityConfig.ALLOW_CATALOG.keys.joinToString(", ")}。请修正参数后重新调用 timer_task_create。"</ID>
     <ID>MaxLineLength:ToolInteractive.kt$val j = try { JSONObject(argRaw.trim()) } catch (e: Exception) { return "参数格式错误(需 JSON: name/goal/cron/allow_tools)" }</ID>
     <ID>MaxLineLength:ToolInteractive.kt$val j = try { JSONObject(argRaw.trim()) } catch (e: Exception) { return "参数格式错误(需 JSON: question/options/allow_custom)" }</ID>
@@ -1095,6 +1183,7 @@
     <ID>MaxLineLength:UserProfileActivity.kt$UserProfileActivity$text = if (AvatarConfig.hasUserAvatar()) getString(R.string.persona_hint_avatar_set) else getString(R.string.persona_hint_change)</ID>
     <ID>MaxLineLength:VoiceUi.kt$val prefix = if (VoiceConfig.enabled(this)) getString(R.string.settings_voice_on) else getString(R.string.settings_voice_off)</ID>
     <ID>MaxLineLength:WaveformDrawable.kt$WaveformDrawable$override</ID>
+    <ID>MaxLineLength:WebDownload.kt$private</ID>
     <ID>MaxLineLength:WebDownload.kt$return</ID>
     <ID>MaxLineLength:WebSearch.kt$val</ID>
     <ID>MaxLineLength:WebTools.kt$WebTools$internal</ID>
@@ -1105,6 +1194,7 @@
     <ID>MaxLineLength:WorkDirQuery.kt$val</ID>
     <ID>MaxLineLength:WorkDirWrite.kt$val uri = workDirFindUri(context, safeName, subDir) ?: workDirFindFamilyUri(context, safeName, subDir) ?: return null</ID>
     <ID>MayBeConst:MainActivityHistory.kt$/** 阶段4 时间标签分组阈值: 消息间隔 &gt;=30 分钟视为新时间段, 插入时间标签 */ internal val TIME_TAG_GAP = 30L * 60L * 1000L</ID>
+    <ID>MayBeConst:ScriptRefs.kt$ScriptRefs$private val WORK = "/storage/emulated/0/Download/Nyral_work"</ID>
     <ID>MayBeConst:WebTools.kt$WebTools$// Bing 搜索用桌面 UA: 移动 UA 下 cn.bing.com 返回非标准结构, 无法解析 internal val SEARCH_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"</ID>
     <ID>MayBeConst:WebTools.kt$WebTools$internal val UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36"</ID>
     <ID>NestedBlockDepth:ApiClientTest.kt$MockServer$private fun handle(sock: Socket)</ID>
@@ -1136,9 +1226,7 @@
     <ID>NestedBlockDepth:DocTextExtract.kt$internal fun extractZip(data: ByteArray): String?</ID>
     <ID>NestedBlockDepth:DocTextExtractBoundsTest.kt$DocTextExtractBoundsTest$private fun makeZip(entries: List&lt;Pair&lt;String, ByteArray&gt;&gt;, stored: Boolean = false): ByteArray</ID>
     <ID>NestedBlockDepth:GenTools.kt$GenTools$private fun persistGenImage(context: Context, bytes: ByteArray): String?</ID>
-    <ID>NestedBlockDepth:LocalEngine.kt$LocalEngine$internal fun streamOnce( context: Context, messages: JSONArray, cb: Callback, hotLoaded: Set&lt;String&gt;, forceNoTools: Boolean = false, taskId: Long = 0L ): StreamResult</ID>
     <ID>NestedBlockDepth:LocalEngineChat.kt$internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEngine.Callback, attachments: List&lt;LocalEngine.Attachment&gt; = emptyList(), silentMode: Boolean = false, allowTools: Set&lt;String&gt; = emptySet(), taskId: Long = 0L)</ID>
-    <ID>NestedBlockDepth:LocalEngineParse.kt$@Suppress("SameParameterValue") internal fun LocalEngine.processRow( row: String, mode: Int, cb: LocalEngine.Callback, setMode: (Int) -&gt; Unit, sink: (String) -&gt; Unit ): Pair&lt;String, String&gt;?</ID>
     <ID>NestedBlockDepth:LocalEngineProbe.kt$internal fun LocalEngine.stripVideoParts(messages: JSONArray): Int</ID>
     <ID>NestedBlockDepth:MainActivity.kt$MainActivity$internal fun driveChatToBottomAfterPad(pad: Int)</ID>
     <ID>NestedBlockDepth:MainActivity.kt$MainActivity$override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?)</ID>
@@ -1156,7 +1244,6 @@
     <ID>NestedBlockDepth:MediaPreviewGallery.kt$@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class) private fun Activity.createMediaPreviewContent(media: List&lt;String&gt;, startIndex: Int, d: Dialog, adaptH: Boolean = false): View</ID>
     <ID>NestedBlockDepth:MediaPreviews.kt$internal fun saveToGallery(act: Activity, fn: String): String</ID>
     <ID>NestedBlockDepth:MemoryEmbedder.kt$MemoryEmbedder$fun embed(text: String): FloatArray</ID>
-    <ID>NestedBlockDepth:MemoryKeeper.kt$MemoryKeeper$fun refineIndexes(limit: Int = REFRESH_PER_RUN): Int</ID>
     <ID>NestedBlockDepth:MemoryKeeper.kt$MemoryKeeper$private fun archive(): Boolean</ID>
     <ID>NestedBlockDepth:MemoryKeeper.kt$MemoryKeeper$private fun chunkText(text: String, size: Int): List&lt;String&gt;</ID>
     <ID>NestedBlockDepth:ModelDownload.kt$internal fun downloadResume( urlStr: String, target: File, md5: String, size: Long, onProgress: (Long) -&gt; Unit ): Boolean</ID>
@@ -1170,6 +1257,8 @@
     <ID>NestedBlockDepth:ProcGuard.kt$ProcGuard$private fun runShInner(context: Context, script: String, timeoutMsRaw: Long): String</ID>
     <ID>NestedBlockDepth:ScanDeduper.kt$ScanDeduper$fun dedup(list: List&lt;Cand&gt;): List&lt;Cand&gt;</ID>
     <ID>NestedBlockDepth:ScriptEngine.kt$ScriptEngine$private fun blockReasonSemantic(script: String): String?</ID>
+    <ID>NestedBlockDepth:ScriptRefs.kt$ScriptRefs$internal fun referencedPaths(script: String): List&lt;String&gt;</ID>
+    <ID>NestedBlockDepth:ScriptRefs.kt$ScriptRefs$private fun segments(script: String): List&lt;Seg&gt;</ID>
     <ID>NestedBlockDepth:SegmentSplitter.kt$SegmentSplitter$private fun splitDocument(document: Node, fullText: String): List&lt;MarkdownSegment&gt;</ID>
     <ID>NestedBlockDepth:SshConfigActivity.kt$SshConfigActivity$override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?)</ID>
     <ID>NestedBlockDepth:SshFiles.kt$internal fun sshLs(context: Context, arg: String): String</ID>
@@ -1179,6 +1268,10 @@
     <ID>NestedBlockDepth:TableFiller.kt$TableFiller$private fun streamingDisplayText(src: String): String</ID>
     <ID>NestedBlockDepth:TableScanner.kt$TableScanner$fun scan(block: TableBlock, maxRows: Int, maxCols: Int): TableShape</ID>
     <ID>NestedBlockDepth:TaskService.kt$TaskService$override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int</ID>
+    <ID>NestedBlockDepth:TermuxSetup.kt$TermuxSetup$internal fun probeOne(name: String, url: String, deadlineMs: Long = 5000): SpeedProbe</ID>
+    <ID>NestedBlockDepth:TermuxSetup.kt$TermuxSetup$private fun downloadAttempt(context: Context, p: Probe, part: File, altBps: Double?, hasAlternative: Boolean, patient: Boolean = false): Attempt</ID>
+    <ID>NestedBlockDepth:TermuxShell.kt$TermuxShell$internal fun awaitLog(id: String, timeoutMs: Long, noAnswerMs: Long, readLog: () -&gt; String?, pollMs: Long = 200, monitor: TermuxWatch.Monitor? = null, logBytes: () -&gt; Long? = { null }, onFirstLog: () -&gt; Unit = {}): String</ID>
+    <ID>NestedBlockDepth:TimerReconciler.kt$TimerReconciler$fun sweep(ctx: Context, reason: String)</ID>
     <ID>NestedBlockDepth:ToolExecutor.kt$ToolExecutor$fun execute(context: Context, name: String, argRaw: String, hotLoaded: MutableSet&lt;String&gt;, silent: Boolean = false, allowTools: Set&lt;String&gt; = emptySet()): String</ID>
     <ID>NestedBlockDepth:ToolHotStore.kt$ToolHotStore$fun load(context: Context): Map&lt;String, HotStat&gt;</ID>
     <ID>NestedBlockDepth:TtsTextNormalizer.kt$TtsTextNormalizer$fun segmentTextIntoChunks(text: String, includeIncompleteTail: Boolean = true): List&lt;TextChunk&gt;</ID>
@@ -1210,10 +1303,8 @@
     <ID>ReturnCount:AiBubbleSeal.kt$internal fun AiBubbleHolder.stripPureToolTagLines(text: String): String</ID>
     <ID>ReturnCount:AiBubbleTypewriter.kt$internal fun AiBubbleHolder.segApply(b: AiBubbleHolder.ContentBlock, frameNs: Long, force: Boolean): Boolean</ID>
     <ID>ReturnCount:AiBubbleTypewriter.kt$internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: Long): Boolean</ID>
-    <ID>ReturnCount:ApiCaps.kt$internal fun apiConfigModelCapabilities(id: String, model: String): Set&lt;String&gt;</ID>
     <ID>ReturnCount:ApiCurrent.kt$internal fun apiConfigCurrentModelOf(id: String): String</ID>
     <ID>ReturnCount:ApiCurrent.kt$internal fun apiConfigModel(): String</ID>
-    <ID>ReturnCount:ApiCurrent.kt$internal fun apiConfigThinkingEffortParams(id: String, model: String, effort: String): JSONObject?</ID>
     <ID>ReturnCount:ApiProviders.kt$internal fun apiConfigProviders(): List&lt;ApiConfig.Provider&gt;</ID>
     <ID>ReturnCount:ArtifactStore.kt$ArtifactStore$fun save(context: Context, name: String, content: String): String</ID>
     <ID>ReturnCount:ArtifactStore.kt$ArtifactStore$fun saveBytes(context: Context, name: String, bytes: ByteArray, maxBytes: Int = MAX_BYTES): String</ID>
@@ -1228,12 +1319,15 @@
     <ID>ReturnCount:AttachmentRoute.kt$internal fun AttachmentSender.imageAttachments(uri: Uri, name: String, real: String): List&lt;LocalEngine.Attachment&gt;</ID>
     <ID>ReturnCount:AttachmentStore.kt$AttachmentStore$fun readTextChunk(context: Context, fileName: String, offset: Int = 0, limit: Int = 4000): String?</ID>
     <ID>ReturnCount:AttachmentStore.kt$AttachmentStore$fun resolveByName(context: Context, ref: String): File?</ID>
+    <ID>ReturnCount:AttachmentStore.kt$LocalFileProvider$override fun getType(uri: Uri): String</ID>
     <ID>ReturnCount:AttachmentStore.kt$LocalFileProvider$override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor?</ID>
     <ID>ReturnCount:AttachmentStore.kt$LocalFileProvider$override fun query(uri: Uri, projection: Array&lt;String&gt;?, selection: String?, selectionArgs: Array&lt;String&gt;?, sortOrder: String?): Cursor?</ID>
     <ID>ReturnCount:AvatarConfig.kt$AvatarConfig$fun avatarDrawable(file: File?, px: Int): BitmapDrawable?</ID>
     <ID>ReturnCount:AvatarConfig.kt$AvatarConfig$private fun saveAvatar(uri: Uri, fileName: String): Boolean</ID>
     <ID>ReturnCount:AvatarConfig.kt$AvatarConfig$private fun saveSquare(file: File, fileName: String): Boolean</ID>
     <ID>ReturnCount:AvatarCropActivity.kt$CropImageView$override fun onTouchEvent(event: MotionEvent): Boolean</ID>
+    <ID>ReturnCount:BgProcs.kt$BgProcs$fun start(c: Context, script: String, label: String, leaseMinRaw: Int, longCompute: Boolean, termux: Boolean, silent: Boolean): String</ID>
+    <ID>ReturnCount:BgProcs.kt$BgProcs$internal fun judgeEntry(e: Entry, now: Long, cores: Double?, logBytes: Long): Verdict</ID>
     <ID>ReturnCount:BitmapLoader.kt$BitmapLoader$fun decodeSampledBytes(bytes: ByteArray, maxSide: Int): Bitmap?</ID>
     <ID>ReturnCount:BitmapLoader.kt$BitmapLoader$fun decodeSampledFile(file: File, maxSide: Int): Bitmap?</ID>
     <ID>ReturnCount:BitmapLoader.kt$BitmapLoader$fun decodeSampledUri(ctx: Context, uri: Uri, maxSide: Int): Bitmap?</ID>
@@ -1267,11 +1361,12 @@
     <ID>ReturnCount:DiaryActivity.kt$DiaryActivity$private fun fmtDate(ymd: String): Fmt</ID>
     <ID>ReturnCount:DiaryActivity.kt$DiaryActivity$private fun snapshotPage(i: Int): Bitmap?</ID>
     <ID>ReturnCount:DiaryActivity.kt$DiaryActivity.BookFrame$override fun onInterceptTouchEvent(ev: MotionEvent): Boolean</ID>
-    <ID>ReturnCount:DiaryWriter.kt$DiaryWriter$private fun writeDay(date: String): Boolean</ID>
     <ID>ReturnCount:DocArchiveList.kt$private fun headOfGzip(f: File): String?</ID>
     <ID>ReturnCount:DocArchiveList.kt$private fun headOfText(f: File): String?</ID>
     <ID>ReturnCount:DocArchiveList.kt$private fun looksLikeText(b: ByteArray): Boolean</ID>
     <ID>ReturnCount:DocTextExtractor.kt$DocTextExtractor$fun extract(name: String, data: ByteArray): String?</ID>
+    <ID>ReturnCount:DownloadWatch.kt$DownloadWatch$internal fun judge(elapsedMs: Long, speedBps: Double?, remainingBytes: Long, altEtaSec: Double?, hasAlternative: Boolean, patient: Boolean = false): Verdict</ID>
+    <ID>ReturnCount:DownloadWatch.kt$DownloadWatch.Tracker$fun speedBps(): Double?</ID>
     <ID>ReturnCount:DynamicNoiseBg.kt$NoiseGradientView$private fun drawFallback(canvas: Canvas)</ID>
     <ID>ReturnCount:FileAuditStore.kt$FileAuditStore$private fun trim(context: Context)</ID>
     <ID>ReturnCount:FileTools.kt$FileTools$fun write(context: Context, arg: String): String</ID>
@@ -1293,7 +1388,6 @@
     <ID>ReturnCount:KnowledgeSinker.kt$KnowledgeSinker$private fun sinkOnce(context: Context, sessionId: Long, sessionBaseSeq: Int, messages: List&lt;MemoryDb.SessionMsg&gt;, toolTrace: List&lt;Pair&lt;String, String&gt;&gt;)</ID>
     <ID>ReturnCount:KnowledgeSinker.kt$KnowledgeSinker$private fun sinkPdfPage(context: Context, arg: String, dir: File, seq: Int, idx: Int): String?</ID>
     <ID>ReturnCount:LocalEngineChat.kt$internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEngine.Callback, attachments: List&lt;LocalEngine.Attachment&gt; = emptyList(), silentMode: Boolean = false, allowTools: Set&lt;String&gt; = emptySet(), taskId: Long = 0L)</ID>
-    <ID>ReturnCount:LocalEngineParse.kt$@Suppress("SameParameterValue") internal fun LocalEngine.processRow( row: String, mode: Int, cb: LocalEngine.Callback, setMode: (Int) -&gt; Unit, sink: (String) -&gt; Unit ): Pair&lt;String, String&gt;?</ID>
     <ID>ReturnCount:LocalEngineParse.kt$internal fun LocalEngine.isXmlLeakRow(row: String): Boolean</ID>
     <ID>ReturnCount:LocalEngineProbe.kt$internal fun LocalEngine.probeVerdict( elapsedTotalMs: Long, idleMs: Long, gotProgress: Boolean, firstContentMs: Long = FIRST_CONTENT_TIMEOUT_MS, stallMs: Long = STALL_TIMEOUT_MS, maxStreamMs: Long = MAX_STREAM_DURATION_MS ): LocalEngine.ProbeVerdict</ID>
     <ID>ReturnCount:LogActivity.kt$LogActivity$private fun exportOne(tag: String, base: String, subDir: String): String?</ID>
@@ -1327,20 +1421,17 @@
     <ID>ReturnCount:McpServer.kt$McpServer$fun handle(c: Context, body: String): JSONObject?</ID>
     <ID>ReturnCount:McpServer.kt$McpServer$private fun callTool(c: Context, id: Any?, params: JSONObject): JSONObject</ID>
     <ID>ReturnCount:MediaPreviews.kt$internal fun saveToGallery(act: Activity, fn: String): String</ID>
-    <ID>ReturnCount:MemModelConfigActivity.kt$MemModelConfigActivity$private fun fetchModelsFromNetwork(base: String, key: String): List&lt;String&gt;?</ID>
     <ID>ReturnCount:MemoryDb.kt$MemoryDb.Companion$@JvmStatic fun fmtTs(ts: Long): String</ID>
     <ID>ReturnCount:MemoryDbDiag.kt$internal fun MemoryDb.sessionExists(id: Long): Boolean</ID>
     <ID>ReturnCount:MemoryDbSearch.kt$internal fun MemoryDb.scoreOf(text: String, kw: String): Int</ID>
     <ID>ReturnCount:MemoryDbSession.kt$internal fun MemoryDb.scrubMsg(m: MemoryDb.SessionMsg): MemoryDb.SessionMsg</ID>
     <ID>ReturnCount:MemoryDbSessionMsgs.kt$internal fun MemoryDb.appendSessionMsgs(id: Long, msgs: List&lt;MemoryDb.SessionMsg&gt;, title: String? = null, mode: Int? = null): Int</ID>
-    <ID>ReturnCount:MemoryKeeper.kt$MemoryKeeper$fun refineIndexes(limit: Int = REFRESH_PER_RUN): Int</ID>
     <ID>ReturnCount:MemoryKeeper.kt$MemoryKeeper$private fun archive(): Boolean</ID>
     <ID>ReturnCount:MemoryKeeper.kt$MemoryKeeper$private fun maybeArchive(force: Boolean = false)</ID>
     <ID>ReturnCount:MemoryKeeper.kt$MemoryKeeper$private fun parseIdx(raw: String): IdxOut?</ID>
     <ID>ReturnCount:ModelDownload.kt$internal fun downloadByParts( target: File, remoteName: String, expectMd5: String, size: Long, onProgress: (Long) -&gt; Unit ): Boolean</ID>
     <ID>ReturnCount:ModelDownload.kt$internal fun downloadFileWithResume( target: File, urls: List&lt;String&gt;, md5: String, size: Long, onProgress: (Long) -&gt; Unit = {} ): Boolean</ID>
     <ID>ReturnCount:ModelDownload.kt$internal fun downloadResume( urlStr: String, target: File, md5: String, size: Long, onProgress: (Long) -&gt; Unit ): Boolean</ID>
-    <ID>ReturnCount:ModelEditFetch.kt$internal fun ModelEditActivity.fetchModelsFromNetwork(base: String, key: String): List&lt;String&gt;?</ID>
     <ID>ReturnCount:ModelEditSave.kt$internal fun ModelEditActivity.doSave(setAsCurrent: Boolean): String?</ID>
     <ID>ReturnCount:ModelManifest.kt$internal fun fetchVerifiedManifest(): JSONObject?</ID>
     <ID>ReturnCount:ModelUpdater.kt$ModelUpdater$fun ensureDownloaded(force: Boolean = false)</ID>
@@ -1350,12 +1441,16 @@
     <ID>ReturnCount:ObsEvent.kt$ObsEvent$private fun flushOnce(ctx: Context)</ID>
     <ID>ReturnCount:PersonalityActivity.kt$PersonalityActivity$override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?)</ID>
     <ID>ReturnCount:ProcGuard.kt$ProcGuard$private fun runShInner(context: Context, script: String, timeoutMsRaw: Long): String</ID>
+    <ID>ReturnCount:RootSu.kt$RootSu$fun globalView(): Boolean</ID>
     <ID>ReturnCount:ScriptEngine.kt$ScriptEngine$fun installApk(path: String): String</ID>
-    <ID>ReturnCount:ScriptEngine.kt$ScriptEngine$fun runSh(context: android.content.Context, argRaw: String): String</ID>
-    <ID>ReturnCount:ScriptEngine.kt$ScriptEngine$fun runShConfirmed(context: android.content.Context, argRaw: String, skipConfirm: Boolean = false): String</ID>
-    <ID>ReturnCount:ScriptEngine.kt$ScriptEngine$private fun blockReason(script: String): String?</ID>
-    <ID>ReturnCount:ScriptEngine.kt$ScriptEngine$private fun blockReasonCmdPos(script: String): String?</ID>
+    <ID>ReturnCount:ScriptEngine.kt$ScriptEngine$fun runShConfirmed(context: android.content.Context, argRaw: String, skipConfirm: Boolean = false, silent: Boolean = false): String</ID>
+    <ID>ReturnCount:ScriptEngine.kt$ScriptEngine$internal fun blockReasonAll(script: String, termux: Boolean): String?</ID>
+    <ID>ReturnCount:ScriptEngine.kt$ScriptEngine$private fun blockReason(script: String, termux: Boolean): String?</ID>
+    <ID>ReturnCount:ScriptEngine.kt$ScriptEngine$private fun blockReasonCmdPos(script: String, termux: Boolean = false): String?</ID>
     <ID>ReturnCount:ScriptEngine.kt$ScriptEngine$private fun blockReasonSemantic(script: String): String?</ID>
+    <ID>ReturnCount:ScriptEngine.kt$ScriptEngine$private fun doRunSh(context: android.content.Context, argRaw: String, script: String, silent: Boolean = false): String</ID>
+    <ID>ReturnCount:ScriptRefs.kt$ScriptRefs$fun expand(w: String): String</ID>
+    <ID>ReturnCount:ScriptRefs.kt$ScriptRefs$private fun resolve(written: String, termux: Boolean): Ref</ID>
     <ID>ReturnCount:SearchConfig.kt$SearchConfig$fun tavilyKey(): String</ID>
     <ID>ReturnCount:Secrets.kt$Secrets$fun decrypt(encoded: String): String?</ID>
     <ID>ReturnCount:Secrets.kt$Secrets$private fun getOrCreateKey(): SecretKey</ID>
@@ -1378,15 +1473,40 @@
     <ID>ReturnCount:StreamSanitizerParse.kt$private fun StreamSanitizer.coerce(v: String): Any</ID>
     <ID>ReturnCount:StreamSanitizerPump.kt$internal fun StreamSanitizer.pump(final: Boolean)</ID>
     <ID>ReturnCount:TaskService.kt$TaskService$override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int</ID>
+    <ID>ReturnCount:TermuxChannel.kt$TermuxChannel$internal fun load(context: Context, current: Identity): Memory?</ID>
+    <ID>ReturnCount:TermuxChannel.kt$TermuxChannel$private fun loadAskedOpen(context: Context, identity: Identity?): Long</ID>
+    <ID>ReturnCount:TermuxMirror.kt$TermuxMirror$fun beforeCommand(context: Context, explicit: Boolean, silent: Boolean, hasCommand: Boolean = true, exec: (String, Long) -&gt; String): Outcome</ID>
+    <ID>ReturnCount:TermuxMirror.kt$TermuxMirror$internal fun checkConfig(files: Map&lt;String, String&gt;): ConfigCheck</ID>
+    <ID>ReturnCount:TermuxMirror.kt$TermuxMirror$internal fun shouldOffer(currentBps: Double?, candidateBps: Double?, explicit: Boolean): Boolean</ID>
+    <ID>ReturnCount:TermuxMirror.kt$TermuxMirror$internal fun touchesSourceConfig(script: String): Boolean</ID>
+    <ID>ReturnCount:TermuxRoot.kt$TermuxRoot$fun run(context: Context, script: String, timeoutMsRaw: Long, info: PackageInfo, patient: Boolean = false): Outcome</ID>
+    <ID>ReturnCount:TermuxSetup.kt$TermuxSetup$fun install(context: Context, patient: Boolean = false): String</ID>
+    <ID>ReturnCount:TermuxSetup.kt$TermuxSetup$private fun bootstrap(context: Context): String?</ID>
+    <ID>ReturnCount:TermuxSetup.kt$TermuxSetup$private fun continueInstalled(context: Context, root: Boolean, fresh: Boolean, downloadLine: String): String</ID>
+    <ID>ReturnCount:TermuxSetup.kt$TermuxSetup$private fun downloadAttempt(context: Context, p: Probe, part: File, altBps: Double?, hasAlternative: Boolean, patient: Boolean = false): Attempt</ID>
+    <ID>ReturnCount:TermuxSetup.kt$TermuxSetup$private fun fetchApk(context: Context, patient: Boolean = false): Fetch</ID>
+    <ID>ReturnCount:TermuxSetup.kt$TermuxSetup$private fun finishRootSetup(context: Context, info: android.content.pm.PackageInfo, downloadLine: String): String</ID>
+    <ID>ReturnCount:TermuxSetup.kt$TermuxSetup$private fun installRoot(context: Context, source: String, note: String): String</ID>
+    <ID>ReturnCount:TermuxSetup.kt$TermuxSetup$private fun installViaSystem(context: Context, source: String, note: String): String</ID>
+    <ID>ReturnCount:TermuxSetup.kt$TermuxSetup$private fun pendingFor(context: Context, info: android.content.pm.PackageInfo): Boolean</ID>
+    <ID>ReturnCount:TermuxSetup.kt$TermuxSetup.UserActionWaiter$fun update(now: Long, done: Boolean, foreground: Boolean, cancelled: Boolean): UserWait?</ID>
+    <ID>ReturnCount:TermuxShell.kt$TermuxShell$fun run(context: Context, script: String, timeoutMsRaw: Long, setup: String = "", silent: Boolean = false, userSaysOpened: Boolean = false, patient: Boolean = false, internal: Boolean = false): String</ID>
+    <ID>ReturnCount:TermuxShell.kt$TermuxShell$internal fun awaitLog(id: String, timeoutMs: Long, noAnswerMs: Long, readLog: () -&gt; String?, pollMs: Long = 200, monitor: TermuxWatch.Monitor? = null, logBytes: () -&gt; Long? = { null }, onFirstLog: () -&gt; Unit = {}): String</ID>
+    <ID>ReturnCount:TermuxShell.kt$TermuxShell$internal fun officialRun(context: Context, script: String, timeoutMsRaw: Long, userSaysOpened: Boolean = false, patient: Boolean = false): String</ID>
+    <ID>ReturnCount:TermuxShell.kt$TermuxShell$internal fun packageDefaultsNote(c: Context, texts: List&lt;String&gt;): String</ID>
+    <ID>ReturnCount:TermuxWatch.kt$TermuxWatch.Monitor$fun tick(now: Long, text: String?, bytes: Long?): Boolean</ID>
+    <ID>ReturnCount:TermuxWatch.kt$TermuxWatch.Monitor$private fun judge(now: Long): Boolean</ID>
     <ID>ReturnCount:TimerDispatch.kt$TimerDispatch$fun admit(context: Context, taskId: Long, catchUp: Boolean, manual: Boolean = false): Boolean</ID>
     <ID>ReturnCount:TimerKeepAliveService.kt$TimerKeepAliveService$override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int</ID>
     <ID>ReturnCount:TimerReconciler.kt$TimerReconciler$private fun judge(ctx: Context, db: TimerTaskDb, t: TimerTaskDb.Task, due: Long, now: Long, reason: String)</ID>
     <ID>ReturnCount:TimerRecovery.kt$TimerRecovery$@Synchronized fun ensure(context: Context, reason: String, force: Boolean = false): Boolean</ID>
-    <ID>ReturnCount:TimerRecovery.kt$TimerRecovery$private fun catchUpMissed(ctx: Context, tasks: List&lt;TimerTaskDb.Task&gt;, reason: String)</ID>
     <ID>ReturnCount:TimerScheduler.kt$TimerScheduler$fun hasAlarm(context: Context, taskId: Long): Boolean</ID>
     <ID>ReturnCount:TimerScheduler.kt$TimerScheduler$fun hhmmOf(cronDesc: String): Pair&lt;Int, Int&gt;?</ID>
+    <ID>ReturnCount:TimerScheduler.kt$TimerScheduler$fun isEarlyDelivery(cronDesc: String, now: Long): Boolean</ID>
     <ID>ReturnCount:TimerScheduler.kt$TimerScheduler$fun latestDueSlot(cronDesc: String, now: Long): Long</ID>
+    <ID>ReturnCount:TimerScheduler.kt$TimerScheduler$fun normalizeTrigger(raw: String): String?</ID>
     <ID>ReturnCount:TimerScheduler.kt$TimerScheduler$fun parseCron(cronDesc: String): Calendar?</ID>
+    <ID>ReturnCount:TimerScheduler.kt$TimerScheduler$fun rescheduleNext(context: Context, taskId: Long, cronDesc: String = "")</ID>
     <ID>ReturnCount:TimerTaskUi.kt$TimerTaskUi$fun nextHhmm(ctx: Context, t: TimerTaskDb.Task): String</ID>
     <ID>ReturnCount:ToolBrowser.kt$internal fun ToolExecutor.browserClick(argRaw: String): String</ID>
     <ID>ReturnCount:ToolBrowser.kt$internal fun ToolExecutor.browserSaveCookies(context: Context, argRaw: String): String</ID>
@@ -1396,6 +1516,7 @@
     <ID>ReturnCount:ToolBrowser.kt$internal fun ToolExecutor.openBrowser(argRaw: String): String</ID>
     <ID>ReturnCount:ToolExecutor.kt$ToolExecutor$fun execute(context: Context, name: String, argRaw: String, hotLoaded: MutableSet&lt;String&gt;, silent: Boolean = false, allowTools: Set&lt;String&gt; = emptySet()): String</ID>
     <ID>ReturnCount:ToolExecutor.kt$ToolExecutor$internal fun normalizeArgs(name: String, argRaw: String): String</ID>
+    <ID>ReturnCount:ToolExecutor.kt$ToolExecutor$internal fun silentDenied(key: String, name: String, arg: String, allowTools: Set&lt;String&gt;): Boolean</ID>
     <ID>ReturnCount:ToolInteractive.kt$internal fun ToolExecutor.askUser(context: Context, argRaw: String): String</ID>
     <ID>ReturnCount:ToolInteractive.kt$internal fun ToolExecutor.timerTaskCreate(context: Context, argRaw: String, silent: Boolean): String</ID>
     <ID>ReturnCount:TtsTextNormalizer.kt$TtsTextNormalizer$fun splitIntoClauses(text: String): List&lt;String&gt;</ID>
@@ -1450,7 +1571,10 @@
     <ID>ReturnCount:WorkTools.kt$WorkTools$fun write(context: Context, arg: String): String</ID>
     <ID>ReturnCount:WorkTools.kt$WorkTools$internal fun stripRedundantTxtSuffix(name: String): String</ID>
     <ID>SpreadOperator:AttachmentSender.kt$AttachmentSender$(resId, *args.map { it ?: "" }.toTypedArray())</ID>
+    <ID>SpreadOperator:ProcGuard.kt$ProcGuard$(*RootSu.command(cmd))</ID>
     <ID>SpreadOperator:ProcGuard.kt$ProcGuard$(*bootCmd)</ID>
+    <ID>SpreadOperator:TermuxRoot.kt$TermuxRoot$(*RootSu.command("$cmd &gt;/dev/null 2&gt;&amp;1"))</ID>
+    <ID>SpreadOperator:TermuxRoot.kt$TermuxRoot$(*RootSu.command(cmd))</ID>
     <ID>SwallowedException:AboutActivity.kt$AboutActivity$e: Exception</ID>
     <ID>SwallowedException:ArtifactViewerActions.kt$e: Exception</ID>
     <ID>SwallowedException:ArtifactViewerActivity.kt$ArtifactViewerActivity$e: Exception</ID>
@@ -1526,12 +1650,14 @@
     <ID>SwallowedException:PdfTextExtractor.kt$PdfTextExtractor$e: Exception</ID>
     <ID>SwallowedException:PermCatalog.kt$PermActions$e2: Exception</ID>
     <ID>SwallowedException:PermCatalog.kt$PermActions$e: Exception</ID>
+    <ID>SwallowedException:PermCatalog.kt$PermCatalog$e: Exception</ID>
     <ID>SwallowedException:PersonalityActivity.kt$PersonalityActivity$e: Exception</ID>
     <ID>SwallowedException:ProcGuard.kt$ProcGuard$e: Exception</ID>
     <ID>SwallowedException:ProcGuard.kt$ProcGuard$e: Throwable</ID>
     <ID>SwallowedException:RootCheck.kt$RootCheck$e: Exception</ID>
     <ID>SwallowedException:ScriptEngine.kt$ScriptEngine$e: Exception</ID>
     <ID>SwallowedException:ScriptEngine.kt$ScriptEngine$e: TimeoutException</ID>
+    <ID>SwallowedException:ScriptRefs.kt$ScriptRefs$e: Exception</ID>
     <ID>SwallowedException:Secrets.kt$Secrets$e: Exception</ID>
     <ID>SwallowedException:SecurityConfig.kt$SecurityConfig$e: Exception</ID>
     <ID>SwallowedException:SettingsRows.kt$e: Exception</ID>
@@ -1545,6 +1671,7 @@
     <ID>SwallowedException:SshKeyImport.kt$SshKeyImport$e: Exception</ID>
     <ID>SwallowedException:StatusTimelineParse.kt$e: Exception</ID>
     <ID>SwallowedException:TaskService.kt$TaskService$e: Exception</ID>
+    <ID>SwallowedException:TermuxShell.kt$TermuxShell$e: Exception</ID>
     <ID>SwallowedException:TimerKeepAliveService.kt$TimerKeepAliveService$e: Exception</ID>
     <ID>SwallowedException:TimerKeepAliveService.kt$TimerKeepAliveService.Companion$e: Exception</ID>
     <ID>SwallowedException:TimerReconciler.kt$TimerReconciler$e: Exception</ID>
@@ -1575,7 +1702,6 @@
     <ID>SwallowedException:WorkDirWrite.kt$e: Exception</ID>
     <ID>SwallowedException:WorkTools.kt$WorkTools$e: Exception</ID>
     <ID>ThrowsCount:AttachmentStore.kt$internal fun writeAttachmentAtomically( target: File, metaTarget: File, metaText: String, writeTo: (OutputStream) -&gt; Unit )</ID>
-    <ID>ThrowsCount:LocalEngine.kt$LocalEngine$internal fun streamOnce( context: Context, messages: JSONArray, cb: Callback, hotLoaded: Set&lt;String&gt;, forceNoTools: Boolean = false, taskId: Long = 0L ): StreamResult</ID>
     <ID>ThrowsCount:MediaFileUtils.kt$MediaFileUtils$fun readAll(cr: ContentResolver, uri: Uri, maxBytes: Int = Int.MAX_VALUE): ByteArray</ID>
     <ID>ThrowsCount:ModelDownload.kt$internal fun downloadResume( urlStr: String, target: File, md5: String, size: Long, onProgress: (Long) -&gt; Unit ): Boolean</ID>
     <ID>ThrowsCount:ModelDownload.kt$internal fun fetchChunk(url: String, dest: File, expected: Long): Long</ID>
@@ -1594,6 +1720,8 @@
     <ID>TooGenericExceptionCaught:AvatarConfig.kt$AvatarConfig$e: Exception</ID>
     <ID>TooGenericExceptionCaught:AvatarCropActivity.kt$AvatarCropActivity$e: Exception</ID>
     <ID>TooGenericExceptionCaught:BackupManager.kt$BackupManager$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:BgProcs.kt$BgPatrolReceiver$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:BgProcs.kt$BgProcs$e: Exception</ID>
     <ID>TooGenericExceptionCaught:BitmapLoader.kt$BitmapLoader$e: Exception</ID>
     <ID>TooGenericExceptionCaught:BrowserPageActions.kt$e: Exception</ID>
     <ID>TooGenericExceptionCaught:BrowserPageEngines.kt$e: Exception</ID>
@@ -1674,11 +1802,13 @@
     <ID>TooGenericExceptionCaught:PdfTextExtractor.kt$PdfTextExtractor$e: Exception</ID>
     <ID>TooGenericExceptionCaught:PermCatalog.kt$PermActions$e2: Exception</ID>
     <ID>TooGenericExceptionCaught:PermCatalog.kt$PermActions$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PermCatalog.kt$PermCatalog$e: Exception</ID>
     <ID>TooGenericExceptionCaught:PersonalityActivity.kt$PersonalityActivity$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ProcGuard.kt$ProcGuard$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ProcGuard.kt$ProcGuard$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:RootCheck.kt$RootCheck$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ScriptEngine.kt$ScriptEngine$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ScriptRefs.kt$ScriptRefs$e: Exception</ID>
     <ID>TooGenericExceptionCaught:Secrets.kt$Secrets$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SecurityConfig.kt$SecurityConfig$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SettingsBackup.kt$e: Exception</ID>
@@ -1702,6 +1832,9 @@
     <ID>TooGenericExceptionCaught:TaskRun.kt$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:TaskService.kt$TaskService$e: Exception</ID>
     <ID>TooGenericExceptionCaught:TaskService.kt$TaskService.Companion$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:TermuxRoot.kt$TermuxRoot$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:TermuxSetup.kt$TermuxSetup$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:TermuxShell.kt$TermuxShell$e: Exception</ID>
     <ID>TooGenericExceptionCaught:TimerBootJobService.kt$TimerBootJobService$e: Exception</ID>
     <ID>TooGenericExceptionCaught:TimerBootJobService.kt$TimerBootJobService.Companion$e: Exception</ID>
     <ID>TooGenericExceptionCaught:TimerBootReceiver.kt$TimerBootReceiver$e: Exception</ID>
@@ -1741,12 +1874,10 @@
     <ID>TooGenericExceptionCaught:WorkDirQuery.kt$e: Exception</ID>
     <ID>TooGenericExceptionCaught:WorkDirWrite.kt$e: Exception</ID>
     <ID>TooGenericExceptionCaught:WorkTools.kt$WorkTools$e: Exception</ID>
-    <ID>TooGenericExceptionThrown:DiaryWriter.kt$DiaryWriter$throw RuntimeException("API 失败: ${it.message}")</ID>
     <ID>TooGenericExceptionThrown:LocalEngine.kt$LocalEngine$throw RuntimeException("API $code: $err")</ID>
     <ID>TooGenericExceptionThrown:McpClientManager.kt$McpClientManager$throw RuntimeException("HTTP $code: ${text.take(200)}")</ID>
     <ID>TooGenericExceptionThrown:McpClientManager.kt$McpClientManager$throw RuntimeException("MCP error ${err.optString("code")}: ${err.optString("message")}")</ID>
     <ID>TooGenericExceptionThrown:McpClientManager.kt$McpClientManager$throw RuntimeException("无法解析 MCP 响应: ${text.take(200)}")</ID>
-    <ID>TooGenericExceptionThrown:MemoryKeeper.kt$MemoryKeeper$throw RuntimeException("API 失败: ${it.message}")</ID>
     <ID>TooGenericExceptionThrown:ModelDownload.kt$throw RuntimeException("Content-Range 起点异常: [$cr] 期望 $existing")</ID>
     <ID>TooGenericExceptionThrown:ModelDownload.kt$throw RuntimeException("HTTP $code")</ID>
     <ID>TooGenericExceptionThrown:ModelDownload.kt$throw RuntimeException("响应超出 manifest 声明长度")</ID>
@@ -1765,6 +1896,7 @@
     <ID>TooManyFunctions:AttachmentStore.kt$AttachmentStore</ID>
     <ID>TooManyFunctions:AvatarConfig.kt$AvatarConfig</ID>
     <ID>TooManyFunctions:BackupManager.kt$BackupManager</ID>
+    <ID>TooManyFunctions:BgProcs.kt$BgProcs</ID>
     <ID>TooManyFunctions:BrowserPageActions.kt$io.github.aixtin.nyral.BrowserPageActions.kt</ID>
     <ID>TooManyFunctions:BrowserPageEngines.kt$io.github.aixtin.nyral.BrowserPageEngines.kt</ID>
     <ID>TooManyFunctions:CropImageViewGeom.kt$io.github.aixtin.nyral.CropImageViewGeom.kt</ID>
@@ -1780,6 +1912,7 @@
     <ID>TooManyFunctions:GenTools.kt$GenTools</ID>
     <ID>TooManyFunctions:GuideKeys.kt$io.github.aixtin.nyral.GuideKeys.kt</ID>
     <ID>TooManyFunctions:KnowledgeBaseDb.kt$KnowledgeBaseDb : SQLiteOpenHelper</ID>
+    <ID>TooManyFunctions:LocalEngine.kt$LocalEngine$Callback</ID>
     <ID>TooManyFunctions:LogActivity.kt$LogActivity : Activity</ID>
     <ID>TooManyFunctions:MainActivity.kt$MainActivity : Activity</ID>
     <ID>TooManyFunctions:MainActivityBrowserCaption.kt$io.github.aixtin.nyral.MainActivityBrowserCaption.kt</ID>
@@ -1800,9 +1933,14 @@
     <ID>TooManyFunctions:SecurityConfig.kt$SecurityConfig</ID>
     <ID>TooManyFunctions:SecurityUi.kt$SecurityUi</ID>
     <ID>TooManyFunctions:StreamPipeline.kt$ToolCallAccumulator</ID>
+    <ID>TooManyFunctions:TermuxChannel.kt$TermuxChannel</ID>
+    <ID>TooManyFunctions:TermuxMirror.kt$TermuxMirror</ID>
+    <ID>TooManyFunctions:TermuxSetup.kt$TermuxSetup</ID>
+    <ID>TooManyFunctions:TermuxShell.kt$TermuxShell</ID>
     <ID>TooManyFunctions:TimerHealthActivity.kt$TimerHealthActivity : Activity</ID>
     <ID>TooManyFunctions:TimerScheduler.kt$TimerScheduler</ID>
     <ID>TooManyFunctions:TimerTaskDb.kt$TimerTaskDb : SQLiteOpenHelper</ID>
+    <ID>TooManyFunctions:TimerTaskEditActivity.kt$TimerTaskEditActivity : Activity</ID>
     <ID>TooManyFunctions:TimerTaskUi.kt$TimerTaskUi</ID>
     <ID>TooManyFunctions:TtsTextNormalizer.kt$TtsTextNormalizer</ID>
     <ID>TooManyFunctions:UiControlService.kt$UiControlService : AccessibilityService</ID>
