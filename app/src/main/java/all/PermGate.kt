@@ -398,7 +398,8 @@ object PermGate {
 
             override fun onActivityResumed(a: Activity) {
                 val pm = pendingManual
-                if (a === act && pm != null && leftForManual && !finished) {
+                val backFromManual = a === act && leftForManual && !finished
+                if (pm != null && backFromManual) {
                     confirmingManual = pm
                     pendingManual = null
                     leftForManual = false
