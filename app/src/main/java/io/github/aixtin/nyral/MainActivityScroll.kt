@@ -38,28 +38,54 @@ internal fun MainActivity.imeLiftToBottom() {
     // preDraw 而非 post(2026-12-22): 静态瞬时压缩时 post 可能跑在 relayout 前,
     // chatRec.height 还是旧全高, gap 算出约 0 空转一帧, 布局压缩后末条掉到折叠线下
     // 再无人补 lift(回前台点输入框消息不上移)。preDraw 在布局后绘制前, gap 是真值。
+    // 多帧对账(2026-12-22 晚): 渲染改动(可断行 span 等宽重排/段样式重算/段容器
+    // 内边距)会让末条高度在首帧滚动后又变, 一次 scrollBy(gap) 只抬一半就停。
+    // 贴底跟随期间连查数帧, gap 不归零就继续补滚, 直到真贴底; 用户拖动接管即停。
+    var attempts = 0
     chatRec.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
         override fun onPreDraw(): Boolean {
-            chatRec.viewTreeObserver.removeOnPreDrawListener(this)
-            chatAlignPending = false
-            if (chatRec.scrollState != androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_IDLE) return true
-            val lmA2 = chatRec.layoutManager as? LinearLayoutManager ?: return true
+            attempts++
+            val lmA2 = chatRec.layoutManager as? LinearLayoutManager
             val n = chatAdapter.itemCount
-            if (n == 0) return true
-            val lastChild = lmA2.findViewByPosition(n - 1)
+            val lastChild = if (lmA2 != null && n > 0) lmA2.findViewByPosition(n - 1) else null
+            val cannotLift = lmA2 == null || n == 0 || scrollUserScrolled ||
+                chatRec.scrollState != androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_IDLE
+            if (cannotLift) {
+                chatRec.viewTreeObserver.removeOnPreDrawListener(this)
+                chatAlignPending = false
+                return true
+            }
             if (lastChild == null) {
-                scrollLog("lift: 末行未布局 items=$n follow=$imeFollowBottom")
+                scrollLog("lift: 末行未布局 items=$n follow=$imeFollowBottom attempt=$attempts")
+                if (imeFollowBottom && attempts < 4) {
+                    lmA2?.scrollToPosition(n - 1)
+                    chatRec.invalidate()
+                    return true
+                }
+                chatRec.viewTreeObserver.removeOnPreDrawListener(this)
+                chatAlignPending = false
                 return true
             }
             val gap = lastChild.bottom - (chatRec.height - chatRec.paddingBottom)
             if (gap > dp(16)) {
                 scrollLog("lift: gap=$gap follow=$imeFollowBottom " +
-                    "userScrolled=$scrollUserScrolled chatH=${chatRec.height}")
+                    "userScrolled=$scrollUserScrolled chatH=${chatRec.height} attempt=$attempts")
             }
-            if (gap > dp(16) && !imeFollowBottom) return true
+            if (gap > dp(16) && !imeFollowBottom) {
+                chatRec.viewTreeObserver.removeOnPreDrawListener(this)
+                chatAlignPending = false
+                return true
+            }
             if (gap != 0) {
                 chatRec.scrollBy(0, gap)
             }
+            // 滚完再查一帧: 高度重测/压缩落地后 gap 可能重新出现(抬一半的来源)
+            if (imeFollowBottom && attempts < 4 && gap != 0) {
+                chatRec.invalidate()
+                return true
+            }
+            chatRec.viewTreeObserver.removeOnPreDrawListener(this)
+            chatAlignPending = false
             return true
         }
     })

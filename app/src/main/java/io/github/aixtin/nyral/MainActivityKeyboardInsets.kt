@@ -309,7 +309,11 @@ internal fun MainActivity.setupKeyboardInsets() {
             inImeAnim = false
             lastImeAnimAt = android.os.SystemClock.uptimeMillis()
             Diag.d("NyralIme", "end lastProgress=$lastProgressImeH shown=$imeShown startIme=$animStartImeH")
-            imeFollowBottom = false  // 动画结束, 跟随判定回归位置规则(采样见 onPrepare)
+            // 键盘弹开结束不清跟随(2026-12-22 晚): 清掉后静态/回前台路径的 lift 被
+            // gap 守卫挡掉, 只抬一半。跟随保留到键盘收起动画结束; 用户拖动接管时
+            // lift 内 scrollUserScrolled 守卫会停, 不会拽回阅读位。
+            if (lastProgressImeH <= dp(80)) imeFollowBottom = false
+            else imeLiftToBottom()  // 弹开落地再对账一次, 补齐动画中途漏抬的距离
             // 反悔打断保护: 系统取消本动画并启动反向新动画(键盘收回中切回抽屉/抽屉下滑中切回键盘),
             // 旧 onEnd 的收尾若按过时状态执行(恢复权重/收抽屉)会与反向动画打架,
             // 表现为键盘视觉"闪下去再出来"(键盘在下半时)或"闪上去再开始"(键盘在上半时)。
