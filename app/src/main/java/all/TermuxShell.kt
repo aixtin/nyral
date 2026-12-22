@@ -11,10 +11,10 @@ import java.io.RandomAccessFile
 import java.util.UUID
 
 /**
- * Termux 执行后端(2026-12-21): sh_run 传 env=termux 时, 借用户手机上现成的 Termux
+ * Termux 执行后端(2026-12-21): sh_run 传 env=termux 时, 借使用者手机上现成的 Termux
  * 跑正经 Linux 工具链(git/Python/Node)。Nyral 自己不打包任何 Linux 环境, 也不做
  * 引导界面——工具安安静静躺在工具表里, 没配好时返回值把缺哪一步说清, 由模型在
- * 聊天里教用户配。保活是 Termux 和它用户的事, 这里只负责检测、递命令、把话说清。
+ * 聊天里教使用者配。保活是 Termux 和它使用者的事, 这里只负责检测、递命令、把话说清。
  *
  * 输出不走 Termux 官方的 Intent 回传(输出一大就截断), 而是让 Termux 直接写进共享
  * 工作目录的日志文件, 这边轮询读文件; 取消靠删存活标记文件当信号, Termux 那边的
@@ -22,7 +22,7 @@ import java.util.UUID
  * 参考过同类开源项目, 代码按 Nyral 的结构自己写的; 出处与许可证记在
  * THIRD_PARTY_NOTICES.md 的「思路参考」一节, 记功只留那一处。
  *
- * 装包命令在跑之前会先过 TermuxMirror: 下载源明显慢时弹窗问用户换不换镜像,
+ * 装包命令在跑之前会先过 TermuxMirror: 下载源明显慢时弹窗问使用者换不换镜像,
  * 点头才切。普通命令不探速、不耽误。
  *
  * 安全边界不在这个文件里另开一套: 危险命令黑名单在 ScriptEngine 分流之前已经过完,
@@ -36,8 +36,8 @@ object TermuxShell {
     private const val SERVICE = "com.termux.app.RunCommandService"
     private const val BASH = "/data/data/com.termux/files/usr/bin/bash"
     // 等日志出现给 20 秒(2026-12-21): 冷启动的 Termux 第一次跑要初始化, 国产 ROM 还可能
-    // 先弹自启动/跳转确认等用户点一下, 10 秒常常人还没反应过来工具就先报失败了。再长就不值了
-    // ——聊天会被一条工具调用吊住, 用户隔一分钟才点的情况交给中间态返回值, 回来重新探。
+    // 先弹自启动/跳转确认等使用者点一下, 10 秒常常人还没反应过来工具就先报失败了。再长就不值了
+    // ——聊天会被一条工具调用吊住, 使用者隔一分钟才点的情况交给中间态返回值, 回来重新探。
     private const val NO_ANSWER_MS = 20_000L
     private const val TAIL_BYTES = 512L * 1024
     const val MAX_TIMEOUT_MS = 600_000L
@@ -48,12 +48,12 @@ object TermuxShell {
     /**
      * 纯函数, 方便单测: 探测结果 -> 状态。
      * 2026-12-21 两处改: 一, 没授权和没「所有文件访问」并成 NEEDS_SETUP 一档——之前只报
-     * 最靠前的一步, 用户配完回来又蹦出下一步, 挤牙膏会挡下很多人; 现在缺哪几项在
+     * 最靠前的一步, 使用者配完回来又蹦出下一步, 挤牙膏会挡下很多人; 现在缺哪几项在
      * 同一条清单里给全。二, 删掉靠进程 importance 猜的 BACKGROUND 预检: 真机实测
      * Nyral 明明在前台它也放行了、然后系统拦的是没在运行的 Termux, 猜测两头都不准,
      * 还会把模型的解释带偏。真发一次, 系统怎么回就怎么报。
      * STOPPED 是系统明确标记的「被强制停止/还没打开过」(FLAG_STOPPED), 这种状态
-     * 别的 App 谁都拉不起来, 只能请用户自己打开一次, 不用浪费十秒等。
+     * 别的 App 谁都拉不起来, 只能请使用者自己打开一次, 不用浪费十秒等。
      */
     internal fun classify(installed: Boolean, hasInterface: Boolean, permGranted: Boolean,
                           allFiles: Boolean, stopped: Boolean): Precheck = when {
@@ -68,7 +68,7 @@ object TermuxShell {
      * 在 Termux 里粘贴的那一行, 一行办完三件事: 拿共享存储、允许外部应用调用、重载设置。
      * 幂等写法: allow-external-apps 那行在就改值, 不在才追加, 跑几遍都只有一行
      * (裸 >> 跑两遍就重复, 后面的值还未必生效)。termux-setup-storage 会弹系统权限窗,
-     * 所以放最前面: 用户点完允许, 后面的命令接着跑完。
+     * 所以放最前面: 使用者点完允许, 后面的命令接着跑完。
      */
     internal const val SETUP_LINE = "termux-setup-storage; mkdir -p ~/.termux; " +
         "f=~/.termux/termux.properties; touch \$f; " +
@@ -81,9 +81,9 @@ object TermuxShell {
             "; 以这条为准, 会话或记忆里之前通不通都不算数)"
 
     /**
-     * 把配置命令放进剪贴板, 用户去 Termux 长按粘贴就行, 不用回聊天里复制长命令。
+     * 把配置命令放进剪贴板, 使用者去 Termux 长按粘贴就行, 不用回聊天里复制长命令。
      * Android 10 以后只有前台 App 能碰剪贴板: 聊天里调用时 Nyral 就在前台, 一般能成;
-     * 后台调用会被系统默默拒掉, 所以写完读回来核对, 没成就不许模型跟用户说「已复制」。
+     * 后台调用会被系统默默拒掉, 所以写完读回来核对, 没成就不许模型跟使用者说「已复制」。
      */
     internal fun copySetupLine(context: Context): Boolean = try {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -94,7 +94,7 @@ object TermuxShell {
     /**
      * 粘贴那一行和重启这两步, 配置清单和冷状态共用一份。之前两处各写一份,
      * 冷状态那份在剪贴板没写成时把「粘贴那一行」整个吞了——步骤只剩打开、
-     * 划掉、小窗, 命令孤零零挂在文末, 用户照着做完配置还是没写进去。
+     * 划掉、小窗, 命令孤零零挂在文末, 使用者照着做完配置还是没写进去。
      * 剪贴板成没成只改变命令怎么到他手里, 不许改变有没有这一步。
      */
     internal fun pasteStep(copied: Boolean): String =
@@ -106,18 +106,18 @@ object TermuxShell {
             "跟着会弹存储权限窗, 点允许, 要是跳到设置页, 就把「允许管理所有文件」打开再返回 Termux。" +
             "权限弹窗各家各版本长得不一样、按钮位置也不同, 话说笼统一点, 别写死点哪儿。最后看见 NYRAL_SETUP_DONE 就是跑完了。" +
             "这一行同时办了共享存储和「允许外部应用调用」, 做过再跑一遍也没害。" +
-            "这层意思要跟用户说清: 允许外部应用调用意味着拿到授权的应用能在 Termux 里跑命令、能碰到他在 Termux 里存的东西, 只该为可信的应用开。"
+            "这层意思要跟使用者说清: 允许外部应用调用意味着拿到授权的应用能在 Termux 里跑命令、能碰到他在 Termux 里存的东西, 只该为可信的应用开。"
 
     internal fun restartStep(): String =
         "看见 NYRAL_SETUP_DONE 之后, 把 Termux 从最近任务里划掉, 再重新打开。刚才写进去的「允许外部应用调用」得等 Termux 重新读一遍配置才生效: " +
             "有些手机上它会自己杀掉自己再拉起来, 那就不用你动手; 它要是不动, 就得亲手划掉后台再重开, 不然配置写了跟没写一样。" +
-            "别按安卓版本跟用户分话术, 咱们不知道中间版本是哪边的, 多划一次没坏处, 这一步就当默认动作说。" +
+            "别按安卓版本跟使用者分话术, 咱们不知道中间版本是哪边的, 多划一次没坏处, 这一步就当默认动作说。" +
             "重新打开之后" + TermuxChannel.SMALL_WINDOW_HINT + "挂好之后回到 Nyral 跟你说一声, 你再真调一次。"
 
     /**
      * 没配好时给模型的一整张清单: 测得出的缺项标出来, 测不出的(Termux 私有目录里的
-     * allow-external-apps 和存储)让用户同一趟顺手办完, 命令幂等, 做过再做一遍也没害。
-     * 目标是用户只离开 Nyral 一次, 回来就能用, 不走一步挤一步。
+     * allow-external-apps 和存储)让使用者同一趟顺手办完, 命令幂等, 做过再做一遍也没害。
+     * 目标是使用者只离开 Nyral 一次, 回来就能用, 不走一步挤一步。
      */
     internal fun setupChecklist(permGranted: Boolean, allFiles: Boolean, copied: Boolean,
                                 permKnown: Boolean = true): String {
@@ -138,15 +138,15 @@ object TermuxShell {
         "[Termux 没接单: 它现在没在运行] " + stamp() + " " + detail +
             "先说清一个例外, 你自己核对: 如果这次对话里 env=termux 已经成功跑过命令, 配置肯定是好的(工具的落盘记录是新版本才开始记的, 空记录盖不过你刚干过的事), " +
             "那就跳过下面第 1 步里的粘贴命令, 只请他把 Termux 开成小窗挂着、回来跟你说一声, 重调时带上 \"termux_opened\":true; 别提清单, 更别说做过再跑一遍也没关系。" +
-            "Nyral 没拿到 root 时这事没法绕: Termux 没在运行, 系统就不让别的 App 把它叫醒, 这跟 Nyral 在不在前台没关系, 也别跟用户说「后台启动被拦」这类话。" +
+            "Nyral 没拿到 root 时这事没法绕: Termux 没在运行, 系统就不让别的 App 把它叫醒, 这跟 Nyral 在不在前台没关系, 也别跟使用者说「后台启动被拦」这类话。" +
             (if (suDenied) ScriptEngine.ROOT_NOT_GRANTED_HINT +
                 "开了开关工具就能自己把 Termux 叫醒, 不用他每次留着通知。 " else "") +
-            "请用户一趟办完, 下面全部在同一条消息里说完:\n" +
+            "请使用者一趟办完, 下面全部在同一条消息里说完:\n" +
             "1. " + pasteStep(copied) + "\n" +
             "2. " + restartStep() +
             "要是他说 Termux 明明在小窗里可见还是不通, 你先真调一次看工具怎么说, 别自己发明修复步骤。" +
             "他不想折腾的话这活儿走默认后端, 别在同一状态下反复重试 env=termux。" +
-            "注意这条是中间态不是终局: 别跟用户说「无法打开 Termux」或者「不通」, 用户点完弹窗、打开 Termux 之后现状就变了, " +
+            "注意这条是中间态不是终局: 别跟使用者说「无法打开 Termux」或者「不通」, 使用者点完弹窗、打开 Termux 之后现状就变了, " +
             "他回来你必须真调一次重新探, 以新那条实测为准, 别让这条旧失败盖住后面所有对话。"
 
     /**
@@ -155,17 +155,17 @@ object TermuxShell {
      * Y/N, 这边 stdin 是 /dev/null、没有键盘。用自制的 1.0→2.0 测试包复现过,
      * 结果不是干等, 是 dpkg 在提示处吃到 EOF 直接报错, 包留在「解包了没配置完」的
      * 半成品状态, 后面的装包全跟着受影响。那次模型自己加了保留配置的参数重跑才完成,
-     * 可普通用户那儿的模型未必这么机灵, 这层该工具垫。
+     * 可普通使用者那儿的模型未必这么机灵, 这层该工具垫。
      *
-     * 垫的是环境, 不改她写的命令文本——确认框里用户看见的还是她原话, 另外有一句
+     * 垫的是环境, 不改她写的命令文本——确认框里使用者看见的还是她原话, 另外有一句
      * 账(packageDefaultsNote)说清工具替这次执行垫了什么。三样东西:
      *  - DEBIAN_FRONTEND=noninteractive, debconf 那类提问不再等键盘;
      *  - APT_CONFIG 指向一个只写了三行的小文件: Assume-Yes(她忘了 -y 时 apt 不会
-     *    问一句没人能答的 Y/n 就中止, 装什么确认框里用户已经批过了), 加
+     *    问一句没人能答的 Y/n 就中止, 装什么确认框里使用者已经批过了), 加
      *    Dpkg::Options 的 --force-confdef/--force-confold(配置文件撞车时按默认走,
-     *    默认拿不准就保留用户改过的那份, 新版配置以 .dpkg-dist 留在旁边不丢)。
+     *    默认拿不准就保留使用者改过的那份, 新版配置以 .dpkg-dist 留在旁边不丢)。
      *    真机核对过: Termux 的 pkg 是直接转手 apt 的 shell 脚本, apt 认 APT_CONFIG,
-     *    而且它只是叠加、不会把用户自己的 apt 配置顶掉(apt-config dump 行数只多不少);
+     *    而且它只是叠加、不会把使用者自己的 apt 配置顶掉(apt-config dump 行数只多不少);
      *  - 直接敲 dpkg 的命令 apt 的配置管不着, 给它包一层同名函数带上同样的两个
      *    force。查询类 dpkg(-L、--print-architecture)带 force 也照常, 真机验过。
      *
@@ -212,7 +212,7 @@ object TermuxShell {
             while (i < toks.size && Regex("[A-Za-z_][A-Za-z0-9_]*=.*").matches(toks[i])) i++
             val name = toks.getOrNull(i)?.substringAfterLast('/')
             // 只认真会改包的动作: list-installed、dpkg -L 这类查询不配在确认框里加戏
-            // (真机看确认框时撞见的, 查个列表还跟用户解释一遍配置文件撞车, 纯属唠叨)
+            // (真机看确认框时撞见的, 查个列表还跟使用者解释一遍配置文件撞车, 纯属唠叨)
             val rest = toks.drop(i + 1)
             when (name) {
                 "dpkg" -> rest.any { it in setOf("-i", "--install", "-r", "--remove", "-P",
@@ -229,7 +229,7 @@ object TermuxShell {
     }
 
     /**
-     * 确认框里的账: 命令文本没改, 可执行环境垫了默认值, 这事不能偷偷干。用户批的
+     * 确认框里的账: 命令文本没改, 可执行环境垫了默认值, 这事不能偷偷干。使用者批的
      * 是「装这个包」, 工具顺手替他决定了「配置文件撞车时保留他改过的那份」,
      * 这个决定得摆在明面上。她自己把参数写全了、工具一层都没垫时, 不出这句。
      */
@@ -269,7 +269,7 @@ object TermuxShell {
     internal fun dpkgLockHint(out: String): String =
         if (out.contains("Could not get lock") || out.contains("dpkg frontend lock") ||
             out.contains("Unable to acquire the dpkg"))
-            "\n[包管理锁还被占着, 多半是上次装包被中途终止留下的。不要删锁文件: 请用户打开 Termux 的通知栏点「退出」, 再重新打开 Termux, 然后重试。]"
+            "\n[包管理锁还被占着, 多半是上次装包被中途终止留下的。不要删锁文件: 请使用者打开 Termux 的通知栏点「退出」, 再重新打开 Termux, 然后重试。]"
         else ""
 
     internal fun workDir() = File("/storage/emulated/0/Download/Nyral_work")
@@ -325,7 +325,7 @@ object TermuxShell {
             done
             wait ${'$'}P; R=${'$'}?
             # 默认清场(2026-12-21): 命令正常返回也清掉它这个进程组的残余, nohup & 的
-            # 死循环活不过命令。只清脚本这一个组, Termux 会话和用户自己的进程不在组里。
+            # 死循环活不过命令。只清脚本这一个组, Termux 会话和使用者自己的进程不在组里。
             # setsid 逃出去的这里砍不到, 那归巡逻靠 NYRAL_TASK_ID 标记认。
             if kill -0 -${'$'}P 2>/dev/null; then
               kill -TERM -${'$'}P 2>/dev/null; sleep 0.3; kill -KILL -${'$'}P 2>/dev/null
@@ -413,8 +413,8 @@ object TermuxShell {
             // 弹界面, 哪样都不该在半夜的定时任务里自己发生; 任务勾了 sh_run
             // 批的是跑命令, 不是往手机里装东西。
             if (silent) return "[Termux 现装] 这是没人值守的静默任务, 我没下载、没安装、也没动任何配置——" +
-                "现装 Termux 要用户在场确认(下载量、安装那一下、后面的权限都得他知道), 任务勾了 sh_run 也替不了这一下。" +
-                "这活儿先用默认后端能做多少做多少, 做不了就直说; 等用户在聊天里点头了, 再带 setup=install 正式走。" +
+                "现装 Termux 要使用者在场确认(下载量、安装那一下、后面的权限都得他知道), 任务勾了 sh_run 也替不了这一下。" +
+                "这活儿先用默认后端能做多少做多少, 做不了就直说; 等使用者在聊天里点头了, 再带 setup=install 正式走。" +
                 "也别绕开正式流程自己去下载 APK 凑。"
             return TermuxSetup.install(context, patient)
         }
@@ -423,7 +423,7 @@ object TermuxShell {
                    catch (_: Exception) { null }
         val root = try { ScriptEngine.isRootAvailable() } catch (_: Throwable) { false }
         // 没装就递提议, root 和没 root 同一个入口: 提议里先给不折腾的退路, 真需要
-        // 工具链才提现装, 代价说清、用户点头才带 setup=install 动手
+        // 工具链才提现装, 代价说清、使用者点头才带 setup=install 动手
         val tier = chooseTier(root, info != null)
         if (tier == Tier.ROOT_INSTALL_OFFER || tier == Tier.NO_ENV)
             return TermuxSetup.offer(context, root)
@@ -440,7 +440,7 @@ object TermuxShell {
             }
             return officialRun(context, cmd, ms, userSaysOpened, patient)
         }
-        // 装包前先看下载源(2026-12-21): 明显慢才弹窗问用户换不换镜像, 同意才切,
+        // 装包前先看下载源(2026-12-21): 明显慢才弹窗问使用者换不换镜像, 同意才切,
         // 切完验证、失败回滚, 然后原命令照跑。脚本文件里藏的装包命令也算数——
         // ScriptRefs 本来就会把要运行的文件内容读出来过黑名单, 这里顺手一起看。
         val explicit = setup == "mirror"
@@ -477,10 +477,10 @@ object TermuxShell {
         when (classify(info != null, hasInterface, permGranted, allFiles, stoppedFlag)) {
             Precheck.NOT_INSTALLED -> return "[Termux 未配置: 没装 Termux] " + stamp() + " 这台手机上没有 Termux, 命令没执行。" +
                 "默认后端能干的活儿先干完, 别为了这一件事劝他装东西; 真需要正经工具链时, 带 env=termux 正常调一次本工具, " +
-                "它会把现装的提议和代价递给你(有 root 没 root 都有正门), 用户点头了走 setup=install。" +
+                "它会把现装的提议和代价递给你(有 root 没 root 都有正门), 使用者点头了走 setup=install。" +
                 "安装包只走那个正式流程, 别绕开它自己去任何网站下载 APK 凑。不要反复重试。"
             Precheck.NO_INTERFACE -> return "[Termux 未配置: 这个版本没接口] " + stamp() + " 手机上装的 Termux 没有 RUN_COMMAND 接口, " +
-                "这基本就是 Google Play 版, 官方把接口阉割了, 怎么配置都没用。告诉用户: 想让你借 Termux 干活, 得先卸掉这个版本, " +
+                "这基本就是 Google Play 版, 官方把接口阉割了, 怎么配置都没用。告诉使用者: 想让你借 Termux 干活, 得先卸掉这个版本, " +
                 "然后走本工具的正式现装流程(带 env=termux 调一次会递提议, 他点头后 setup=install, 装的是钉死版本、校验过签名的那一份), 别绕开它自己去别处下载安装包;" +
                 "不想折腾的话, 这活儿你先用默认后端凑合。不要反复重试。"
             Precheck.NEEDS_SETUP -> {
@@ -545,11 +545,11 @@ object TermuxShell {
             }
         } catch (e: IllegalStateException) {
             // ForegroundServiceStartNotAllowedException 也在这儿: Nyral 自己在后台(定时任务)
-            // 或者 Termux 冷着, 系统都可能这么回。两种情况给用户的动作是同一个, 别断言是哪种。
+            // 或者 Termux 冷着, 系统都可能这么回。两种情况给使用者的动作是同一个, 别断言是哪种。
             dir.deleteRecursively()
             return TermuxChannel.respond(context, identity, TermuxChannel.Failure.LAUNCH_BLOCKED,
                 "系统没让这次把 Termux 拉起来(${e.javaClass.simpleName})。" +
-                "要是这活儿是定时任务半夜跑的, 就别指望 Termux 了, 改默认后端或者等用户在的时候再跑。",
+                "要是这活儿是定时任务半夜跑的, 就别指望 Termux 了, 改默认后端或者等使用者在的时候再跑。",
                 userSaysOpened, permGranted, allFiles)
         } catch (e: Exception) {
             dir.deleteRecursively()
@@ -587,7 +587,7 @@ object TermuxShell {
             "cancel" -> {
                 stopAndWait()
                 val out = if (log.exists()) stripMarker(readTail(log), id) else ""
-                finish("[Termux] 已停止(用户中断, 已请求 Termux 终止进程组)" +
+                finish("[Termux] 已停止(使用者中断, 已请求 Termux 终止进程组)" +
                     if (out.isBlank()) "" else "\n[中断前输出]\n${cap(out)}")
             }
             "timeout" -> {

@@ -65,7 +65,7 @@ object Ui {
     const val R_SM = 8
     const val R_MD = 12
     const val R_LG = 16
-/** 用户长消息折叠行数: 超过即收起, 点开全文(2026-12-06) */
+/** 使用者长消息折叠行数: 超过即收起, 点开全文(2026-12-06) */
 internal const val USER_FOLD_LINES = 6
 
 

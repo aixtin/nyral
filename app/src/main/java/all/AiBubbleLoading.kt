@@ -51,7 +51,7 @@ internal fun AiBubbleHolder.createStreamingBox(): LinearLayout {
             clipChildren = false
             layoutParams = LinearLayout.LayoutParams(
                 // 聊天模式守头像走廊: 列宽=chatMaxW(w-120dp), 工具卡/思考行(MATCH_PARENT)与正文
-                // (maxWidth 同值)右缘统一停在右侧头像内侧, 与用户气泡右锚点对称(2026-12-01)
+                // (maxWidth 同值)右缘统一停在右侧头像内侧, 与使用者气泡右锚点对称(2026-12-01)
                 host.chatMaxW(), ViewGroup.LayoutParams.WRAP_CONTENT)
         }
         contentCol = col
@@ -92,7 +92,7 @@ internal fun AiBubbleHolder.elapsedText(ms: Long): String {
 
 /** P2-1(2026-11-07): 工具参数流式生成提示文案; 非空时覆盖三点旁计时文案。
  *  场景: 模型把长文塞进 artifact_save 等写操作参数, 期间既无思考也无正文增量,
- *  用户看到的是"点了没反应"。此处把"正在生成 xxx · N KB"挂在同一行, 不新增视图。 */
+ *  使用者看到的是"点了没反应"。此处把"正在生成 xxx · N KB"挂在同一行, 不新增视图。 */
 
 /** 三点旁文案: 有生成进度时以进度为主, 计时附后; 否则只显示计时 */
 internal fun AiBubbleHolder.dotsText(): String {
@@ -104,7 +104,7 @@ internal fun AiBubbleHolder.dotsText(): String {
 /** 工具参数流式进度(主线程调用): 参数每增长若干字节刷新一次, 正文已在流式输出时不打扰 */
 @Suppress("MagicNumber") // 字节→KB 的换算是展示层固定比例
 internal fun AiBubbleHolder.showToolPending(name: String, bytes: Int) {
-    // 正文正在流式输出: 用户已看到东西在动, 不再插队提示
+    // 正文正在流式输出: 使用者已看到东西在动, 不再插队提示
     if (contentBlocks.any { !it.done }) return
     val kb = bytes / 1024
     val label = name.ifBlank { host.getString(R.string.tool_params) }
@@ -147,7 +147,7 @@ internal fun AiBubbleHolder.stopDotsTimer() {
 internal fun AiBubbleHolder.showLoading() {
     if (loadingRow != null || contentBlocks.isNotEmpty()) return
     // v8.7 呼吸闪烁降噪: 原三点错相位无限呼吸(900ms 循环 alpha 0.25~1.0)在聊天模式下
-    // 与头像气泡相邻, 视觉呈"头像跟气泡呼吸式闪烁"(用户反馈); 改为静态三点保持加载语义,
+    // 与头像气泡相邻, 视觉呈"头像跟气泡呼吸式闪烁"(使用者反馈); 改为静态三点保持加载语义,
     // 消息到达后由 stopLoading 移除, 不再循环明暗
     loadingAnim = null
     loadingRow = addChatBubble(makeDotsRow())

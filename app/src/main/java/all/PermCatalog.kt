@@ -17,7 +17,7 @@ import android.widget.Toast
  * 单个权限项的统一定义。
  *
  * 历史教训(2026-11-14): 引导页(GuideActivity) 与权限管理页(PermissionsActivity) 曾各自维护
- * 一份 items(), 权限页从 6 项扩到 12 项时引导页没跟上, 用户首次启动看到的仍是旧 6 项。
+ * 一份 items(), 权限页从 6 项扩到 12 项时引导页没跟上, 使用者首次启动看到的仍是旧 6 项。
  * 现在清单只保留这一份, 以后再增删权限只改 PermCatalog.build()。
  */
 @Suppress("LongParameterList") // 权限项定义字段多但内聚, 拆参数对象反而绕
@@ -38,7 +38,7 @@ class PermSpec(
     /** 厂商私有开关(自启动 / 后台运行 / 锁屏 / 弹窗): 无任何标准 API 能读到真实状态,
      *  故不计入"已授权"统计, 只作为可点击的跳转入口, 状态固定显示"手动确认" */
     val manual: Boolean = false,
-    /** 引导页不展示(2026-12-21): 折腾党才用得上的项别在首次启动砸普通用户脸上,
+    /** 引导页不展示(2026-12-21): 折腾党才用得上的项别在首次启动砸普通使用者脸上,
      *  只在权限管理页留一行入口。默认 false, 老行为不变。 */
     val hideInGuide: Boolean = false,
     /** 稳定标识: 禁止标记/按任务算缺项都认它, 不认展示名(展示名随语言变) */
@@ -211,7 +211,7 @@ object PermCatalog {
  */
 object PermActions {
 
-    /** Root 未授权提示: 不内置各家授权框架包名, 不跳转, 引导用户去系统授权工具手动授权 */
+    /** Root 未授权提示: 不内置各家授权框架包名, 不跳转, 引导使用者去系统授权工具手动授权 */
     fun rootHint(act: Activity) {
         Toast.makeText(act, act.getString(R.string.perm_27), Toast.LENGTH_LONG).show()
     }
@@ -260,7 +260,7 @@ object PermActions {
 
     /** 后台运行(厂商"允许后台活动/耗电管理"开关)。
      *  与"电池优化"不是一回事: 那是 Doze 白名单, 有 isIgnoringBatteryOptimizations 可读;
-     *  这个纯属厂商私有策略, 无 API、无独立入口, 只能落到应用详情页让用户自己点。 */
+     *  这个纯属厂商私有策略, 无 API、无独立入口, 只能落到应用详情页让使用者自己点。 */
     fun openBackground(act: Activity) {
         Toast.makeText(act, act.getString(R.string.perm_44), Toast.LENGTH_LONG).show()
         openAppDetail(act)

@@ -32,7 +32,7 @@ import java.io.FileOutputStream
  *
  * Intent 参数：
  * - EXTRA_URI   相册返回的图片 Uri
- * - EXTRA_IS_AI true=裁剪 AI 头像 false=裁剪用户头像
+ * - EXTRA_IS_AI true=裁剪 AI 头像 false=裁剪使用者头像
  *
  * 返回：
  * - RESULT_OK + EXTRA_RESULT_PATH = 裁剪后 1:1 正方形 PNG 临时文件绝对路径

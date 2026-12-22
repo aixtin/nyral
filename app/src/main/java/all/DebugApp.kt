@@ -62,7 +62,7 @@ internal fun DebugServer.jsRun(c: Context, out: OutputStream, body: String) {
     if (SecurityConfig.needsConfirm(c, "js_run", body)) {
         when (SecurityUi.requestConfirm(c, "js_run", body, SecurityConfig.riskOf("js_run"))) {
             true -> { /* 票据已签发 */ }
-            false -> { writeJson(out, 403, JSONObject().put("error", "用户拒绝执行 js_run, 已停止")); return }
+            false -> { writeJson(out, 403, JSONObject().put("error", "使用者拒绝执行 js_run, 已停止")); return }
             null -> { writeJson(out, 503, JSONObject().put("error", "确认通道不可用(应用不在前台且通知被禁用), 请打开 App 后重试")); return }
         }
     }

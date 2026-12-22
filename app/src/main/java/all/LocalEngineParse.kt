@@ -18,7 +18,7 @@ internal fun LocalEngine.looksLikeToolsUnsupported(err: String): Boolean {
 @Suppress("SameParameterValue", "LongParameterList", "LongMethod",
     "CyclomaticComplexMethod", "NestedBlockDepth", "ReturnCount")
 internal fun LocalEngine.processRow(
-    // 本轮快照的思考档位: 流到一半用户改了设置, 这一轮的解析口径也不跟着变
+    // 本轮快照的思考档位: 流到一半使用者改了设置, 这一轮的解析口径也不跟着变
     thinkingOff: Boolean,
     row: String,
     mode: Int,
@@ -163,7 +163,7 @@ internal fun LocalEngine.isXmlLeakRow(row: String): Boolean {
  * 残余/tail 出口兜底(2026-11-19): [isXmlLeakRow] 只覆盖"标签独占一行且落在行首"的形态。
  * 实测 deepseek-flash 会把 `</tool_call>` 作为流末残余(整段无换行)留在 lineBuf,
  * 走 EOF/断链的 tail 分支时既绕过入口拦截、又绕过落库前的 scrubXmlLeak,
- * 最终在气泡里渲染成孤立标签(用户可见的"</tool_call>"裸文本 bug)。
+ * 最终在气泡里渲染成孤立标签(使用者可见的"</tool_call>"裸文本 bug)。
  * 此处按「行内出现工具标签即判泄漏」兜底, 覆盖标签粘在行中/行尾/整段残余的形态。
  */
 internal fun LocalEngine.isToolTagResidue(s: String): Boolean {

@@ -57,9 +57,9 @@ import android.widget.Toast
         currentSessionTitle = db.sessionTitleOf(id)
         db.touchSessionUsed(id)   // 最近使用排序(2026-10-30 第三批): 打开即回到抽屉组内顶部
         // 能力域(2026-10-30 P3): 体检会话只读, 普通/任务会话恢复常规执行域
-        // 吸底修复: 切会话重置用户滚动标记(旧会话的"正在阅读"不应带入新会话), 新会话默认追底
+        // 吸底修复: 切会话重置使用者滚动标记(旧会话的"正在阅读"不应带入新会话), 新会话默认追底
         CapabilityScope.setSessionKind(db.sessionKindOf(id))
-        // 吸底修复: 切会话重置用户滚动标记(旧会话的"正在阅读"不应带入新会话), 新会话默认追底
+        // 吸底修复: 切会话重置使用者滚动标记(旧会话的"正在阅读"不应带入新会话), 新会话默认追底
         scrollUserScrolled = false
         jumpFabAutoHidden = false   // 切会话: 旧会话的按钮自动隐藏状态不带入(2026-12-07)
         activeAiHolder?.catchUpTypewriter()   // 切会话: 追平上一轮积压(2026-12-12)
@@ -91,8 +91,8 @@ import android.widget.Toast
                     }
                 }
             } else {
-                // 吸底修复: AsyncListDiffer 的 onCommitted 可能迟到(用户切会话后已开始上翻),
-                // 用户已触摸列表就让位, 不再拉底打断阅读(不触摸则正常定位底部)
+                // 吸底修复: AsyncListDiffer 的 onCommitted 可能迟到(使用者切会话后已开始上翻),
+                // 使用者已触摸列表就让位, 不再拉底打断阅读(不触摸则正常定位底部)
                 if (!scrollUserScrolled) jumpToBottom()
             }
         }
@@ -115,7 +115,7 @@ import android.widget.Toast
 
     /**
      * 流式正文兜底落库(2026-11-06)。根因: 正文只存在于 AiBubbleHolder 的 ContentBlock.text,
-     * 只有 onDone 才写进 messages/DB, 中途切后台(messages 里只有用户消息)再回来就是空壳。
+     * 只有 onDone 才写进 messages/DB, 中途切后台(messages 里只有使用者消息)再回来就是空壳。
      * 同一轮多次调用原地覆盖(幂等), 不产生重复 AI 行。
      */
     /**
@@ -198,7 +198,7 @@ import android.widget.Toast
         val normal = db.listSessions(20, kind = MemoryDb.KIND_NORMAL)
         val timers = db.listSessions(20, kind = MemoryDb.KIND_TIMER)
         if (normal.isEmpty() && timers.isEmpty()) {
-            // D8: 空态只留一个淡图标, 说明文字全删(用户偏好: 少介绍)
+            // D8: 空态只留一个淡图标, 说明文字全删(使用者偏好: 少介绍)
             sessionList.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL

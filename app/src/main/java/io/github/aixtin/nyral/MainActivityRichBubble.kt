@@ -217,7 +217,7 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
         clipChildren = false
         layoutParams = LinearLayout.LayoutParams(
             // 聊天模式守头像走廊: 列宽=chatMaxW(w-120dp), 工具卡/思考行与正文右缘统一停在
-            // 右侧头像内侧, 与用户气泡右锚点对称;
+            // 右侧头像内侧, 与使用者气泡右锚点对称;
             // Agent 模式固定满宽(2026-12-02 宽度修复, 青春版同款): 不再随思考文本收窄
             if (ModeConfig.chatMode()) chatMaxW() else ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -236,7 +236,7 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
     // 事件行: 按时间线顺序 think→思考行(首行摘要+N字) / tool→工具卡(青春版同款浅色圆角卡)
     // 12-05 双槽同款: 历史消息默认也收成一条摘要(高度恒定), 点摘要弹窗看全部过程
     if (events.isNotEmpty() && !ModeConfig.actionTrack()) {
-        // 摘要行顶部间距由气泡容器给, 历史侧不再叠一次 12dp —— 否则比流式态多出 12dp(用户对比图二偏大)
+        // 摘要行顶部间距由气泡容器给, 历史侧不再叠一次 12dp —— 否则比流式态多出 12dp(使用者对比图二偏大)
         // 2026-12-13: 与流式一致 —— 有消息头行就并到那一行(时间在前), 没有才退回正文上方独立一行
         val histHeader = container.findViewWithTag<View>(MSG_HEADER_TAG) as? LinearLayout
         val sumRow = buildProgressSummaryRow(this@fillAiRich, events, histHeader != null)

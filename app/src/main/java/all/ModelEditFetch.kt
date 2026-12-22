@@ -47,7 +47,7 @@ internal fun ModelEditActivity.fetchModelsFromNetwork(base: String, headers: Map
 }
 
 /** 拉取模型多选弹窗: 每个模型 = 勾选 + 模型名 + 能力勾选（文本固定，其余独立开关）
- *  默认能力: 已有配置或按名称启发式猜测，用户可逐模型调整 */
+ *  默认能力: 已有配置或按名称启发式猜测，使用者可逐模型调整 */
 internal fun ModelEditActivity.showModelPicker(models: List<String>) {
     val existing = selectedModels.toSet()
     val checked = BooleanArray(models.size) { i -> models[i] in existing }

@@ -55,7 +55,7 @@ class ArtifactCardBorderSpan(val indentPx: Int = 0) : LineBackgroundSpan {
             x0 + w + 6 * d,
             baseline + fm.descent + 4 * d
         )
-        // 仅描边无底色(2026-11-02 用户要求)
+        // 仅描边无底色(2026-11-02 使用者要求)
         canvas.drawRoundRect(rect, 13 * d, 13 * d, stroke)
     }
 }

@@ -187,14 +187,14 @@ internal class StreamUiBridge(
             override fun onDone(reply: String) {
                 Diag.i("Nyral", "onDone len=${reply.length}")
                 ChatProbe.onFinish("", LocalEngine.cancelRequested, reply)
-                // 取消原因分型(2026-11-15): 用户手点停止/切会话/上游超时此前共用"用户停止输出",
-                // 排障时无法区分"用户点的"还是"上游卡死后自动收的"
+                // 取消原因分型(2026-11-15): 使用者手点停止/切会话/上游超时此前共用"使用者停止输出",
+                // 排障时无法区分"使用者点的"还是"上游卡死后自动收的"
                 val reason = LocalEngine.cancelReason
                 if (LocalEngine.cancelRequested) {
                     val label = when (reason) {
                         LocalEngine.CancelReason.SESSION_SWITCH -> "切会话取消进行中请求"
                         LocalEngine.CancelReason.STALL_TIMEOUT -> "上游超时自动收口"
-                        else -> "用户停止输出"
+                        else -> "使用者停止输出"
                     }
                     LogStore.w(LogStore.MAIN, "$label len=${reply.length}")
                 } else {
@@ -239,7 +239,7 @@ internal class StreamUiBridge(
                         // 〔已中断〕标记(切会话/重启可复看, 可复制, 可据此续跑), 避免"停止后内容凭空消失";
                         // 真正零输出(如刚开始就停)仍不落库, 防止每次误点停止都产生空气泡。
                         val keep = reply.trim()
-                        // 标记分型: 上游超时要让用户看出"不是我点的停止", 也提示可重试
+                        // 标记分型: 上游超时要让使用者看出"不是我点的停止", 也提示可重试
                         val mark = if (reason == LocalEngine.CancelReason.STALL_TIMEOUT) {
                             "\n\n〔已中断：上游超时未响应〕"
                         } else {
@@ -273,10 +273,10 @@ internal class StreamUiBridge(
                                 activity.maybeSaveCurrent()
                             }
                         } else {
-                            // P2-2(2026-11-07): 中断时若已补偿执行产物写入, 明确告知用户产物已保存,
-                            // 不让"(已停止)"把用户等了几十秒的成果盖掉
+                            // P2-2(2026-11-07): 中断时若已补偿执行产物写入, 明确告知使用者产物已保存,
+                            // 不让"(已停止)"把使用者等了几十秒的成果盖掉
                             val salvaged = holder.toolsSnapshot().contains("产物已登记")
-                            // 零输出的上游超时: 写明"上游没给内容", 与用户手点停止区分, 便于判断是否重试
+                            // 零输出的上游超时: 写明"上游没给内容", 与使用者手点停止区分, 便于判断是否重试
                             val emptyText = when {
                                 reason == LocalEngine.CancelReason.STALL_TIMEOUT ->
                                     if (salvaged) "(上游超时未响应；中断前生成的产物已保存)" else "(上游超时未响应，可重试)"
@@ -290,7 +290,7 @@ internal class StreamUiBridge(
                         LocalEngine.cancelReason = LocalEngine.CancelReason.NONE
                     } else {
                         // 思考内容随回复一起持久化, 切回会话可恢复思考区
-                        // 竞态防护: 回调排队期间用户可能已切会话, 不能把回复写进新会话历史
+                        // 竞态防护: 回调排队期间使用者可能已切会话, 不能把回复写进新会话历史
                         if (activity.replySessionId == activity.currentSessionId) {
                             // 表情气泡已切除(2026-11-19): 回复统一单条落库; 仅剥除历史脏数据/模型残留的
                             // [表情:名] 标记, 防止裸标记上屏
@@ -306,7 +306,7 @@ internal class StreamUiBridge(
                             activity.currentSaved = false
                             // 回复完成即时落库, 防止进程被杀丢失最后一条回复
                             activity.maybeSaveCurrent()
-                            // 阶段2 知识库自动沉淀: 一轮(用户+AI)完整落库后异步触发, 开关关/失败均静默, 不阻塞聊天
+                            // 阶段2 知识库自动沉淀: 一轮(使用者+AI)完整落库后异步触发, 开关关/失败均静默, 不阻塞聊天
                             KnowledgeSinker.maybeSink(activity, activity.currentSessionId, activity.sessionBaseSeq, activity.messages, toolTrace.toList())
                             // 兜底: 引擎重试后仍无正文时给出明确提示, 避免"思考了但没输出"静默空白
                             // 仅在仍是原会话时追加, 防止切会话后提示写入新会话
@@ -384,7 +384,7 @@ internal class StreamUiBridge(
                     activity.setAiTitleStage(null)   // 阶段标题复位(置于 drain 后, 同 onDone)
                     activity.discardStreamingDraft()   // 2026-11-06: 出错不保留草稿, 避免半截 AI 行
                     // 2026-11-08 缺陷修复: 断流/超时/5xx 时引擎已产出半截正文, 旧实现 showError 后直接移除
-                    // 流式行 —— 半截内容随行蒸发, 用户白等一场且无从续跑。改为与"停止保留现场"同一路径:
+                    // 流式行 —— 半截内容随行蒸发, 使用者白等一场且无从续跑。改为与"停止保留现场"同一路径:
                     // 有正文则落库+打〔已中断：原因〕标记, 错误卡只做补充说明; 真正零输出才只留错误卡。
                     val keep = holder.contentSnapshot().trim()
                     holder.showError()

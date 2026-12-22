@@ -14,7 +14,7 @@ internal fun MainActivity.buildTokenPanel(): LinearLayout {
         setPadding(dp(Ui.SP4), dp(Ui.SP3), dp(Ui.SP4), dp(Ui.SP3))
         background = GradientDrawable().apply {
         // D5-3: Discord 浅色菜单=白底+细描边, 靠阴影与描边和白底聊天区分层
-        // D6-6: 补回圆角(用户反馈面板圆角不见了)
+        // D6-6: 补回圆角(使用者反馈面板圆角不见了)
                 setColor(Ui.BG)
                 cornerRadius = dp(16).toFloat()
                 setStroke(dp(1), Ui.STROKE)
@@ -103,7 +103,7 @@ internal fun MainActivity.hideTokenPanel() {
 internal fun MainActivity.refreshStatusStrip() {
     if (!statusStripReady) return
     val cfg = ApiConfig.snapshot()
-    // 未配 Key(且非本地模型)时不要显示预设的兜底模型名, 否则用户会误以为已经可用
+    // 未配 Key(且非本地模型)时不要显示预设的兜底模型名, 否则使用者会误以为已经可用
     if (cfg.apiKey.isBlank() && cfg.localUri.isBlank()) {
         statusModel.text = getString(R.string.status_model_unconfigured)
         statusCtx.visibility = View.GONE

@@ -13,7 +13,7 @@ import java.io.OutputStream
  *
  * 设计意图: 把「外部 Agent 当模型」变成一等能力 —— 调用方自己决定调什么工具、
  * 拿到结果后自行续推, 不必再借 /v1/provider/mock 假扮模型驱动整条对话链路。
- * 安全语义与模型侧完全一致: 危险工具照常弹用户确认(silent=false),
+ * 安全语义与模型侧完全一致: 危险工具照常弹使用者确认(silent=false),
  * security_set 门禁类参数照常硬拒; 每次调用独立, 不共享 tool_detail 激活状态。
  */
 internal fun DebugServer.toolListJson(): JSONObject {

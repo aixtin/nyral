@@ -138,7 +138,7 @@ class StreamSanitizer(
         /**
          * Qwen/MiMo 系 XML 壳(2026-11-23): <function=tool_detail> / <function name="x"> / <function>x</function>
          * 真机实测 MiMo v2.6 在原生 tools 下仍按自家模板吐 `=` 直连属性语法; 旧解析器只认
-         * <tool_name> 与 <invoke name="x">, 整块被判 unparsable 丢弃 -> 工具未执行, 用户只看到空气泡。
+         * <tool_name> 与 <invoke name="x">, 整块被判 unparsable 丢弃 -> 工具未执行, 使用者只看到空气泡。
          */
         internal val FUNC_EQ_NAME_RE = Regex("<\\s*(?:antml:)?function\\s*=\\s*\"?([A-Za-z_][\\w.\\-]*)\"?", RegexOption.IGNORE_CASE)
         internal val FUNC_ATTR_NAME_RE = Regex("<\\s*(?:antml:)?function\\b[^>]*\\bname\\s*=\\s*\"([^\"]+)\"", RegexOption.IGNORE_CASE)
@@ -231,7 +231,7 @@ class StreamSanitizer(
         closed = true
     }
 
-    /** 用户取消：未换行尾部也只经净化器进入 Content，随后幂等收口。 */
+    /** 使用者取消：未换行尾部也只经净化器进入 Content，随后幂等收口。 */
     internal fun flushAbortTail(lineBuf: StringBuilder) {
         if (lineBuf.isNotEmpty()) {
             feed(lineBuf)

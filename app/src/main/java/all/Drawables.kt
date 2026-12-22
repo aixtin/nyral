@@ -10,7 +10,7 @@ import android.graphics.drawable.Drawable
 /** 固定背景: 按位图宽高比固定绘制高度, 输入法弹起窗口变矮时只裁切不拉伸不平铺(类微信) */
 class FixedBgDrawable(private val bmp: android.graphics.Bitmap, private val wash: Boolean = true) : android.graphics.drawable.Drawable() {
     private val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
-    // D5-10 自定义背景整体提亮(2026-11-29 用户拍板, 参考竞品做法): 画完位图罩一层白,
+    // D5-10 自定义背景整体提亮(2026-11-29 使用者拍板, 参考竞品做法): 画完位图罩一层白,
     // 扁平文字(思考行等)直接铺在上面也可读; 只用于 custom 类型, 不影响预设渐变/纯色
     private val washPaint = android.graphics.Paint().apply { color = 0xC8FFFFFF.toInt() }
     override fun draw(canvas: android.graphics.Canvas) {

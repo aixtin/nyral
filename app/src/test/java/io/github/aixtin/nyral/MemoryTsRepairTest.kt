@@ -119,7 +119,7 @@ class MemoryTsRepairTest {
         mem("超长消息第二块, 没有前缀", archived, 1L, 3)
         mem("user[03:10]: 归档当天聊的", ts(2026, 12, 20, 3, 20), 1L, 4)
         mem("AI 主动记的, 没有前缀也没有来源", archived)
-        mem("user[12-06 10:00]: 六号的事, 日记页被用户删过", archived, 1L, 5)
+        mem("user[12-06 10:00]: 六号的事, 日记页被使用者删过", archived, 1L, 5)
         mem("user[12-08 10:00]: 八号的事, 日记页是定稿", archived, 1L, 6)
         db.execSQL("INSERT INTO mem_index(mem_id,title,status,ts) SELECT id,'标题',0,ts FROM memory")
         db.execSQL(

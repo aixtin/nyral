@@ -28,7 +28,7 @@ import com.umeng.umcrash.UMCrash
  * 全局崩溃兜底(2026-10-19)。
  * - 崩溃瞬间: 只做本地快写 filesDir/crash/crash_*.txt(毫秒级, 不赌系统回收前能否完成跨进程 IPC)。
  * - 下次冷启动: onCreate 早期把未导出的崩溃文件用 MediaStore 复制到公共 Download/nyral_crash/,
- *   用户不用打开本 App, 用系统文件管理器即可取到并分享。
+ *   使用者不用打开本 App, 用系统文件管理器即可取到并分享。
  * - 导出成功后删除私有源文件并打标记, 避免重复复制。
  */
 class NyralApp : Application() {
@@ -69,7 +69,7 @@ class NyralApp : Application() {
         // 真机 ART 正常; 这里兜住 Throwable, 保证单测冒烟与初始化互不拖垮
         try {
         // 合规延迟初始化：preInit 不采数，可在同意隐私政策前调用；
-        // init/崩溃配置/推送注册等采数动作必须等用户同意《隐私政策》后才执行
+        // init/崩溃配置/推送注册等采数动作必须等使用者同意《隐私政策》后才执行
         UMConfigure.setLogEnabled(true)
         UMConfigure.preInit(this, "6b0e5160a0e89126de79fb8d", "github")
         val umengPrefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
@@ -100,7 +100,7 @@ class NyralApp : Application() {
         // ANR 修复(2026-12-11): 后台预热 slow_ball 偏好, 让 MainActivity 恢复悬浮球时
         // 主线程读开关不再等磁盘加载(12-10 上报 ANR 主线程卡 5078ms)。只在后台线程读, 不阻塞启动。
         SlowBall.prewarm(this)
-        // 2026-11-10: 定时岗位三层重排的 L2(冷启动)+L3(兜底 job 注册)。
+        // 2026-11-10: 任务三层重排的 L2(冷启动)+L3(兜底 job 注册)。
         // 一加重启后 BOOT_COMPLETED 被 ColorOS BootPressureHolder 压进延迟队列, 广播入口(L1)失效,
         // 一次性 setAlarmClock 随重启消失且无人续期 => 任务永久静默死亡。这里任何进程启动都做一次幂等校验
         // (判据: boot_count 变化 / 启用任务的闹钟 PendingIntent 已不存在), 无变化时零副作用。
@@ -167,12 +167,12 @@ class NyralApp : Application() {
     private var umengInited = false
 
     /**
-     * 用户同意《隐私政策》后调用：执行友盟采数侧初始化（APM 配置 + init + 推送注册）。
+     * 使用者同意《隐私政策》后调用：执行友盟采数侧初始化（APM 配置 + init + 推送注册）。
      * 幂等：重复调用只生效一次。
      */
     fun initUmengAfterConsent() {
         if (umengInited) return
-        if (!UmengConfig.enabled(this)) return  // 用户关闭友盟开关: 跳过初始化, 不采集不上报
+        if (!UmengConfig.enabled(this)) return  // 使用者关闭友盟开关: 跳过初始化, 不采集不上报
         umengInited = true
         try {
             Thread {
@@ -228,7 +228,7 @@ class NyralApp : Application() {
             val dir = File(filesDir, "crash")
             val hasLog = dir.listFiles()?.any { it.isFile && (it.name.startsWith("crash_") || it.name.startsWith("anr_")) } ?: false
             if (hasLog) return
-            // 2026-11-10: 系统权威裁决, 消灭"用户划掉/后台清理"被当成异常退出的误报(线上 22 份里绝大多数是这类)
+            // 2026-11-10: 系统权威裁决, 消灭"使用者划掉/后台清理"被当成异常退出的误报(线上 22 份里绝大多数是这类)
             var exitDetail = ""
 
                 val info = lastExitInfo()
@@ -271,7 +271,7 @@ class NyralApp : Application() {
 
     /**
      * 上次进程退出的系统记录(API 30+)。
-     * 2026-11-10: 此前仅凭"到过前台且没经历后台过渡"就判定异常退出, 把用户主动划掉任务、
+     * 2026-11-10: 此前仅凭"到过前台且没经历后台过渡"就判定异常退出, 把使用者主动划掉任务、
      * 厂商后台清理都算成异常(线上 22/31 条属误报)。ApplicationExitInfo 是系统级权威记录,
      * 查询自身进程无需权限, 用它做最终裁决。
      */
@@ -325,7 +325,7 @@ class NyralApp : Application() {
                 lifecyclePrefs.edit().putLong("last_foreground", System.currentTimeMillis()).apply()
             }
             // 2026-11-10: 后台标记改挂在 onActivityStopped。paused 在弹窗/透明页/Activity 切换时也会触发,
-            // 会把"还在前台"误记成已退后台, 进而影响异常退出判定; stopped 才等于"对用户不可见"
+            // 会把"还在前台"误记成已退后台, 进而影响异常退出判定; stopped 才等于"对使用者不可见"
             override fun onActivityStopped(activity: Activity) {
                 lifecyclePrefs.edit().putLong("last_background", System.currentTimeMillis()).apply()
             }

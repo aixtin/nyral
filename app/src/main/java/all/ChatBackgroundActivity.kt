@@ -59,7 +59,7 @@ class ChatBackgroundActivity : Activity() {
     }
 
     // 内置浅色预设: 柔和渐变, 不干扰文字可读性
-    // [0] 暖灰渐变(D5-15 默认): 仿用户自定义背景提亮后的观感, 白->暖灰->暖白
+    // [0] 暖灰渐变(D5-15 默认): 仿使用者自定义背景提亮后的观感, 白->暖灰->暖白
     internal val presets = arrayOf(
         intArrayOf(0xFFF8F8F8.toInt(), 0xFFE5E1DC.toInt()),
         intArrayOf(0xFFF5F7FA.toInt(), 0xFFE4E9F2.toInt()),

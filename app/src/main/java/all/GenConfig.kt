@@ -264,7 +264,7 @@ object GenConfig {
         }
     }
 
-    /** 从粘贴的官方示例提取硬特征: model / URL（Key 一律由用户手填, 不自动抓取: 各家格式各异且示例多为占位符） */
+    /** 从粘贴的官方示例提取硬特征: model / URL（Key 一律由使用者手填, 不自动抓取: 各家格式各异且示例多为占位符） */
     fun parseExample(example: String): Triple<String, String, String> {
         val key = ""
         val model = Regex("""["']?model["']?\s*[:=]\s*["']([A-Za-z0-9._-]+)["']""").find(example)?.groupValues?.get(1) ?: ""
@@ -301,7 +301,7 @@ object GenConfig {
             val flag = if (e.isDefault) " [默认]" else ""
             sb.append("· ${e.displayName}$flag: ${e.contract.modelId.ifBlank { "模型未填" }}, $price, 本月 $used/$max 张, $keyState\n")
         }
-        sb.append("用户不指定厂商时默认用 [默认] 厂商; 调用前需用户确认, 且受月度限额保护。")
+        sb.append("使用者不指定厂商时默认用 [默认] 厂商; 调用前需使用者确认, 且受月度限额保护。")
         return sb.toString()
     }
 }

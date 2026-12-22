@@ -19,7 +19,7 @@ import android.widget.Toast
  *
  * 行状态统一为四种: ✓ 已开启(绿) / 去开启(浅底胶囊) / 去设置(厂商开关) / 无需开启(灰)。
  * 带有"手动确认"的项永远不计入分母 —— 没有任何 API 能读到它们的真实状态,
- * 把它们算进去只会让用户永远看到"未全部授权"。
+ * 把它们算进去只会让使用者永远看到"未全部授权"。
  */
 class PermissionsActivity : Activity() {
 
@@ -36,7 +36,7 @@ class PermissionsActivity : Activity() {
     /** 本次进程内是否已用 root 自动补齐过自身权限(仅一次, 幂等) */
     @Volatile private var rootAutoGranted = false
 
-    /** 后台实时探测 root 授权(不依赖进程级缓存, 用户去授权工具回来后能即时刷新);
+    /** 后台实时探测 root 授权(不依赖进程级缓存, 使用者去授权工具回来后能即时刷新);
      *  首次探测到已授权时用 root 静默补齐自身权限(尽力而为, 失败保持手动入口) */
     private fun probeRoot() {
         Thread {
@@ -79,7 +79,7 @@ class PermissionsActivity : Activity() {
         super.onResume()
         // 从系统设置页 / 系统授权弹窗返回后刷新状态
         refresh()
-        // 实时探测 root 授权(每次进入/返回都探测, 用户去授权工具回来后即时刷新)
+        // 实时探测 root 授权(每次进入/返回都探测, 使用者去授权工具回来后即时刷新)
         probeRoot()
     }
 

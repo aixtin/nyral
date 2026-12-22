@@ -93,7 +93,7 @@ object SecurityUi {
     /**
      * 通用确认申请(2026-10-13 弹窗底座泛化):
      * 共用确认队列/通道/超时, 按 template 决定壳渲染; decision 回调可替代默认票据签发。
-     * 返回: true=用户允许; false=用户拒绝/超时自动拒绝; null=无可用通道(主线程调用)。
+     * 返回: true=使用者允许; false=使用者拒绝/超时自动拒绝; null=无可用通道(主线程调用)。
      */
     @JvmStatic
     fun request(
@@ -140,7 +140,7 @@ object SecurityUi {
                 if (template == "question") R.string.ts_wait_question else R.string.ts_wait_gate
             )
         )
-        // 等待决策: 用户点 ✔/✘ (decide 触发 countDown) 或 2 分钟超时
+        // 等待决策: 使用者点 ✔/✘ (decide 触发 countDown) 或 2 分钟超时
         val done = try {
             req.latch.await(REQUEST_TIMEOUT_MS, TimeUnit.MILLISECONDS)
         } finally {
@@ -168,7 +168,7 @@ object SecurityUi {
         return request(ctx, tool = name, arg = arg, risk = risk, display = display, template = "tool_exec")
     }
 
-    /** 用户决策入口(气泡 ✔/✘ 按钮、通知 Action 回调; 任意线程可调) */
+    /** 使用者决策入口(气泡 ✔/✘ 按钮、通知 Action 回调; 任意线程可调) */
     @JvmStatic
     fun decide(ctx: Context, requestId: String, allowed: Boolean) {
         val req = pending[requestId] ?: return

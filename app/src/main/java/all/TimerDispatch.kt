@@ -4,7 +4,7 @@ import android.content.Context
 import io.github.aixtin.nyral.Diag as Log
 
 /**
- * 定时岗位投递闸门(2026-11-14, 第二批)。
+ * 任务投递闸门(2026-11-14, 第二批)。
  *
  * 解决问题 2「一天两次触发」: 闹钟被重复投递 / 提前投递时, 用"slot 归属 + 单行 UPDATE 原子占位"去重。
  * 原型 momoding: store.update(taskId){ 校验 + 计数 + 锚点前移 } 返回 null 即判重复投递, 重排但不执行。

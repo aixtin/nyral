@@ -1,6 +1,6 @@
 # Nyral · 开发者文档
 
-> 面向开源社区的开发者文档，与仓库根 README（面向用户）互补。本文档专注工程结构、构建发布、架构决策与模块说明。
+> 面向开源社区的开发者文档，与仓库根 README（面向使用者）互补。本文档专注工程结构、构建发布、架构决策与模块说明。
 
 ## 文档索引
 
@@ -201,7 +201,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ### 许可合规
 
-- 主许可 MIT；第三方成分与边界见根目录 `THIRD_PARTY_NOTICES.md`，`.github/ci/license-check.py` 里友盟与 junrar 是显式登记的已知例外。Termux 是 GPLv3 的独立应用，不进 APK，用户同意后才从上游下载原包并通过公开接口调用，边界在同一份声明里。
+- 主许可 MIT；第三方成分与边界见根目录 `THIRD_PARTY_NOTICES.md`，`.github/ci/license-check.py` 里友盟与 junrar 是显式登记的已知例外。Termux 是 GPLv3 的独立应用，不进 APK，使用者同意后才从上游下载原包并通过公开接口调用，边界在同一份声明里。
 - `rhino`（MPL-2.0）与 `junrar`（UnRAR freeware）属受限许可，声明随 jar 内嵌；junrar 仅用于解压。
 
 ---

@@ -40,7 +40,7 @@ internal fun LocalEngine.looksLikeToolFailure(s: String): Boolean =
 /** 工具结果包装(2026-10-10): 失败结果追加显式失败声明, 防模型把失败当成功继续瞎编 */
 internal fun LocalEngine.wrapToolResult(name: String, result: String): String =
     if (looksLikeToolFailure(result)) {
-        "$result\n\n【注意】工具 $name 未成功执行, 结果不可用。不要假设它成功了, 请根据情况自行补救或向用户如实说明。"
+        "$result\n\n【注意】工具 $name 未成功执行, 结果不可用。不要假设它成功了, 请根据情况自行补救或向使用者如实说明。"
     } else result
 
 /** 请求 messages 中是否含 video_url 内容块(视频直发降级判定用) */

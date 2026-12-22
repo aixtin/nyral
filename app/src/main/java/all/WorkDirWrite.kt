@@ -105,7 +105,7 @@ private fun workDirWriteWith(context: Context, name: String, subDir: String,
             if (!published) runCatching { resolver.delete(uri, null, null) }
         }
         // 2026-11-15: 落盘名校正。MediaProvider 可能按 MIME 补扩展名或冲突去重改名,
-        // 这里把 DISPLAY_NAME 强制改回规范化后的期望名, 保证用户看到的文件名可预期
+        // 这里把 DISPLAY_NAME 强制改回规范化后的期望名, 保证使用者看到的文件名可预期
         workDirRenameTo(resolver, uri, safeName, subDir)
         true
     } catch (e: Exception) {

@@ -10,7 +10,7 @@ import androidx.core.app.NotificationCompat
 /**
  * 投递被丢弃的可见提示(fix 2026-11-15)。
  *
- * 原先"闸门拦截 / task_id 非法"两条路径只写 Log, 用户侧只能看到那句无条件弹出的
+ * 原先"闸门拦截 / task_id 非法"两条路径只写 Log, 使用者侧只能看到那句无条件弹出的
  * 「已触发静默执行」Toast —— 于是"弹了提示但没执行"完全无法自查。这里补一条固定 id 的
  * 通知, 明确告知本次没有执行, 点击进主界面。
  */
@@ -66,7 +66,7 @@ internal fun TaskService.notifyOnceDue(ctx: Context, task: TimerTaskDb.Task, lat
     }
 }
 
-/** 定时岗位完成通知(2026-10-13): 静默执行完成后弹低重要性通知, 点击进主界面 */
+/** 任务完成通知(2026-10-13): 静默执行完成后弹低重要性通知, 点击进主界面 */
 internal fun TaskService.notifyTaskDone(ctx: Context, task: TimerTaskDb.Task, reply: String, catchUp: Boolean = false, manual: Boolean = false) {
     try {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -95,10 +95,10 @@ internal fun TaskService.notifyTaskDone(ctx: Context, task: TimerTaskDb.Task, re
 }
 
 /**
- * 定时岗位失败告警(2026-11-14 第五批)。
+ * 任务失败告警(2026-11-14 第五批)。
  *
  * 失败原因九成是环境问题(未配 API Key、自启动/精确闹钟被关、后台被限流), 所以点击直接进
- * 「定时岗位体检」而不是主界面 —— 让用户一眼看到哪一项没就绪, 而不是只看到一句失败原文。
+ * 「任务体检」而不是主界面 —— 让使用者一眼看到哪一项没就绪, 而不是只看到一句失败原文。
  * 固定 NOTIF_FAIL_ID: 连续失败只覆盖同一条通知, 不刷屏。
  */
 internal fun TaskService.notifyTaskFailed(ctx: Context, task: TimerTaskDb.Task, msg: String, catchUp: Boolean = false) {
@@ -133,7 +133,7 @@ internal fun TaskService.writeToSession(sessionId: Long, task: TimerTaskDb.Task,
     if (sessionId <= 0L) return
     try {
         val mdb = MemoryDb(this)
-        // fix(2026-11-15): 执行期间(可能长达十几分钟)用户也可能把会话删掉, 落库前再校验一次,
+        // fix(2026-11-15): 执行期间(可能长达十几分钟)使用者也可能把会话删掉, 落库前再校验一次,
         // 缺失就重建并回绑, 保证"任务跑过"一定有可见的会话与结果。
         var sid = sessionId
         if (!mdb.sessionExists(sid)) {

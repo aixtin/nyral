@@ -19,7 +19,7 @@ import java.io.File
 import java.io.FileOutputStream
 
 /**
- * 我的资料 — 点 AI 个性化页顶部用户头像进入的独立用户资料页。
+ * 我的资料 — 点 AI 个性化页顶部使用者头像进入的独立使用者资料页。
  * - 我的头像：居中大头像 + 名字（默认空，填了才显示）+ 提示，整块点击弹更换窗口
  *   （相册选图→裁剪→落盘，恢复默认在弹窗内，与 AI 个性化页同构）
  * - 我的名字 / 我的爱好：平面化输入框，保存按钮一并落盘
@@ -282,7 +282,7 @@ class UserProfileActivity : Activity() {
         }
     }
 
-    /** 更换用户头像对话框：相册选图（有自定义头像时附加恢复默认） */
+    /** 更换使用者头像对话框：相册选图（有自定义头像时附加恢复默认） */
     private fun showAvatarDialog() {
         val has = AvatarConfig.hasUserAvatar()
         val (dlg, box) = Ui.dialog(this, getString(R.string.persona_change_user))

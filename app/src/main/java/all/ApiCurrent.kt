@@ -77,7 +77,7 @@ internal fun apiConfigChatUrl(): String = apiConfigBaseUrl().trimEnd('/') + "/ch
 /**
  * 当前主配置的整套快照, 发请求的地方只许用它。
  * 先读当前 id、再取一次 providers 列表, 找到的那个 Provider 对象本身是原子的:
- * 读取途中用户切了模型, 拿到的也还是某一份完整配置, 不会地址是新厂商、钥匙是旧厂商。
+ * 读取途中使用者切了模型, 拿到的也还是某一份完整配置, 不会地址是新厂商、钥匙是旧厂商。
  * 上面 baseUrl()/apiKey()/model() 那几个单字段入口只剩界面展示在用, 别拿它们拼请求。
  */
 internal fun apiConfigSnapshot(): ModelSnapshot {
@@ -86,7 +86,7 @@ internal fun apiConfigSnapshot(): ModelSnapshot {
 }
 
 /** 保存某个 ApiConfig.Provider 的配置，可选设为当前。
- *  models 非 null 时表示用户从"拉取模型"多选得到的子模型集合，直接写入；为 null 时沿用编辑前逻辑
+ *  models 非 null 时表示使用者从"拉取模型"多选得到的子模型集合，直接写入；为 null 时沿用编辑前逻辑
  *  thinkingEffort 非 null 时覆盖思考强度档位；为 null 时保留原值
  *  capabilities 非 null 时覆盖供应商级能力；modelCaps 非 null 时覆盖模型级能力（手动模型逐模型勾选） */
 internal fun apiConfigSaveProvider(id: String, base: String, key: String, model: String, setAsCurrent: Boolean, models: List<String>? = null, thinkingEffort: String? = null, capabilities: Set<String>? = null, modelCaps: Map<String, Set<String>>? = null, authType: String? = null, authHeader: String? = null) {
@@ -118,7 +118,7 @@ internal fun apiConfigSaveProvider(id: String, base: String, key: String, model:
     }
     apiConfigSaveProviders(list)
     if (setAsCurrent) apiConfigSetCurrent(id)
-    // 用户存了配置就当"再试一次", 别让后台还被旧的 401 黑名单挡着
+    // 使用者存了配置就当"再试一次", 别让后台还被旧的 401 黑名单挡着
     BackgroundBackfill.onConfigSaved()
 }
 

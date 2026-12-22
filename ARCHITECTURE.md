@@ -23,7 +23,7 @@
 ```
 NyralApp.onCreate
   ├─ 崩溃文件落盘 / 冷启动导出 / ANR 心跳
-  └─ 友盟（用户同意隐私政策后）
+  └─ 友盟（使用者同意隐私政策后）
         │
 GuideActivity（guide_done=false）── 四步引导 ──▶ MainActivity
         │
@@ -100,7 +100,7 @@ ChatFlowController
 - **附件与产物**：`AttachmentRoute`（魔数分流）、`AttachmentMedia`、`AttachmentSender`（直发与降级）、`ArtifactStore` / `ArtifactViewer*`。
 - **定时任务**：`TimerTaskDb`、`TimerScheduler`（每日重复与一次性提醒共用一套触发解析，落库都是中文规范形）、`TimerDispatch`、`TimerBootJobService`、`TimerReconciler`（对账只报粗粒度结论）、`TimerRecovery`、`TimerRunsDb`、`TaskService`。
 - **Termux 与本机执行**：`ScriptEngine` 是唯一分流口，黑名单和确认在分流之前过完，两个后端共用同一套门禁。`RootSu` 管 root 的视野（`su -M` 全局视图，探一次记下来）；`TermuxShell` 管官方 RUN_COMMAND 通道、配置清单和看守脚本，`TermuxRoot` 管 root 桥（进环境、降回 Termux 身份），`TermuxChannel` 判断该走哪条、冷了怎么办，`TermuxSetup` 管现装与中断续走，`TermuxMirror` 管下载源探速和换源弹窗，`TermuxWatch` 与 `DownloadWatch` 是长命令和下载的看门狗。探速只有一套实现，现装和换源共用，免得同一个源在两个流程里测出两个说法。
-- **后台进程**：`BgProcs` 一份登记册加巡逻，执行层在命令返回时清自己的进程组。巡逻靠通道采样 `/proc/<pid>/stat`，通道冷了就跳过这一轮，不为巡逻去搅动用户的小窗。
+- **后台进程**：`BgProcs` 一份登记册加巡逻，执行层在命令返回时清自己的进程组。巡逻靠通道采样 `/proc/<pid>/stat`，通道冷了就跳过这一轮，不为巡逻去搅动使用者的小窗。
 - **安全**：`SecurityConfig`（三档门禁、票据、只读 SSH 判定）、`ToolExecutor.silentDenied`（静默预授权独立硬闸，排在档位前面）、`ScriptRefs`（命令引用的脚本文件，黑名单和确认框共用同一份识别）、`SecurityUi`（阻塞式确认底座，工具执行 / 建任务 / 提问 / 换源共用）、`SecurityConfirmReceiver`（通知确认）、审计类页面。
 - **MCP**：`McpClientManager`（Streamable HTTP 客户端）、`McpServer`（手机端只读服务）、`McpConfigStore`。
 - **调试**：`DebugServer` + `DebugHttp` + `DebugRoutes`（41 个 `/v1/*` 端点，其中 36 个有 Kotlin 对照路由表；仅 debug）。

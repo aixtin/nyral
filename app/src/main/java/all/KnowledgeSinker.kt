@@ -36,7 +36,7 @@ object KnowledgeSinker {
             try {
                 sinkOnce(app, sessionId, sessionBaseSeq, messages, toolTrace)
             } catch (t: Throwable) {
-                // 兜底: 任何异常不推进游标, 下轮自动重试; 绝不打扰用户
+                // 兜底: 任何异常不推进游标, 下轮自动重试; 绝不打扰使用者
                 Log.w(TAG, "sink failed, cursor not advanced, will retry next round", t)
             }
         }
@@ -105,7 +105,7 @@ object KnowledgeSinker {
                 Log.w(TAG, "image pool failed, continue without images", t)
             }
             // PDF 页快照(阶段3 2026-10-19): 本轮 pdf_page 工具引用过的页渲染 JPEG 进 kb_images/,
-            // 用户无需在 PDF 里翻页即可看到被引用的内容; 引用页随 AI 实际调用自动捕获
+            // 使用者无需在 PDF 里翻页即可看到被引用的内容; 引用页随 AI 实际调用自动捕获
             try {
                 val pdfDir = File(context.filesDir, "kb_images").apply { mkdirs() }
                 // 同一 PDF 同一页去重: AI 常先 text 失败再 image 重试, 只快照一次

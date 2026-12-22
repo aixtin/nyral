@@ -45,7 +45,7 @@ internal fun NyralApp.exportPendingCrashes() {
                     f.delete()
                 }
             }
-            // 2) 剩余源(上传失败/未尝试)导出副本到公共 Download/nyral_crash 供用户手动取, 不删源
+            // 2) 剩余源(上传失败/未尝试)导出副本到公共 Download/nyral_crash 供使用者手动取, 不删源
             files = dir.listFiles()?.filter { it.isFile && (it.name.startsWith("crash_") || it.name.startsWith("anr_") || it.name.startsWith("frame_")) && it.name.endsWith(".txt") } ?: return@Thread
             for (f in files) {
                 val key = "done_" + f.name
@@ -113,7 +113,7 @@ private fun NyralApp.uploadCrash(f: File, attempts: Int = 4): Boolean {
                 if (resp.code == 200) return true
                 // 服务端拒绝(401 token 不匹配 / 429 超配额): 原地重试无意义, 停止重试但【保留】本地日志——
                 // 2026-11-06 修正: 原实现遇 401 直接 delete, 一旦包内 token 与服务端不一致(如本地构建占位符),
-                // 用户崩溃证据被永久丢弃且无从排查; 现标记后跳过重试, 由下方导出流程留一份到 Download 供人工取回
+                // 使用者崩溃证据被永久丢弃且无从排查; 现标记后跳过重试, 由下方导出流程留一份到 Download 供人工取回
                 if (resp.code == 401 || resp.code == 429) {
                     LogStore.w("NyralApp", "崩溃上报被拒 HTTP " + resp.code + ", 保留本地副本: " + f.name)
                     getSharedPreferences("crash_export", Context.MODE_PRIVATE).edit()

@@ -101,7 +101,7 @@ internal class ChatAdapter(
         viewPool.clear()
     }
 
-    /** 追加单条(用户/系统/流式行): 同步维护外部列表 + submitList 增量 diff; onCommitted 在 diff 提交后回调 */
+    /** 追加单条(使用者/系统/流式行): 同步维护外部列表 + submitList 增量 diff; onCommitted 在 diff 提交后回调 */
     fun add(row: ChatRow, onCommitted: (() -> Unit)? = null) {
         rows.add(row)
         submitList(rows.toList()) { onCommitted?.invoke() }

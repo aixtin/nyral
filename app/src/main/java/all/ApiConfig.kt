@@ -6,7 +6,7 @@ import org.json.JSONObject
 
 /**
  * API 公共配置（动态，多 Provider 独立存储）。
- * - 每个供应商（预设 3 个 + 用户自定义 N 个）单独保存自己的 base/key/model
+ * - 每个供应商（预设 3 个 + 使用者自定义 N 个）单独保存自己的 base/key/model
  * - 当前使用的供应商单独标记 current_provider
  * - 列表持久化为 JSON（providers_json），兼容旧版单配置字段（首次读取兜底）
  * - 注意：所有读取入口都必须先调用 init(context)（每个 Activity onCreate 调用）
@@ -51,7 +51,7 @@ object ApiConfig {
         val selectedModel: String = "",
         /** 思考强度档位（THINK_*），按供应商级存储、按当前模型动态映射 */
         val thinkingEffort: String = THINK_AUTO,
-        /** 模型能力集合（CAP_*）；预设=内置表，自定义=用户勾选（供应商级兜底） */
+        /** 模型能力集合（CAP_*）；预设=内置表，自定义=使用者勾选（供应商级兜底） */
         val capabilities: Set<String> = emptySet(),
         /** 模型级能力：模型名 → CAP_* 集合；手动模型每个子模型独立勾选，预设不存（动态查表） */
         val modelCaps: Map<String, Set<String>> = emptyMap(),
@@ -79,7 +79,7 @@ object ApiConfig {
 
     internal fun prefs(): SharedPreferences? = app?.getSharedPreferences(PREF, Context.MODE_PRIVATE)
 
-    // 预设仅提供 base/model 骨架，不预置子模型列表：子模型必须由用户显式"拉取"或手动添加后才会出现，
+    // 预设仅提供 base/model 骨架，不预置子模型列表：子模型必须由使用者显式"拉取"或手动添加后才会出现，
     // 这样清除数据后模型列表随持久化数据一起消失，不会由兜底预设"复活"
     internal val PRESETS = listOf(
         Provider("deepseek", "DeepSeek", "https://api.deepseek.com/v1", "deepseek-v4-pro"),
@@ -99,7 +99,7 @@ object ApiConfig {
 
     fun guessModelCaps(model: String): Set<String> = apiConfigGuessModelCaps(model)
 
-    /** 全部 Provider（预设 + 自定义），带用户已保存的 base/key/model */
+    /** 全部 Provider（预设 + 自定义），带使用者已保存的 base/key/model */
     fun providers(): List<Provider> = apiConfigProviders()
 
     /** 新增自定义 Provider，返回新 id；models 为拉取多选的子模型集合（可为空） */

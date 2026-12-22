@@ -9,7 +9,7 @@ import java.util.Locale
 
 /**
  * 删除审计存储(2026-11-04):
- * 记录附件删除前的文件快照, AI 可读、用户不可删、仅属文件管理器私有目录(files/audit/)。
+ * 记录附件删除前的文件快照, AI 可读、使用者不可删、仅属文件管理器私有目录(files/audit/)。
  * 独立于 SecurityConfig.audit(那是安全决策审计, 这里是文件删除审计)。
  * 存储: JSON Lines 追加写, 有界保留最近 MAX_ENTRIES 条。
  */
@@ -62,7 +62,7 @@ object FileAuditStore {
         val all = read(context)
         val n = if (limit <= 0) all.size else minOf(limit, all.size)
         val sb = StringBuilder()
-        sb.append("共 ${all.size} 条删除审计记录(仅文件管理器私有目录, 用户不可删); 以下为最近 $n 条:\n")
+        sb.append("共 ${all.size} 条删除审计记录(仅文件管理器私有目录, 使用者不可删); 以下为最近 $n 条:\n")
         all.take(n).forEachIndexed { idx, e ->
             val ts = SimpleDateFormat("MM-dd HH:mm:ss", Locale.getDefault()).format(Date(e.optLong("ts", 0)))
             sb.append("[${idx + 1}] ${ts} 删除: ")

@@ -13,8 +13,8 @@ import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 
 /**
- * 定时岗位保活前台服务(2026-10-11):
- * 存在任意启用中的定时任务时运行, 常驻通知"定时岗位运行中"将进程钉在前台(FGS),
+ * 任务保活前台服务(2026-10-11):
+ * 存在任意启用中的定时任务时运行, 常驻通知"任务运行中"将进程钉在前台(FGS),
  * 配合「耗电无限制(准点) + 自启动/pending alarm(兜底复活)」组成保活三件套:
  * FGS 负责"进程压根不被杀/不被速冻", 触发时任务已在进程中直接执行。
  * 仅当定时任务全部停用/删除时停止; 服务被系统意外重启(START_STICKY)时自动复检自停。
@@ -45,7 +45,7 @@ class TimerKeepAliveService : Service() {
                 false
             }
             // 第四批(2026-11-14): 常驻保活降级为可关开关。默认仍开(沿用旧行为, 不引入可靠性回归),
-            // 但用户可在"定时岗位体检"页关掉 —— 对每日 1~2 次的任务它是净负担(占通知位 + 常驻内存)
+            // 但使用者可在"任务体检"页关掉 —— 对每日 1~2 次的任务它是净负担(占通知位 + 常驻内存)
             if (hasEnabled && keepAliveEnabled(context)) start(context) else stop(context)
         }
 

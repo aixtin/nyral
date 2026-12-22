@@ -11,7 +11,7 @@ import android.widget.TextView
 import android.widget.Toast
 
 /**
- * 定时岗位三页(列表 / 详情 / 编辑)共用的交互与文案(2026-11-14)。
+ * 任务三页(列表 / 详情 / 编辑)共用的交互与文案(2026-11-14)。
  *
  * 抽出来的原因: "立即执行 / 启停 / 删除 / 能力授权"原本只有列表页一份私有实现,
  * 新加的详情页和编辑页都要用 —— 复制一份就会出现"改了列表忘了详情"的双份逻辑,
@@ -146,7 +146,7 @@ object TimerTaskUi {
             .format(java.util.Date(ts))
 
     /** 下次运行的可读时间: 今天/明天用相对词, 更远的日期带 MM-dd(卡片一行放得下)。
-     *  只写 HH:mm 会让"每天 09:00"的任务在 10:00 时仍显示 09:00, 用户误以为马上要跑。 */
+     *  只写 HH:mm 会让"每天 09:00"的任务在 10:00 时仍显示 09:00, 使用者误以为马上要跑。 */
     fun nextHhmm(ctx: Context, t: TimerTaskDb.Task): String {
         val at = TimerScheduler.nextRunAt(t.cronDesc)
         if (at <= 0L) return "—"

@@ -46,7 +46,7 @@ internal fun GuideActivity.buildStep2(c: LinearLayout, bottom: LinearLayout) {
         setSingleLine(true)
         background = fieldBg()
         setPadding(dp(14), dp(13), dp(14), dp(13))
-        // 显示明文: Key 需要用户自己核对是否粘全, 打码反而制造"不知道错在哪"
+        // 显示明文: Key 需要使用者自己核对是否粘全, 打码反而制造"不知道错在哪"
         inputType = android.text.InputType.TYPE_CLASS_TEXT or
             android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
         imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
@@ -58,7 +58,7 @@ internal fun GuideActivity.buildStep2(c: LinearLayout, bottom: LinearLayout) {
                 val k = s?.toString()?.trim().orEmpty()
                 if (k == pendingKeys[p.id].orEmpty()) return
                 pendingKeys[p.id] = k
-                // Key 变了, 之前拉到的模型列表就不再可信, 重置模型行等用户重新拉取
+                // Key 变了, 之前拉到的模型列表就不再可信, 重置模型行等使用者重新拉取
                 fetchedModelsMap.remove(p.id)
                 selectedModels.remove(p.id)
                 modelInput?.text = getString(R.string.guide_model_placeholder)

@@ -36,7 +36,7 @@ internal fun MainActivity.closeAllInlineDrawers(): Boolean {
 /**
  * 右缘 32dp 让位双击开浏览器: 点击落在双击触发区时不响应(2026-12-09 修 7bf6fd7 回归——
  * 思考行/工具行点击改弹底部「查看过程」面板后, 面板属 BrowserSlideController 双击让位判断里的弹层,
- * 第一击开面板、第二击让位, 右缘双击永远开不出浏览器; 按用户 2026-12-07 提出的方案, 触发区留给双击手势)
+ * 第一击开面板、第二击让位, 右缘双击永远开不出浏览器; 按使用者 2026-12-07 提出的方案, 触发区留给双击手势)
  */
 internal fun View.clickYieldingBrowserEdge(host: MainActivity, onClick: () -> Unit) {
     val edgePx = host.dp(BrowserSlideController.EDGE_DP)

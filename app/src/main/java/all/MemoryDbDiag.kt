@@ -26,7 +26,7 @@ internal fun MemoryDb.sessionTitleOf(id: Long): String? {
     }
 }
 
-/** 会话是否真实存在(fix 2026-11-15): 定时任务绑定会话被用户删除后 session_id 会悬空, 需据此自愈重建 */
+/** 会话是否真实存在(fix 2026-11-15): 定时任务绑定会话被使用者删除后 session_id 会悬空, 需据此自愈重建 */
 internal fun MemoryDb.sessionExists(id: Long): Boolean {
     if (id <= 0L) return false
     lock.withLock {

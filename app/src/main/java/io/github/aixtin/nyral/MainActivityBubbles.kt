@@ -14,10 +14,10 @@ import androidx.media3.ui.PlayerView
 import android.widget.LinearLayout
 import android.widget.TextView
 import java.lang.ref.WeakReference
-/** 生成一条消息气泡 View (用户右深色 / AI 左浅色) */
+/** 生成一条消息气泡 View (使用者右深色 / AI 左浅色) */
 internal fun MainActivity.bubble(content: String, isUser: Boolean): View {
     val maxW = chatMaxW()
-    // Agent 模式用户右气泡最大宽=chatBox内容宽(屏宽-左右padding 12dp*2), 与AI同为全屏幅宽且左右对称;
+    // Agent 模式使用者右气泡最大宽=chatBox内容宽(屏宽-左右padding 12dp*2), 与AI同为全屏幅宽且左右对称;
     // 不可用全屏w: 全屏w+END右对齐且可用区<气泡宽时左边缘偏移为负→左边越出屏幕
     val userMaxW = if (ModeConfig.chatMode()) maxW else (maxW - dp(24)).coerceAtLeast(dp(120))
     // 专门表情气泡(微信式96dp小图贴边): 表情库项统一入口, 优先于视频/图片链路;
@@ -85,7 +85,7 @@ internal fun MainActivity.bubble(content: String, isUser: Boolean): View {
         maxWidth = if (isUser) userMaxW else maxW
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            // 用户气泡>60字符固定宽, 短文本自适应; 文件卡片始终自适应(由 maxWidth 负责超宽省略);
+            // 使用者气泡>60字符固定宽, 短文本自适应; 文件卡片始终自适应(由 maxWidth 负责超宽省略);
             // AI 气泡始终自适应(与流式路径一致, 短内容收窄, 长内容由 maxWidth 封顶)
             // 纯图片/纯视频气泡(edgeImage): 必须 WRAP_CONTENT —— 宽度由图片 span 决定,
             // 否则长文件名(content>60)触发 maxW 固定宽, 图片 span 在 TextView 内默认左对齐,
@@ -151,12 +151,12 @@ internal fun MainActivity.aiAvatar(): TextView = TextView(this@aiAvatar).apply {
     }
 }
 
-/** 用户头像: 圆形蓝底"A"(对外昵称 atin 首字母), 聊天模式用户消息右侧并排; 点击进入我的资料(与AI头像平级) */
+/** 使用者头像: 圆形蓝底"A"(对外昵称 atin 首字母), 聊天模式使用者消息右侧并排; 点击进入我的资料(与AI头像平级) */
 internal fun MainActivity.userAvatar(): TextView = TextView(this@userAvatar).apply {
     tag = AVATAR_USER_TAG
     bindAvatar(this, isAi = false)
     layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
-    // 点击用户头像进入我的资料（UserProfileActivity），与点 AI 头像进 AI 个性化对称
+    // 点击使用者头像进入我的资料（UserProfileActivity），与点 AI 头像进 AI 个性化对称
     setOnClickListener {
         startActivity(Intent(this@userAvatar, UserProfileActivity::class.java))
     }
@@ -178,7 +178,7 @@ internal fun MainActivity.bindAvatar(v: TextView, isAi: Boolean, sizePx: Int = d
     }
 }
 
-/** 聊天模式: 混合形态(D2b)——用户消息右侧气泡+头像居右, AI 消息行式通栏+头像居左; Agent 模式原样返回 */
+/** 聊天模式: 混合形态(D2b)——使用者消息右侧气泡+头像居右, AI 消息行式通栏+头像居左; Agent 模式原样返回 */
 internal fun MainActivity.chatWrap(content: View, isUser: Boolean): View {
     if (!ModeConfig.chatMode()) return content
     val row = LinearLayout(this).apply {
@@ -188,7 +188,7 @@ internal fun MainActivity.chatWrap(content: View, isUser: Boolean): View {
         // 禁用 baseline 对齐: 气泡与头像均为 TextView, 默认会按文字基线对齐,
         // 导致无文本头像被下推, 短气泡时头像底部超出行边界被裁剪(下边缺角)
         isBaselineAligned = false
-        // 用户气泡右对齐, AI 行式左对齐; 头像固定顶部
+        // 使用者气泡右对齐, AI 行式左对齐; 头像固定顶部
         gravity = if (isUser) (Gravity.END or Gravity.TOP) else (Gravity.START or Gravity.TOP)
         val lp = content.layoutParams as? LinearLayout.LayoutParams
         layoutParams = LinearLayout.LayoutParams(

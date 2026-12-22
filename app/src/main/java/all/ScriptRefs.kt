@@ -6,17 +6,17 @@ import java.io.File
 /**
  * 命令里引用的脚本文件(2026-12-21): 模型实证了把被拦命令写进 py.sh 再 `sh py.sh`
  * 就能绕过危险拦截, 确认框也只看见文件名。这层把常见形态里被执行的脚本文件认出来,
- * 让黑名单连文件内容一起过、确认框把内容亮给用户。
+ * 让黑名单连文件内容一起过、确认框把内容亮给使用者。
  *
  * 认的形态: sh/bash/zsh/dash/ksh [选项] 文件、. 文件、source 文件、python3/node/perl/ruby/php 文件、
  * ./文件 与 /路径/文件 直接执行、sh < 文件、exec/command/env 前缀、cd 目录 && 后面的相对路径、
  * F=路径; sh $F 这类简单赋值。脚本里再引用脚本跟两层。
  *
  * 认不全是必然的(shell 是图灵完备的): 下载完现跑、变量拼路径、eval 拼字符串都追不到。
- * 所以这层定位是堵住日常形态 + 让确认框诚实, 不是号称无漏; 真正的闸仍是用户确认。
+ * 所以这层定位是堵住日常形态 + 让确认框诚实, 不是号称无漏; 真正的闸仍是使用者确认。
  * 读不到的文件不硬拦: 这条命令里现写的(heredoc, 内容就在命令文本里、已经过筛)、
  * Termux 私有目录 ~/x.sh(Nyral 读不到属正常)都会读不到, 硬拦会把正常活儿逼向更隐蔽的写法。
- * 读不到就在确认框明确标「内容没读到, 你批的是一个没看过内容的文件」, 决定权交用户。
+ * 读不到就在确认框明确标「内容没读到, 你批的是一个没看过内容的文件」, 决定权交使用者。
  */
 internal object ScriptRefs {
     /** 一条命令最多追几个文件、每个最多读多少: 防确认框/内存被超大文件撑爆 */
@@ -35,7 +35,7 @@ internal object ScriptRefs {
     private const val TERMUX_HOME = "/data/data/com.termux/files/home"
     private const val TERMUX_PREFIX = "/data/data/com.termux/files/usr"
 
-    /** 没读到的原因只记种类, 话到确认框再按界面语言说——这层不该决定用户看哪种语言。 */
+    /** 没读到的原因只记种类, 话到确认框再按界面语言说——这层不该决定使用者看哪种语言。 */
     internal enum class Why { VARIABLE, BINARY, NO_PERMISSION, PRIVATE, MISSING }
 
     /** 一个被引用脚本的解析结果。content=null 就是没读到, why 说清是哪种没读到。 */

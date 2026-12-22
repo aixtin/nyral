@@ -132,7 +132,7 @@ internal fun MainActivity.setupRootLayout() {
         setPadding(dp(2), dp(2), dp(2), dp(2))
         setOnClickListener { openDrawer() }
         setOnLongClickListener {
-            // 头像属于 AI 侧, 长按进 AI 人设页(用户头像在侧栏个人资料里)
+            // 头像属于 AI 侧, 长按进 AI 人设页(使用者头像在侧栏个人资料里)
             startActivity(Intent(this@setupRootLayout, PersonalityActivity::class.java))
             true
         }
@@ -279,7 +279,7 @@ internal fun MainActivity.setupChatList() {
         adapter = chatAdapter
         setPadding(dp(Ui.SP3), dp(Ui.SP3), dp(Ui.SP3), dp(30))
         // 底部让位区(padding)不透画: 消息滚过底栏上缘即被裁掉, 与顶栏一致——
-        // 栏透明(alpha/毛玻璃)时消息不再透出底栏与文字图标叠画(2026-11-29 用户反馈)
+        // 栏透明(alpha/毛玻璃)时消息不再透出底栏与文字图标叠画(2026-11-29 使用者反馈)
         clipToPadding = true
         clipChildren = false   // item 气泡阴影不被列表裁剪
         overScrollMode = View.OVER_SCROLL_ALWAYS
@@ -291,14 +291,14 @@ internal fun MainActivity.setupChatList() {
         // 清不掉——打字机停半截、收尾揭示与自动滚动全部挂死(真机取证 12-12 16:58 卡 797/811 近两小时)。
         // 冻结改由 NyralRecyclerView.dispatchTouchEvent 记录的 fingerDown 驱动(松手自动恢复),
         // 上翻阅读标记由下方 onScrollStateChanged 的 DRAGGING 置位(只有真拖动才进入该状态)。
-        // 用户滚回底部附近时恢复自动追底(上翻阅读仅在离开底部期间让位, 复活旧 ScrollView 版 scrollUserScrolled 语义)
+        // 使用者滚回底部附近时恢复自动追底(上翻阅读仅在离开底部期间让位, 复活旧 ScrollView 版 scrollUserScrolled 语义)
         addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            // fix6: Telegram 式拖动列表时收起键盘(用户翻阅历史意图明确), 文字保留不清空
+            // fix6: Telegram 式拖动列表时收起键盘(使用者翻阅历史意图明确), 文字保留不清空
             override fun onScrollStateChanged(rv: RecyclerView, newState: Int) {
                 // QQ 式滚动暂停: 滚动起即暂停所有内嵌播放器(冻结帧停解码省资源),
                 // 松手先"原地恢复"在屏播放器(不重建不从头重播), 再错峰补建无播放器的视频行。
                 // 此前松手无条件 notify 所有可见视频行——连正在播的行也整行重建 → 从头重播闪变
-                // + 整行重绑卡顿(09-19 用户反馈"概率性播放、卡顿依旧"主因之一)
+                // + 整行重绑卡顿(09-19 使用者反馈"概率性播放、卡顿依旧"主因之一)
                 val wasScrolling = sScrolling
                 sScrolling = newState != RecyclerView.SCROLL_STATE_IDLE
                 if (sScrolling && !wasScrolling) {
@@ -314,7 +314,7 @@ internal fun MainActivity.setupChatList() {
                     // 上翻阅读标记(2026-12-12): 只有真的拖动列表才进入 DRAGGING, 比 OnTouchListener
                     // 的 MOVE 判据可靠——后者会在气泡消费按下时收到"无 DOWN 的 MOVE", 拿陈旧坐标误判
                     scrollUserScrolled = true
-                    scrollLog("DRAGGING -> scrollUserScrolled=true(用户拖动, 自动跟随让位)")
+                    scrollLog("DRAGGING -> scrollUserScrolled=true(使用者拖动, 自动跟随让位)")
                     // 静态上滑时刷新一键到底显隐(09-24): 输出中按钮隐藏后, 显隐刷新只剩
                     // 输出中的高频调用点, 静态滚动后无人调 -> 按钮永远不出现
                     updateJumpFab()
@@ -334,7 +334,7 @@ internal fun MainActivity.setupChatList() {
                 }
             }
             override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
-                // 用户再次滑动(2026-12-07): 清自动隐藏标记, 按钮重现并重新定时;
+                // 使用者再次滑动(2026-12-07): 清自动隐藏标记, 按钮重现并重新定时;
                 // 无滑动 1.5s 后再消失(程序滚动同样重现, 静止后照常定时隐藏)
                 if (dy != 0 && jumpFabAutoHidden) {
                     jumpFabAutoHidden = false
@@ -348,7 +348,7 @@ internal fun MainActivity.setupChatList() {
                     chatArea.post { if (statusDropPanel != null) dismissStatusDrop(false) }
                 }
                 // FAB 显隐兜底(09-24): 显隐刷新点不全(视口冻结恢复等程序滚动后无人调),
-                // 每帧轻量比对期望态, 不一致才刷新(程序/用户滚动全覆盖)
+                // 每帧轻量比对期望态, 不一致才刷新(程序/使用者滚动全覆盖)
                 val fabV = jumpFab
                 if (fabV != null && (fabV.visibility == View.VISIBLE) !=
                     (!session.aiBusy &&

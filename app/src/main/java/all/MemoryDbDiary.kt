@@ -14,13 +14,13 @@ internal fun MemoryDb.ensureDiaryPages(db: SQLiteDatabase) {
             "title TEXT NOT NULL DEFAULT ''," +     // 目录标题
             "prose TEXT NOT NULL DEFAULT '[]'," +   // JSON 数组, 每项一段第一人称散文
             "daylog TEXT NOT NULL DEFAULT '[]'," +  // JSON 数组, 每项 {"t":"HH:MM","text":"..."}
-            "final INTEGER NOT NULL DEFAULT 0," +   // v17: 用户编辑过=定稿, 重写跳过
+            "final INTEGER NOT NULL DEFAULT 0," +   // v17: 使用者编辑过=定稿, 重写跳过
             "updated_at INTEGER NOT NULL DEFAULT 0)"
     )
     ensureDiarySkip(db)
 }
 
-/** v17: diary_skip 表(用户删过页的日期, 重写永不再生) */
+/** v17: diary_skip 表(使用者删过页的日期, 重写永不再生) */
 internal fun MemoryDb.ensureDiarySkip(db: SQLiteDatabase) {
     db.execSQL("CREATE TABLE IF NOT EXISTS diary_skip (date TEXT PRIMARY KEY)")
 }
@@ -41,11 +41,11 @@ internal fun MemoryDb.ensureDiaryFinal(db: SQLiteDatabase) {
 
 /** v16: diary_pages 读写(纯派生物, 可随时从 memory 表重建) */
 
-/** 日记页: date=yyyy-MM-dd, prose=散文段落数组, daylog=时间线条目, final=用户定稿 */
+/** 日记页: date=yyyy-MM-dd, prose=散文段落数组, daylog=时间线条目, final=使用者定稿 */
 data class DiaryLog(val t: String, val text: String)
 data class DiaryPage(val date: String, val title: String, val prose: List<String>, val daylog: List<DiaryLog>, val final: Boolean, val updatedAt: Long)
 
-/** 有记忆但日记缺失或过期的日期(升序); 定稿页跳过, 用户删过页的日期永不再生 */
+/** 有记忆但日记缺失或过期的日期(升序); 定稿页跳过, 使用者删过页的日期永不再生 */
 internal fun MemoryDb.staleDiaryDates(): List<String> = lock.withLock {
         readableDatabase.rawQuery(
             "SELECT m.d FROM (SELECT date(ts/1000,'unixepoch','localtime') AS d, MAX(ts) AS max_ts FROM memory GROUP BY d) m " +
@@ -102,7 +102,7 @@ internal fun MemoryDb.upsertDiaryPage(date: String, title: String, proseJson: St
     upsertDiaryPageInternal(date, title, proseJson, daylogJson, final = false)
 }
 
-/** 用户编辑保存: 定稿页, 重写跳过 */
+/** 使用者编辑保存: 定稿页, 重写跳过 */
 internal fun MemoryDb.saveDiaryPageFinal(date: String, title: String, proseJson: String, daylogJson: String) {
     upsertDiaryPageInternal(date, title, proseJson, daylogJson, final = true)
 }

@@ -84,7 +84,7 @@ internal fun GuideActivity.doneWithCheck(p: ApiConfig.Provider, key: String) {
     }.start()
 }
 
-/** 连接成功：只落库当前选中模型（打分最优或用户替换），不带多余模型 */
+/** 连接成功：只落库当前选中模型（打分最优或使用者替换），不带多余模型 */
 internal fun GuideActivity.saveAndFinish(p: ApiConfig.Provider, key: String, models: List<String>) {
     val model = selectedModels[p.id] ?: models.firstOrNull() ?: p.defaultModel
     ApiConfig.saveProvider(p.id, p.defaultBase, key, model, true, models = listOf(model))
@@ -258,7 +258,7 @@ internal fun GuideActivity.showGuideModelPicker(models: List<String>) {
 }
 
 /** 结束引导：标记已完成，直接进 App（完成页与权限屏均已删除）。
- *  她第一句话在聊天页等用户，不做预览页；权限改到干活时再要，
+ *  她第一句话在聊天页等使用者，不做预览页；权限改到干活时再要，
  *  first_run_perms_done 一并标记，避免进主界面后旧强制引导再轰炸权限。 */
 internal fun GuideActivity.finishGuide() {
     prefs().edit()

@@ -29,7 +29,7 @@ internal fun BrowserPage.initRootUi() {
         // web 懒创建: 不在此处 addView, 由 createWeb() 首次构造时插到索引 0
         addView(highlight, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
-        // 底部中央"接管"按钮: 交还用户直接点验证码
+        // 底部中央"接管"按钮: 交还使用者直接点验证码
         takeover = TextView(act).apply {
             text = act.getString(R.string.br_takeover)
             textSize = 13f

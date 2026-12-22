@@ -3,7 +3,7 @@
 """
 Nyral nightly 性能采样 (2026-10-06)
 覆盖决策②可自动化部分: 冷启动耗时 / 内存峰值 / DebugServer 接口延迟
-SSH 握手延迟与记忆召回延迟依赖真机用户配置(VPS/记忆库), 留发版前真机手动采样, 见 README 备注。
+SSH 握手延迟与记忆召回延迟依赖真机使用者配置(VPS/记忆库), 留发版前真机手动采样, 见 README 备注。
 
 用法:
   python3 nightly_perf.py --emulator       # CI 模拟器 (emulator-5554)
@@ -136,7 +136,7 @@ def main():
         "cold_start_samples_ms": starts,
         "mem_pss_kb": pss_kb,
         "debug_state_ms": state_ms,
-        "note": "SSH握手/记忆召回延迟需真机用户配置, 发版前手动采样",
+        "note": "SSH握手/记忆召回延迟需真机使用者配置, 发版前手动采样",
     }
     print("\n========== 性能采样结果 ==========")
     for k, v in result.items():

@@ -17,7 +17,7 @@ import java.util.Locale
 
 /**
  * 删除审计页(2026-11-04):
- * 只读展示 FileAuditStore 记录的附件删除快照; 无任何删除/编辑入口, 用户不可删。
+ * 只读展示 FileAuditStore 记录的附件删除快照; 无任何删除/编辑入口, 使用者不可删。
  * 入口: 文件管理页标题栏右侧「日志」。
  */
 class FileAuditActivity : Activity() {

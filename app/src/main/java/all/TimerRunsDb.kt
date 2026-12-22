@@ -3,7 +3,7 @@ package io.github.aixtin.nyral
 import android.database.sqlite.SQLiteDatabase
 import kotlin.concurrent.withLock
 
-/** 定时岗位执行台账（timer_runs 表）读写（TimerTaskDb 扩展）。 */
+/** 任务执行台账（timer_runs 表）读写（TimerTaskDb 扩展）。 */
 
 internal fun TimerTaskDb.createRunsTable(db: SQLiteDatabase) {
     db.execSQL(

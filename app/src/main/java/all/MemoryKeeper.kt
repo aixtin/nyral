@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * MemoryKeeper: 会话归档器(记忆管家)。
- * 独立后台线程整理记忆, 与主 AI 对话完全隔离, 用户无感。
+ * 独立后台线程整理记忆, 与主 AI 对话完全隔离, 使用者无感。
  *
  * 架构(2026-08-24 重写):
  *  - 短期: 当前会话在内存窗口(主AI buildHistory 最近N条)
@@ -87,7 +87,7 @@ object MemoryKeeper {
     fun push(role: String, content: String, sessionId: Long? = null, msgNo: Int? = null) {
         if (!::db.isInitialized) return
         db.addPending(role, content, sessionId, msgNo)
-        // 用户明确表达"记住"意图时立即归档, 不等攒够阈值/空闲超时
+        // 使用者明确表达"记住"意图时立即归档, 不等攒够阈值/空闲超时
         maybeArchive(force = role == "user" && content.contains("记住"))
     }
 
@@ -211,7 +211,7 @@ object MemoryKeeper {
      */
     private fun runBackfillRound(trigger: String) {
         if (BackgroundBackfill.isPaused()) {
-            LogStore.i(LogStore.MEM, "后台补写跳过($trigger): 用户已暂停历史补写")
+            LogStore.i(LogStore.MEM, "后台补写跳过($trigger): 使用者已暂停历史补写")
             return
         }
         if (BackgroundBackfill.isTooSoon(lastBackfillEndedAt, System.currentTimeMillis())) {

@@ -12,7 +12,7 @@ import io.github.aixtin.nyral.Diag as Log
  * persisted 周期 Job(15min, 2026-11-10): 唯一不依赖 BOOT_COMPLETED 广播投递的重排兜底。
  *
  * 时序推演(一加重启场景): 广播被 ColorOS BootPressureHolder 压住 -> TimerBootReceiver 不跑;
- * 用户不点开 App -> NyralApp.onCreate 也不跑; 于是 L1/L2 双双失效, 只剩这一层。
+ * 使用者不点开 App -> NyralApp.onCreate 也不跑; 于是 L1/L2 双双失效, 只剩这一层。
  * JobInfo.setPersisted(true) 的 job 由 system_server 的 JobScheduler 在重启后自行恢复,
  * 厂商拦的是广播投递, 拦不住 job 恢复。
  */

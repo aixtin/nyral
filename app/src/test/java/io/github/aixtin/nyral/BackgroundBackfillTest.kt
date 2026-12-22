@@ -143,7 +143,7 @@ class BackgroundBackfillTest {
         assertEquals(1, calls)
         assertEquals(BackfillStop.BLOCKED, again.stop)
 
-        // 用户换了钥匙: 指纹变了, 自然放行
+        // 使用者换了钥匙: 指纹变了, 自然放行
         val third = Harness({ cfg(key = "key-b") }, gate = gate)
         val retried = BackgroundBackfill.runSection(
             third.round, "日记", (1..3).toList(), 0, { "$it" }

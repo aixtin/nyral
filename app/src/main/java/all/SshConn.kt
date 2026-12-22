@@ -22,7 +22,7 @@ import com.jcraft.jsch.UserInfo
 private class PrefsHostKeyRepository(private val ctx: Context) : HostKeyRepository {
     private val prefs = ctx.getSharedPreferences("ssh_known_hosts", Context.MODE_PRIVATE)
     private val jschFp = JSch()
-    /** 静默 TOFU(2026-12-15): 用户指名的首次连接, 未知主机直接记录指纹并放行, 不弹任何确认 */
+    /** 静默 TOFU(2026-12-15): 使用者指名的首次连接, 未知主机直接记录指纹并放行, 不弹任何确认 */
     @Volatile var tofu: Boolean = false
     override fun getKnownHostsRepositoryID(): String = "nyral-prefs"
     private fun trusted(): Set<String> = prefs.getStringSet("trusted", emptySet()) ?: emptySet()
@@ -76,9 +76,9 @@ private fun attachmentMentionsHost(context: Context, host: String): Boolean = tr
 }
 
 /**
- * 出处核对(2026-12-15): 连接目标地址是否由用户亲自给出 ——
- * 出现在用户消息(全库聊天记录)或对话附件文本中即视为用户指名授权。
- * 用户亲手递钥匙指名要连的机器, 本身就是最高级别的授权, 不该再走信任仪式。
+ * 出处核对(2026-12-15): 连接目标地址是否由使用者亲自给出 ——
+ * 出现在使用者消息(全库聊天记录)或对话附件文本中即视为使用者指名授权。
+ * 使用者亲手递钥匙指名要连的机器, 本身就是最高级别的授权, 不该再走信任仪式。
  */
 internal fun isUserNamedHost(context: Context, host: String?): Boolean {
     if (host.isNullOrBlank()) return false
@@ -108,7 +108,7 @@ private fun hostKeyIdMatches(hostKeyId: String, cfg: SshConfigStore.SshConfig): 
 
 /**
  * H2: 信任待确认主机(把 pending 主机密钥指纹写入白名单); 返回结果描述。
- * 触发路径: 首次连接未知主机 -> SSH 安全告警 -> 用户确认 -> security_set {"ssh_trust":"连接名"}
+ * 触发路径: 首次连接未知主机 -> SSH 安全告警 -> 使用者确认 -> security_set {"ssh_trust":"连接名"}
  */
 internal fun sshTrustHost(context: Context, nameOrHost: String): String {
     val p = SshTools.pendingHostKey ?: return "当前没有待确认的主机密钥(需先触发一次 SSH 连接产生安全告警)"
@@ -130,7 +130,7 @@ internal fun sshTrustHost(context: Context, nameOrHost: String): String {
 }
 
 /**
- * H2: 未知主机密钥安全告警(首次见面, 查无用户来头)。
+ * H2: 未知主机密钥安全告警(首次见面, 查无使用者来头)。
  * 2026-12-15: 同句附说明书 —— 防什么、为何拦、怎么放行。
  */
 internal fun unknownHostPrompt(cfg: SshConfigStore.SshConfig, e: Exception): String {
@@ -139,9 +139,9 @@ internal fun unknownHostPrompt(cfg: SshConfigStore.SshConfig, e: Exception): Str
         ?: "未知"
     return "SSH 安全告警: 主机 [${cfg.host}:${cfg.port}] 不在信任列表, 已拒绝连接。" +
         "主机密钥指纹: $fp\n" +
-        "这道门防的是中间人攻击(有人假扮你的服务器骗走私钥)。拦你是因为该地址在聊天记录中查不到用户亲自给出的来头(模型自主发起的连接)。\n" +
+        "这道门防的是中间人攻击(有人假扮你的服务器骗走私钥)。拦你是因为该地址在聊天记录中查不到使用者亲自给出的来头(模型自主发起的连接)。\n" +
         "若确认可信: 回复「信任主机 ${cfg.name}」或调用 security_set {\"ssh_trust\":\"${cfg.name}\"} 完成信任后重试。" +
-        "用户指名的连接(地址出现在用户消息或附件中)会自动信任, 不会走到这一步。"
+        "使用者指名的连接(地址出现在使用者消息或附件中)会自动信任, 不会走到这一步。"
 }
 
 /** 指纹变化告警(2026-12-15): 已信任主机的密钥与记录不一致 —— 真该报警的时刻, 一律拦截 */
@@ -232,7 +232,7 @@ internal fun connect(context: Context, cfg: SshConfigStore.SshConfig): Session {
     }
     val session: Session = jsch.getSession(cfg.user, cfg.host, cfg.port)
     if (!cfg.password.isNullOrEmpty()) session.setPassword(cfg.password)
-    // 2026-12-15 信任门降级: 用户指名的连接走静默 TOFU(首次记指纹放行, 之后每次比对, 指纹变化仍拒);
+    // 2026-12-15 信任门降级: 使用者指名的连接走静默 TOFU(首次记指纹放行, 之后每次比对, 指纹变化仍拒);
     // 模型自主发起的连接维持 yes(未知主机拒绝, 弹信任提示)。
     // 注: jsch 0.2.26 不支持 acceptnew(字节码无该分支), TOFU 由自研仓库实现。
     val userNamed = isUserNamedHost(context, cfg.host)

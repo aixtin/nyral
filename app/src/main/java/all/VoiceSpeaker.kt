@@ -275,7 +275,7 @@ object VoiceSpeaker {
         inCode = false
     }
 
-    /** 停止朗读并清空状态（用户打断 / 切会话 / 关闭开关） */
+    /** 停止朗读并清空状态（使用者打断 / 切会话 / 关闭开关） */
     fun stop() {
         try {
             tts?.stop()

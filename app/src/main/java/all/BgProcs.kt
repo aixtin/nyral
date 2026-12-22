@@ -23,24 +23,24 @@ import java.util.concurrent.ConcurrentHashMap
  * 的冻结只是暂停作案。所以三层自己做:
  *
  *  1. 默认清场在执行层: Termux 看守脚本和 ProcGuard 在命令正常返回时清掉这次命令
- *     的进程组残余(nohup & 的孩子活不过命令)。只清咱们自己的进程组, 用户自己在
+ *     的进程组残余(nohup & 的孩子活不过命令)。只清咱们自己的进程组, 使用者自己在
  *     Termux 里跑着的东西一根汗毛不碰。
  *  2. 登记带租约在这个文件: 她真想留后台就走 background 参数正式登记, 记 pid、
  *     干什么的、租约多久。默认两小时, 上限十二小时, 到期巡逻自动停。不登记的
  *     后台活不过命令, 这不是求她自觉, 是机制本身。
  *  3. 巡逻先斩后奏也在这个文件: 有登记或嫌疑时每十分钟醒一次, 靠通道采样
  *     /proc/<pid>/stat 的累计 CPU, 两次采样就是占用率。持续满核又没有产出在长,
- *     直接停掉再通知用户把账说清。长计算放宽得多。
+ *     直接停掉再通知使用者把账说清。长计算放宽得多。
  *
  * 逃逸的口径说老实话: 这套治的是无心的死循环, 拦不住铁了心要绕的最高权限。
  * 命令带的环境标记(NYRAL_TASK_ID)会被 setsid/daemon 化的孩子继承, 巡逻靠它能
  * 认出没登记的逃逸者并报账; 但清掉环境再 daemon 化、或者在 Termux 里 su 上去
- * (用户给 Termux 本身授了 root 的折腾党常见), Nyral 没 root 时连看都未必看得见,
+ * (使用者给 Termux 本身授了 root 的折腾党常见), Nyral 没 root 时连看都未必看得见,
  * 更别说杀。那几条路靠前面的门(确认框醒目挑明升权、黑名单连脚本文件一起扫)和
  * 后面的账(看得见就报, 杀不掉不假装杀了), 不在这里假装百分之百。
  *
- * 巡逻全是本地活儿, 不花用户的 key。通道冷了问不到话就跳过这一轮——Termux 被
- * 冻结或杀掉时它里面的东西也烧不起来, 为巡逻去把用户的小窗和通知搅动不值当。
+ * 巡逻全是本地活儿, 不花使用者的 key。通道冷了问不到话就跳过这一轮——Termux 被
+ * 冻结或杀掉时它里面的东西也烧不起来, 为巡逻去把使用者的小窗和通知搅动不值当。
  */
 object BgProcs {
     internal const val DEFAULT_LEASE_MIN = 120
@@ -54,7 +54,7 @@ object BgProcs {
     internal const val NO_GROWTH_BYTES = 1024L
     // 长计算: 满核本身是它的工作, 只有日志两小时没长过才轮得到巡逻动手
     internal const val LONG_QUIET_MS = 2L * 3600 * 1000
-    // 没登记的逃逸者闲着也不该永久住下, 但给够宽限: 用户可能正用着她忘了登记的服务
+    // 没登记的逃逸者闲着也不该永久住下, 但给够宽限: 使用者可能正用着她忘了登记的服务
     internal const val ESCAPEE_IDLE_MS = 30L * 60 * 1000
     private const val FILE = "bg_procs.json"
     private const val NOTIF_ID = 42021
@@ -138,9 +138,9 @@ object BgProcs {
         looksBackgrounding(script) || ScriptRefs.collect(script, termux)
             .any { it.content == null || looksBackgrounding(it.content) }
 
-    /** 确认框里的后台账: 用户批的不是一条跑完就走的命令, 这事得摆在明面上。
+    /** 确认框里的后台账: 使用者批的不是一条跑完就走的命令, 这事得摆在明面上。
      *  只说事实——跑什么、租多久、日志在哪、到期和失控时谁来停。租约按实际
-     *  生效的数写(超上限会被压下来), 不能把模型报的数原样抄给用户。 */
+     *  生效的数写(超上限会被压下来), 不能把模型报的数原样抄给使用者。 */
     internal fun confirmNote(c: Context, label: String, leaseMinRaw: Int, longCompute: Boolean,
                              termux: Boolean): String {
         if (label.isBlank()) return ""
@@ -153,7 +153,7 @@ object BgProcs {
     }
 
     /**
-     * Termux 里升权的写法(su/tsu/sudo 在命令位)。用户给 Termux 本身授了 root 时,
+     * Termux 里升权的写法(su/tsu/sudo 在命令位)。使用者给 Termux 本身授了 root 时,
      * 她一句 su 就绕开 Nyral 这边的全部设计, 所以确认框必须醒目挑明、风险按最高算。
      * 引号掏空再看, echo "su" 不算; su -c '...' 里面的东西黑名单照样整段扫。
      */
@@ -255,7 +255,7 @@ object BgProcs {
         val e = Entry(id, pid, if (termux) "termux" else "local", root,
             label.ifBlank { "后台任务" }.take(60), now, now + leaseMin * 60_000L,
             longCompute, log.absolutePath,
-            // 升权藏在脚本文件里也算: 登记册这笔账决定了停不干净时怎么跟用户交代
+            // 升权藏在脚本文件里也算: 登记册这笔账决定了停不干净时怎么跟使用者交代
             escalates(script) || ScriptRefs.collect(script, termux)
                 .any { it.content != null && escalates(it.content) },
             lastGrowthAt = now)
@@ -268,11 +268,11 @@ object BgProcs {
         return "[后台已登记] id=$id, pid=$pid, 「${e.label}」在${if (termux) " Termux" else if (root) " root shell" else "本机 shell"}里跑着, " +
             "租约 ${leaseMin} 分钟(到 ${clock(e.leaseUntil)}), 到期巡逻会自动停它, 不用你记着。" +
             (if (longCompute) "登记的是长计算, 巡逻对它放宽: 满核本身不算事, 日志两小时没长过才动手。" else
-                "巡逻每十分钟看一眼: 持续烧满一颗核又没有产出在长, 它会先停掉再通知用户, 所以死循环一般活不过一两轮巡逻" +
-                "(通道冷着那轮会跳过, Termux 被系统清掉时它里面的东西也烧不起来; 脚本自己清掉环境标记再脱钩、或者 su 上去的进程, 巡逻未必看得见, 别跟用户保证百分之百)。") +
+                "巡逻每十分钟看一眼: 持续烧满一颗核又没有产出在长, 它会先停掉再通知使用者, 所以死循环一般活不过一两轮巡逻" +
+                "(通道冷着那轮会跳过, Termux 被系统清掉时它里面的东西也烧不起来; 脚本自己清掉环境标记再脱钩、或者 su 上去的进程, 巡逻未必看得见, 别跟使用者保证百分之百)。") +
             "\n日志在 ${log.absolutePath}, 想看进展就 tail 它。查还在跑什么带 \"background_list\":true, " +
-            "自己停带 \"background_stop\":\"$id\"。跟用户说清它在后台跑、租约到什么时候就行。" +
-            if (e.escalated) "\n注意这条脚本里有升权(su/tsu/sudo): 登记册记的是启动它的那个进程, su 之后的东西 Nyral 没 root 时未必杀得掉, 巡逻看得见会报账, 别跟用户保证能干净停掉。" else ""
+            "自己停带 \"background_stop\":\"$id\"。跟使用者说清它在后台跑、租约到什么时候就行。" +
+            if (e.escalated) "\n注意这条脚本里有升权(su/tsu/sudo): 登记册记的是启动它的那个进程, su 之后的东西 Nyral 没 root 时未必杀得掉, 巡逻看得见会报账, 别跟使用者保证能干净停掉。" else ""
     }
 
     fun list(c: Context): String {
@@ -303,7 +303,7 @@ object BgProcs {
         return if (gone) "[后台已停] 「${e.label}」(id=$id, pid=${e.pid})的进程组停掉了, 登记册也清了。日志还留着在 ${e.logPath}。"
             else "[后台没停干净] 「${e.label}」(id=$id, pid=${e.pid})我发了终止, 但通道那边确认不了它真没了" +
                 (if (e.escalated) "——这条脚本里有 su, root 的进程 Nyral 没 root 时确实杀不掉" else "——通道可能冷着") +
-                "。登记册先清了, 但别跟用户说停干净了: 请他打开 Termux 看一眼, 还在烧就他亲手杀, 或者等 Termux 小窗挂着时你再查一次。"
+                "。登记册先清了, 但别跟使用者说停干净了: 请他打开 Termux 看一眼, 还在烧就他亲手杀, 或者等 Termux 小窗挂着时你再查一次。"
     }
 
     /** 下次用通道时缀在结果后面的登记册摘要。空册子一个字不加, 不刷存在感。 */

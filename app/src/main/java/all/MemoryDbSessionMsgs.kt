@@ -154,7 +154,7 @@ internal fun MemoryDb.loadSessionMessagesTail(id: Long, tail: Int): List<MemoryD
     }
 }
 
-/** 更新会话标题（以首条用户消息为准） */
+/** 更新会话标题（以首条使用者消息为准） */
 internal fun MemoryDb.renameSession(id: Long, title: String) {
     lock.withLock {
         writableDatabase.execSQL(

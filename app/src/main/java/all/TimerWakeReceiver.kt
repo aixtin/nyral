@@ -7,7 +7,7 @@ import io.github.aixtin.nyral.Diag as Log
 import java.util.concurrent.Executors
 
 /**
- * 定时岗位唤醒接收器(2026-10-11):
+ * 任务唤醒接收器(2026-10-11):
  * AlarmManager 到点触发 -> 校验任务仍启用 -> 拉起 TaskService 静默后台执行。
  * 唤醒路径带 X-Nyral-Task-ID 语义(以 extra task_id 传递), 普通对话无此标记。
  *
@@ -58,7 +58,7 @@ class TimerWakeReceiver : BroadcastReceiver() {
                 if (cost > GO_ASYNC_BUDGET_MS) {
                     Log.w(TAG, "唤醒处理耗时 ${cost}ms 超出预算, 仍尝试派发")
                 }
-                Log.i(TAG, "定时岗位唤醒: ${task.name} (id=$taskId, 校验耗时 ${cost}ms)")
+                Log.i(TAG, "任务唤醒: ${task.name} (id=$taskId, 校验耗时 ${cost}ms)")
 
                 // 拉起前台服务承载静默执行(通知仅提示"任务执行中", 不弹 UI)
                 // fix(2026-11-09): 统一走 TaskService.startTimerTask, 启动前清残留补停标记,

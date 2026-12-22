@@ -46,7 +46,7 @@ class ScriptRefsTest {
     }
 
     @Test fun cdAndVariablesResolve() {
-        // cd 之后相对路径要拼目录, 不然会按工作目录找错文件、亮错内容给用户
+        // cd 之后相对路径要拼目录, 不然会按工作目录找错文件、亮错内容给使用者
         assertEquals(listOf("/a/b/py.sh"), paths("cd /a/b && sh py.sh"))
         assertEquals(listOf("/a/b/py.sh"), paths("cd /a/b && ./py.sh"))
         assertEquals(listOf("/a/py.sh"), paths("F=/a/py.sh; sh \$F"))

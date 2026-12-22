@@ -10,7 +10,7 @@ import android.widget.LinearLayout
 import android.widget.ImageView
 import android.widget.TextView
 /** 温和错误卡(2026-10-29): 流式出错不再红字直弹——软红圆角卡(图标+简述+详情)+重试按钮;
- *  重试复用最后一条用户消息重发 AI 轮次(不重复落库/不重复渲染用户气泡) */
+ *  重试复用最后一条使用者消息重发 AI 轮次(不重复落库/不重复渲染使用者气泡) */
 internal fun MainActivity.buildErrorRow(row: ChatRow.Error): View {
     val box = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
@@ -103,7 +103,7 @@ internal fun MainActivity.errorCardActions(row: ChatRow.Error): View {
         setPadding(dp(Ui.SP4), dp(Ui.SP2), dp(Ui.SP4), dp(Ui.SP2))
         Ui.press(this)
         setOnClickListener {
-            // 重试成功发起才摘卡; 未能发起(正忙/末条非用户消息)保留卡片
+            // 重试成功发起才摘卡; 未能发起(正忙/末条非使用者消息)保留卡片
             if (chatFlow.retryLast()) chatAdapter.remove(row)
         }
     })

@@ -12,7 +12,7 @@ import java.util.concurrent.TimeUnit
  * WorkDir: 手机本地工作目录 (Download/Nyral_work/)。
  *
  * 用途: AI 从服务器拉文件 -> 本地改(绕开 SSH 命令行嵌套转义/少字符坑) -> 改完传回。
- * 网页下载/ssh_download 落盘均在此目录, 对用户公共可见可改(系统文件管理器可直接访问)。
+ * 网页下载/ssh_download 落盘均在此目录, 对使用者公共可见可改(系统文件管理器可直接访问)。
  *
  * 实现: minSdk 31，统一用 MediaStore 写公共 Download 子目录(无需存储权限)。
  */
@@ -24,7 +24,7 @@ object WorkDir {
         get() = if (BuildConfig.APPLICATION_ID.endsWith(".dbg")) "Download/Nyral_work_dbg" else "Download/Nyral_work"
     val displayPath: String get() = "/storage/emulated/0/$RELATIVE/"
 
-    /** 子目录分类(2026-09-21 三级目录): 用户可见导出物按类落子目录, 根目录保留给 AI 工作区 */
+    /** 子目录分类(2026-09-21 三级目录): 使用者可见导出物按类落子目录, 根目录保留给 AI 工作区 */
     const val SUB_DIR_LOG_MAIN = "日志/主日志"
     const val SUB_DIR_LOG_MEM = "日志/辅日志"
     const val SUB_DIR_FILES = "文件"
@@ -79,7 +79,7 @@ object WorkDir {
     data class Entry(val name: String, val size: Long)
     // ==== 导出目录(2026-11-02): 产物"保存"按钮专用, 与 AI 工作区(Nyral_work)分离 ====
     const val EXPORT_IMG_REL = "Pictures/Nyral"     // 图片: 相册可见
-    const val EXPORT_FILE_REL = "Download/Nyral"    // 其他: 独立导出目录(用户可直接管理)
+    const val EXPORT_FILE_REL = "Download/Nyral"    // 其他: 独立导出目录(使用者可直接管理)
 
     // ---- 公开 API 薄壳: 实现在 WorkDirQuery / WorkDirWrite / WorkDirExport ----
     /** 列工作目录文件: 名称 | 大小 | 修改时间 */

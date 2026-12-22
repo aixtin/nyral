@@ -16,7 +16,7 @@ import android.widget.Toast
  *
  * 版本详情的来源由 UpdateChecker 自动测速选定（GitHub / Gitee 竞速，快的胜出），
  * 两个仓库的 Release 日志内容一致，因此页面不提供"切换仓库"，只展示当前生效的来源与实测耗时。
- * 下载通道仍由用户手动选择：官方直链 / GitHub / Gitee。
+ * 下载通道仍由使用者手动选择：官方直链 / GitHub / Gitee。
  */
 class UpdateActivity : Activity() {
 
@@ -83,7 +83,7 @@ class UpdateActivity : Activity() {
      * 拉取最新版本详情。
      * fix(2026-11-16): 一小时缓存此前只用于"首屏先渲染旧数据", 每次进页面仍会对两个仓库各查一次
      * (GitHub 未带 token/ETag, 60 次/小时配额下很快就会 403 静默落回 Gitee)。
-     * 现在缓存新鲜期内直接重画缓存, 只有过期或用户主动点刷新(force=true)才走网络。
+     * 现在缓存新鲜期内直接重画缓存, 只有过期或使用者主动点刷新(force=true)才走网络。
      */
     internal fun refresh(force: Boolean = false) {
         if (loading) return

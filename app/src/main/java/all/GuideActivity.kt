@@ -17,7 +17,7 @@ import android.widget.Toast
  * Step2 填写 API Key（说明、官网跳转、测试连接），完成或稍后配置直接进 App。
  * 权限屏已删除：权限改到干活时再要（定时任务首次创建检查单、慢放球开关、
  * 文件工具返回值点名）。模式选择已删除：默认全宽皮肤，进 App 在外观里换。
- * 老用户（已看过引导）直接透传进主界面，不重新引导。
+ * 老使用者（已看过引导）直接透传进主界面，不重新引导。
  */
 class GuideActivity : Activity() {
 
@@ -52,10 +52,10 @@ class GuideActivity : Activity() {
         super.onCreate(savedInstanceState)
         ApiConfig.init(this)
         ModeConfig.init(this)
-        // 已看过引导（老用户/升级安装）直接进主界面，不再展示
+        // 已看过引导（老使用者/升级安装）直接进主界面，不再展示
         if (prefs().getBoolean("guide_done", false)) {
             if (prefs().getInt("policy_version", 0) < Agreements.POLICY_VERSION) {
-                // 协议升版: 隐私政策和免责声明拼成一份, 老用户一次读完、一次同意后才能继续
+                // 协议升版: 隐私政策和免责声明拼成一份, 老使用者一次读完、一次同意后才能继续
                 showAgreementDialog(
                     getString(R.string.agr_upgrade_title),
                     Agreements.upgradeText(this),

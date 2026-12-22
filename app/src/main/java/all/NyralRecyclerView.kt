@@ -18,7 +18,7 @@ class NyralRecyclerView @JvmOverloads constructor(
 ) : RecyclerView(context, attrs, defStyleAttr) {
 
     /** 手指是否按在列表上(2026-12-12 抄底): 只在 dispatchTouchEvent 层记录, 不承载任何业务状态。
-     *  旧实现在 OnTouchListener 里维护"用户接管"粘性标记——气泡/工具卡/折叠头等可点击子视图会
+     *  旧实现在 OnTouchListener 里维护"使用者接管"粘性标记——气泡/工具卡/折叠头等可点击子视图会
      *  消费按下与抬起, 列表只偶尔收到 MOVE, 标记一旦置真就再也清不掉, 打字机停在半截、收尾与
      *  自动滚动一并挂死(真机取证 12-12 16:58 卡在 797/811 近两小时)。
      *  dispatchTouchEvent 是事件入口, 子视图消费与否都会经过, 因此抬起/取消必然复位。 */

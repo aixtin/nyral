@@ -40,7 +40,7 @@ internal fun MainActivity.imeLiftToBottom() {
     // 再无人补 lift(回前台点输入框消息不上移)。preDraw 在布局后绘制前, gap 是真值。
     // 多帧对账(2026-12-22 晚): 渲染改动(可断行 span 等宽重排/段样式重算/段容器
     // 内边距)会让末条高度在首帧滚动后又变, 一次 scrollBy(gap) 只抬一半就停。
-    // 贴底跟随期间连查数帧, gap 不归零就继续补滚, 直到真贴底; 用户拖动接管即停。
+    // 贴底跟随期间连查数帧, gap 不归零就继续补滚, 直到真贴底; 使用者拖动接管即停。
     var attempts = 0
     chatRec.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
         override fun onPreDraw(): Boolean {
@@ -103,11 +103,11 @@ internal fun MainActivity.imeWasAtBottom(): Boolean {
 
 /** 收尾短回复补显(2026-12-01): 内联呈现后收尾零动作, 信任封顶跟随——但键盘压缩视口、
  *  触摸/抽屉接管都会让锚底中途停, 整行能放进视口的短回复尾部被裁在让位线下
- *  (用户观感: 短消息不上移, 5 行只显 3 行)。行可完整显示且行顶仍在视口内
+ *  (使用者观感: 短消息不上移, 5 行只显 3 行)。行可完整显示且行顶仍在视口内
  *  (非上翻阅读位)时, 一次贴底补显; 长回复保持封顶阅读位与跳转按钮不动 */
 internal fun MainActivity.revealClippedShortReply() {
     chatRec.post {
-        // 12-08 键盘抖动根因修复: 上翻停在半屏时点输入框, 几何判定把"用户拖出的
+        // 12-08 键盘抖动根因修复: 上翻停在半屏时点输入框, 几何判定把"使用者拖出的
         // 阅读位"误当"键盘裁尾", 连跳 281px+19px 拽到底(真机取证 SCROLLDBG
         // REVEAL_SCROLL)。补显只服务跟随位被键盘裁尾的场景, 接管语义与全局滚动一致
         if (scrollUserScrolled) return@post
@@ -127,7 +127,7 @@ internal fun MainActivity.revealClippedShortReply() {
             val userRowR = lm.findViewByPosition(targetR)
             if (userRowR != null && row.bottom - userRowR.top > availR) return@post
         }
-        // 行顶已顶出视口上缘(用户上翻阅读中)或行顶还在视口下缘外(已滚走): 都不动
+        // 行顶已顶出视口上缘(使用者上翻阅读中)或行顶还在视口下缘外(已滚走): 都不动
         if (row.top < chatRec.paddingTop || row.top > viewBottom) return@post
         chatRec.scrollBy(0, gap)
     }
@@ -135,20 +135,20 @@ internal fun MainActivity.revealClippedShortReply() {
 
 /**
  * 本轮对齐(2026-12-06 抄底重做; 2026-12-08 无状态化重写): 聊天滚动的唯一不变量,
- * 所有滚动入口只调这一个函数。「本轮」= 最后一条用户消息起到列表末尾。
+ * 所有滚动入口只调这一个函数。「本轮」= 最后一条使用者消息起到列表末尾。
  * 无状态化(对标竞品流式滚动取证结论): 不再依赖 turnPinned 粘性标记——
  * 钉顶/贴底每帧由当前布局位置派生重判, 状态行高度瞬时膨胀造成的误钉随下一帧自愈;
- * 用户滚动中让位当帧, 接管语义只由 scrollUserScrolled(真实拖动)承载, 轻按不再冻结跟随。
+ * 使用者滚动中让位当帧, 接管语义只由 scrollUserScrolled(真实拖动)承载, 轻按不再冻结跟随。
  * 规则:
- *  - 用户接管(scrollUserScrolled): 视口不动, 完全交还用户;
- *  - 本轮高度 > 视口: 用户消息顶部平移到标题栏下沿(每帧派生, 行顶已在线上则不动,
- *    用户上翻重读不被拽回——接管标记在拖动时已置位);
+ *  - 使用者接管(scrollUserScrolled): 视口不动, 完全交还使用者;
+ *  - 本轮高度 > 视口: 使用者消息顶部平移到标题栏下沿(每帧派生, 行顶已在线上则不动,
+ *    使用者上翻重读不被拽回——接管标记在拖动时已置位);
  *  - 本轮高度 <= 视口: 贴底对齐, 新内容每帧增量上翻, gap<=0 不滚(delta≤0 自关)。
- * 转折点连续: 高度恰好满屏时用户行顶正好在 paddingTop, 钉顶位移为 0, 无跳变。
+ * 转折点连续: 高度恰好满屏时使用者行顶正好在 paddingTop, 钉顶位移为 0, 无跳变。
  */
 /** 接管标记的派生解除(2026-12-12 死锁修复): 原实现的唯一解除点在 onScrolled 里——
  *  标记置真后 align 直接返回、程序不再滚动, 于是 onScrolled 根本不会再被调用,
- *  标记永久为真直到用户亲手把列表拖到底。真机取证: 12-12 21:42:21 拖动一次后
+ *  标记永久为真直到使用者亲手把列表拖到底。真机取证: 12-12 21:42:21 拖动一次后
  *  每帧 "skip: userScrolled=true" 直到流结束; 旋转屏幕必然踩中。
  *  改为每帧按真实几何派生: 已贴底即恢复跟随。返回 true 表示本次已解除。 */
 private fun MainActivity.resolveUserScrolled(): Boolean {
@@ -162,7 +162,7 @@ private fun MainActivity.resolveUserScrolled(): Boolean {
     return atBottom
 }
 
-/** 无用户行(欢迎页/纯系统行)或末行尚未布局时的贴底兜底 */
+/** 无使用者行(欢迎页/纯系统行)或末行尚未布局时的贴底兜底 */
 private fun MainActivity.alignBottomFallback(count: Int, last: android.view.View?) {
     if (last == null) {
         alignLog("bottom: 末行未布局 -> scrollToPosition(${count - 1})")
@@ -170,7 +170,7 @@ private fun MainActivity.alignBottomFallback(count: Int, last: android.view.View
         return
     }
     val gap = last.bottom - (chatRec.height - chatRec.paddingBottom)
-    alignLog("bottom: 无用户行 gap=$gap")
+    alignLog("bottom: 无使用者行 gap=$gap")
     if (gap > 0) chatRec.scrollBy(0, gap)
 }
 
@@ -178,10 +178,10 @@ internal fun MainActivity.alignTurnToViewport() {
     val n = chatAdapter.itemCount
     if (n == 0) return
     if (scrollUserScrolled && !resolveUserScrolled()) {
-        alignLog("skip: userScrolled=true(用户拖动/上翻接管中) items=$n")
+        alignLog("skip: userScrolled=true(使用者拖动/上翻接管中) items=$n")
         return
     }
-    // 用户滚动中(拖动/惯性/程序平滑滚动)让位当帧, 不叠加不fighting
+    // 使用者滚动中(拖动/惯性/程序平滑滚动)让位当帧, 不叠加不fighting
     if (chatRec.scrollState != androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_IDLE) {
         alignLog("skip: scrollState=${chatRec.scrollState}(非 IDLE 让位) items=$n")
         return
@@ -196,17 +196,17 @@ internal fun MainActivity.alignTurnToViewport() {
     }
     val row = lm.findViewByPosition(target)
     if (row == null) {
-        // 用户行已被挤出布局(本轮远超视口)。自动跟随态下这说明视口本来就在末尾附近,
-        // 应贴底而不是不动——横屏视口矮时尤其明显(用户行必然挤出, 旧逻辑直接"不动"
+        // 使用者行已被挤出布局(本轮远超视口)。自动跟随态下这说明视口本来就在末尾附近,
+        // 应贴底而不是不动——横屏视口矮时尤其明显(使用者行必然挤出, 旧逻辑直接"不动"
         // 让流式内容完全不再上翻)。真上翻阅读的接管态已在上方 return, 到不了这里。
-        alignLog("用户行 pos=$target 不在布局内(自动跟随态) -> 贴底")
+        alignLog("使用者行 pos=$target 不在布局内(自动跟随态) -> 贴底")
         alignBottomFallback(n, last)
         return
     }
     val avail = chatRec.height - chatRec.paddingTop - chatRec.paddingBottom
     if (avail <= 0) return
     if (last.bottom - row.top > avail) {
-        // 本轮超过一屏: 用户消息顶到标题栏下沿。每帧派生: 行顶低于该线(初始落位/
+        // 本轮超过一屏: 使用者消息顶到标题栏下沿。每帧派生: 行顶低于该线(初始落位/
         // 转折点/状态行收起回退)才平移, 已在线上不动——无需粘性标记
         val dy = row.top - chatRec.paddingTop
         alignLog("pin: 本轮高超一屏(turnH=${last.bottom - row.top} avail=$avail) " +
@@ -224,7 +224,7 @@ internal fun MainActivity.alignTurnToViewport() {
 internal fun MainActivity.aiTypewriting(): Boolean = activeAiHolder?.hasActiveTypewriter() == true
 
 /**
- * 一键到底(2026-12-06 抄底): 用户显式要求看最新(跳转按钮/切会话定位)。
+ * 一键到底(2026-12-06 抄底): 使用者显式要求看最新(跳转按钮/切会话定位)。
  * 复位两标记后直接落底, 不做本轮判断——钉住的长轮也允许拉到底。
  */
 internal fun MainActivity.jumpToBottom() {

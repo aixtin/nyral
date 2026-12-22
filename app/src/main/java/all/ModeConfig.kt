@@ -5,7 +5,7 @@ import android.content.SharedPreferences
 
 /**
  * 界面皮肤配置(2026-12-14 重新定位)：聊天皮肤 / 全宽皮肤。
- * - chatMode=true(聊天皮肤)：带头像(用户/AI 并排)、气泡窄栏
+ * - chatMode=true(聊天皮肤)：带头像(使用者/AI 并排)、气泡窄栏
  * - chatMode=false(全宽皮肤)：不展示头像、正文通栏
  * 它只是外观开关, 不参与模型行为: 请求参数(温度)、提示词、工具策略、记忆策略、会话池都不再读它。
  * 切换皮肤(以及平板旋转/折叠屏展开导致的宽度变化)时由 MainActivity 整表重建当前会话,
@@ -30,7 +30,7 @@ object ModeConfig {
     }
 
     /** 行动轨道开关(方案A): AI 流式输出以时间轴行动轨道+无框文本轨道呈现, 替代气泡形态。
-     *  2026-11-30 用户定: 默认关闭(不分模式), 手动开关显式覆盖。 */
+     *  2026-11-30 使用者定: 默认关闭(不分模式), 手动开关显式覆盖。 */
     fun actionTrack(): Boolean = prefs.getBoolean(KEY_ACTION_TRACK, false)
 
     /** 切换行动轨道 */

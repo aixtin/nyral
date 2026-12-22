@@ -140,7 +140,7 @@ class H(BaseHTTPRequestHandler):
                 self._tool_calls(piece=480, gap=0.05,
                                  args=json.dumps({"expr": "1+" * 6000 + "1"}, ensure_ascii=False))
             elif scene == "S7":
-                # 缺陷1 核心路径: 纯断流(不发 finish_reason 也不发 [DONE]), 且不触发用户取消
+                # 缺陷1 核心路径: 纯断流(不发 finish_reason 也不发 [DONE]), 且不触发使用者取消
                 # 修复后必须走"丢弃半截参数"分支: 无 tool 执行 + 有"流未完整结束"警告日志
                 self._tool_calls(piece=480, gap=0.12, cutoff=int(12013 * 0.35))
                 rec({"ts": time.time(), "event": "abort_stream"}, TL)

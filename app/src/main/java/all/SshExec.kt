@@ -176,7 +176,7 @@ private fun execOnce(context: Context, cfg: SshConfigStore.SshConfig, command: S
                 try { session.disconnect() } catch (_: Exception) {}
                 remoteKill(context, cfg, mid)
                 val cancelledMs = System.currentTimeMillis() - startTime
-                return ExecResult("[已停止] 用户中断执行(远端已按标记清理)",
+                return ExecResult("[已停止] 使用者中断执行(远端已按标记清理)",
                     -1, cancelledMs, sb.length, errSb.length)
             }
             if (out.available() > 0) {
@@ -357,7 +357,7 @@ internal fun cacheExecOutput(context: Context, text: String): String? = try {
     null
 }
 
-/** 保留最近 20 个且不超过 24 小时, 防缓存堆满用户存储 */
+/** 保留最近 20 个且不超过 24 小时, 防缓存堆满使用者存储 */
 private fun pruneExecCache(dir: java.io.File) {
     val files = dir.listFiles()?.sortedByDescending { it.lastModified() } ?: return
     val now = System.currentTimeMillis()

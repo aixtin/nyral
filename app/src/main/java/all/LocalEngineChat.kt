@@ -37,7 +37,7 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
     // 本轮实际执行过的工具名序列(保序去重), 结束按成败写入 PatternStore
     val toolSeqUsed = LinkedHashSet<String>()
     // 一轮任务一份配置快照: 地址/钥匙/模型/鉴权/思考档位/能力整套同源, 工具循环、
-    // 断线重连、降级重跑全用它。用户中途切模型不会让任务跑到一半换脑子(更不会拼出
+    // 断线重连、降级重跑全用它。使用者中途切模型不会让任务跑到一半换脑子(更不会拼出
     // 新厂商地址+旧厂商钥匙), 下一条消息自然拿新配置。
     val cfg = ApiConfig.snapshot()
     Log.i("LocalEngine", "本轮配置 " + cfg.logDesc())
@@ -56,7 +56,7 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
         return
     }
     if (cfg.baseUrl.isBlank() || cfg.model.isBlank()) {
-        // 以前没填地址/模型会兜底成 DeepSeek 的, 拿用户别家的钥匙去敲门; 现在直接说清缺什么
+        // 以前没填地址/模型会兜底成 DeepSeek 的, 拿使用者别家的钥匙去敲门; 现在直接说清缺什么
         cb.onError("模型配置不完整(接口地址或模型名没填), 请到「设置 → 模型配置」补齐")
         return
     }
@@ -263,7 +263,7 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
             cb.onDone(scrubXmlLeak(full.toString()))
             return
         }
-        // 请求级断线: 自动重连一次, 全程无输出, 无需用户手动"继续"
+        // 请求级断线: 自动重连一次, 全程无输出, 无需使用者手动"继续"
         attempt++
         if (attempt >= MAX_NET_RETRY) {
             Log.e("Nyral", "chat network retry exhausted", e)
@@ -278,7 +278,7 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
         sleepCancellable(1000L shl (attempt - 1))
         continue
     } catch (e: LocalEngine.StallTimeoutException) {
-        // UI 据此在气泡尾部提示"上游超时未响应", 不再借用"用户停止输出"文案
+        // UI 据此在气泡尾部提示"上游超时未响应", 不再借用"使用者停止输出"文案
         LogStore.w(LogStore.MAIN, "chat 收到超时 stage=${e.stage} partial=${e.partial.length}")
         val body = scrubXmlLeak(LocalEngine.CancelWithPartial.merge(full.toString(), e.partial))
         Log.w("Nyral", "上游超时收口 stage=${e.stage} partial=${e.partial.length} body=${body.length}")
@@ -295,7 +295,7 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
         return
     } catch (e: Exception) {
         if (cancelRequested) {
-            // 用户主动停止: 不视为错误; 方案B 带上已累计正文, 不再空 onDone 丢弃现场
+            // 使用者主动停止: 不视为错误; 方案B 带上已累计正文, 不再空 onDone 丢弃现场
             Log.i("Nyral", "chat cancelled by user, keep len=${full.length}")
             cb.onDone(scrubXmlLeak(full.toString()))
             return

@@ -13,7 +13,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 /**
  * 多模态生成工具集(2026-11-04 v2 契约版): 按 GenConfig.GenContract 执行任意平台生图。
  * - 协议由契约描述: 同步/异步、prompt/chat 模板、鉴权头、取图路径, 冷门/自建平台也能跑
- * - 成本门禁: 调用本身挂 DANGER_CONFIRM_TOOLS 需用户确认; 月度限额先查后消耗(成功才计数)
+ * - 成本门禁: 调用本身挂 DANGER_CONFIRM_TOOLS 需使用者确认; 月度限额先查后消耗(成功才计数)
  */
 object GenTools {
 
@@ -65,7 +65,7 @@ object GenTools {
             SecurityConfig.audit(context, "gen_image", "provider=${entry.displayName} prompt=${prompt.take(40)} size=$size n=$n", "ai", "bubble")
             val used = GenConfig.monthUsed(context)
             val max = GenConfig.quotaMax(context)
-            "生图成功(${bytes.size / 1024}KB, ${entry.displayName}, 本月第 $used/$max 张)。请立即在回复正文中单独一行原样输出 [产物:AI生成图片.png](att://$fn) 向用户展示图片卡片。若用户想要更多图或调整画面, 可直接再次调用。"
+            "生图成功(${bytes.size / 1024}KB, ${entry.displayName}, 本月第 $used/$max 张)。请立即在回复正文中单独一行原样输出 [产物:AI生成图片.png](att://$fn) 向使用者展示图片卡片。若使用者想要更多图或调整画面, 可直接再次调用。"
         } catch (e: Exception) {
             Diag.e(TAG, "genImage fail", e)
             "错误: 生图失败: ${e.message ?: e.javaClass.simpleName}"

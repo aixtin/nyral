@@ -54,7 +54,7 @@ internal fun ModelEditActivity.testConnectivity(base: String, model: String, hea
 internal fun ModelEditActivity.saveWithTest(setAsCurrent: Boolean, successMsg: String) {
     val base = baseInput.text.toString().trim().trimEnd('/')
     val key = keyInput.text.toString().trim()
-    // 模型名未填但已选子模型时, 用第一个已选子模型(用户显式配置, 非默认值)
+    // 模型名未填但已选子模型时, 用第一个已选子模型(使用者显式配置, 非默认值)
     val model = modelInput.text.toString().trim().ifEmpty { selectedModels.firstOrNull() ?: "" }
     if (base.isEmpty() || model.isEmpty()) {
         Toast.makeText(this, getString(R.string.toast_fill_base_and_model), Toast.LENGTH_SHORT).show()

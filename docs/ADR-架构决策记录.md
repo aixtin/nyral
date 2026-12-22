@@ -196,7 +196,7 @@ MainActivity 由约 4200 行降至约 2400 行，拆分期间每次变更均伴�
 
 ### 方案
 - `ModeConfig.chatMode()` 读 `mode_config.xml` 的 `chat_mode` 布尔（默认开）
-- **渲染分支**：聊天模式返回并排头像气泡（AI 左/用户右、圆形头像、正文渲染 Markdown、思考折叠小字"已思考XX字，点按展开"）；Agent 模式原样走原渲染链，**零改动零回归**
+- **渲染分支**：聊天模式返回并排头像气泡（AI 左/使用者右、圆形头像、正文渲染 Markdown、思考折叠小字"已思考XX字，点按展开"）；Agent 模式原样走原渲染链，**零改动零回归**
 - **AI 禁 MD（2026-11-08 撤销）**：当时聊天模式保留纯文本正文、由 system 提示词兜底禁止输出 Markdown；现聊天模式正文恒渲染 Markdown，「显示 Markdown」开关下线、格位改为「视频直发」，代码中已无「禁止输出 Markdown」类提示词
 - **会话隔离**：onCreate 恢复 / maybeSaveCurrent / refreshSessionList 三处携带 mode，模式切换后 onResume 重载；两模式共享同一记忆库
 
@@ -362,8 +362,8 @@ ADR-005 已按"功能簇"竖向切出 MediaPreviews/AiBubbleHolder 等，但 Mai
 
 ### 方案（v2）
 - `SecurityConfig.kt`：consumeTicket → validateTicket。票据不再消费即焚，改为窗口期复用：绑定（工具名+参数摘要）键，5 分钟有效期内同参数重发直接放行；超窗/换参数才重新弹确认
-- `SecurityUi.kt`：requestConfirm 改阻塞式确认。CountDownLatch 挂起调用线程，UI 弹窗 await 用户点按；true/false/null 三态返回（允许/拒绝/超时），2 分钟超时兜底自动拒绝；单例防叠加，避免多工具并发弹多层窗
-- `LocalEngine.kt`：工具调用前挂起在门禁上（阻塞式）；允许 → 继续执行；拒绝 → 立即停止并回"用户拒绝了工具调用，本次调用已停止"；无确认界面环境（无 UI）→ 直接放行不阻塞（兜底）
+- `SecurityUi.kt`：requestConfirm 改阻塞式确认。CountDownLatch 挂起调用线程，UI 弹窗 await 使用者点按；true/false/null 三态返回（允许/拒绝/超时），2 分钟超时兜底自动拒绝；单例防叠加，避免多工具并发弹多层窗
+- `LocalEngine.kt`：工具调用前挂起在门禁上（阻塞式）；允许 → 继续执行；拒绝 → 立即停止并回"使用者拒绝了工具调用，本次调用已停止"；无确认界面环境（无 UI）→ 直接放行不阻塞（兜底）
 
 ### 线程模型依据
 chat() 运行在 executor 工作线程，请求处理在独立线程，UI 事件在主线程——工作线程阻塞等待主线程 UI 确认不产生死锁，这是阻塞式门禁可安全实施的前提。
@@ -371,7 +371,7 @@ chat() 运行在 executor 工作线程，请求处理在独立线程，UI 事件
 ### 真机三态验证（DebugServer，token <DEBUG_TOKEN>）
 1. 阻塞确认态：含危险工具的请求挂起 + 弹窗出现；点"允许"后继续执行，审计 approvedBy=user
 2. 窗口期复用态：同参数二次发送不再弹窗直接放行
-3. 拒绝路径：点"拒绝"立即返回"用户拒绝了工具调用"，审计 approvedBy=rejected
+3. 拒绝路径：点"拒绝"立即返回"使用者拒绝了工具调用"，审计 approvedBy=rejected
 
 ### 结论
 硬门禁 v2 达成"先确认后执行 + 窗口期复用"双目标；审计三态（user/rejected/超时）落库可追踪。

@@ -97,7 +97,7 @@ internal fun MainActivity.setupKeyboardInsets() {
         // 抽屉悬浮于 root 上, 不参与 main 的 insets 派发, 需自行避开状态栏/导航栏,
         // 否则 setDecorFitsSystemWindows(false) 下顶部标题栏被状态栏遮挡、底部被导航栏顶低
         drawerPanelOrNull()?.setPadding(0, sb.top, 0, sb.bottom)
-        // 汉堡面板悬浮于 root 最顶层: 顶/底不设 padding, URL 底栏贴面板底边(用户要求无黑边)
+        // 汉堡面板悬浮于 root 最顶层: 顶/底不设 padding, URL 底栏贴面板底边(使用者要求无黑边)
         // 表情抽屉同样贴底避开导航栏(顶起式, 同键盘)
         val imeH = insets.getInsets(android.view.WindowInsets.Type.ime()).bottom
         lastImeH = imeH
@@ -112,7 +112,7 @@ internal fun MainActivity.setupKeyboardInsets() {
         // 会采到偏大的窗口高; 曾导致键盘弹起后多压一截/少压一截(表现为键盘上方"隐形抽屉")。
         val lp = bodyWrap.layoutParams as LinearLayout.LayoutParams
         // 抽屉搜索框与聊天输入框共用窗口 insets: 抽屉打开时键盘属于搜索框, 不能压缩主聊天区,
-        // 否则聊天输入栏会跟着抬起来(用户反馈"开汉堡页搜东西, 下面输入框也在动")
+        // 否则聊天输入栏会跟着抬起来(使用者反馈"开汉堡页搜东西, 下面输入框也在动")
         if (imeH > dp(80) && !drawerOpen) {
             // 诊断(2026-12-12): 键盘态一次性快照, 用于定位"键盘起来了输入栏没起来"
             (bodyWrap.layoutParams as? LinearLayout.LayoutParams)?.let {
@@ -133,14 +133,14 @@ internal fun MainActivity.setupKeyboardInsets() {
                     else (root.height - animSbBottom - (tbF[1] + titleBar.height)).coerceAtLeast(dp(60))
                 // fix8/9: 键盘弹出瞬间若列表还在滚动(惯性 SETTLING), 直接打断滚动走压缩分支(QQ 式"滚停即顶"):
                 // 悬浮分支有"输入框一帧顶到最终位与键盘动画分家 + 惯性停止后切压缩掉落重合"两段瞬态,
-                // 用户意图本就是点输入框打字, 惯性打断符合预期; 消息顶起由 onProgress 逐帧跟随, 无跳变
+                // 使用者意图本就是点输入框打字, 惯性打断符合预期; 消息顶起由 onProgress 逐帧跟随, 无跳变
                 if (chatRec.scrollState != RecyclerView.SCROLL_STATE_IDLE) {
                     chatRec.stopScroll()
                 }
                 imeFloating = false   // fix8: 悬浮分支彻底禁用(硬编码), 统一走压缩分支
                 // 键盘瞬时弹出(无动画)路径: 压缩前采样贴底判定, 与 onPrepare 同基准。
                 // 切后台回来再点开时采样基准已被幻影压缩/恢复污染, 并上 onStop 存的判定
-                // (用户拖动接管时作废), 消费后清标记防下次误用
+                // (使用者拖动接管时作废), 消费后清标记防下次误用
                 imeFollowBottom = imeWasAtBottom() || (imeResumeFollow && !scrollUserScrolled)
                 Diag.d("NyralIme", "static sample follow=$imeFollowBottom resumeFollow=$imeResumeFollow " +
                     "userScrolled=$scrollUserScrolled chatH=${chatRec.height}")
@@ -230,7 +230,7 @@ internal fun MainActivity.setupKeyboardInsets() {
             // 键盘收回开始: 记录收回前键盘高, 供表情区撑高基准(一体式: 表情区目标高=键盘高)
             // fix(09-22) 转头跳变根因: 键盘弹出动画中途被 hideSoftInput 打断时, 系统启动的
             // 收回动画 animStartImeH 是"动画中途值"(非满高), 若覆盖 imeHeightField 会让互斥
-            // 基准变小 -> 抽屉撑不满/输入框位移(用户现场: 键盘上半闪原位、下半闪底再上来)。
+            // 基准变小 -> 抽屉撑不满/输入框位移(使用者现场: 键盘上半闪原位、下半闪底再上来)。
             // 保护: 只有起点不低于已记录满高(容差 24dp)才更新, 中途值保留旧满高;
             // 满高兜底由 onApplyWindowInsets 无动画稳定分支持续刷新
             if (animStartImeH > dp(80) && animStartImeH + dp(24) >= imeHeightField) setImeHeightVal(animStartImeH)
@@ -240,7 +240,7 @@ internal fun MainActivity.setupKeyboardInsets() {
             // -> bodyWrap 全高 + 键盘弹满 = 键盘比输入框低、输入框悬空可上下滑
             if (animStartImeH <= dp(80) && !drawerOpen) {
                 // fix9: onPrepare 先于 onApplyWindowInsets 执行, 只改 insets 侧会被这里绕过
-                // (悬浮挂起 bh 不压缩、惯性停后输入框才被拉起又掉下 = 用户"分家"现场);
+                // (悬浮挂起 bh 不压缩、惯性停后输入框才被拉起又掉下 = 使用者"分家"现场);
                 // 此处同样 stopScroll + 禁用悬浮, 与 insets 侧两处同步拦截
                 if (chatRec.scrollState != RecyclerView.SCROLL_STATE_IDLE) {
                     chatRec.stopScroll()
@@ -310,7 +310,7 @@ internal fun MainActivity.setupKeyboardInsets() {
             lastImeAnimAt = android.os.SystemClock.uptimeMillis()
             Diag.d("NyralIme", "end lastProgress=$lastProgressImeH shown=$imeShown startIme=$animStartImeH")
             // 键盘弹开结束不清跟随(2026-12-22 晚): 清掉后静态/回前台路径的 lift 被
-            // gap 守卫挡掉, 只抬一半。跟随保留到键盘收起动画结束; 用户拖动接管时
+            // gap 守卫挡掉, 只抬一半。跟随保留到键盘收起动画结束; 使用者拖动接管时
             // lift 内 scrollUserScrolled 守卫会停, 不会拽回阅读位。
             if (lastProgressImeH <= dp(80)) imeFollowBottom = false
             else imeLiftToBottom()  // 弹开落地再对账一次, 补齐动画中途漏抬的距离

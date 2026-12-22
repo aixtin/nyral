@@ -50,7 +50,7 @@ class LauncherSmokeTest {
         assertNotNull("GuideActivity 未创建", activity)
         val decor = activity.window.decorView
         assertNotNull("decorView 为空(窗口未建立)", decor)
-        // 两条合法路径：① 首启停在引导页且内容视图已挂载；② 老用户直接透传并 finish 自己
+        // 两条合法路径：① 首启停在引导页且内容视图已挂载；② 老使用者直接透传并 finish 自己
         val content = activity.findViewById<ViewGroup>(android.R.id.content)
         val hasContent = content != null && content.childCount > 0
         assertTrue("引导页既没渲染内容也没透传进主界面", hasContent || activity.isFinishing)

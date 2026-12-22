@@ -5,7 +5,7 @@ import android.content.SharedPreferences
 
 /**
  * 知识库自动沉淀开关(2026-10-19): 独立旁路功能, 与现有记忆系统零交集。
- * 默认关闭: 不打开的用户零成本; 打开的用户消耗自己的 token。
+ * 默认关闭: 不打开的使用者零成本; 打开的使用者消耗自己的 token。
  */
 object KnowledgeBaseConfig {
     private const val PREFS = "knowledge_base"

@@ -12,7 +12,7 @@ import java.io.File
 import java.io.FileOutputStream
 
 /**
- * 用户 / AI 头像配置（设置页-外观）。
+ * 使用者 / AI 头像配置（设置页-外观）。
  * - 自定义头像存 filesDir/avatar_user.png 与 avatar_ai.png（圆形透明 PNG）
  * - 无自定义时渲染层回退默认文字圆
  */
@@ -41,19 +41,19 @@ object AvatarConfig {
     fun hasUserAvatar(): Boolean = userAvatarFile()?.exists() == true
     fun hasAiAvatar(): Boolean = aiAvatarFile()?.exists() == true
 
-    /** 头像版本戳: 用户/AI 头像文件修改时间之和, 用于换头像后旧气泡无需重启即刷新 */
+    /** 头像版本戳: 使用者/AI 头像文件修改时间之和, 用于换头像后旧气泡无需重启即刷新 */
     fun avatarStamp(): Long {
         val u = userAvatarFile()?.lastModified() ?: 0L
         val a = aiAvatarFile()?.lastModified() ?: 0L
         return (u * 31) xor a
     }
 
-    /** 从相册 uri 保存用户头像（圆形裁剪落盘） */
+    /** 从相册 uri 保存使用者头像（圆形裁剪落盘） */
     fun setUserAvatar(uri: Uri): Boolean = saveAvatar(uri, USER_FILE)
     /** 从相册 uri 保存 AI 头像（圆形裁剪落盘） */
     fun setAiAvatar(uri: Uri): Boolean = saveAvatar(uri, AI_FILE)
 
-    /** 从 1:1 正方形裁剪结果文件保存用户头像（圆形化落盘） */
+    /** 从 1:1 正方形裁剪结果文件保存使用者头像（圆形化落盘） */
     fun setUserAvatarFromSquare(file: File): Boolean = saveSquare(file, USER_FILE)
     /** 从 1:1 正方形裁剪结果文件保存 AI 头像（圆形化落盘） */
     fun setAiAvatarFromSquare(file: File): Boolean = saveSquare(file, AI_FILE)

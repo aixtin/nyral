@@ -28,7 +28,7 @@ internal fun BrowserPage.createWeb(): WebView {
     val page = this
     val w = WebView(act).apply {
         setBackgroundColor(Color.WHITE)
-        // 未接管时网页内容不可点击/不可滚动(用户触摸全拦截), 接管后放行; AI 物理点击走 onTouchEvent 直通不受影响
+        // 未接管时网页内容不可点击/不可滚动(使用者触摸全拦截), 接管后放行; AI 物理点击走 onTouchEvent 直通不受影响
         setOnTouchListener { _, _ -> if (!taken) true else false }
         settings.userAgentString = "Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/UD1A.231005.007) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.6478.122 Mobile Safari/537.36"
         settings.javaScriptEnabled = true

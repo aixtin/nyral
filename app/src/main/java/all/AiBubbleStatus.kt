@@ -1,7 +1,7 @@
 package io.github.aixtin.nyral
 
 
-/** 轻量版思考摘要: 首行有效文字(去 MD 前缀)截断 22 字 + 全文字数, 形如 "用户坚持…（128字）" */
+/** 轻量版思考摘要: 首行有效文字(去 MD 前缀)截断 22 字 + 全文字数, 形如 "使用者坚持…（128字）" */
 internal fun thinkingSummaryLine(host: android.content.Context, text: String): String {
     val firstLine = text.lineSequence()
         .map { it.trim().trimStart('#', '>', '-', '*', ' ') }
@@ -48,7 +48,7 @@ internal fun AiBubbleHolder.showTool(name: String, arg: String) {
  * 工具执行中的进度(2026-12-21): 下载速度那一行就刷在工具行现成的状态位上,
  * 不新造视图。内联卡改右侧状态(「运行中」那个位置), 行动轨道没有状态位,
  * 就把进度缀在标题后面; 结果回填时两边都会被「成功 · 耗时」/工具名盖回去,
- * 进度不落库、不进时间线, 它只是让用户知道这几分钟里真有东西在动。
+ * 进度不落库、不进时间线, 它只是让使用者知道这几分钟里真有东西在动。
  */
 internal fun AiBubbleHolder.showToolProgress(text: String) {
     val b = toolBlocks.lastOrNull() ?: return

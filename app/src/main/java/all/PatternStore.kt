@@ -46,7 +46,7 @@ object PatternStore {
 
     data class Match(val toolSeq: List<String>, val okCount: Int, val failCount: Int)
 
-    /** 从 buildHistory 文本提取最后一条用户消息(兼容 user[23:05]: 与 user: 两种格式, 跳过占位/空行) */
+    /** 从 buildHistory 文本提取最后一条使用者消息(兼容 user[23:05]: 与 user: 两种格式, 跳过占位/空行) */
     fun lastUserText(history: String): String {
         val lines = history.split('\n')
         for (i in lines.indices.reversed()) {
@@ -63,7 +63,7 @@ object PatternStore {
         return history.takeLast(200)
     }
 
-    /** 任务指纹: 用户最近一条消息归一化(小写/去标点空白/截前 24 字符) */
+    /** 任务指纹: 使用者最近一条消息归一化(小写/去标点空白/截前 24 字符) */
     fun signatureOf(text: String): String {
         val norm = text.lowercase()
             .replace(Regex("[\\p{P}\\p{S}\\s]+"), "")

@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 /**
  * 真机回归观测探针(2026-11-07)。
- * 只记录"用户眼睛能看到但代码拿不到"的 UI 侧状态(自绘气泡文本 uiautomator 抓不到),
+ * 只记录"使用者眼睛能看到但代码拿不到"的 UI 侧状态(自绘气泡文本 uiautomator 抓不到),
  * 供 DebugServer /v1/chatstate 只读导出; 不参与任何渲染与业务判定, 无副作用。
  */
 object ChatProbe {
@@ -53,7 +53,7 @@ object ChatProbe {
         }
     }
 
-    /** 错误事件: 记录本轮最终展示给用户的错误文案(与气泡内容同源) */
+    /** 错误事件: 记录本轮最终展示给使用者的错误文案(与气泡内容同源) */
     fun onError(msg: String) = synchronized(lock) {
         lastError = msg
         errorAtMs = System.currentTimeMillis()

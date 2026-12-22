@@ -13,8 +13,8 @@ import org.json.JSONObject
  * mcp_config 工具(2026-12-12): 让模型自己接入/查看/移除 MCP 服务。
  *
  * 安全设计:
- *  - add/del 属"给自己装能力", 必须用户当面确认; 确认框展示真实地址 + 该端点声明的工具清单,
- *    让用户在批准前就能看出是不是可信服务(比手填配置时更透明)。
+ *  - add/del 属"给自己装能力", 必须使用者当面确认; 确认框展示真实地址 + 该端点声明的工具清单,
+ *    让使用者在批准前就能看出是不是可信服务(比手填配置时更透明)。
  *  - 确认在工具内部完成(而非 ToolExecutor 的通用门禁), 因为需要先握手拿到工具清单才能预览;
  *    silent 定时任务直接拒绝, 不挂起等待。
  *  - add/del 未登记进 SecurityConfig.ALLOW_CATALOG, 即定时任务无法预授权接入 MCP。
@@ -47,7 +47,7 @@ object McpTools {
     private fun list(context: Context): String {
         val servers = McpConfigStore.load(context).filter { it.url.isNotBlank() }
         if (servers.isEmpty()) {
-            return "当前未配置任何 MCP 服务。用户给出地址时可直接调用本工具 action=add 接入; " +
+            return "当前未配置任何 MCP 服务。使用者给出地址时可直接调用本工具 action=add 接入; " +
                 "内置预设: " + McpConfigStore.presets().joinToString("; ") { "${it.name}=${it.url}" }
         }
         val sb = StringBuilder("已配置 ${servers.size} 个 MCP 服务:\n")
@@ -92,7 +92,7 @@ object McpTools {
             return "请提供 url, 例如 {\"action\":\"add\",\"url\":\"http://127.0.0.1:8787\"}"
         }
         val token = jo.optString("token", "").orEmpty().ifBlank { null }
-        // 先只读探测: 连不上就不弹确认(避免用户为无效地址做决定), 也顺带拿到工具清单做预览
+        // 先只读探测: 连不上就不弹确认(避免使用者为无效地址做决定), 也顺带拿到工具清单做预览
         val probe = try {
             McpClientManager.probe(url, token)
         } catch (e: Exception) {
@@ -104,7 +104,7 @@ object McpTools {
         }
         val name = deriveName(jo, url, probe.serverName)
         if (silent) {
-            return "【安全确认】静默定时任务不能自行接入 MCP 服务, 已拒绝。请提示用户在对话中发起接入。"
+            return "【安全确认】静默定时任务不能自行接入 MCP 服务, 已拒绝。请提示使用者在对话中发起接入。"
         }
         val existed = McpConfigStore.load(context).any { it.name == name }
         val display = buildDisplay(context, name, url, token != null, probe.tools, existed)
@@ -114,7 +114,7 @@ object McpTools {
             .put("token", if (token != null) "***" else "").toString()
         when (SecurityUi.requestConfirm(context, "mcp_config:add", auditArg, SecurityConfig.RiskLevel.HIGH, display)) {
             true -> Unit
-            false -> return "【安全确认】用户拒绝了接入 MCP 服务「$name」, 未写入配置。"
+            false -> return "【安全确认】使用者拒绝了接入 MCP 服务「$name」, 未写入配置。"
             null -> return "【安全确认】确认通道不可用(应用不在前台且通知被禁用), 请在打开 App 后重试。"
         }
         return applyAdd(context, name, url, token, probe.tools.size)
@@ -160,13 +160,13 @@ object McpTools {
         val target = servers.firstOrNull { it.name == name }
             ?: return "未找到名为「$name」的 MCP 服务。已配置: " + servers.joinToString(", ") { "「${it.name}」" }
         if (silent) {
-            return "【安全确认】静默定时任务不能移除 MCP 服务, 已拒绝。请提示用户在对话中发起。"
+            return "【安全确认】静默定时任务不能移除 MCP 服务, 已拒绝。请提示使用者在对话中发起。"
         }
         val display = context.getString(R.string.sec_mcp_del, name, target.url,
             McpClientManager.toolCount(name))
         when (SecurityUi.requestConfirm(context, "mcp_config:del", name, SecurityConfig.RiskLevel.HIGH, display)) {
             true -> Unit
-            false -> return "【安全确认】用户拒绝了移除 MCP 服务「$name」。"
+            false -> return "【安全确认】使用者拒绝了移除 MCP 服务「$name」。"
             null -> return "【安全确认】确认通道不可用(应用不在前台且通知被禁用), 请打开 App 后重试。"
         }
         McpConfigStore.save(context, servers.filter { it.name != name })
@@ -183,7 +183,7 @@ object McpTools {
 
     /**
      * 明文 HTTP 被系统策略拦截时的补充说明: 本机 network_security_config 只放行 localhost/127.0.0.1,
-     * 用户粘局域网 http 地址会得到 "Cleartext ... not permitted", 不说清楚会被误判成地址填错。
+     * 使用者粘局域网 http 地址会得到 "Cleartext ... not permitted", 不说清楚会被误判成地址填错。
      */
     private fun cleartextHint(msg: String?): String =
         if (msg != null && msg.contains("Cleartext", ignoreCase = true))
@@ -191,7 +191,7 @@ object McpTools {
                 "局域网地址需改用 https, 或让服务监听在本机回环地址。"
         else ""
 
-    /** 地址归一: 补全协议, 兼容用户粘贴 "127.0.0.1:8787" 这种裸 host:port */
+    /** 地址归一: 补全协议, 兼容使用者粘贴 "127.0.0.1:8787" 这种裸 host:port */
     private fun normalizeUrl(raw: String): String {
         val u = raw.trim()
         return when {

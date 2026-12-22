@@ -30,7 +30,7 @@ internal object TableSegmentView {
             ).apply {
                 // 12-09 表格段顶距对齐(间距第四刀): 段容器顶 10dp 是按文本段字心调的
                 // (字心距行顶 30.5px, D31c), 表格无边框上空隙, 顶边比文本字顶高约 30px,
-                // 流式期表格原文以文本段渲染、识别后切表格容器, 上下间距跳变(用户取证
+                // 流式期表格原文以文本段渲染、识别后切表格容器, 上下间距跳变(使用者取证
                 // 12-09 两图对比)。topMargin 12dp 对齐 alignBodyFirstRow 列首行口径
                 topMargin = Dimens.dp(context, 12)
             }

@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit
  * 右侧整屏浏览器操作页（自研 Agent 浏览器第一版雏形）：
  * - 右缘左滑整页推入 WebView（全屏铺满，非抽屉叠加），左缘右滑/✕/返回键推回主界面
  * - AI 浮层：顶部 AI 状态条（步骤播报 + 可折叠思考摘要）、页面高亮圈（坐标画框 + 滚动跟随）
- * - 接管模式：一键交还用户直接点验证码，再点"交还 AI"切回 AI
+ * - 接管模式：一键交还使用者直接点验证码，再点"交还 AI"切回 AI
  */
 @SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface")
 internal class BrowserPage(internal val act: MainActivity) {
@@ -58,7 +58,7 @@ internal class BrowserPage(internal val act: MainActivity) {
     internal lateinit var thinkScrollBox: android.widget.ScrollView
     internal lateinit var highlight: BrowserHighlightView
     internal lateinit var takeover: TextView
-    @Volatile internal var taken = false      // 用户是否接管中(AI 工具线程会读, 见 TAKEN_HINT)
+    @Volatile internal var taken = false      // 使用者是否接管中(AI 工具线程会读, 见 TAKEN_HINT)
     internal var loaded = false     // 网页是否已加载(首个页面)
     internal var lastUrl = ""       // 最近一次 open 指定的地址(WebView.getUrl 加载完成前为空, 用于调试状态回显)
 
@@ -137,7 +137,7 @@ internal class BrowserPage(internal val act: MainActivity) {
     /** 浏览器打开/关闭回调(悬浮聊天模式切换): true=已打开 slideIn, false=已关闭 slideOut */
     var onOpenChange: ((Boolean) -> Unit)? = null
 
-    /** 接管状态变化回调: true=用户接管(taken), false=交还 AI */
+    /** 接管状态变化回调: true=使用者接管(taken), false=交还 AI */
     var onTakeoverChange: ((Boolean) -> Unit)? = null
 
     /** 汉堡面板展开/收起回调: true=展开(聊天层让位), false=收起 */
@@ -161,8 +161,8 @@ internal class BrowserPage(internal val act: MainActivity) {
 
 }
 
-/** 用户接管期间操作类工具的拒绝文案(2026-12-05): 明确告诉模型别重试, 让它自然让位 */
-internal const val TAKEN_HINT = "用户已接管, 操作暂停。不要重试, 等用户交还后再继续"
+/** 使用者接管期间操作类工具的拒绝文案(2026-12-05): 明确告诉模型别重试, 让它自然让位 */
+internal const val TAKEN_HINT = "使用者已接管, 操作暂停。不要重试, 等使用者交还后再继续"
 
 /** 浏览器未打开时所有浏览器工具的拒绝文案(2026-12-05): 关页后不允许再读幽灵 DOM */
 internal const val BROWSER_CLOSED_HINT = "浏览器已关闭, 请先用 browser(action=open) 打开目标页面"

@@ -103,4 +103,4 @@ internal fun LocalEngine.currentToolNames(hotLoaded: Set<String>): Set<String> {
 internal fun LocalEngine.buildGenImageDesc(context: Context): String =
     "AI 生图(多厂商契约驱动): 根据画面描述生成图片, 产物落盘回显。当前可用生图厂商:\n" +
     GenConfig.describeForAI(context) + "\n" +
-    "用户不指定厂商时走 [默认]; 每次调用需用户确认, 受月度限额保护。"
+    "使用者不指定厂商时走 [默认]; 每次调用需使用者确认, 受月度限额保护。"

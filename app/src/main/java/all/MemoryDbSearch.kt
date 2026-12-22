@@ -85,7 +85,7 @@ internal fun MemoryDb.scoreOf(text: String, kw: String): Int {
 }
 
 /**
- * SSH 出处核对(2026-12-15): 用户消息(全库)中是否出现过该主机地址。
+ * SSH 出处核对(2026-12-15): 使用者消息(全库)中是否出现过该主机地址。
  * 只查 role='user' 的消息 —— 模型的回复、思考不算来头; 聊天记录由 App 落库, 模型无法伪造。
  */
 internal fun MemoryDb.userMessageMentions(host: String): Boolean {

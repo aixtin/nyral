@@ -17,9 +17,9 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <!-- 定时岗位(2026-10-11): 精确闹钟到点唤醒 -->
+    <!-- 任务(2026-10-11): 精确闹钟到点唤醒 -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-    <!-- Android 13+ 闹钟类豁免: 免用户手动授权精确闹钟, 自分发无 Play 政策限制 -->
+    <!-- Android 13+ 闹钟类豁免: 免使用者手动授权精确闹钟, 自分发无 Play 政策限制 -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -27,7 +27,7 @@
     <!-- 所有文件访问: 解决作用域存储下 adb push 落盘文件 owner=NULL 对 MediaStore 查询不可见的问题 -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
 
-    <!-- Termux 后端(2026-12-21): 用户手机装了 Termux 且亲自授权后, sh_run(env=termux) 才能递命令过去;
+    <!-- Termux 后端(2026-12-21): 使用者手机装了 Termux 且亲自授权后, sh_run(env=termux) 才能递命令过去;
          没装/没授权时工具只返回状态说明, 软件里不引导、不提醒 -->
     <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
 
@@ -44,7 +44,7 @@
         </intent>
         <!-- Termux: 不声明就查不到它装没装, RUN_COMMAND 意图也会被包可见性挡掉。
              官方插件也声明上: 没 root 现装前要查有没有残留插件, 插件跟主程序共用
-             身份, 签名对不上安装必失败, 先问用户比让安装器报错强 -->
+             身份, 签名对不上安装必失败, 先问使用者比让安装器报错强 -->
         <package android:name="com.termux" />
         <package android:name="com.termux.api" />
         <package android:name="com.termux.boot" />
@@ -141,7 +141,7 @@
             android:name=".TaskControlReceiver"
             android:exported="false" />
 
-        <!-- 定时岗位唤醒接收器(2026-10-11): AlarmManager 到点触发, 拉起 TaskService 静默执行 -->
+        <!-- 任务唤醒接收器(2026-10-11): AlarmManager 到点触发, 拉起 TaskService 静默执行 -->
         <receiver
             android:name=".TimerWakeReceiver"
             android:exported="false" />
@@ -151,7 +151,7 @@
             android:name=".BgPatrolReceiver"
             android:exported="false" />
 
-        <!-- 定时岗位重排广播入口(2026-10-11 建, 2026-11-10 扩至多触发源):
+        <!-- 任务重排广播入口(2026-10-11 建, 2026-11-10 扩至多触发源):
              priority=INT_MAX 与 MacroDroid StartupReceiver 同档; QUICKBOOT 覆盖只发快速开机广播的厂商;
              TIME_SET/TIMEZONE_CHANGED 对齐 MacroDroid crashguard.SchedulerReceiver —— 改时间/换时区后
              一次性 setAlarmClock 会与实际时刻脱节, 必须重排。是否真的重排由 TimerRecovery 判据决定。 -->
@@ -169,7 +169,7 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
             <!-- Tasker 同款重排窗口: 装/卸任意 App 都触发一次(该 action 在 Android O 隐式广播豁免清单内),
-                 重启后用户只要装点东西就可能自愈, 成本由 TimerRecovery 判据短路 -->
+                 重启后使用者只要装点东西就可能自愈, 成本由 TimerRecovery 判据短路 -->
             <intent-filter>
                 <action android:name="android.intent.action.PACKAGE_ADDED" />
                 <action android:name="android.intent.action.PACKAGE_REMOVED" />
@@ -177,7 +177,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- 定时岗位列表页(2026-10-11): 抽屉"定时任务"入口 -->
+        <!-- 任务列表页(2026-10-11): 抽屉"定时任务"入口 -->
         <activity
             android:name=".TimerTaskActivity"
             android:exported="false"
@@ -197,7 +197,7 @@
             android:theme="@style/Theme.Nyral.NoActionBar"
             android:windowSoftInputMode="adjustResize" />
 
-        <!-- 定时岗位保活前台服务(2026-10-11): 有启用任务时常驻通知钉住进程, 防速冻/防被杀 -->
+        <!-- 任务保活前台服务(2026-10-11): 有启用任务时常驻通知钉住进程, 防速冻/防被杀 -->
         <service
             android:name=".TimerKeepAliveService"
             android:exported="false"
@@ -209,7 +209,7 @@
                 android:value="scheduled_task_keepalive" />
         </service>
 
-        <!-- 定时岗位重排兜底 Job(2026-11-10): persisted 周期 15min, 由 system_server 在重启后自动恢复,
+        <!-- 任务重排兜底 Job(2026-11-10): persisted 周期 15min, 由 system_server 在重启后自动恢复,
              不依赖 BOOT_COMPLETED 广播投递(厂商 BootPressureHolder 拦广播但拦不住 job 恢复) -->
         <service
             android:name=".TimerBootJobService"
@@ -234,7 +234,7 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
-        <!-- 无障碍控制服务: AI 控制第三方 App 的原型通道, 需用户在系统设置开启无障碍 -->
+        <!-- 无障碍控制服务: AI 控制第三方 App 的原型通道, 需使用者在系统设置开启无障碍 -->
         <service
             android:name=".UiControlService"
             android:exported="false"

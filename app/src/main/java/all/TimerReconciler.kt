@@ -202,8 +202,8 @@ object TimerReconciler {
 
     /**
      * "该跑没跑"的 why 归因:
-     * 精确闹钟权限被收回(Android 12+) 或通知权限关掉(Android 13+) 都会让用户"什么都没收到",
-     * 对用户而言与没跑等价, 归 perm_missing; 权限都在却仍没被执行记录, 只能是闹钟没响/进程没被拉起,
+     * 精确闹钟权限被收回(Android 12+) 或通知权限关掉(Android 13+) 都会让使用者"什么都没收到",
+     * 对使用者而言与没跑等价, 归 perm_missing; 权限都在却仍没被执行记录, 只能是闹钟没响/进程没被拉起,
      * 归 alarm_absent。
      */
     private fun whyOfMissed(ctx: Context): String {
@@ -241,7 +241,7 @@ object TimerReconciler {
      * 一次性提醒的时间描述本身就是具体日期时刻, 槽位、开始/结束时刻也一样;
      * 就算只发精确的延迟秒数, 拿事件到达时间一减也减得回来。所以这里只报
      * 任务是哪一类、延迟落在哪个量级, 任务名和运行结果则整段不发——
-     * 诊断要的是「哪一环没办成」, 不是用户几点要干什么。纯函数方便单测钉住。
+     * 诊断要的是「哪一环没办成」, 不是使用者几点要干什么。纯函数方便单测钉住。
      */
     internal fun scheduleKind(cronDesc: String): String = when {
         TimerScheduler.onceAt(cronDesc) != null -> "once"

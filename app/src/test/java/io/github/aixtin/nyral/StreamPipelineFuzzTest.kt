@@ -11,7 +11,7 @@ import kotlin.random.Random
  *
  * 打的就是三次真实事故背后的机制，全部为纯 JVM、不依赖真机与 Android API：
  *  1) 长工具参数生成期间 UI 完全静默（P2-1）-> PendingProgressGate
- *  2) 用户中断时已收完整的产物被一起丢弃（P2-2）-> CancelSalvagePolicy + ToolCallAccumulator 完整性语义
+ *  2) 使用者中断时已收完整的产物被一起丢弃（P2-2）-> CancelSalvagePolicy + ToolCallAccumulator 完整性语义
  *  3) 分片 arguments 跨 chunk 粘合错乱（会写出损坏文件）-> ToolCallAccumulator
  *
  * 纪律：只断言设计上必然成立的不变量，不做输出快照；轮数经 -Dnyral.fuzz.iters 透传，
@@ -156,7 +156,7 @@ class StreamPipelineFuzzTest {
                     assertFalse("0 字节不得上报", hit)
                     return@loop
                 }
-                // 首个非空参数必须立刻上报，否则用户侧继续静默（P2-1 的原始症状）
+                // 首个非空参数必须立刻上报，否则使用者侧继续静默（P2-1 的原始症状）
                 if (prevTotal == 0) assertTrue("首个非空参数必须立即上报", hit)
                 if (!hit) return@loop
                 // 上报值就是当前已收字节数，不允许回退
@@ -217,7 +217,7 @@ class StreamPipelineFuzzTest {
             val pieces = splitRandom(rnd, full)
             val acc = ToolCallAccumulator()
 
-            // 用户在收到第 k 片时按下停止（k 属于 0..pieces.size）
+            // 使用者在收到第 k 片时按下停止（k 属于 0..pieces.size）
             val k = rnd.nextInt(0, pieces.size + 1)
             pieces.take(k).forEach { acc.onDelta(0, "call_0", name, it) }
 
@@ -230,7 +230,7 @@ class StreamPipelineFuzzTest {
                 assertTrue("round=$round 全部片收完时参数必然完整", complete)
             }
             if (complete) {
-                assertTrue("round=$round 参数已完整时必须补偿(否则用户等几十秒的产物白丢)", salvage)
+                assertTrue("round=$round 参数已完整时必须补偿(否则使用者等几十秒的产物白丢)", salvage)
                 assertEquals("round=$round 补偿参数必须是完整参数", full.trim(), acc.drain().single().args)
             } else {
                 assertFalse("round=$round 参数不完整($k/${pieces.size})时绝不能执行, 否则写出损坏文件", salvage)

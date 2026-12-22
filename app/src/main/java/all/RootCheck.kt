@@ -53,7 +53,7 @@ object RootCheck {
     /**
      * 本应用当前是否获得 root 授权(实时探测 su -c id, 无进程级缓存)。
      * 已授权: su 静默放行; 未授权: 首次可能触发系统授权弹窗(KernelSU/Magisk 等会弹),
-     * 用户拒绝且勾选"记住"后默认拒绝不再弹.
+     * 使用者拒绝且勾选"记住"后默认拒绝不再弹.
      * 耗时最多 timeoutMs, 调用方须放后台线程.
      */
     fun isGranted(timeoutMs: Long = 3000): Boolean = try {

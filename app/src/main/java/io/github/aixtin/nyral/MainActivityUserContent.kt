@@ -11,7 +11,7 @@ import android.text.TextUtils
 import android.text.style.ClickableSpan
 import android.view.View
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
-/** 用户气泡渲染: [图片](att://file) 直接内嵌缩略图(点击打开原图); 其他附件保持蓝色链接, 其余文本原样 */
+/** 使用者气泡渲染: [图片](att://file) 直接内嵌缩略图(点击打开原图); 其他附件保持蓝色链接, 其余文本原样 */
 internal fun MainActivity.renderUserContent(content: String): CharSequence {
     // 媒体卡片(span)可用宽: 须落在行容器内容宽内(chatRec 左右各 12dp padding)。
     // Agent 模式 chatMaxW()=全屏宽, 直接用作 span 宽会比 TextView 实际可测宽(屏宽-24dp)大 24dp,
@@ -35,7 +35,7 @@ internal fun MainActivity.renderUserContent(content: String): CharSequence {
                 decodeAttachmentBitmap(f, resources.displayMetrics.density) else null
             // 视频: 取首帧缩略图(纯帧, 不带三角), 像图片一样内嵌气泡; 取帧失败回退文件卡片。
             // 后台版: 只查缓存, 未命中入后台线程 MMR 解码+回调刷新——此前主线程同步取帧
-            // 20~100ms/个, 滚动绑定路径掉帧(09-19 用户反馈"卡顿依旧"主因之二)
+            // 20~100ms/个, 滚动绑定路径掉帧(09-19 使用者反馈"卡顿依旧"主因之二)
             val vtb = if (f != null && mime.startsWith("video/"))
                 decodeVideoThumbnailBg(f, resources.displayMetrics.density, this) else null
             if (mark.startsWith("表情:") && f != null) {
@@ -83,10 +83,10 @@ internal fun MainActivity.renderUserContent(content: String): CharSequence {
             } else if (vtb != null) {
                 // 视频: 首帧缩略图(带播放三角) 像图片一样内嵌气泡, 点击进入 App 内视频预览
                 // 统一 16:9 全宽卡片(与 videoLoopBubble 内嵌播放器同尺寸策略): 名额满/大视频降级路径
-                // 若按 200dp 自然尺寸渲染, 竖屏视频会变成窄条小气泡(用户 09-19 反馈), 故 center-crop 到全宽卡片
+                // 若按 200dp 自然尺寸渲染, 竖屏视频会变成窄条小气泡(使用者 09-19 反馈), 故 center-crop 到全宽卡片
                 val tw = mediaW
                 val th = (tw * 9 / 16).coerceAtMost(dp(340)).coerceAtLeast(dp(60))
-                // 纯画面卡片, 不叠加播放三角(用户 09-19 反馈"播放按钮能不能去掉"):
+                // 纯画面卡片, 不叠加播放三角(使用者 09-19 反馈"播放按钮能不能去掉"):
                 // 内嵌播放器本就无按钮, 缩略图保持一致观感, 点击气泡进全屏预览
                 val rb = roundedBitmap(centerCropBitmap(vtb, tw, th), dp(14))
                 val d = BitmapDrawable(resources, rb)
@@ -97,7 +97,7 @@ internal fun MainActivity.renderUserContent(content: String): CharSequence {
                 }, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             } else if (f != null && mime.startsWith("video/") && isThumbPending(file)) {
                 // 取帧进行中: 先渲染 16:9 深色占位(与缩略图同尺寸同圆角), 避免"文件卡片(矮)→16:9缩略图"
-                // 整行高度突变导致 重启/切会话/积压消息涌入 时整屏反复跳动闪烁(09-19 用户反馈首屏闪烁);
+                // 整行高度突变导致 重启/切会话/积压消息涌入 时整屏反复跳动闪烁(09-19 使用者反馈首屏闪烁);
                 // 取帧完成回调重建文本时只换画面不跳高度, 视觉平滑无闪烁
                 val tw = mediaW
                 val th = (tw * 9 / 16).coerceAtMost(dp(340)).coerceAtLeast(dp(60))

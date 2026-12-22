@@ -4,7 +4,7 @@ import android.graphics.Typeface
 import android.widget.TextView
 /**
  * 阶段3 pending 抑制文件/产品卡: AI 流式打字期间(消息未完成, isLoading 态)不展示卡片标记的裸文本,
- * 避免用户看到 "[文件:xxx" 这类半截 markdown 或 "[文件:xxx](att://..)" 原文;
+ * 避免使用者看到 "[文件:xxx" 这类半截 markdown 或 "[文件:xxx](att://..)" 原文;
  * 完成(onDone→finishTypeRender)后用完整原文 markdown 渲染真实卡片。
  * 仅作用于打字显示(shownLen 前缀), 不改动累积原文 b.text, 完成后渲染不受影响。
  */

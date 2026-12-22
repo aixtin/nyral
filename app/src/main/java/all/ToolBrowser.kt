@@ -71,7 +71,7 @@ internal fun ToolExecutor.browserUpload(context: Context, argRaw: String): Strin
     return cb(idx, local)
 }
 
-/** browser(action=close|takeover): AI 主动关页, 或把控制权交还用户点验证码 */
+/** browser(action=close|takeover): AI 主动关页, 或把控制权交还使用者点验证码 */
 internal fun ToolExecutor.browserControl(action: String, argRaw: String): String =
     if (action == "close") {
         LocalEngine.onBrowserClose?.invoke() ?: "浏览器桥接未初始化"
@@ -109,4 +109,4 @@ internal fun ToolExecutor.browserSaveCookies(context: Context, argRaw: String): 
     }
 }
 
-/** ask_user 工具: 解析 question/options/allow_custom, 经 LocalEngine.onAskUser 桥接弹原生选择框, 返回用户选择(或降级说明) */
+/** ask_user 工具: 解析 question/options/allow_custom, 经 LocalEngine.onAskUser 桥接弹原生选择框, 返回使用者选择(或降级说明) */

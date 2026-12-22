@@ -159,7 +159,7 @@ class ModelEditActivity : Activity() {
             gravity = android.view.Gravity.CENTER_VERTICAL
         }
         modelInput = Ui.input(this, getString(R.string.hint_model_input)).apply {
-            setText("") // 不预填默认模型, 由用户显式选择
+            setText("") // 不预填默认模型, 由使用者显式选择
         }
         modelRow.addView(modelInput, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         modelRow.addView(Ui.lightBtn(this, getString(R.string.btn_fetch)) { fetchModels() }, LinearLayout.LayoutParams(

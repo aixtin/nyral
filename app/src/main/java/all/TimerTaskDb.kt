@@ -7,7 +7,7 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 /**
- * 定时岗位任务表(2026-10-11): 独立 SQLite 库 timer.db, 避免升级 memory.db 主库版本。
+ * 任务表(2026-10-11): 独立 SQLite 库 timer.db, 避免升级 memory.db 主库版本。
  * MVP 字段: 任务名/目标/触发描述/开关/上次执行时间/上次结果摘要。
  */
 class TimerTaskDb(context: Context) : SQLiteOpenHelper(context, "timer.db", null, 5) {
@@ -125,7 +125,7 @@ class TimerTaskDb(context: Context) : SQLiteOpenHelper(context, "timer.db", null
         }
     }
 
-    /** 解除会话绑定(fix 2026-11-15): 用户在会话列表里删掉任务专属会话时把 session_id 置 0, 下次触发按需重建 */
+    /** 解除会话绑定(fix 2026-11-15): 使用者在会话列表里删掉任务专属会话时把 session_id 置 0, 下次触发按需重建 */
     fun unbindSessionBySessionId(sessionId: Long) {
         if (sessionId <= 0L) return
         lock.withLock {

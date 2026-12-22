@@ -25,7 +25,7 @@ internal fun AttachmentSender.buildVideoAttachment(uri: Uri, mime: String, name:
         toast(io.github.aixtin.nyral.R.string.toast_video_store_fail, host.getString(failHintRes), e.message)
         return null
     }
-    // 直发判定(2026-10-26): 模型支持视频输入 + (用户强制直发 或 文件/时长在阈值内) -> 内联 video_url 直发;
+    // 直发判定(2026-10-26): 模型支持视频输入 + (使用者强制直发 或 文件/时长在阈值内) -> 内联 video_url 直发;
     // 否则只发索引卡, 由 AI 按需 video_frame 抽帧(几百 KB), 避免大视频上传超时/内存溢出/服务端时长上限
     val canVideo = ApiConfig.snapshot().hasCap(ApiConfig.CAP_VIDEO)
     val sizeOk = size in 1..SMALL_VIDEO_BYTES
@@ -125,9 +125,9 @@ internal fun AttachmentSender.audioOrStore(uri: Uri, name: String, realMime: Str
 
 /**
  * 可安全内联进内存的字节上限(2026-11-10 修 OOM)。
- * 用户配置的"上传上限"(默认 20MB, 最高 500MB)只代表允许落库的最大文件, 不能直接当作可整读进内存的上限:
+ * 使用者配置的"上传上限"(默认 20MB, 最高 500MB)只代表允许落库的最大文件, 不能直接当作可整读进内存的上限:
  * base64 编码后还要 ×1.33, 且请求体/序列化各留一份副本, 而设备堆上限只有 256MB。
- * 这里取堆上限的 1/12(256MB 堆约 21MB)与用户配置的较小者; 超出部分一律走流式落库, 由 AI 按需读取。
+ * 这里取堆上限的 1/12(256MB 堆约 21MB)与使用者配置的较小者; 超出部分一律走流式落库, 由 AI 按需读取。
  */
 private fun AttachmentSender.inlineCap(): Int {
     val heapCap = (Runtime.getRuntime().maxMemory() / 12L).coerceAtMost(64L * 1024 * 1024).toInt()

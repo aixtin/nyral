@@ -59,7 +59,7 @@ object ModelUpdater {
         val p = prefs()
         version = p.getInt(K_VERSION, 0)
         state = if (p.getBoolean(K_READY, false)) ST_READY else ST_NOT_DOWNLOADED
-        // 冷启动自愈: 热更模型从未落地 -> 后台自动拉取(用户无需知道该模型存在)
+        // 冷启动自愈: 热更模型从未落地 -> 后台自动拉取(使用者无需知道该模型存在)
         // 注意: v2.9.7 前 assets 内置兜底会让 MemoryEmbedder.isReady() 恒为 true, 归档路径永远等不到,
         // 因此自动下载必须在 Application 初始化时发起, 不能依赖归档流程触发。
         registerNetworkCallback()
@@ -94,7 +94,7 @@ object ModelUpdater {
 
     private fun partFile(): File = File(app!!.filesDir, "bge_model.onnx.part")
 
-    /** 网络恢复即自动续传: 除冷启动外多一条自愈路径, 用户不必反复开关 App */
+    /** 网络恢复即自动续传: 除冷启动外多一条自愈路径, 使用者不必反复开关 App */
     private fun registerNetworkCallback() {
         val ctx = app ?: return
         try {

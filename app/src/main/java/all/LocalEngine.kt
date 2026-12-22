@@ -37,7 +37,7 @@ object LocalEngine {
     // 40: 适配扫描项目/批量检索类长任务(40 次足够覆盖 workdir_grep->head->read->write->upload 全链路)
     internal const val MAX_TOOL_CALLS = 40
 
-    // 请求级断线自动重连: 模型请求因网络中断零输出时自动重发(共 3 次尝试, 指数退避), 无需用户手动"继续";
+    // 请求级断线自动重连: 模型请求因网络中断零输出时自动重发(共 3 次尝试, 指数退避), 无需使用者手动"继续";
     // 弱网场景: 有输出后断线也走"续跑重连"(携带已输出内容续写), 避免半截回复莫名停止
     internal const val MAX_NET_RETRY = 3
 
@@ -47,7 +47,7 @@ object LocalEngine {
     // ===== 上游存活探测(2026-11-15) =====
     // 背景: 连接只设了 connectTimeout/readTimeout, 而 readTimeout 只管"读不到字节"。
     // 上游(网关/中转)持续发心跳、空 delta、role-only 帧时字节不断, readTimeout 永不触发,
-    // 表现为"一直卡在思考中、无正文、无工具、无报错", 用户只能手动停止(实测 4 分 23 秒零输出)。
+    // 表现为"一直卡在思考中、无正文、无工具、无报错", 使用者只能手动停止(实测 4 分 23 秒零输出)。
     // 三道闸: 首内容超时 / 已出内容后无进展超时 / 单轮流总时长硬上限, 命中即保留 partial 收口。
 
     /** 首内容超时(ms): 建流后迟迟没有任何思考/正文/工具增量, 视为上游卡死 */
@@ -86,7 +86,7 @@ object LocalEngine {
     @Volatile
     var cancelRequested = false
 
-    /** 取消原因(2026-11-15): 与 cancelRequested 同步置位, 供 UI 与日志区分"用户停止/切会话/上游超时" */
+    /** 取消原因(2026-11-15): 与 cancelRequested 同步置位, 供 UI 与日志区分"使用者停止/切会话/上游超时" */
     @Volatile
     var cancelReason = CancelReason.NONE
 
@@ -104,7 +104,7 @@ object LocalEngine {
     @Volatile
     var onBrowserUpload: ((Int, String) -> String)? = null
 
-    /** 浏览器关闭/接管桥接(2026-12-05): AI 主动关页, 或把控制权交还用户点验证码 */
+    /** 浏览器关闭/接管桥接(2026-12-05): AI 主动关页, 或把控制权交还使用者点验证码 */
     @Volatile
     var onBrowserClose: (() -> String)? = null
     @Volatile
@@ -120,7 +120,7 @@ object LocalEngine {
     @Volatile
     var onBrowserSaveCookies: ((site: String?) -> String)? = null
 
-    /** 澄清询问桥接: AI 调用 ask_user 时由 MainActivity 注册回调, 主线程弹原生选择框等待用户点选(阻塞 work 线程同步返回用户选择) */
+    /** 澄清询问桥接: AI 调用 ask_user 时由 MainActivity 注册回调, 主线程弹原生选择框等待使用者点选(阻塞 work 线程同步返回使用者选择) */
     @Volatile
     var onAskUser: ((question: String, options: List<String>, allowCustom: Boolean) -> String)? = null
 
@@ -147,7 +147,7 @@ object LocalEngine {
         /** P2-1(2026-11-07): 工具参数仍在流式生成(尚无正文/思考增量), 用于显示"正在生成 xxx · N KB" */
         fun onToolPending(name: String, bytes: Int) {}
         /** 上游静默提示(2026-11-15): 连接仍有字节(心跳/空帧)但无任何有效增量时按步长上报,
-         *  仅用于告知用户"还在等上游", 不得写正文/思考区(避免污染落库内容) */
+         *  仅用于告知使用者"还在等上游", 不得写正文/思考区(避免污染落库内容) */
         fun onWaiting(elapsedSec: Int) {}
         fun onTool(name: String, arg: String)  // 正在执行工具
         /** 工具执行中的一行进度(2026-12-21, 下载速度那类): 只刷工具行状态, 结果回来就被盖掉, 不落库 */
@@ -158,11 +158,11 @@ object LocalEngine {
         fun onError(msg: String)
     }
 
-    /** 取消原因分型(2026-11-15): 用户手点停止 / 切会话 / 上游超时自动收口 走同一取消出口,
-     *  旧实现三者共用"用户停止输出"文案, 日志与气泡提示无法区分, 排查时会把超时误判成用户操作。 */
+    /** 取消原因分型(2026-11-15): 使用者手点停止 / 切会话 / 上游超时自动收口 走同一取消出口,
+     *  旧实现三者共用"使用者停止输出"文案, 日志与气泡提示无法区分, 排查时会把超时误判成使用者操作。 */
     enum class CancelReason { NONE, USER_STOP, SESSION_SWITCH, STALL_TIMEOUT }
 
-    /** 上游卡死收口: 与用户取消一样保留 partial, 但原因记为 STALL_TIMEOUT(气泡提示"上游超时未响应") */
+    /** 上游卡死收口: 与使用者取消一样保留 partial, 但原因记为 STALL_TIMEOUT(气泡提示"上游超时未响应") */
     class StallTimeoutException(val partial: String, val stage: String) : CancellationException("stream stalled: $stage")
 
     /**
@@ -195,7 +195,7 @@ object LocalEngine {
     /**
      * tools 能力降级(2026-11-07 加固): 旧实现是进程级 boolean, 任一偶发 4xx 命中
      * looksLikeToolsUnsupported 就会静默废掉整个会话的工具能力(所有工具退化为文本协议,
-     * 用户侧表现为"AI 突然不会用工具"), 且只有切换 provider 才恢复。
+     * 使用者侧表现为"AI 突然不会用工具"), 且只有切换 provider 才恢复。
      * 现改为按 providerId|model 组合记录 + 冷却期重探:
      *   - 组合不同(换供应商/换模型) 立即视为可用, 互不污染;
      *   - 降级后经 TOOLS_BACKOFF_MIN_MS 冷却, 到期自动放行一次重探, 失败则退避三倍递增,
@@ -269,7 +269,7 @@ object LocalEngine {
             .url(cfg.chatUrl)
             .post(body.toString().toRequestBody("application/json".toMediaType()))
         cfg.authHeaders().forEach { (k, v) -> reqBuilder.header(k, v) }
-        // 定时岗位任务来源标识(2026-10-13): 静默执行带 taskId, 远端可识别请求归属
+        // 任务来源标识(2026-10-13): 静默执行带 taskId, 远端可识别请求归属
         if (taskId > 0L) reqBuilder.header("X-Nyral-Task-ID", taskId.toString())
         val call = streamClient.newCall(reqBuilder.build())
         activeCall = call
@@ -279,7 +279,7 @@ object LocalEngine {
         var lastProgressAt = streamStartedAt
         var gotAnyProgress = false
         // 看门狗(2026-11-15): 三道闸只挂在"读到行"之后, 上游彻底静默(零字节、无心跳)时 readLine 会
-        // 一直阻塞到 readTimeout(60s), 期间判定永不执行 -> 用户侧仍是"卡在思考中"。
+        // 一直阻塞到 readTimeout(60s), 期间判定永不执行 -> 使用者侧仍是"卡在思考中"。
         // 用独立守护线程按同一时间轴兜底: 命中即置原因 + 断连接, 让读循环立刻抛出并保留 partial。
         val progressAtRef = java.util.concurrent.atomic.AtomicLong(streamStartedAt)
         val gotProgressRef = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -314,7 +314,7 @@ object LocalEngine {
         }
         // 看门狗兜底(2026-11-15 修正): 原实现挂在 reader 建立之后才启动, "写请求体 + 等响应头"整段裸奔。
         // 上游接受连接却不回包时, responseCode 只能干等 readTimeout(60s) 抛 SocketTimeoutException,
-        // 再被转成 RetryableException 静默重连一次 => 用户侧实测 120s+ 无任何提示, 这才是"卡住"的真身。
+        // 再被转成 RetryableException 静默重连一次 => 使用者侧实测 120s+ 无任何提示, 这才是"卡住"的真身。
         // 现提前到建连之前启动, 时间轴仍是 streamStartedAt, 覆盖 建连 / 等响应头 / 读流 全过程;
         // 零字节静默期间也按同一节拍上报"已等待 N 秒"(原 waitNotice 判定挂在读循环里, 零字节时永不执行)。
         val wd = Thread {
@@ -513,7 +513,7 @@ object LocalEngine {
                     // 命中 tool_calls 增量即说明思考终结
                     if (mode == MODE_THINKING) { mode = MODE_NONE; cb.onThinkingEnd() }
                     // P2-1(2026-11-07): 模型可能把长文整段塞进写操作参数(如 artifact_save 的 content),
-                    // 该阶段既无思考也无正文增量, 用户侧等同"点了没反应"。此处按字节/时间节流上报进度。
+                    // 该阶段既无思考也无正文增量, 使用者侧等同"点了没反应"。此处按字节/时间节流上报进度。
                     val totalPending = nativeAcc.totalArgBytes()
                     if (pendingGate.shouldReport(totalPending, System.currentTimeMillis())) {
                         cb.onToolPending(nativeAcc.firstNonBlankName(), totalPending)
@@ -721,7 +721,7 @@ object LocalEngine {
         TokenStore.record(context, promptTokens.toInt().coerceAtLeast(0), completionTokens.toInt().coerceAtLeast(0))
         } catch (e: IOException) {
             // 看门狗已判定上游卡死(覆盖 建连 / 等响应头 / 读流 任一段): 直接按停滞收口, 不再转可重试,
-            // 否则会被静默重连吞掉: 再等一轮 60s、用户侧仍无任何提示(2026-11-15 实测 120s+ 不收口)
+            // 否则会被静默重连吞掉: 再等一轮 60s、使用者侧仍无任何提示(2026-11-15 实测 120s+ 不收口)
             if (cancelReason == CancelReason.STALL_TIMEOUT) {
                 Log.w("Nyral", "SSE watchdog 收口 err=${e.message} accLen=${accumulated.length}")
                 throw StallTimeoutException(stallPartial(), "WATCHDOG")
@@ -768,15 +768,15 @@ internal class VideoDirectRejectedException(msg: String) : RuntimeException(msg)
 internal const val DIRECT_VIDEO_MARK = "已直发原视频可直接观看"
 
 internal val toolRegistry = listOf(
-    LocalEngine.ToolSpec("web", "联网三合一(2026-11-11 合并 web_search/web_fetch/web_download): action=search 后台静默联网搜索(设置里配置了 Tavily key 时优先走 Tavily 接口, 未配置走内置多引擎网页检索), 结果仅供AI参考阅读, 用户看不到页面(用户想看搜索结果页/网页请改用 browser(action=open)); action=fetch 抓取网页并提取正文文本, site_auth.json 已配置该域名 Cookie 会自动注入; action=download 下载网页/文件并保存到手机工作目录 下载/ 子目录, 返回\"下载成功\"即表示已落盘, 直接向用户报告结果, 不要再调 workdir 重复验证; 下载中工具行上会显示进度和速度, 慢到离谱时工具会自己停下来返回中间态(下了多少、什么速度、还要多久, 断点保留), 那时把数字告诉用户问他怎么办, 他说慢也接着下你再带 continue_slow=true 用同地址续传, 别自己默默重试。三级搜索策略(重要): 1) 一般搜索默认先用 web(action=search) 后台静默快查(不打断用户界面), 拿到标题+摘要直接汇报, 用户没要求看页面就不要开浏览器展示页; 2) 仅当用户明确要「看页面/看结果页/进某站」, 或 web(action=search) 无有效结果、需要登录态、卡验证码/登录墙时, 才升级调用 browser(action=open) 打开全屏浏览器页(用户可见); 3) 浏览器页内遇到验证码/登录墙: 不要硬点, 停下提示用户点底部「接管」按钮手动完成(输验证码/登录), 用户再点「交还 AI」后你可继续 browser 的 scan/click/type 等操作; 用户登录成功后调用 browser(action=save_cookies) 把该站点登录 Cookie 存入 site_auth.json, 此后 web(action=fetch/download) 静默抓取自动带登录态, 无需再开浏览器", "JSON: {\"action\":\"search|fetch|download\",\"q\":\"搜索关键词(action=search)\",\"url\":\"https://...(action=fetch|download)\",\"max_results\":5,\"max_chars\":3000,\"name\":\"可选文件名(action=download)\"}", summary = "联网三合一: search 后台静默联网检索(配置 Tavily 后优先走 Tavily), fetch 抓网页正文, download 下载文件到工作目录", schema = tObj(listOf("action"),
+    LocalEngine.ToolSpec("web", "联网三合一(2026-11-11 合并 web_search/web_fetch/web_download): action=search 后台静默联网搜索(设置里配置了 Tavily key 时优先走 Tavily 接口, 未配置走内置多引擎网页检索), 结果仅供AI参考阅读, 使用者看不到页面(使用者想看搜索结果页/网页请改用 browser(action=open)); action=fetch 抓取网页并提取正文文本, site_auth.json 已配置该域名 Cookie 会自动注入; action=download 下载网页/文件并保存到手机工作目录 下载/ 子目录, 返回\"下载成功\"即表示已落盘, 直接向使用者报告结果, 不要再调 workdir 重复验证; 下载中工具行上会显示进度和速度, 慢到离谱时工具会自己停下来返回中间态(下了多少、什么速度、还要多久, 断点保留), 那时把数字告诉使用者问他怎么办, 他说慢也接着下你再带 continue_slow=true 用同地址续传, 别自己默默重试。三级搜索策略(重要): 1) 一般搜索默认先用 web(action=search) 后台静默快查(不打断使用者界面), 拿到标题+摘要直接汇报, 使用者没要求看页面就不要开浏览器展示页; 2) 仅当使用者明确要「看页面/看结果页/进某站」, 或 web(action=search) 无有效结果、需要登录态、卡验证码/登录墙时, 才升级调用 browser(action=open) 打开全屏浏览器页(使用者可见); 3) 浏览器页内遇到验证码/登录墙: 不要硬点, 停下提示使用者点底部「接管」按钮手动完成(输验证码/登录), 使用者再点「交还 AI」后你可继续 browser 的 scan/click/type 等操作; 使用者登录成功后调用 browser(action=save_cookies) 把该站点登录 Cookie 存入 site_auth.json, 此后 web(action=fetch/download) 静默抓取自动带登录态, 无需再开浏览器", "JSON: {\"action\":\"search|fetch|download\",\"q\":\"搜索关键词(action=search)\",\"url\":\"https://...(action=fetch|download)\",\"max_results\":5,\"max_chars\":3000,\"name\":\"可选文件名(action=download)\"}", summary = "联网三合一: search 后台静默联网检索(配置 Tavily 后优先走 Tavily), fetch 抓网页正文, download 下载文件到工作目录", schema = tObj(listOf("action"),
             "action" to tStr("操作: search 后台静默搜索 / fetch 抓取网页正文 / download 下载到工作目录", enums = listOf("search", "fetch", "download")),
             "q" to tStr("search 时: 搜索关键词"),
             "url" to tStr("fetch/download 时: 目标地址, 以 http:// 或 https:// 开头"),
             "max_results" to tInt("search 时: 返回结果条数(1-10)", 5),
             "max_chars" to tInt("fetch 时: 提取正文最大字符数(默认3000)", 3000),
             "name" to tStr("download 时: 可选保存文件名(不含路径分隔符)"),
-            "continue_slow" to tBool("download 时: 仅当下载因为太慢被工具停下来、用户明确说慢也接着下时填 true, 会从断点续传且不再因为慢打断"))),
-    LocalEngine.ToolSpec("browser", "全屏浏览器控制(在用户手机上打开可见浏览器页): action=open 打开URL/搜索词(用户要求搜索/查资料/看网页时优先用), scan 读可操作元素清单(带索引), text 读整页文字, scroll 滚动(delta 像素正下负上), click 点击第N元素(index), type 向输入框输入文本(index+text), upload 上传工作目录文件到文件选择框(index+local), clear_cache 清缓存刷新(full=true 连登录Cookie一起清), save_cookies 把当前登录Cookie存入site_auth(site 可选域名)。页面遇验证码/登录墙时提示用户点\"接管\"手动完成。关闭纪律(2026-12-08): 本轮浏览器任务完成且后续不再操作页面时, 必须调 action=close 收尾, 不要把页面留给用户手动关。判断标准: 用户明确要看页面/需要接管操作/还有后续浏览器步骤 → 保持打开; 只是 AI 自己后台查资料/读内容/用户没表示要看 → 用完立即 close。", "JSON: {\"action\":\"open|scan|text|scroll|click|type|upload|clear_cache|save_cookies|close\",...}", summary = "全屏浏览器控制(用户可见): open 打开网页/搜索词, scan 扫元素, text 读文字, scroll 滚动, click 点击, type 输入, upload 上传文件, clear_cache 清缓存, save_cookies 存登录Cookie, close 用完关闭(用户无需观看时)", schema = tObj(listOf("action"),
+            "continue_slow" to tBool("download 时: 仅当下载因为太慢被工具停下来、使用者明确说慢也接着下时填 true, 会从断点续传且不再因为慢打断"))),
+    LocalEngine.ToolSpec("browser", "全屏浏览器控制(在使用者手机上打开可见浏览器页): action=open 打开URL/搜索词(使用者要求搜索/查资料/看网页时优先用), scan 读可操作元素清单(带索引), text 读整页文字, scroll 滚动(delta 像素正下负上), click 点击第N元素(index), type 向输入框输入文本(index+text), upload 上传工作目录文件到文件选择框(index+local), clear_cache 清缓存刷新(full=true 连登录Cookie一起清), save_cookies 把当前登录Cookie存入site_auth(site 可选域名)。页面遇验证码/登录墙时提示使用者点\"接管\"手动完成。关闭纪律(2026-12-08): 本轮浏览器任务完成且后续不再操作页面时, 必须调 action=close 收尾, 不要把页面留给使用者手动关。判断标准: 使用者明确要看页面/需要接管操作/还有后续浏览器步骤 → 保持打开; 只是 AI 自己后台查资料/读内容/使用者没表示要看 → 用完立即 close。", "JSON: {\"action\":\"open|scan|text|scroll|click|type|upload|clear_cache|save_cookies|close\",...}", summary = "全屏浏览器控制(使用者可见): open 打开网页/搜索词, scan 扫元素, text 读文字, scroll 滚动, click 点击, type 输入, upload 上传文件, clear_cache 清缓存, save_cookies 存登录Cookie, close 用完关闭(使用者无需观看时)", schema = tObj(listOf("action"),
             "action" to tStr("操作", enums = listOf(
                 "open", "scan", "text", "scroll", "click", "type",
                 "upload", "clear_cache", "save_cookies", "close", "takeover")),
@@ -787,8 +787,8 @@ internal val toolRegistry = listOf(
             "local" to tStr("upload 时: 工作目录文件名(Download/Nyral_work 下)"),
             "full" to tBool("clear_cache 时: true=连登录Cookie一起清除(退出所有网站登录); false=仅清页面缓存(默认)"),
             "site" to tStr("save_cookies 时: 目标域名, 不传则自动取浏览器当前页域名"),
-            "on" to tBool("takeover 时: true=交还用户直接操作(默认, 如点验证码), false=交还 AI 继续"))),
-    LocalEngine.ToolSpec("app", "第三方App控制(需先授权无障碍): action=scan 扫描当前屏幕可操作元素清单(带索引, 空树返回EMPTY_TREE标记), click 点击第N元素(index), text 向输入框输入文本(index+text), tap 坐标注入点击(x+y, 视觉兜底用), screenshot 截当前屏保存工作目录返回路径(视觉兜底用), back 模拟返回键, home 回桌面, launch 按包名启动App(pkg), installed 列出已安装第三方应用, install 安装本地APK(path 传绝对路径, 先 web(action=download) 下载; 设备已 root 时静默安装)。安装应用是既有能力: 严禁回答\"我没有安装权限\", 也不要把安装推给用户手动做。只有一个例外, Termux 不走这里: 它的安装包得是钉死版本、哈希和签名都对得上的那一份(不同渠道签名互不相同, 混着装会跟插件和更新打架), sh_run 的 setup=install 已经把探速选源、下载、校验、拉系统安装器都包了, 有 root 没 root 都能走, 你别绕开它自己下载 Termux 的 APK", "JSON: {\"action\":\"scan|click|text|tap|screenshot|back|home|launch|installed|install\",\"path\":\"APK绝对路径\"}", summary = "第三方App控制: scan 扫屏幕元素(空树EMPTY_TREE), click 点击, text 输入, tap 坐标点击(x+y), screenshot 截图, back 返回, home 桌面, launch 启动App, installed 查已装, install 装本地APK(path)", schema = tObj(listOf("action"),
+            "on" to tBool("takeover 时: true=交还使用者直接操作(默认, 如点验证码), false=交还 AI 继续"))),
+    LocalEngine.ToolSpec("app", "第三方App控制(需先授权无障碍): action=scan 扫描当前屏幕可操作元素清单(带索引, 空树返回EMPTY_TREE标记), click 点击第N元素(index), text 向输入框输入文本(index+text), tap 坐标注入点击(x+y, 视觉兜底用), screenshot 截当前屏保存工作目录返回路径(视觉兜底用), back 模拟返回键, home 回桌面, launch 按包名启动App(pkg), installed 列出已安装第三方应用, install 安装本地APK(path 传绝对路径, 先 web(action=download) 下载; 设备已 root 时静默安装)。安装应用是既有能力: 严禁回答\"我没有安装权限\", 也不要把安装推给使用者手动做。只有一个例外, Termux 不走这里: 它的安装包得是钉死版本、哈希和签名都对得上的那一份(不同渠道签名互不相同, 混着装会跟插件和更新打架), sh_run 的 setup=install 已经把探速选源、下载、校验、拉系统安装器都包了, 有 root 没 root 都能走, 你别绕开它自己下载 Termux 的 APK", "JSON: {\"action\":\"scan|click|text|tap|screenshot|back|home|launch|installed|install\",\"path\":\"APK绝对路径\"}", summary = "第三方App控制: scan 扫屏幕元素(空树EMPTY_TREE), click 点击, text 输入, tap 坐标点击(x+y), screenshot 截图, back 返回, home 桌面, launch 启动App, installed 查已装, install 装本地APK(path)", schema = tObj(listOf("action"),
             "action" to tStr("操作", enums = listOf("scan", "click", "text", "back", "home", "launch", "installed", "install", "tap", "screenshot")),
             "index" to tInt("click/text 时: 元素索引(0 起, 来自 scan)"),
             "text" to tStr("text 时: 要输入的文本"),
@@ -829,7 +829,7 @@ internal val toolRegistry = listOf(
             "cookie" to tStr("完整 Cookie 字符串"))),
     LocalEngine.ToolSpec("get_time", "获取当前日期时间", "无参数", summary = "获取当前日期时间", schema = tObj()),
     LocalEngine.ToolSpec("calc", "数学计算", "JSON: {\"expr\":\"表达式\"} 如 {\"expr\":\"17*23\"}", summary = "数学计算", schema = tObj(listOf("expr"), "expr" to tStr("数学表达式, 如 17*23"))),
-    LocalEngine.ToolSpec("read_file_audit", "只读审计: 查看附件删除历史(时间/落库文件名/大小/mime/是否AI产物/删除来源), 供AI排查被删文件; 仅文件管理器私有目录, 用户不可删", "JSON: {\"limit\":50}", summary = "只读: 附件删除审计历史(时间/落库名/大小/mime/是否AI产物/来源), 排查被删文件", schema = tObj(emptyList(),
+    LocalEngine.ToolSpec("read_file_audit", "只读审计: 查看附件删除历史(时间/落库文件名/大小/mime/是否AI产物/删除来源), 供AI排查被删文件; 仅文件管理器私有目录, 使用者不可删", "JSON: {\"limit\":50}", summary = "只读: 附件删除审计历史(时间/落库名/大小/mime/是否AI产物/来源), 排查被删文件", schema = tObj(emptyList(),
             "limit" to tInt("返回最近N条(默认50)", 50))),
     LocalEngine.ToolSpec("memory_search", "语义检索本地记忆", "JSON: {\"query\":\"查询内容\"}", summary = "语义检索本地记忆", schema = tObj(listOf("query"), "query" to tStr("要检索的记忆查询内容"))),
     LocalEngine.ToolSpec("ssh_run",
@@ -841,9 +841,9 @@ internal val toolRegistry = listOf(
             "必填 name/host/user, 端口默认22, 同名 name 覆盖旧配置; 可选 password/privateKey/passphrase, " +
             "密码与私钥至少给其一(都没有时仅保存连接, 连接会因缺凭据失败); " +
             "跳板机可选 proxyHost/proxyPort(默认22)/proxyUser/proxyPassword/proxyPrivateKey/proxyPassphrase; 也可用 privateKeyPath/proxyPrivateKeyPath 传手机本地文件路径或对话附件引用(att://附件文件名)直接从文件导入私钥(与 privateKey/proxyPrivateKey 二选一; 对话上传的私钥文件一律用 att:// 引用, 不要读内容); 私钥保存前会校验格式, 坏密钥当场报错不落库。" +
-            "主机信任(2026-12-15): 用户指名的连接(地址出现在用户消息或附件中)首次连接自动信任并记录指纹, 无需任何确认; 模型自主发起的陌生主机连接会被拦截并附说明, 按提示走信任流程; 已信任主机指纹变化时会报警拦截(防中间人)",
+            "主机信任(2026-12-15): 使用者指名的连接(地址出现在使用者消息或附件中)首次连接自动信任并记录指纹, 无需任何确认; 模型自主发起的陌生主机连接会被拦截并附说明, 按提示走信任流程; 已信任主机指纹变化时会报警拦截(防中间人)",
         "JSON: {\"action\":\"exec|add_config\",\"conn\":\"连接名\",\"command\":\"命令\"," +
-            "\"name\":\"连接名\",\"host\":\"主机\",\"port\":22,\"user\":\"用户\"}", summary = "SSH 远程执行命令", schema = tObj(listOf("action"),
+            "\"name\":\"连接名\",\"host\":\"主机\",\"port\":22,\"user\":\"使用者\"}", summary = "SSH 远程执行命令", schema = tObj(listOf("action"),
             "action" to tStr("操作: exec 远程执行命令 / add_config 新增或更新连接配置", enums = listOf("exec", "add_config")),
             "conn" to tStr("exec 时: 连接名"),
             "command" to tStr("exec 时: 命令; 也可整体写成 连接名:命令 单字段形式"),
@@ -865,48 +865,48 @@ internal val toolRegistry = listOf(
     LocalEngine.ToolSpec("js_run", "应用内就地执行 JS 脚本(纯计算/逻辑/数据操作, 无文件/网络权限, 断网可用不依赖服务器)", "JSON: {\"code\":\"要执行的JS脚本\",\"timeoutMs\":8000}", summary = "应用内就地执行 JS 脚本(纯计算/逻辑/数据操作, 断网可用)", schema = tObj(listOf("code"),
             "code" to tStr("要执行的 JS 脚本(应用内就地, 纯计算/逻辑/数据操作)"),
             "timeoutMs" to tInt("超时毫秒, 默认 8000, 防死循环", 8000))),
-    LocalEngine.ToolSpec("sh_run", "本机系统级执行 Shell 脚本(就地, 断网可用): Nyral 拿到了 root 就 su -c 提权执行, 没拿到降级普通 sh 执行。没拿到 root 时分寸是这样: 就当没 root 安安静静走普通路子, 别跟用户念叨 root 管理器, 更别去查 root 痕迹(普通用户听不懂, 把 root 隐藏了的人是故意的); 只有工具结果里明说 su 在但被拒绝、或者用户自己在聊天里说他 root 过时, 才请他去 KernelSU 或 Magisk 的 Superuser 页提前把 Nyral 的开关打开(这两家都不会当场弹窗), 回来再真调一次重新探, 别拿旧结论当永久的; 危险命令(rm -rf / /mkfs/dd 写设备/重启等)自动整脚本拦截; 返回 exit code + 输出(超2万字符截断)。用于清目录/查系统/禁自启/冻结App等系统级操作。App 内置静态编译的 OpenSSH 客户端(libnyral_ssh.so, 绝对路径见系统提示), 标准 ssh/scp/sftp 命令(含 -o 参数)可直接用该绝对路径执行, 连接信息里的标准命令原样照抄即可。需要 git/Python/Node 等正经 Linux 工具链时传 env=termux, 借用户手机上的 Termux 执行(工作目录 Download/Nyral_work 两边共享, 每次都是新 shell, cd/export 不跨调用保留; 装包的非交互设置工具已经垫好了(自动答是、配置文件撞车时保留用户改过的那份、需要敲键盘的问题走默认答案), 你不用再加 -y、DEBIAN_FRONTEND 或 --force-confold, 写 pkg install python 就行; 你真想反着来(比如用新版配置覆盖)就把参数明写在命令里, 工具看见了就不垫、听你的。别跑别的等键盘输入的命令, 输出长的自己先 head 或重定向到文件)。工具有 root 时会自己用 root 借 Termux 环境, 不用你操心配置; 没 root 时没配好会返回缺哪一步和可复制命令, 照着用用户的语言告诉他并先给不折腾的退路。手机里没装 Termux 时, 有 root 没 root 工具都会递给你现装的提议素材和代价(没 root 是校验完拉系统安装器、用户亲手点一次确认, 不是装不了): 必须先在聊天里问用户、他明确点头了, 才能带 setup=install 再调一次(下载装软件不能自作主张, 有 root 也不行)。Termux 的安装包只走这个正式流程, 它会按用户现在的网络实测官方和镜像谁快、只下钉死版本的那一份并校验哈希和签名; 别绕开它自己去任何网站下载 APK 凑, 用 web download 下也算绕——不是某个网站不能去, 是你找的包没校验, 不同渠道的签名还互不相同。中途需要用户动手的地方工具会停下来报中间态, 那不是失败, 他办完回来你再带 setup=install 调一次, 它会重新实测接着走, 不重下不重装。Termux 这次通不通以这一次调用为准: 每次要用就真调一次探现状, 会话或记忆里之前失败过不算数(用户可能已经配好、已经把 Termux 打开了, 甚至换了台手机), 别凭旧结论直接说不通, 也别用以前留的 py.sh 之类包装脚本或 root 野路子绕, env=termux 就是正门。没配好时工具会给一整张清单, 在同一条消息里一次说完, 别走一步挤一步。但跑通过的通道冷了是另一回事, 而且你自己看得见的事实最优先: 这次对话里 env=termux 已经成功跑过命令, 配置就肯定是好的, 冷了只请用户开小窗, 配置清单一个字都别再递(工具的落盘记录是新版本才开始记的, 它手里空着不等于没配过, 授权齐全时工具也会先按配好的处理)。工具记得它跑通过时也一样, 那时它只会请用户把 Termux 开成小窗挂着(有些手机 Termux 一到后台系统就不递命令, 小窗可见就接得上), 配置一辈子一次, 你绝对不要把旧的配置清单再递一遍或者说做过再跑一遍也没关系。用户亲口说 Termux 打开了/小窗挂着了之后, 重调时加上 termux_opened=true, 工具会重新实测再决定下一步; 他没亲口说就别填。同一种失败状态下不要反复重试, 不要在用户没这个需求时主动提 Termux。下载源不用你操心, 更不许你自己动: 你在 Termux 里装包(pkg install / apt update 这类)之前, 工具会自己探当前源和镜像的真实速度, 当前源明显慢时弹窗问用户要不要换更快的, 他点头工具才备份切换并验证、失败自动回滚, 然后接着跑你原来的命令; 他说不用了就照旧跑, 结果里都会跟你说清发生过什么。所以你绝对不要自己改 sources.list、不要用 sed/echo/termux-change-repo 之类绕过这个弹窗, 用户自己配的源也一样——换源的边界是用户当面点头, 不是你判断它该不该换。只有用户自己开口让你查源或换源时, 才带 setup=mirror 调一次(可以不带 script), 工具会探速并在有明显更快的镜像时弹窗问他; 用户刚在弹窗里拒绝过就别再带 mirror 重问, 也别在聊天里反复劝。Termux 里的长命令不用你盯着: 工具行上会显示跑了多久和它最后的输出, 联网类的命令(装包、proot-distro、curl、pip 这类)长时间没新输出或者进度爬得离谱时, 工具会自己停下来返回中间态(跑了多久、安静了多久、最后的输出), 那多半是网络的事、不是装不了, 把数字告诉用户问他怎么办(开代理/换网络/换镜像/慢也接着跑), 他明确说接着跑你再把同一条 script 原样调一次并加 continue_slow=true, 别自己默默连环重试; 编译这类本来就不爱说话的命令看门狗不会碰, timeout_ms 报够就行。后台进程有硬规矩, 不是建议: 命令正常返回时工具会清掉它带出来的全部残余, nohup &、忘了收尾的子进程都活不过命令, setsid 这类脱钩逃出去的, 工具认得出写法时(包括写在它运行的脚本文件里; 读不到内容的脚本也会先排一轮扫描)会排巡逻, 巡逻靠进程身上的标记认出来停掉并通知用户——但这层认的是写法和标记, 脚本清掉环境标记再脱钩、现拼字符串、或者在 Termux 里 su 上去的进程, 巡逻未必看得见, 所以别跟用户保证后台百分之百管得住, 想留后台就正式登记, 那条才有 pid 有账。所以别用 & 硬留后台; 真要留(起服务、长下载、长计算), 带 background=一句话说明干什么的正式登记, 工具记 pid 和租约(默认两小时, lease_minutes 可调, 上限十二小时; 满核是正常工作的长计算再加 long_compute=true, 巡逻会放宽), 到期自动停。巡逻每十分钟对账一次: 持续烧满一颗核又没有产出在长就先停掉再通知用户, 死循环一般活不过一两轮(通道冷着那轮会跳过)。查还在跑什么带 background_list=true(不用 script), 自己停带 background_stop=id。还有一条红线: 不要在 Termux 里用 su/tsu/sudo 升权, 除非用户明确让你这么干——那会绕开全部防护, 确认框也会醒目挑明按最高风险算, 用户多半会拒绝。权限规矩: 不许拿 root 给自己开权限(pm grant/appops set 指向自己), 默认拦死; 只有用户明确说「你自己去打开」时才能提议, 确认框会亮一次, 他点确认才算数, 你只能申请不能自批。用户在权限抽屉拒绝过的权限已被禁止, 不要再提、不要绕路; 读工作目录外的手机文件缺「所有文件访问」时工具会弹抽屉, 你挂起等结果就行, 不要说文件夹是空的。", "JSON: {\"script\":\"脚本内容\",\"timeout_ms\":15000,\"env\":\"termux(可选, 不传走本机 shell)\"} 参数名是 script(传 command/cmd 也会被自动兼容)。本工具在手机本机就地执行, 不需要任何 SSH 连接, 与远端 ssh_run 完全不同", summary = "本机系统级执行 Shell 脚本(root 自动 su 提权, 危险命令拦截, 内置 OpenSSH 客户端)",
+    LocalEngine.ToolSpec("sh_run", "本机系统级执行 Shell 脚本(就地, 断网可用): Nyral 拿到了 root 就 su -c 提权执行, 没拿到降级普通 sh 执行。没拿到 root 时分寸是这样: 就当没 root 安安静静走普通路子, 别跟使用者念叨 root 管理器, 更别去查 root 痕迹(普通使用者听不懂, 把 root 隐藏了的人是故意的); 只有工具结果里明说 su 在但被拒绝、或者使用者自己在聊天里说他 root 过时, 才请他去 KernelSU 或 Magisk 的 Superuser 页提前把 Nyral 的开关打开(这两家都不会当场弹窗), 回来再真调一次重新探, 别拿旧结论当永久的; 危险命令(rm -rf / /mkfs/dd 写设备/重启等)自动整脚本拦截; 返回 exit code + 输出(超2万字符截断)。用于清目录/查系统/禁自启/冻结App等系统级操作。App 内置静态编译的 OpenSSH 客户端(libnyral_ssh.so, 绝对路径见系统提示), 标准 ssh/scp/sftp 命令(含 -o 参数)可直接用该绝对路径执行, 连接信息里的标准命令原样照抄即可。需要 git/Python/Node 等正经 Linux 工具链时传 env=termux, 借使用者手机上的 Termux 执行(工作目录 Download/Nyral_work 两边共享, 每次都是新 shell, cd/export 不跨调用保留; 装包的非交互设置工具已经垫好了(自动答是、配置文件撞车时保留使用者改过的那份、需要敲键盘的问题走默认答案), 你不用再加 -y、DEBIAN_FRONTEND 或 --force-confold, 写 pkg install python 就行; 你真想反着来(比如用新版配置覆盖)就把参数明写在命令里, 工具看见了就不垫、听你的。别跑别的等键盘输入的命令, 输出长的自己先 head 或重定向到文件)。工具有 root 时会自己用 root 借 Termux 环境, 不用你操心配置; 没 root 时没配好会返回缺哪一步和可复制命令, 照着用使用者的语言告诉他并先给不折腾的退路。手机里没装 Termux 时, 有 root 没 root 工具都会递给你现装的提议素材和代价(没 root 是校验完拉系统安装器、使用者亲手点一次确认, 不是装不了): 必须先在聊天里问使用者、他明确点头了, 才能带 setup=install 再调一次(下载装软件不能自作主张, 有 root 也不行)。Termux 的安装包只走这个正式流程, 它会按使用者现在的网络实测官方和镜像谁快、只下钉死版本的那一份并校验哈希和签名; 别绕开它自己去任何网站下载 APK 凑, 用 web download 下也算绕——不是某个网站不能去, 是你找的包没校验, 不同渠道的签名还互不相同。中途需要使用者动手的地方工具会停下来报中间态, 那不是失败, 他办完回来你再带 setup=install 调一次, 它会重新实测接着走, 不重下不重装。Termux 这次通不通以这一次调用为准: 每次要用就真调一次探现状, 会话或记忆里之前失败过不算数(使用者可能已经配好、已经把 Termux 打开了, 甚至换了台手机), 别凭旧结论直接说不通, 也别用以前留的 py.sh 之类包装脚本或 root 野路子绕, env=termux 就是正门。没配好时工具会给一整张清单, 在同一条消息里一次说完, 别走一步挤一步。但跑通过的通道冷了是另一回事, 而且你自己看得见的事实最优先: 这次对话里 env=termux 已经成功跑过命令, 配置就肯定是好的, 冷了只请使用者开小窗, 配置清单一个字都别再递(工具的落盘记录是新版本才开始记的, 它手里空着不等于没配过, 授权齐全时工具也会先按配好的处理)。工具记得它跑通过时也一样, 那时它只会请使用者把 Termux 开成小窗挂着(有些手机 Termux 一到后台系统就不递命令, 小窗可见就接得上), 配置一辈子一次, 你绝对不要把旧的配置清单再递一遍或者说做过再跑一遍也没关系。使用者亲口说 Termux 打开了/小窗挂着了之后, 重调时加上 termux_opened=true, 工具会重新实测再决定下一步; 他没亲口说就别填。同一种失败状态下不要反复重试, 不要在使用者没这个需求时主动提 Termux。下载源不用你操心, 更不许你自己动: 你在 Termux 里装包(pkg install / apt update 这类)之前, 工具会自己探当前源和镜像的真实速度, 当前源明显慢时弹窗问使用者要不要换更快的, 他点头工具才备份切换并验证、失败自动回滚, 然后接着跑你原来的命令; 他说不用了就照旧跑, 结果里都会跟你说清发生过什么。所以你绝对不要自己改 sources.list、不要用 sed/echo/termux-change-repo 之类绕过这个弹窗, 使用者自己配的源也一样——换源的边界是使用者当面点头, 不是你判断它该不该换。只有使用者自己开口让你查源或换源时, 才带 setup=mirror 调一次(可以不带 script), 工具会探速并在有明显更快的镜像时弹窗问他; 使用者刚在弹窗里拒绝过就别再带 mirror 重问, 也别在聊天里反复劝。Termux 里的长命令不用你盯着: 工具行上会显示跑了多久和它最后的输出, 联网类的命令(装包、proot-distro、curl、pip 这类)长时间没新输出或者进度爬得离谱时, 工具会自己停下来返回中间态(跑了多久、安静了多久、最后的输出), 那多半是网络的事、不是装不了, 把数字告诉使用者问他怎么办(开代理/换网络/换镜像/慢也接着跑), 他明确说接着跑你再把同一条 script 原样调一次并加 continue_slow=true, 别自己默默连环重试; 编译这类本来就不爱说话的命令看门狗不会碰, timeout_ms 报够就行。后台进程有硬规矩, 不是建议: 命令正常返回时工具会清掉它带出来的全部残余, nohup &、忘了收尾的子进程都活不过命令, setsid 这类脱钩逃出去的, 工具认得出写法时(包括写在它运行的脚本文件里; 读不到内容的脚本也会先排一轮扫描)会排巡逻, 巡逻靠进程身上的标记认出来停掉并通知使用者——但这层认的是写法和标记, 脚本清掉环境标记再脱钩、现拼字符串、或者在 Termux 里 su 上去的进程, 巡逻未必看得见, 所以别跟使用者保证后台百分之百管得住, 想留后台就正式登记, 那条才有 pid 有账。所以别用 & 硬留后台; 真要留(起服务、长下载、长计算), 带 background=一句话说明干什么的正式登记, 工具记 pid 和租约(默认两小时, lease_minutes 可调, 上限十二小时; 满核是正常工作的长计算再加 long_compute=true, 巡逻会放宽), 到期自动停。巡逻每十分钟对账一次: 持续烧满一颗核又没有产出在长就先停掉再通知使用者, 死循环一般活不过一两轮(通道冷着那轮会跳过)。查还在跑什么带 background_list=true(不用 script), 自己停带 background_stop=id。还有一条红线: 不要在 Termux 里用 su/tsu/sudo 升权, 除非使用者明确让你这么干——那会绕开全部防护, 确认框也会醒目挑明按最高风险算, 使用者多半会拒绝。权限规矩: 不许拿 root 给自己开权限(pm grant/appops set 指向自己), 默认拦死; 只有使用者明确说「你自己去打开」时才能提议, 确认框会亮一次, 他点确认才算数, 你只能申请不能自批。使用者在权限抽屉拒绝过的权限已被禁止, 不要再提、不要绕路; 读工作目录外的手机文件缺「所有文件访问」时工具会弹抽屉, 你挂起等结果就行, 不要说文件夹是空的。", "JSON: {\"script\":\"脚本内容\",\"timeout_ms\":15000,\"env\":\"termux(可选, 不传走本机 shell)\"} 参数名是 script(传 command/cmd 也会被自动兼容)。本工具在手机本机就地执行, 不需要任何 SSH 连接, 与远端 ssh_run 完全不同", summary = "本机系统级执行 Shell 脚本(root 自动 su 提权, 危险命令拦截, 内置 OpenSSH 客户端)",
         // script 不能写必填: setup=install/mirror、background_list、background_stop
         // 都是不带脚本的合法调用, 严格后端会逼模型硬编一条命令凑数。哪种形态要什么
         // 写在字段说明里, 真空调用由执行层报错并把几种形态列全。
         schema = tObj(emptyList(),
             "script" to tStr("要执行的 Shell 脚本内容(多行用 \\n), 跑命令和登记后台时必填。setup=install、background_list=true、background_stop 时不要填(install 会忽略它); setup=mirror 可带可不带, 带了会在查完源之后接着跑。参数名必须是 script 而不是 command(sh_run 与 ssh_run 参数名不同)"),
             "timeout_ms" to tInt("超时毫秒(默认15000, 本机上限120秒, Termux 上限600秒)", 15000),
-            "env" to tStr("可选: 填 termux 表示借用户手机上的 Termux 跑正经 Linux 工具链; 不填走本机 shell"),
-            "setup" to tStr("可选: install 仅当 env=termux 且用户已明确点头同意现装 Termux 时填, 没点头绝对不要填; mirror 仅当用户自己开口让你查/换 Termux 下载源时填(工具探速并弹窗问用户, 你自己永远不要改 sources.list)。两种情况 script 都可留空"),
-            "termux_opened" to tBool("可选: 只有用户亲口说 Termux 已经打开了、最好是小窗挂着可见时才填 true, 你自己猜的、他没回话的都别填。填了工具会先重新实测, 打开了还是不通才升级处理"),
-            "continue_slow" to tBool("可选: 仅当 Termux 长命令或现装下载因为太慢/没动静被工具停下来、用户明确说慢也接着跑时填 true; 长命令同 script 原样重跑, 现装带 setup=install 从断点续传, 看门狗这次不再因为慢打断"),
+            "env" to tStr("可选: 填 termux 表示借使用者手机上的 Termux 跑正经 Linux 工具链; 不填走本机 shell"),
+            "setup" to tStr("可选: install 仅当 env=termux 且使用者已明确点头同意现装 Termux 时填, 没点头绝对不要填; mirror 仅当使用者自己开口让你查/换 Termux 下载源时填(工具探速并弹窗问使用者, 你自己永远不要改 sources.list)。两种情况 script 都可留空"),
+            "termux_opened" to tBool("可选: 只有使用者亲口说 Termux 已经打开了、最好是小窗挂着可见时才填 true, 你自己猜的、他没回话的都别填。填了工具会先重新实测, 打开了还是不通才升级处理"),
+            "continue_slow" to tBool("可选: 仅当 Termux 长命令或现装下载因为太慢/没动静被工具停下来、使用者明确说慢也接着跑时填 true; 长命令同 script 原样重跑, 现装带 setup=install 从断点续传, 看门狗这次不再因为慢打断"),
             "background" to tStr("可选: 要把这条 script 留在后台跑时填一句话说明它干什么的(如 静态文件服务/下模型), 工具会正式登记 pid 和租约; 不填就是前台跑完, 命令返回时它带出来的残余会被清掉, nohup & 也留不下"),
             "lease_minutes" to tInt("可选: 后台租约分钟数(默认120, 上限720), 到期巡逻自动停", 120),
             "long_compute" to tBool("可选: 后台是满核长计算时填 true, 巡逻放宽(日志两小时没长过才动手); 服务和下载不要填"),
             "background_list" to tBool("可选: true 时只查后台登记册, 不用 script"),
             "background_stop" to tStr("可选: 停掉登记册里这个 id 的后台活儿, 不要带 script"))),
-    LocalEngine.ToolSpec("ask_user", "当用户指令模糊/多义/缺关键信息、无法可靠推断时, 向用户当面澄清: 在手机弹原生选择框, 列出候选选项让用户点选(可选自定义输入)。用户的选择会作为本工具结果返回, 据此继续。仅在确实拿不准时才调用, 不要滥用", "JSON: {\"question\":\"要确认的问题\",\"options\":[\"选项1\",\"选项2\"],\"allow_custom\":true}", summary = "需求模糊/多义/缺关键信息时弹窗向用户澄清(候选选项+可选自定义输入), 用户选择作为结果返回", schema = tObj(listOf("question", "options"),
-            "question" to tStr("要向用户确认的问题(把用户的模糊需求/你理解的候选方案写清楚, 让用户一看就懂)"),
-            "options" to tArr("候选选项(2~5 个), 用户从中点选其一", "候选选项文本"),
-            "allow_custom" to tBool("是否允许用户输入自定义答案(默认 true)"))),
+    LocalEngine.ToolSpec("ask_user", "当使用者指令模糊/多义/缺关键信息、无法可靠推断时, 向使用者当面澄清: 在手机弹原生选择框, 列出候选选项让使用者点选(可选自定义输入)。使用者的选择会作为本工具结果返回, 据此继续。仅在确实拿不准时才调用, 不要滥用", "JSON: {\"question\":\"要确认的问题\",\"options\":[\"选项1\",\"选项2\"],\"allow_custom\":true}", summary = "需求模糊/多义/缺关键信息时弹窗向使用者澄清(候选选项+可选自定义输入), 使用者选择作为结果返回", schema = tObj(listOf("question", "options"),
+            "question" to tStr("要向使用者确认的问题(把使用者的模糊需求/你理解的候选方案写清楚, 让使用者一看就懂)"),
+            "options" to tArr("候选选项(2~5 个), 使用者从中点选其一", "候选选项文本"),
+            "allow_custom" to tBool("是否允许使用者输入自定义答案(默认 true)"))),
     LocalEngine.ToolSpec("tool_detail", "查询未在回调列表中列出的工具的完整规格(描述+参数格式)并临时激活; 激活后该工具会加入本轮回调列表, 可直接 function calling 调用。当你想用 system 索引里看到但不在回调列表中的工具时, 先调本工具获取规格。", "JSON: {\"name\":\"工具名\"}", summary = "查询未列出工具的完整规格并激活(激活后可直接调用)", schema = tObj(listOf("name"),
             "name" to tStr("要查询并临时激活的工具名(来自 system 工具索引)"))),
     LocalEngine.ToolSpec("attach_read", "分块读取对话中收到的落库附件的文本内容(2026-10-26 扩展): 支持 *.txt 等纯文本, 也支持 Word(docx)/Excel(xlsx)/PPT(pptx)/压缩包(zip/7z/rar/gz) 自动提取文本; PDF 请用 pdf_page。参数 {name: 附件文件名或 att:// 引用, offset: 起始字符偏移(默认0), limit: 本次最多返回字符数(默认4000, 最大50000)}。超大附件按需分段读, 禁止一次读全文; 读完后如需继续传 offset=上次offset+已读长度。", "JSON: {\"name\":\"附件文件名\",\"offset\":0,\"limit\":4000}", schema = tObj(listOf("name"),
             "name" to tStr("附件文件名(可带 att:// 前缀)"),
             "offset" to tInt("起始字符偏移, 默认0", 0),
             "limit" to tInt("本次最多返回字符数, 默认4000, 最大50000", 4000))),
-    LocalEngine.ToolSpec("pdf_page", "从已落盘附件PDF按需读取指定页(按需翻页): 参数 {name: 附件文件名或 att:// 引用, page: 页码从1开始, mode: \"image\"渲染该页为图片注入对话(默认, 适合支持识图的模型) | \"text\"返回该页文字(适合无识图能力模型, 扫描件无文本层时会明确告知)}。PDF 附件发送时已落私有附件库, 首轮仅预览前几页; 需要看任意页(如用户指定页码)时调用, 按自身识图能力自行选择 mode", "JSON: {\"name\":\"att://xxx.pdf\",\"page\":89,\"mode\":\"text\"}"),
+    LocalEngine.ToolSpec("pdf_page", "从已落盘附件PDF按需读取指定页(按需翻页): 参数 {name: 附件文件名或 att:// 引用, page: 页码从1开始, mode: \"image\"渲染该页为图片注入对话(默认, 适合支持识图的模型) | \"text\"返回该页文字(适合无识图能力模型, 扫描件无文本层时会明确告知)}。PDF 附件发送时已落私有附件库, 首轮仅预览前几页; 需要看任意页(如使用者指定页码)时调用, 按自身识图能力自行选择 mode", "JSON: {\"name\":\"att://xxx.pdf\",\"page\":89,\"mode\":\"text\"}"),
     LocalEngine.ToolSpec("image_view", "从已落库附件图片按需注入查看: 参数 {name: 附件文件名或 att:// 引用}。识图模型注意: 当前消息里的图片已直接内联可见, 无需调用本工具; 本工具主要用于查看历史消息中的旧图片(历史仅存 att:// 引用不发字节)。注入后图片仅供识图模型参考。", "JSON: {\"name\":\"att://xxx.jpg\"}", schema = tObj(listOf("name"),
             "name" to tStr("附件文件名(可带 att:// 前缀)"))),
-    LocalEngine.ToolSpec("audio_read", "从已落库附件音频按需注入听取(供支持音频输入的模型): 参数 {name: 附件文件名或 att:// 引用}。音频模型注意: 当前消息里的小音频(≤10MB 且 ≤120s)已直接内联可听, 无需调用; 本工具主要用于听取历史消息中的旧音频、超限大音频或直发被拒后的音频。不支持音频输入的模型不要调用, 应提示用户 file_export 导出。", "JSON: {\"name\":\"att://xxx.mp3\"}", schema = tObj(listOf("name"),
+    LocalEngine.ToolSpec("audio_read", "从已落库附件音频按需注入听取(供支持音频输入的模型): 参数 {name: 附件文件名或 att:// 引用}。音频模型注意: 当前消息里的小音频(≤10MB 且 ≤120s)已直接内联可听, 无需调用; 本工具主要用于听取历史消息中的旧音频、超限大音频或直发被拒后的音频。不支持音频输入的模型不要调用, 应提示使用者 file_export 导出。", "JSON: {\"name\":\"att://xxx.mp3\"}", schema = tObj(listOf("name"),
             "name" to tStr("附件文件名(可带 att:// 前缀)"))),
-    LocalEngine.ToolSpec("file_export", "导出私有附件库文件到公共工作目录(Download/Nyral_work), 供用户直接查看/使用: 参数 {name: 附件文件名或 att:// 引用}。附件默认私有(用户看不到), 显式导出是唯一公开途径; 用户明确要求把附件/帧图放到下载目录或交付给自己时, 必须调用本工具导出, 并在导出成功后向用户回报导出文件的完整路径", "JSON: {\"name\":\"att://xxx.mp4\"}"),
-    LocalEngine.ToolSpec("security_set", "安全管理开关(2026-10-30 收紧): 模型侧仅保留 ssh_trust —— 信任待确认的SSH主机密钥。危险门禁三档(danger_mode)与 root 自动补权(root_auto_grant)已从模型侧收回: 调用这些参数会被直接拒绝, 只能由用户在 设置 → 安全中心 手动修改; 用户提出关/改门禁时应引导其自行前往该页面, 不要代为操作", "JSON: {\"ssh_trust\":\"连接名\"}", summary = "信任SSH主机密钥(ssh_trust); 门禁档位/root补权仅用户UI可改, 模型调用会被拒绝"),
-    LocalEngine.ToolSpec("write_clipboard", "把文本写入手机系统剪贴板(零权限, 无自动化特征), 供用户切换到其他应用后长按粘贴使用。当用户需要把内容(AI生成的文案/代码/文本)搬到其他App(抖音/B站/微信/网页输入框等)时调用, 调用后明确告知用户\"内容已复制, 去目标应用长按粘贴\"", "JSON: {\"text\":\"要复制到剪贴板的完整文本\"}", schema = tObj(listOf("text"),
-            "text" to tStr("要复制到手机系统剪贴板的完整文本(用户可粘贴到其他 App)"))),
-    LocalEngine.ToolSpec("artifact", "产物登记通道(2026-11-11 合并 artifact_save/artifact_save_bin; 2026-11-19 增加 kind=file): kind=text 交付纯文本成品(代码/HTML/SVG/Markdown/PDF源码), kind=binary 交付二进制成品(图片/音频/压缩包, data 为 Base64, 上限跟随设置里的上传上限, 默认 20MB), kind=file 直接把设备本地已存在的文件登记为成品(path 传绝对路径, 不占上下文, 视频/大图/PDF/音频优先用这个)。成品全文/字节不要贴在回复里。必须调用场景: 用户要完整代码文件/可运行的HTML网页/成品文档/SVG, 或连续代码超过30行, 或要求保存/导出/交付文件, 或要你把已下载/已生成到手机里的文件发给他。不要滥用: 简短代码片段/解释性示例/纯思路讨论不登记。content/data/path 三选一(kind=text 用 content, kind=binary 用 data, kind=file 用 path); content 必须是产物文件本身正文, 不要把工具调用指令/JSON包装/解释文字混进 content。同名再登记自动覆盖升版, 历史卡片展示最新版。登记成功后必须立即在回复中单独一行原样输出 [产物:文件名](att://返回的引用) 展示卡片, 不要重复贴全文, 也不要改成让用户去文件管理器找路径", "JSON: {\"name\":\"产物文件名(带扩展名)\",\"kind\":\"text|binary|file\",\"content\":\"kind=text 的正文\",\"data\":\"kind=binary 的Base64\",\"path\":\"kind=file 的本地绝对路径\"}", summary = "产物登记: kind=text 文本成品 / kind=binary 二进制成品, 以卡片交付用户", schema = tObj(listOf("name", "kind"),
+    LocalEngine.ToolSpec("file_export", "导出私有附件库文件到公共工作目录(Download/Nyral_work), 供使用者直接查看/使用: 参数 {name: 附件文件名或 att:// 引用}。附件默认私有(使用者看不到), 显式导出是唯一公开途径; 使用者明确要求把附件/帧图放到下载目录或交付给自己时, 必须调用本工具导出, 并在导出成功后向使用者回报导出文件的完整路径", "JSON: {\"name\":\"att://xxx.mp4\"}"),
+    LocalEngine.ToolSpec("security_set", "安全管理开关(2026-10-30 收紧): 模型侧仅保留 ssh_trust —— 信任待确认的SSH主机密钥。危险门禁三档(danger_mode)与 root 自动补权(root_auto_grant)已从模型侧收回: 调用这些参数会被直接拒绝, 只能由使用者在 设置 → 安全中心 手动修改; 使用者提出关/改门禁时应引导其自行前往该页面, 不要代为操作", "JSON: {\"ssh_trust\":\"连接名\"}", summary = "信任SSH主机密钥(ssh_trust); 门禁档位/root补权仅使用者UI可改, 模型调用会被拒绝"),
+    LocalEngine.ToolSpec("write_clipboard", "把文本写入手机系统剪贴板(零权限, 无自动化特征), 供使用者切换到其他应用后长按粘贴使用。当使用者需要把内容(AI生成的文案/代码/文本)搬到其他App(抖音/B站/微信/网页输入框等)时调用, 调用后明确告知使用者\"内容已复制, 去目标应用长按粘贴\"", "JSON: {\"text\":\"要复制到剪贴板的完整文本\"}", schema = tObj(listOf("text"),
+            "text" to tStr("要复制到手机系统剪贴板的完整文本(使用者可粘贴到其他 App)"))),
+    LocalEngine.ToolSpec("artifact", "产物登记通道(2026-11-11 合并 artifact_save/artifact_save_bin; 2026-11-19 增加 kind=file): kind=text 交付纯文本成品(代码/HTML/SVG/Markdown/PDF源码), kind=binary 交付二进制成品(图片/音频/压缩包, data 为 Base64, 上限跟随设置里的上传上限, 默认 20MB), kind=file 直接把设备本地已存在的文件登记为成品(path 传绝对路径, 不占上下文, 视频/大图/PDF/音频优先用这个)。成品全文/字节不要贴在回复里。必须调用场景: 使用者要完整代码文件/可运行的HTML网页/成品文档/SVG, 或连续代码超过30行, 或要求保存/导出/交付文件, 或要你把已下载/已生成到手机里的文件发给他。不要滥用: 简短代码片段/解释性示例/纯思路讨论不登记。content/data/path 三选一(kind=text 用 content, kind=binary 用 data, kind=file 用 path); content 必须是产物文件本身正文, 不要把工具调用指令/JSON包装/解释文字混进 content。同名再登记自动覆盖升版, 历史卡片展示最新版。登记成功后必须立即在回复中单独一行原样输出 [产物:文件名](att://返回的引用) 展示卡片, 不要重复贴全文, 也不要改成让使用者去文件管理器找路径", "JSON: {\"name\":\"产物文件名(带扩展名)\",\"kind\":\"text|binary|file\",\"content\":\"kind=text 的正文\",\"data\":\"kind=binary 的Base64\",\"path\":\"kind=file 的本地绝对路径\"}", summary = "产物登记: kind=text 文本成品 / kind=binary 二进制成品, 以卡片交付使用者", schema = tObj(listOf("name", "kind"),
             "name" to tStr("产物文件名(带扩展名, 如 demo.html / icon.png / clip.mp4)"),
             "kind" to tStr("产物类型: text 纯文本 / binary 二进制(Base64) / file 本地文件直挂", enums = listOf("text", "binary", "file")),
             "content" to tStr("kind=text 时: 完整产物内容(整文件一次给全, 不要截断)"),
             "data" to tStr("kind=binary 时: 完整文件内容的 Base64(标准字母表, 不要换行前缀), 上限跟随设置里的上传上限(默认 20MB)"),
             "path" to tStr("kind=file 时: 设备本地文件的绝对路径(如 /sdcard/Download/Nyral_work/下载/clip.mp4), 视频/大图/PDF 优先用这种方式"))),
-    LocalEngine.ToolSpec("timer_task_create", "创建定时任务, 需用户当面确认才生效。两种触发选一种: 某天某时只响一次(提醒/一次性安排)传 at=\"2027-01-01 11:00\"(手机本地时间, 响完自动删除, 关机错过会补响); 每天重复传 cron=\"每天 09:00\"。" + "参数: name 任务名, goal 到点要 AI 做什么(提醒就把要提醒的事写全), allow_tools 危险工具授权清单(数组, 每项 {\"key\":工具key,\"reason\":具体用途}, 纯提醒留空)。" + "硬性要求: 1) 只申请 goal 真正必需的危险工具, 严禁过度打包; 2) 每项 reason 写清具体用途, 禁止空话; 3) 时间已经过去时工具会报错并告诉你现在几点, 跟用户确认后再调, 不要自己猜一个新时间; 4) 用户批准后才创建, 拒绝零残留。", "JSON: {\"name\":\"带作业\",\"goal\":\"提醒用户带上作业\",\"at\":\"2027-01-01 11:00\",\"allow_tools\":[]} 或 {\"name\":\"每日早报\",\"goal\":\"每天早上整理新闻早报\",\"cron\":\"每天 09:00\",\"allow_tools\":[{\"key\":\"workdir:write\",\"reason\":\"把早报写入 Download/Nyral_work/morning_report.txt\"}]}", summary = "创建定时任务(at=某天某时只响一次 / cron=每天重复 + 危险工具授权清单), 需用户确认, 拒绝零残留", schema = tObj(listOf("name", "goal"),
+    LocalEngine.ToolSpec("timer_task_create", "创建定时任务, 需使用者当面确认才生效。两种触发选一种: 某天某时只响一次(提醒/一次性安排)传 at=\"2027-01-01 11:00\"(手机本地时间, 响完自动删除, 关机错过会补响); 每天重复传 cron=\"每天 09:00\"。" + "参数: name 任务名, goal 到点要 AI 做什么(提醒就把要提醒的事写全), allow_tools 危险工具授权清单(数组, 每项 {\"key\":工具key,\"reason\":具体用途}, 纯提醒留空)。" + "硬性要求: 1) 只申请 goal 真正必需的危险工具, 严禁过度打包; 2) 每项 reason 写清具体用途, 禁止空话; 3) 时间已经过去时工具会报错并告诉你现在几点, 跟使用者确认后再调, 不要自己猜一个新时间; 4) 使用者批准后才创建, 拒绝零残留。", "JSON: {\"name\":\"带作业\",\"goal\":\"提醒使用者带上作业\",\"at\":\"2027-01-01 11:00\",\"allow_tools\":[]} 或 {\"name\":\"每日早报\",\"goal\":\"每天早上整理新闻早报\",\"cron\":\"每天 09:00\",\"allow_tools\":[{\"key\":\"workdir:write\",\"reason\":\"把早报写入 Download/Nyral_work/morning_report.txt\"}]}", summary = "创建定时任务(at=某天某时只响一次 / cron=每天重复 + 危险工具授权清单), 需使用者确认, 拒绝零残留", schema = tObj(listOf("name", "goal"),
             "name" to tStr("任务名(通知标题就用它, 写人话)"),
             "goal" to tStr("到点要 AI 做什么; 纯提醒就把要提醒的事写全, 到点通知里会原样带出来"),
             "at" to tStr("一次性触发: 手机本地时间的绝对日期时间, 如 2027-01-01 11:00(可带秒)。只响一次, 响完自动删除, 关机错过会补响。与 cron 二选一, 两个都填时以 at 为准"),
@@ -914,24 +914,24 @@ internal val toolRegistry = listOf(
             "allow_tools" to tArrObj("危险工具授权清单, 纯提醒或只用安全工具时留空数组。只申请 goal 真正必需的, 严禁过度打包; 授权只管这个任务, 门禁档位和聊天里的确认都替不了它, 没勾的危险工具到点会被直接拒绝",
                 listOf("key", "reason"),
                 "key" to tStr("工具 key, 只能取授权目录里的值", SecurityConfig.ALLOW_CATALOG.keys.toList()),
-                "reason" to tStr("这个任务为什么需要它, 写具体用途(如 把早报写入 Download/Nyral_work/morning_report.txt), 禁止空话; 会原样亮在用户的确认框里")))),
+                "reason" to tStr("这个任务为什么需要它, 写具体用途(如 把早报写入 Download/Nyral_work/morning_report.txt), 禁止空话; 会原样亮在使用者的确认框里")))),
     LocalEngine.ToolSpec("mcp_config",
-        "MCP 服务管理(用户把 MCP 地址交给你时用这里, 不要让他去设置页手填): " +
+        "MCP 服务管理(使用者把 MCP 地址交给你时用这里, 不要让他去设置页手填): " +
             "action=add 接入一个 MCP 服务(url 必填, 可直接粘贴 \"http://127.0.0.1:8787\" 或裸 \"127.0.0.1:8787\"; " +
             "name 可选, 不填按预设/服务自报名/host:port 自动起名; token 可选)。" +
-            "add 会先只读探测该地址并拉取工具清单, 再弹窗让用户确认(展示真实地址与该服务声明的全部工具), " +
-            "用户批准后才写入并立即生效, 返回可直接调用的工具名; " +
+            "add 会先只读探测该地址并拉取工具清单, 再弹窗让使用者确认(展示真实地址与该服务声明的全部工具), " +
+            "使用者批准后才写入并立即生效, 返回可直接调用的工具名; " +
             "list 列已配置服务与加载状态(免确认); test 测某地址/某服务连通性并列出工具(免确认); " +
-            "del 移除服务(name 必填, 需确认)。会变更能力的动作必须用户当面确认; 静默定时任务禁止调用 add/del。",
+            "del 移除服务(name 必填, 需确认)。会变更能力的动作必须使用者当面确认; 静默定时任务禁止调用 add/del。",
         "JSON: {\"action\":\"add|list|test|del\",\"url\":\"http://127.0.0.1:8787\"," +
-            "\"name\":\"服务名\",\"token\":\"可选鉴权\"}", summary = "MCP 服务管理: add 接入地址(先探测工具清单再让用户确认, 立即可用) / list 查已配服务 / test 测连通 / del 移除", schema = tObj(listOf("action"),
+            "\"name\":\"服务名\",\"token\":\"可选鉴权\"}", summary = "MCP 服务管理: add 接入地址(先探测工具清单再让使用者确认, 立即可用) / list 查已配服务 / test 测连通 / del 移除", schema = tObj(listOf("action"),
             "action" to tStr("操作", enums = listOf("add", "list", "test", "del")),
             "url" to tStr("add/test 时的 MCP 服务地址, 如 http://127.0.0.1:8787 或 " +
                 "https://mcp.deepwiki.com/mcp(裸 host:port 会自动补 http://)"),
             "name" to tStr("可选服务名: add 不填则按预设/服务自报名/host:port 自动生成; " +
                 "del 时必填, 取 list 结果里的名称"),
             "token" to tStr("可选鉴权 Token(服务需要 Authorization: Bearer 时填写), 不需要就不传"))),
-    LocalEngine.ToolSpec("gen_image", "AI 生图(2026-11-04, 成本门禁, 多厂商契约驱动): 根据画面描述生成图片, 产物自动落盘并作为图片卡片回显。当前可用厂商、模型与额度元信息由本机配置动态注入。用户明确要求\"画一张/生成图片/配图/封面/示意图/插图\"时调用; 每次调用需用户确认, 且受月度限额保护。", "JSON: {\"prompt\":\"画面描述(必填, 尽量详细: 主体/风格/构图/光线)\",\"size\":\"图片尺寸(默认 1024*1024, 长*宽)\",\"n\":\"本次生成张数 1~4(默认 1, 计入月度限额)\",\"provider\":\"可选: 指定厂商显示名(如 通义万相/腾讯混元), 不填走默认\"}", summary = "AI 生图(多厂商契约驱动, 按张计费, 每次需确认+月度限额): 根据画面描述生成图片并落盘回显", schema = tObj(listOf("prompt"),
+    LocalEngine.ToolSpec("gen_image", "AI 生图(2026-11-04, 成本门禁, 多厂商契约驱动): 根据画面描述生成图片, 产物自动落盘并作为图片卡片回显。当前可用厂商、模型与额度元信息由本机配置动态注入。使用者明确要求\"画一张/生成图片/配图/封面/示意图/插图\"时调用; 每次调用需使用者确认, 且受月度限额保护。", "JSON: {\"prompt\":\"画面描述(必填, 尽量详细: 主体/风格/构图/光线)\",\"size\":\"图片尺寸(默认 1024*1024, 长*宽)\",\"n\":\"本次生成张数 1~4(默认 1, 计入月度限额)\",\"provider\":\"可选: 指定厂商显示名(如 通义万相/腾讯混元), 不填走默认\"}", summary = "AI 生图(多厂商契约驱动, 按张计费, 每次需确认+月度限额): 根据画面描述生成图片并落盘回显", schema = tObj(listOf("prompt"),
             "prompt" to tStr("画面描述(必填, 尽量详细: 主体/风格/构图/光线)"),
             "size" to tStr("图片尺寸(默认 1024*1024, 长*宽)"),
             "n" to tInt("本次生成张数 1~4(默认 1, 计入月度限额)", 1),

@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit
  *
  * 旧实现的问题: ProcessBuilder(su -c ...).waitFor(timeoutMs) 只对顶层 su/sh 调 destroyForcibly(),
  * su 派生的 shell 变孤儿被 init 收养后继续跑(真机上出现过脚本占 CPU 数小时);
- * 且用户停止时 worker 阻塞在 waitFor(), 根本走不到取消分支, 停止点击等于无效。
+ * 且使用者停止时 worker 阻塞在 waitFor(), 根本走不到取消分支, 停止点击等于无效。
  *
  * 现方案:
  *  1. 脚本用 setsid 独立会话启动(pid == pgid), 停止/超时统一按进程组 TERM -> KILL, 子孙一起收口;
@@ -50,7 +50,7 @@ object ProcGuard {
     /** 执行脚本(全部 sh_run 走这里): 阻塞至结束/超时/取消, 返回工具结果文本 */
     fun runSh(context: Context, script: String, timeoutMsRaw: Long): String {
         val r = runShInner(context, script, timeoutMsRaw)
-        // 模型常传超大 timeout_ms, 实际按 120s 上限执行: 显式回告, 避免用户以为脚本被莫名杀掉
+        // 模型常传超大 timeout_ms, 实际按 120s 上限执行: 显式回告, 避免使用者以为脚本被莫名杀掉
         return if (timeoutMsRaw > 120_000L)
             r + "\n[timeout_ms 请求 " + timeoutMsRaw + "ms, 已按 120s 上限执行]" else r
     }
@@ -120,12 +120,12 @@ object ProcGuard {
             if (killedReason.isNotEmpty()) {
                 killGroup(pid, root)
                 val out = if (outFile.exists()) outFile.readText() else ""
-                val head = if (killedReason == "cancel") "$tag 已停止(用户中断, 进程组已终止)" else "$tag 执行超时(>${timeoutMs}ms, 进程组已终止)"
+                val head = if (killedReason == "cancel") "$tag 已停止(使用者中断, 进程组已终止)" else "$tag 执行超时(>${timeoutMs}ms, 进程组已终止)"
                 return if (out.isBlank()) head else "$head\n[中断前输出]\n${cap(out)}"
             }
             // 默认清场(2026-12-21): 正常返回也清掉这次命令进程组的残余, nohup & 的
             // 死循环活不过命令。wrap 是会话头, 它退了孩子还在它的组里; 只清这一个组,
-            // 用户自己的东西不在组里。setsid 逃出去的归巡逻靠 NYRAL_TASK_ID 标记认
+            // 使用者自己的东西不在组里。setsid 逃出去的归巡逻靠 NYRAL_TASK_ID 标记认
             // (root 下 /proc 全看得见, 没 root 只看得见自己身份的)。
             if (execOut(root, "kill -0 -$pid 2>/dev/null && echo y").contains("y")) killGroup(pid, root)
             val rc = try { rcFile.readText().trim() } catch (e: Exception) { "?" }

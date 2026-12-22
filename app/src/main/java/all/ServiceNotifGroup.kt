@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * 常驻服务通知组(2026-10-11):
- * 将「定时岗位运行 / 调试服务 / 任务执行」三个前台服务通知折叠到一个父通知下。
+ * 将「任务运行 / 调试服务 / 任务执行」三个前台服务通知折叠到一个父通知下。
  * 父通知为 group summary(id=1004, channel=nyral_service_summary),
  * 三个子通知(1001/1002/1003)各自挂 GROUP_KEY, 系统自动折叠到父通知下方。
  *

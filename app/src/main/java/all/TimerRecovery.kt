@@ -7,7 +7,7 @@ import android.provider.Settings
 import io.github.aixtin.nyral.Diag as Log
 
 /**
- * 定时岗位重排总入口(2026-11-10): 三层触发源共用, 幂等。
+ * 任务重排总入口(2026-11-10): 三层触发源共用, 幂等。
  * L1 广播(TimerBootReceiver) / L2 冷启动(NyralApp.onCreate) / L3 persisted Job(TimerBootJobService)
  *
  * 为什么不能只依赖 BOOT_COMPLETED: ColorOS BootPressureHolder 会把第三方包的开机广播压进延迟队列,
@@ -113,7 +113,7 @@ object TimerRecovery {
 
     /**
      * 补跑巡检入口(fix 2026-11-15): 供定时任务收尾时顺手调用。
-     * 补跑原先只在 ensure()(开机/冷启动/闹钟缺失)时触发, 若用户整天不开 App 也不重启,
+     * 补跑原先只在 ensure()(开机/冷启动/闹钟缺失)时触发, 若使用者整天不开 App 也不重启,
      * 僵尸认领会一直躺到下次开机才被发现。每轮定时任务结束扫一次, 频率由每任务 24h 节流兜住。
      */
     fun sweepCatchUpAsync(ctx: Context, reason: String) {
@@ -172,7 +172,7 @@ object TimerRecovery {
 
         if (!prefs.getBoolean(KEY_BASELINED, false)) {
             seedBaseline(ctx, prefs, now, reason)
-            // 不 return(2026-12-21 真机抓到): 基线只为挡每日任务的升级前历史。用户人生第一个任务
+            // 不 return(2026-12-21 真机抓到): 基线只为挡每日任务的升级前历史。使用者人生第一个任务
             // 若就是一条已错过的一次性提醒(建的时候还没基线, 关机错过, 冷启动才建基线),
             // return 会让它被水位线永久吞掉。下面循环里一次性不看水位线, 每日照旧被挡。
         }

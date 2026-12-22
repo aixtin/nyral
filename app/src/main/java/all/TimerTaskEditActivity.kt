@@ -20,8 +20,8 @@ import android.window.OnBackInvokedDispatcher
  * 岗位编辑页(2026-11-14, 新建/编辑共用)。
  *
  * 为什么从弹窗改成全屏页: 目标是一段多行提示词, 在 0.8 屏弹窗里写会被键盘和滚动条反复挤压。
- * 时间输入也彻底去掉手填 cron —— 用户只需要选一个时刻, 剩下的"每天 HH:mm"由页面拼,
- * 格式错误从"用户要学语法"变成"不可能输错"。
+ * 时间输入也彻底去掉手填 cron —— 使用者只需要选一个时刻, 剩下的"每天 HH:mm"由页面拼,
+ * 格式错误从"使用者要学语法"变成"不可能输错"。
  */
 class TimerTaskEditActivity : Activity() {
 
@@ -233,7 +233,7 @@ class TimerTaskEditActivity : Activity() {
             hh != initHh || mm != initMm || allowTools != initAllow ||
             onceYmd?.joinToString("-") != initOnce
 
-    /** 返回前拦截: 有改动才确认, 没改动直接退出(别让用户多点一次) */
+    /** 返回前拦截: 有改动才确认, 没改动直接退出(别让使用者多点一次) */
     private fun confirmExit() {
         if (!hasChanges()) {
             finish()

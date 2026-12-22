@@ -279,7 +279,7 @@ private fun Activity.createMediaPreviewContent(media: List<String>, startIndex: 
             val p = exos[page]
             if (p != null && !p.isPlaying) { try { p.play() } catch (_: Exception) {} }
         } else {
-            // 全局解码器硬限额(内嵌气泡2 + 弹窗1): 弹窗为用户主动预览, 优先级最高,
+            // 全局解码器硬限额(内嵌气泡2 + 弹窗1): 弹窗为使用者主动预览, 优先级最高,
             // 名额被内嵌气泡占满时请最老内嵌让位; 仍不足(抓帧/其它占位)则放弃本次创建
             // 注意: ExoGate.tryAcquire 集合 add 幂等——同一 token 二次 tryAcquire 必失败且泄漏名额,
             // 此前先 tryAcquire 再 kill 再 tryAcquire 的写法在"名额未满"时永远创建失败+泄漏

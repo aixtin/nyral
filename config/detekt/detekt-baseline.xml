@@ -441,7 +441,7 @@
     <ID>LongParameterList:MainActivityRichBubble.kt$(container: LinearLayout, thinking: String, content: String, toolsJson: String, timelineJson: String, rowSeq: Long = -1L)</ID>
     <ID>LongParameterList:McpTools.kt$McpTools$( c: Context, name: String, url: String, hasToken: Boolean, tools: List&lt;String&gt;, existed: Boolean )</ID>
     <ID>LongParameterList:MemoryDbMem.kt$( memId: Long, title: String?, status: Int?, ts: Long, anchor: String? = null, triggers: String? = null )</ID>
-    <ID>LongParameterList:PermCatalog.kt$PermSpec$( val iconRes: Int, val name: String, val desc: String, /** 展示分组: 基础 / 定时任务保障 / 高级与扩展 */ val group: Int, /** 当前系统是否需要该权限(false 表示本机无需, 展示 perm_17) */ val required: () -&gt; Boolean, /** 是否已授权 */ val granted: () -&gt; Boolean, /** 发起授权(运行时弹窗或跳系统设置页) */ val request: (Activity) -&gt; Unit, /** 是否为 Root 权限项(特殊三态渲染 + 后台探测, 不跳转任何授权软件) */ val isRoot: Boolean = false, /** 厂商私有开关(自启动 / 后台运行 / 锁屏 / 弹窗): 无任何标准 API 能读到真实状态, * 故不计入"已授权"统计, 只作为可点击的跳转入口, 状态固定显示"手动确认" */ val manual: Boolean = false, /** 引导页不展示(2026-12-21): 折腾党才用得上的项别在首次启动砸普通用户脸上, * 只在权限管理页留一行入口。默认 false, 老行为不变。 */ val hideInGuide: Boolean = false )</ID>
+    <ID>LongParameterList:PermCatalog.kt$PermSpec$( val iconRes: Int, val name: String, val desc: String, /** 展示分组: 基础 / 定时任务保障 / 高级与扩展 */ val group: Int, /** 当前系统是否需要该权限(false 表示本机无需, 展示 perm_17) */ val required: () -&gt; Boolean, /** 是否已授权 */ val granted: () -&gt; Boolean, /** 发起授权(运行时弹窗或跳系统设置页) */ val request: (Activity) -&gt; Unit, /** 是否为 Root 权限项(特殊三态渲染 + 后台探测, 不跳转任何授权软件) */ val isRoot: Boolean = false, /** 厂商私有开关(自启动 / 后台运行 / 锁屏 / 弹窗): 无任何标准 API 能读到真实状态, * 故不计入"已授权"统计, 只作为可点击的跳转入口, 状态固定显示"手动确认" */ val manual: Boolean = false, /** 引导页不展示(2026-12-21): 折腾党才用得上的项别在首次启动砸普通使用者脸上, * 只在权限管理页留一行入口。默认 false, 老行为不变。 */ val hideInGuide: Boolean = false )</ID>
     <ID>LongParameterList:PersonaUi.kt$(title: String, current: String, onSave: (String) -&gt; Unit, hint: String = getString(R.string.persona_hint_edit, title), multiline: Boolean = false, maxLength: Int = 0)</ID>
     <ID>LongParameterList:ProcGuard.kt$ProcGuard.Rec$( var id: String, var pid: Int, var root: Boolean, var ts: Long, var script: String, var out: String, var rc: String )</ID>
     <ID>LongParameterList:ScanDeduperGapTest.kt$ScanDeduperGapTest$( id: Int, x: Int, y: Int, w: Int, h: Int, txt: String, interactive: Boolean = false, descendants: Set&lt;Int&gt; = emptySet() )</ID>
@@ -584,7 +584,7 @@
     <ID>MaxLineLength:BackupManager.kt$BackupManager$name.startsWith("shared_prefs/") -&gt; File(dataDir, "shared_prefs") to name.removePrefix("shared_prefs/")</ID>
     <ID>MaxLineLength:BackupManager.kt$BackupManager$val</ID>
     <ID>MaxLineLength:BgProcs.kt$BgProcs$"租约到 ${clock(e.leaseUntil)}(还剩 ${TermuxWatch.fmtHuman((e.leaseUntil - now).coerceAtLeast(0))}), 日志 ${e.logPath}"</ID>
-    <ID>MaxLineLength:BgProcs.kt$BgProcs$if (e.escalated) "\n注意这条脚本里有升权(su/tsu/sudo): 登记册记的是启动它的那个进程, su 之后的东西 Nyral 没 root 时未必杀得掉, 巡逻看得见会报账, 别跟用户保证能干净停掉。" else ""</ID>
+    <ID>MaxLineLength:BgProcs.kt$BgProcs$if (e.escalated) "\n注意这条脚本里有升权(su/tsu/sudo): 登记册记的是启动它的那个进程, su 之后的东西 Nyral 没 root 时未必杀得掉, 巡逻看得见会报账, 别跟使用者保证能干净停掉。" else ""</ID>
     <ID>MaxLineLength:BgProcs.kt$BgProcs$return</ID>
     <ID>MaxLineLength:BgProcs.kt$BgProcs$toks[i] in setOf("command", "exec", "time", "nohup", "env", "then", "do", "else", "!", "setsid")</ID>
     <ID>MaxLineLength:BigFileStreamTest.kt$BigFileStreamTest$zos.write("ota-type=AB\npost-build=LineageOS/mustang/mustang:17/BP2A/eng.root:userdebug/test-keys\n".toByteArray())</ID>
@@ -700,7 +700,7 @@
     <ID>MaxLineLength:GenConfigEditActivity.kt$GenConfigEditActivity$col.addView(field(getString(R.string.gen_f_endpoint), getString(R.string.gen_f_endpoint_hint)) { etEndpoint = it })</ID>
     <ID>MaxLineLength:GenConfigEditActivity.kt$GenConfigEditActivity$col.addView(field(getString(R.string.gen_f_image_path), getString(R.string.gen_f_image_path_hint)) { etImagePath = it })</ID>
     <ID>MaxLineLength:GenConfigEditActivity.kt$GenConfigEditActivity$root.addView(Ui.titleBar(this, if (editingId.isEmpty()) getString(R.string.gen_edit_add) else getString(R.string.gen_edit_edit)))</ID>
-    <ID>MaxLineLength:GenTools.kt$GenTools$"生图成功(${bytes.size / 1024}KB, ${entry.displayName}, 本月第 $used/$max 张)。请立即在回复正文中单独一行原样输出 [产物:AI生成图片.png](att://$fn) 向用户展示图片卡片。若用户想要更多图或调整画面, 可直接再次调用。"</ID>
+    <ID>MaxLineLength:GenTools.kt$GenTools$"生图成功(${bytes.size / 1024}KB, ${entry.displayName}, 本月第 $used/$max 张)。请立即在回复正文中单独一行原样输出 [产物:AI生成图片.png](att://$fn) 向使用者展示图片卡片。若使用者想要更多图或调整画面, 可直接再次调用。"</ID>
     <ID>MaxLineLength:GenTools.kt$GenTools$SecurityConfig.audit(context, "gen_image", "provider=${entry.displayName} prompt=${prompt.take(40)} size=$size n=$n", "ai", "bubble")</ID>
     <ID>MaxLineLength:GenTools.kt$GenTools$if</ID>
     <ID>MaxLineLength:GenTools.kt$GenTools$private</ID>
@@ -777,26 +777,26 @@
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"&lt;/?(?:tool_call|tool_calls|tool_name|tool_use|tool_result|tool_detail|function_call|function_calls|invoke|arg_key|arg_value|memory_search)(?=[\\s&gt;/])"</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"JSON: {\"action\":\"list|read|info|write|upload|download|ls\",\"conn\":\"连接名\",...}"</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"\"name\":\"服务名\",\"token\":\"可选鉴权\"}"</ID>
-    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"\"name\":\"连接名\",\"host\":\"主机\",\"port\":22,\"user\":\"用户\"}"</ID>
+    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"\"name\":\"连接名\",\"host\":\"主机\",\"port\":22,\"user\":\"使用者\"}"</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"action" to tStr("操作", enums = listOf("scan", "click", "text", "back", "home", "launch", "installed", "install", "tap", "screenshot"))</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"action" to tStr("操作: search 后台静默搜索 / fetch 抓取网页正文 / download 下载到工作目录", enums = listOf("search", "fetch", "download"))</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"allow_tools"</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"at" to tStr("一次性触发: 手机本地时间的绝对日期时间, 如 2027-01-01 11:00(可带秒)。只响一次, 响完自动删除, 关机错过会补响。与 cron 二选一, 两个都填时以 at 为准")</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"background" to tStr("可选: 要把这条 script 留在后台跑时填一句话说明它干什么的(如 静态文件服务/下模型), 工具会正式登记 pid 和租约; 不填就是前台跑完, 命令返回时它带出来的残余会被清掉, nohup &amp; 也留不下")</ID>
-    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"continue_slow" to tBool("可选: 仅当 Termux 长命令或现装下载因为太慢/没动静被工具停下来、用户明确说慢也接着跑时填 true; 长命令同 script 原样重跑, 现装带 setup=install 从断点续传, 看门狗这次不再因为慢打断")</ID>
+    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"continue_slow" to tBool("可选: 仅当 Termux 长命令或现装下载因为太慢/没动静被工具停下来、使用者明确说慢也接着跑时填 true; 长命令同 script 原样重跑, 现装带 setup=install 从断点续传, 看门狗这次不再因为慢打断")</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"kind" to tStr("产物类型: text 纯文本 / binary 二进制(Base64) / file 本地文件直挂", enums = listOf("text", "binary", "file"))</ID>
-    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"reason" to tStr("这个任务为什么需要它, 写具体用途(如 把早报写入 Download/Nyral_work/morning_report.txt), 禁止空话; 会原样亮在用户的确认框里")</ID>
+    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"reason" to tStr("这个任务为什么需要它, 写具体用途(如 把早报写入 Download/Nyral_work/morning_report.txt), 禁止空话; 会原样亮在使用者的确认框里")</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"script" to tStr("要执行的 Shell 脚本内容(多行用 \\n), 跑命令和登记后台时必填。setup=install、background_list=true、background_stop 时不要填(install 会忽略它); setup=mirror 可带可不带, 带了会在查完源之后接着跑。参数名必须是 script 而不是 command(sh_run 与 ssh_run 参数名不同)")</ID>
-    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"setup" to tStr("可选: install 仅当 env=termux 且用户已明确点头同意现装 Termux 时填, 没点头绝对不要填; mirror 仅当用户自己开口让你查/换 Termux 下载源时填(工具探速并弹窗问用户, 你自己永远不要改 sources.list)。两种情况 script 都可留空")</ID>
-    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"termux_opened" to tBool("可选: 只有用户亲口说 Termux 已经打开了、最好是小窗挂着可见时才填 true, 你自己猜的、他没回话的都别填。填了工具会先重新实测, 打开了还是不通才升级处理")</ID>
-    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"主机信任(2026-12-15): 用户指名的连接(地址出现在用户消息或附件中)首次连接自动信任并记录指纹, 无需任何确认; 模型自主发起的陌生主机连接会被拦截并附说明, 按提示走信任流程; 已信任主机指纹变化时会报警拦截(防中间人)"</ID>
+    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"setup" to tStr("可选: install 仅当 env=termux 且使用者已明确点头同意现装 Termux 时填, 没点头绝对不要填; mirror 仅当使用者自己开口让你查/换 Termux 下载源时填(工具探速并弹窗问使用者, 你自己永远不要改 sources.list)。两种情况 script 都可留空")</ID>
+    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"termux_opened" to tBool("可选: 只有使用者亲口说 Termux 已经打开了、最好是小窗挂着可见时才填 true, 你自己猜的、他没回话的都别填。填了工具会先重新实测, 打开了还是不通才升级处理")</ID>
+    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"主机信任(2026-12-15): 使用者指名的连接(地址出现在使用者消息或附件中)首次连接自动信任并记录指纹, 无需任何确认; 模型自主发起的陌生主机连接会被拦截并附说明, 按提示走信任流程; 已信任主机指纹变化时会报警拦截(防中间人)"</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$"跳板机可选 proxyHost/proxyPort(默认22)/proxyUser/proxyPassword/proxyPrivateKey/proxyPassphrase; 也可用 privateKeyPath/proxyPrivateKeyPath 传手机本地文件路径或对话附件引用(att://附件文件名)直接从文件导入私钥(与 privateKey/proxyPrivateKey 二选一; 对话上传的私钥文件一律用 att:// 引用, 不要读内容); 私钥保存前会校验格式, 坏密钥当场报错不落库。"</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$LocalEngine</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$LocalEngine.ToolSpec("calc", "数学计算", "JSON: {\"expr\":\"表达式\"} 如 {\"expr\":\"17*23\"}", summary = "数学计算", schema = tObj(listOf("expr"), "expr" to tStr("数学表达式, 如 17*23")))</ID>
-    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$LocalEngine.ToolSpec("file_export", "导出私有附件库文件到公共工作目录(Download/Nyral_work), 供用户直接查看/使用: 参数 {name: 附件文件名或 att:// 引用}。附件默认私有(用户看不到), 显式导出是唯一公开途径; 用户明确要求把附件/帧图放到下载目录或交付给自己时, 必须调用本工具导出, 并在导出成功后向用户回报导出文件的完整路径", "JSON: {\"name\":\"att://xxx.mp4\"}")</ID>
+    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$LocalEngine.ToolSpec("file_export", "导出私有附件库文件到公共工作目录(Download/Nyral_work), 供使用者直接查看/使用: 参数 {name: 附件文件名或 att:// 引用}。附件默认私有(使用者看不到), 显式导出是唯一公开途径; 使用者明确要求把附件/帧图放到下载目录或交付给自己时, 必须调用本工具导出, 并在导出成功后向使用者回报导出文件的完整路径", "JSON: {\"name\":\"att://xxx.mp4\"}")</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$LocalEngine.ToolSpec("memory_search", "语义检索本地记忆", "JSON: {\"query\":\"查询内容\"}", summary = "语义检索本地记忆", schema = tObj(listOf("query"), "query" to tStr("要检索的记忆查询内容")))</ID>
-    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$LocalEngine.ToolSpec("pdf_page", "从已落盘附件PDF按需读取指定页(按需翻页): 参数 {name: 附件文件名或 att:// 引用, page: 页码从1开始, mode: \"image\"渲染该页为图片注入对话(默认, 适合支持识图的模型) | \"text\"返回该页文字(适合无识图能力模型, 扫描件无文本层时会明确告知)}。PDF 附件发送时已落私有附件库, 首轮仅预览前几页; 需要看任意页(如用户指定页码)时调用, 按自身识图能力自行选择 mode", "JSON: {\"name\":\"att://xxx.pdf\",\"page\":89,\"mode\":\"text\"}")</ID>
-    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$LocalEngine.ToolSpec("security_set", "安全管理开关(2026-10-30 收紧): 模型侧仅保留 ssh_trust —— 信任待确认的SSH主机密钥。危险门禁三档(danger_mode)与 root 自动补权(root_auto_grant)已从模型侧收回: 调用这些参数会被直接拒绝, 只能由用户在 设置 → 安全中心 手动修改; 用户提出关/改门禁时应引导其自行前往该页面, 不要代为操作", "JSON: {\"ssh_trust\":\"连接名\"}", summary = "信任SSH主机密钥(ssh_trust); 门禁档位/root补权仅用户UI可改, 模型调用会被拒绝")</ID>
+    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$LocalEngine.ToolSpec("pdf_page", "从已落盘附件PDF按需读取指定页(按需翻页): 参数 {name: 附件文件名或 att:// 引用, page: 页码从1开始, mode: \"image\"渲染该页为图片注入对话(默认, 适合支持识图的模型) | \"text\"返回该页文字(适合无识图能力模型, 扫描件无文本层时会明确告知)}。PDF 附件发送时已落私有附件库, 首轮仅预览前几页; 需要看任意页(如使用者指定页码)时调用, 按自身识图能力自行选择 mode", "JSON: {\"name\":\"att://xxx.pdf\",\"page\":89,\"mode\":\"text\"}")</ID>
+    <ID>MaxLineLength:LocalEngine.kt$LocalEngine$LocalEngine.ToolSpec("security_set", "安全管理开关(2026-10-30 收紧): 模型侧仅保留 ssh_trust —— 信任待确认的SSH主机密钥。危险门禁三档(danger_mode)与 root 自动补权(root_auto_grant)已从模型侧收回: 调用这些参数会被直接拒绝, 只能由使用者在 设置 → 安全中心 手动修改; 使用者提出关/改门禁时应引导其自行前往该页面, 不要代为操作", "JSON: {\"ssh_trust\":\"连接名\"}", summary = "信任SSH主机密钥(ssh_trust); 门禁档位/root补权仅使用者UI可改, 模型调用会被拒绝")</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$Log.i("Nyral", "EOF lineBuf=[$lineBuf] mode=$mode nativeAcc=${nativeAcc.size()} toolCalls=${toolCalls.size} aborted=$aborted")</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$Log.w("Nyral", "流未完整结束(DONE/finish_reason 均缺, eofAborted=$eofAborted)，丢弃原生工具调用 ${nativeAcc.size()} 个 name=${nativeAcc.firstNonBlankName()} argsLen=${nativeAcc.totalArgBytes()}")</ID>
     <ID>MaxLineLength:LocalEngine.kt$LocalEngine$val rText = if (delta != null &amp;&amp; !delta.isNull("reasoning_content")) delta.optString("reasoning_content") else ""</ID>
@@ -829,7 +829,7 @@
     <ID>MaxLineLength:LocalEngineToolsTest.kt$LocalEngineToolsTest$check(schema.optString("type") == "object") { "${spec.name} schema type 应为 object, 实际 ${schema.optString("type")}" }</ID>
     <ID>MaxLineLength:LogActivity.kt$LogActivity$"(" + MediaStore.MediaColumns.RELATIVE_PATH + " = ? OR " + MediaStore.MediaColumns.RELATIVE_PATH + " = ?) AND " + MediaStore.MediaColumns.DISPLAY_NAME + "=?"</ID>
     <ID>MaxLineLength:LogActivity.kt$LogActivity$val n1 = exportOne(LogStore.MAIN, getString(R.string.log_export_main) + stamp + ".txt", WorkDir.SUB_DIR_LOG_MAIN)</ID>
-    <ID>MaxLineLength:MainActivity.kt$MainActivity$LogStore.i(LogStore.MAIN, (if (reason == LocalEngine.CancelReason.SESSION_SWITCH) "切会话取消进行中请求" else "用户停止输出") + ", 代际=${session.epoch}")</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$LogStore.i(LogStore.MAIN, (if (reason == LocalEngine.CancelReason.SESSION_SWITCH) "切会话取消进行中请求" else "使用者停止输出") + ", 代际=${session.epoch}")</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$android.widget.Toast.makeText(this, getString(R.string.toast_exit_again), android.widget.Toast.LENGTH_SHORT).show()</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$internal</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity.&lt;no name provided&gt;$QuoteBarSpan(MdSpannable.quoteBarColor, (4f * resources.displayMetrics.density).toInt(), (12f * resources.displayMetrics.density).toInt())</ID>
@@ -983,7 +983,7 @@
     <ID>MaxLineLength:PersonalityActivity.kt$PersonalityActivity$Toast.makeText(this@PersonalityActivity, getString(R.string.persona_toast_restored), Toast.LENGTH_SHORT).show()</ID>
     <ID>MaxLineLength:PersonalityActivity.kt$PersonalityActivity$box.addView(Ui.hint(this, if (has) getString(R.string.persona_current_custom) else getString(R.string.persona_current_default)))</ID>
     <ID>MaxLineLength:PrivacyAndConfirmTextTest.kt$PrivacyAndConfirmTextTest$val old = """{"v":1,"kind":"timer_missed","why":"alarm_absent","ts":1,"k":{"task":"7","task_name":"去医院复查","cron":"一次 2027-01-01 11:00","slot":"01-01 11:00","lag_s":"3600","last_slot":"12-31 11:00","gap_h":"24","run_result":"提醒我带病历","run_start":"01-01 11:00","run_end":"01-01 11:02","stuck_s":"60","lane":"never_claimed"}}"""</ID>
-    <ID>MaxLineLength:ProcGuard.kt$ProcGuard$val head = if (killedReason == "cancel") "$tag 已停止(用户中断, 进程组已终止)" else "$tag 执行超时(&gt;${timeoutMs}ms, 进程组已终止)"</ID>
+    <ID>MaxLineLength:ProcGuard.kt$ProcGuard$val head = if (killedReason == "cancel") "$tag 已停止(使用者中断, 进程组已终止)" else "$tag 执行超时(&gt;${timeoutMs}ms, 进程组已终止)"</ID>
     <ID>MaxLineLength:PromptText.kt$PromptText$"工具调用通道规约(强制): 调用工具只能通过原生 function calling 的 tool_calls 字段发起。严禁在正文(content)中输出任何形式的工具调用壳或标记: 不得写 &lt;tool_call&gt;/&lt;tool_calls&gt;/&lt;function=名字&gt;/&lt;function_calls&gt;/&lt;invoke&gt;/&lt;parameter&gt;/&lt;arg_key&gt;/&lt;arg_value&gt;/&lt;dsml&gt;/&lt;tool_use&gt; 等 XML 标签(含其闭合标签), 不得写 [tool_call]/[function_call] 之类的方括号壳, 不得写 {\"name\":..,\"arguments\":{..}} 这类 JSON 调用壳, 也不要为了\"示范\"把工具名和参数抄进正文。正文只写给人读的自然语言; 需要调用就直接发 tool_calls, 参数全部走结构化字段。工具不存在或参数不足时用自然语言说明, 不得伪造调用。\n"</ID>
     <ID>MaxLineLength:PromptText.kt$PromptText$append("- 书 = 话题容器(长期存在): 判断这段内容属于哪个话题。若与已有书是同一话题, 则 book 填该书书名(保持一致)且 is_new_book=false; 全新话题则起简洁新书名且 is_new_book=true。\n")</ID>
     <ID>MaxLineLength:PromptText.kt$PromptText$append("{\"has_content\":true,\"book\":\"书名\",\"is_new_book\":true,\"chapter\":\"章名\",\"chapter_keywords\":\"关键词,逗号分隔\",\"chapter_summary\":\"本章一句话摘要\",\"entry_title\":\"条目标题\",\"entry_content\":\"MD正文\"}\n")</ID>
@@ -1062,7 +1062,7 @@
     <ID>MaxLineLength:TaskNotify.kt$.</ID>
     <ID>MaxLineLength:TaskNotify.kt$internal</ID>
     <ID>MaxLineLength:TaskNotify.kt$val</ID>
-    <ID>MaxLineLength:TaskRun.kt$(if (once) "[触发]\n一次性提醒(" + task.cronDesc + "), 只响这一次, 响完任务自动删除。提醒通知已经弹给用户了, 你把要提醒的事说清就行, 别说成每天都会提醒\n\n" else "")</ID>
+    <ID>MaxLineLength:TaskRun.kt$(if (once) "[触发]\n一次性提醒(" + task.cronDesc + "), 只响这一次, 响完任务自动删除。提醒通知已经弹给使用者了, 你把要提醒的事说清就行, 别说成每天都会提醒\n\n" else "")</ID>
     <ID>MaxLineLength:TaskRun.kt$LocalEngine.chat(this@runTimerTask, history, cb, silentMode = true, allowTools = allowTools, taskId = taskId)</ID>
     <ID>MaxLineLength:TaskRun.kt$java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(runSlotTs))</ID>
     <ID>MaxLineLength:TaskRun.kt$val allowTools = task.allowTools.split(',').map { SecurityConfig.normalizeAllowKey(it) }.filter { it.isNotEmpty() }.toSet()</ID>
@@ -1119,9 +1119,9 @@
     <ID>MaxLineLength:TimerTaskEditActivity.kt$TimerTaskEditActivity$timeLabel?.text = String.format(java.util.Locale.US, "一次 %04d-%02d-%02d", dpv.year, dpv.month + 1, dpv.dayOfMonth)</ID>
     <ID>MaxLineLength:TimerTaskUi.kt$TimerTaskUi$box</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$"[${name}] 第 ${offset + 1}..$next 字符 / 共 $total 字符(已读 ${((next.toFloat() / total) * 100).toInt()}%):\n$chunk"</ID>
-    <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$"产物已登记: $name (第 $v 版, ${bytes.size} 字节)。请立即在回复正文中单独一行原样输出 [产物:$name](att://$fn) 向用户展示产物卡片; 不要再重复贴出产物内容。"</ID>
-    <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$"产物已登记: $name (第 $v 版, ${content.length} 字符)。请立即在回复正文中单独一行原样输出 [产物:$name](att://$fn) 向用户展示产物卡片; 不要再重复贴出产物全文。"</ID>
-    <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$"产物已登记: $name (第 $v 版, ${src.length()} 字节)。请立即在回复正文中单独一行原样输出 [产物:$name](att://$fn) 向用户展示产物卡片; 文件已在卡片里可直接点开, 不要再让用户去文件管理器找。"</ID>
+    <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$"产物已登记: $name (第 $v 版, ${bytes.size} 字节)。请立即在回复正文中单独一行原样输出 [产物:$name](att://$fn) 向使用者展示产物卡片; 不要再重复贴出产物内容。"</ID>
+    <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$"产物已登记: $name (第 $v 版, ${content.length} 字符)。请立即在回复正文中单独一行原样输出 [产物:$name](att://$fn) 向使用者展示产物卡片; 不要再重复贴出产物全文。"</ID>
+    <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$"产物已登记: $name (第 $v 版, ${src.length()} 字节)。请立即在回复正文中单独一行原样输出 [产物:$name](att://$fn) 向使用者展示产物卡片; 文件已在卡片里可直接点开, 不要再让使用者去文件管理器找。"</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$.</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$BgProcs.escalates(st) || ScriptRefs.collect(st, true).any { it.content != null &amp;&amp; BgProcs.escalates(it.content) }</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$SecurityConfig.audit(context, "artifact", "name=$name kind=binary v=$v bytes=${bytes.size}", "ai", "bubble")</ID>
@@ -1132,13 +1132,13 @@
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$else -&gt; "错误: ssh_run(action=exec) 需要 command, 如 {\"action\":\"exec\",\"command\":\"vps:ls /\"}"</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$fun</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$if</ID>
-    <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$if (f.length() &gt; maxBytes) return@run "[audio_read] $rawName 音频过大(${f.length() / 1024 / 1024}MB), 无法整段注入对话; 请提示用户: 已落库可调 file_export(name=\"att://$rawName\") 导出听取"</ID>
+    <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$if (f.length() &gt; maxBytes) return@run "[audio_read] $rawName 音频过大(${f.length() / 1024 / 1024}MB), 无法整段注入对话; 请提示使用者: 已落库可调 file_export(name=\"att://$rawName\") 导出听取"</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$if (idx &lt; 0 || txt.isEmpty()) "请指定 index 与 text(来自 app_scan 结果)" else UiControlService.type(idx, txt)</ID>
-    <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$if (ok) "已导出到工作目录 ${WorkDir.displaySubPath(WorkDir.SUB_DIR_FILES)}$raw (用户可见可改)" else "错误: 导出失败(工作目录不可写)"</ID>
-    <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$if (script.isBlank() &amp;&amp; jo?.optString("setup", "").orEmpty().trim().lowercase() !in setOf("install", "mirror") &amp;&amp; jo?.optBoolean("background_list", false) != true &amp;&amp; jo?.optString("background_stop", "").orEmpty().isBlank()) return@run "错误: sh_run 这次什么都没说要干。跑命令带 script; 查后台带 background_list=true; 停后台带 background_stop=id; 现装或接着配 Termux 带 env=termux 和 setup=install(用户点头之后); 查下载源带 env=termux 和 setup=mirror。后几种不用编 script 凑数。"</ID>
+    <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$if (ok) "已导出到工作目录 ${WorkDir.displaySubPath(WorkDir.SUB_DIR_FILES)}$raw (使用者可见可改)" else "错误: 导出失败(工作目录不可写)"</ID>
+    <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$if (script.isBlank() &amp;&amp; jo?.optString("setup", "").orEmpty().trim().lowercase() !in setOf("install", "mirror") &amp;&amp; jo?.optBoolean("background_list", false) != true &amp;&amp; jo?.optString("background_stop", "").orEmpty().isBlank()) return@run "错误: sh_run 这次什么都没说要干。跑命令带 script; 查后台带 background_list=true; 停后台带 background_stop=id; 现装或接着配 Termux 带 env=termux 和 setup=install(使用者点头之后); 查下载源带 env=termux 和 setup=mirror。后几种不用编 script 凑数。"</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$if (txt.isNullOrBlank()) return@run "[pdf_page] 第 $page 页无文本层(扫描件/矢量图), 无法提取文字; 若模型支持识图可改用 mode=\"image\" 渲染该页图片查看"</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$legacy.first == "web" &amp;&amp; legacy.second == "search" -&gt; "{\"action\":\"search\",\"q\":${JSONObject.quote(raw)}}"</ID>
-    <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$return "【安全确认】静默定时任务已自动拒绝危险工具 [$n](未在任务能力授权内)。门禁档位管的是用户在场时要不要弹确认, 替不了这个任务自己的授权。请改用非危险工具(memory_search/calc/get_time/file 只读等)完成目标，不要重试本工具。"</ID>
+    <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$return "【安全确认】静默定时任务已自动拒绝危险工具 [$n](未在任务能力授权内)。门禁档位管的是使用者在场时要不要弹确认, 替不了这个任务自己的授权。请改用非危险工具(memory_search/calc/get_time/file 只读等)完成目标，不要重试本工具。"</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$return@run "[${name}] 提取文本 第 ${from + 1}..$to 字符 / 共 ${txt.length} 字符(已读 $pct%):\n" + txt.substring(from, to)</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$return@run "[attach_read] $name 体积 ${fmtMb(docLen)}，超过单次整读上限 ${fmtMb(MAX_DOC_BYTES)} $tail。可选方案：1) 压缩包可用 file(action=\"info\") 看元信息，或告知具体要读的内层文件名，我可精确流式提取该条目；2) file_export(name=\"att://$name\") 导出后用 ssh_run 在外部处理；3) 在外部解出需要的小文件再上传。"</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$return@run "[attach_read] $name 体积 ${fmtMb(docLen)}，超过整读上限 ${fmtMb(MAX_DOC_BYTES)}，已切换流式解析（内存占用与文件大小无关，可处理超大文件）：\n$streamed"</ID>
@@ -1147,7 +1147,7 @@
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$return@run "[attach_read] 附件 $name 是私钥文件, 不要读进对话(内容会进入模型上下文, 有泄露风险)。请直接用 ssh_run 的 add_config: privateKeyPath 传 \"att://$name\" 导入, 内容不经过对话。"</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$return@run "[attach_read] 附件 $name 类型为 $mime，非 UTF-8 文本附件，attach_read 无法读取。请按类型使用对应工具：图片→image_view、音频→audio_read、PDF→pdf_page，或 file_export 导出到工作目录后处理。"</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$val</ID>
-    <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$val bytes = readAttBytes(f) ?: return@run "错误: $raw 体积 ${fmtMb(f.length())} 超过导出上限 ${fmtMb(MAX_DOC_BYTES)}(整读会闪退)。请改用 ssh_run 或让用户直接在文件管理器处理"</ID>
+    <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$val bytes = readAttBytes(f) ?: return@run "错误: $raw 体积 ${fmtMb(f.length())} 超过导出上限 ${fmtMb(MAX_DOC_BYTES)}(整读会闪退)。请改用 ssh_run 或让使用者直接在文件管理器处理"</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$val bytes = readAttBytes(f) ?: return@run "错误: 读取失败或文件过大(${fmtMb(f.length())})，超过 ${fmtMb(MAX_DOC_BYTES)} 上限: $rawName"</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$val bytes = try { android.util.Base64.decode(dataB64, android.util.Base64.DEFAULT) } catch (e: Exception) { ByteArray(0) }</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$val canStream = ext in setOf("zip", "apk", "jar", "epub", "7z", "rar", "tar", "gz", "tgz") || name.lowercase().endsWith(".tar.gz") || ext in setOf("txt", "md", "log", "json", "csv", "xml")</ID>
@@ -1980,7 +1980,7 @@
     <ID>VariableNaming:MainActivity.kt$MainActivity$/** 超长会话内存瘦身: 仅最近 WINDOW 条消息载入内存渲染, 更早消息保留 DB 供搜索/回溯, 上下文由 summary 承担 */ internal val MEM_WINDOW = 150</ID>
     <ID>VariableNaming:MainActivity.kt$MainActivity$// ===================== 气泡渲染 ===================== // ===== 滑动丝滑优化（09-28）：形态池化 ===== // 气泡定位标记：chatWrap 容器内唯一标识气泡 View（User/Ai 池化行使用） internal val POOLED_BUBBLE_TAG = "nyral_pooled_bubble_" + System.identityHashCode(this)</ID>
     <ID>VariableNaming:MainActivity.kt$MainActivity$// 录音: 上限 60 秒 / 10MB(语音消息足够, 超限直接拒) internal val MAX_RECORD_MS = 60_000L</ID>
-    <ID>VariableNaming:MainActivity.kt$MainActivity$// 气泡配色: AI 侧 4 色(BUBBLE_AI/BUBBLE_AI_TEXT/THINK_TEXT/THINK_BG)已随 AiBubbleHolder 提取至文件级共享 // 用户气泡配色: 随主题刷新(onCreate 时同步) internal var BUBBLE_USER: Int = DefaultTheme.bubbleUser</ID>
+    <ID>VariableNaming:MainActivity.kt$MainActivity$// 气泡配色: AI 侧 4 色(BUBBLE_AI/BUBBLE_AI_TEXT/THINK_TEXT/THINK_BG)已随 AiBubbleHolder 提取至文件级共享 // 使用者气泡配色: 随主题刷新(onCreate 时同步) internal var BUBBLE_USER: Int = DefaultTheme.bubbleUser</ID>
     <ID>VariableNaming:MainActivity.kt$MainActivity$// 记忆分级: 短期=最近KEEP条直接进上下文; 更早的交给 MemoryKeeper(辅助AI) 后台压缩 internal val KEEP = 20</ID>
     <ID>VariableNaming:MainActivity.kt$MainActivity$// 附件选择请求码 internal val REQ_FILE = 1002</ID>
     <ID>VariableNaming:MainActivity.kt$MainActivity$internal val AVATAR_AI_TAG = "nyral_avatar_ai_" + System.identityHashCode(this)</ID>

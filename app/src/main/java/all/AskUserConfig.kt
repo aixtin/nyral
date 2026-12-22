@@ -4,8 +4,8 @@ import android.content.Context
 
 /**
  * 输入澄清(ask_user)总开关配置
- * - 开启(默认): AI 遇到模糊/多义/缺关键信息的指令时, 可调用 ask_user 弹原生选择框向用户当面确认
- * - 关闭: LocalEngine 直接丢弃 ask_user 调用, AI 基于已有信息自行判断继续, 不打扰用户
+ * - 开启(默认): AI 遇到模糊/多义/缺关键信息的指令时, 可调用 ask_user 弹原生选择框向使用者当面确认
+ * - 关闭: LocalEngine 直接丢弃 ask_user 调用, AI 基于已有信息自行判断继续, 不打扰使用者
  * 开关位置: 设置页 → 其他 → 输入澄清
  */
 object AskUserConfig {

@@ -166,7 +166,7 @@ object SecurityConfig {
         return !Regex("\\s-(delete|exec|execdir|ok|okdir|fprint|fprintf|fls)\\b").containsMatchIn(seg)
     }
 
-    /** 门禁决策: 是否需要用户确认(off→不; strict→总是; auto→无票则高危确认, 低危自动放行) */
+    /** 门禁决策: 是否需要使用者确认(off→不; strict→总是; auto→无票则高危确认, 低危自动放行) */
     fun needsConfirm(ctx: Context, name: String, arg: String): Boolean = when (dangerMode(ctx)) {
         "off" -> false
         "strict" -> true
@@ -221,7 +221,7 @@ object SecurityConfig {
         return d.joinToString("") { "%02x".format(it) }
     }
 
-    /** 用户允许后签发窗口期票据(5分钟有效, 绑定工具+参数) */
+    /** 使用者允许后签发窗口期票据(5分钟有效, 绑定工具+参数) */
     fun grantTicket(name: String, arg: String) {
         tickets[ticketKey(name, arg)] = System.currentTimeMillis() + TICKET_TTL_MS
     }

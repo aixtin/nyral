@@ -6,7 +6,7 @@ import org.json.JSONObject
 // ApiConfig 拆出: Provider 列表持久化与 CRUD
 // ============ ApiConfig.Provider 列表持久化 ============
 
-/** 全部 ApiConfig.Provider（预设 + 自定义），带用户已保存的 base/key/model */
+/** 全部 ApiConfig.Provider（预设 + 自定义），带使用者已保存的 base/key/model */
 internal fun apiConfigProviders(): List<ApiConfig.Provider> {
     ApiConfig.cachedProviders?.let { return it }
     val raw = ApiConfig.prefs()?.getString(ApiConfig.K_PROVIDERS, null)
@@ -57,7 +57,7 @@ internal fun apiConfigProviders(): List<ApiConfig.Provider> {
             }
         } catch (e: Exception) {
             // 2026-11-08: 原实现静默吞掉解密/解析失败(Keystore 失效、备份恢复、配置损坏),
-            // 随后兜底回预设(全空 Key) -> 用户明明配过 Key 却被报“未配置 API Key”并伴随 401。
+            // 随后兜底回预设(全空 Key) -> 使用者明明配过 Key 却被报“未配置 API Key”并伴随 401。
             ApiConfig.loadFailed = true
             LogStore.e("SEC", "providers 读取失败, 回退预设: " + e.javaClass.simpleName + ": " + (e.message ?: ""))
         }

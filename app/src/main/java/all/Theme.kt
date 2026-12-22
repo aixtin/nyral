@@ -38,7 +38,7 @@ interface AppTheme {
     // ========== 聊天气泡 ==========
     val bubbleAi: Int      // AI 气泡底
     val bubbleAiText: Int  // AI 气泡文字
-    val bubbleUser: Int    // 用户气泡底
+    val bubbleUser: Int    // 使用者气泡底
     val bubbleUserText: Int
     val thinkBg: Int       // 思考块底
     val thinkText: Int     // 思考块文字

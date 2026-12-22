@@ -163,7 +163,7 @@ class TimerHealthActivity : Activity() {
             isChecked = TimerKeepAliveService.keepAliveEnabled(this@TimerHealthActivity)
             setOnCheckedChangeListener { v ->
                 TimerKeepAliveService.setKeepAlive(this@TimerHealthActivity, v)
-                // 常驻通知要通知权限: 用户亲手打开保活这一刻问(只问一次)
+                // 常驻通知要通知权限: 使用者亲手打开保活这一刻问(只问一次)
                 if (v) NotifPerm.maybeAsk(this@TimerHealthActivity)
             }
         })

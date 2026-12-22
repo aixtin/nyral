@@ -50,7 +50,7 @@ object SlowBall {
      *  旧代码在 MainActivity.onCreate 里同步 isEnabled(), 首次读 SharedPreferences
      *  要在主线程等磁盘加载(awaitLoadedLocked), 12-10 上报 ANR 主线程卡了 5078ms。
      *  这里后台线程读开关, 读到 true 再切回主线程 show(); 球晚几百毫秒出现可接受,
-     *  默认 false 时大多数用户无任何变化。 */
+     *  默认 false 时大多数使用者无任何变化。 */
     fun restoreAsync(ctx: Context) {
         val app = ctx.applicationContext
         Thread {

@@ -97,7 +97,7 @@ object ObsEvent {
     fun emit(ctx: Context, kind: String, why: String, fields: Map<String, String>, dedup: String? = null) {
         val app = appCtx ?: ctx.applicationContext.also { appCtx = it }
         // 2026-12-02: 对账事件与崩溃上报同一开关(外观设置 → 快捷开关 → 崩溃与诊断上报)。
-        // 此前这里不看开关, 用户关了"崩溃上报"仍会往外发事件, 与隐私政策"关闭后不再上传"不符。
+        // 此前这里不看开关, 使用者关了"崩溃上报"仍会往外发事件, 与隐私政策"关闭后不再上传"不符。
         if (!CrashReportConfig.enabled(app)) {
             Log.i(TAG, "崩溃与诊断上报已关闭, 事件丢弃 kind=" + kind)
             return

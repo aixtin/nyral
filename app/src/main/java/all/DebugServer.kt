@@ -34,7 +34,7 @@ internal const val MS_PER_MINUTE = 60_000L
  *  - POST /v1/key     body {"action":"back"|"home"|"keycode","code":..} 模拟按键
  *  - POST /v1/input   body {"text":".."} 向当前焦点 EditText 追加文本
  *  - GET  /v1/tool    列出全部可调工具(内置注册表 + MCP 动态工具), 含 summary/params/schema
- *  - POST /v1/tool    body {"name":"工具名","args":{...}|"..."} 直调单个工具并返回结果文本(危险工具照常弹用户确认)
+ *  - POST /v1/tool    body {"name":"工具名","args":{...}|"..."} 直调单个工具并返回结果文本(危险工具照常弹使用者确认)
  *
  * 安全底线:
  *  - 默认关闭(设置开关), 非 debuggable 构建(release)直接拒绝启动
@@ -92,7 +92,7 @@ object DebugServer {
         val p = prefs(c)
         var t = p.getString(K_TOKEN, null)
         if (t.isNullOrBlank()) {
-            // 加固(2026-10-31): 新签发 token 提到 96bit(UUID 去横线取 24 字符十六进制), 旧 token 保留(用户可在设置里重置换新)
+            // 加固(2026-10-31): 新签发 token 提到 96bit(UUID 去横线取 24 字符十六进制), 旧 token 保留(使用者可在设置里重置换新)
             t = "droid-" + java.util.UUID.randomUUID().toString().replace("-", "").take(24)
             p.edit().putString(K_TOKEN, t).apply()
         }

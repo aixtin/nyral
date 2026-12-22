@@ -45,7 +45,7 @@ object MemoryApiConfig {
 
     fun load(): Config {
         val p = prefs() ?: return Config(false, "", "", "", "")
-        // 一次把整张表拿出来再拆字段：逐个 getString 中间用户存了新配置，会读到半套旧的半套新的
+        // 一次把整张表拿出来再拆字段：逐个 getString 中间使用者存了新配置，会读到半套旧的半套新的
         val all = p.all
         fun str(k: String): String = all[k] as? String ?: ""
         val rawKey = str(K_KEY)
@@ -81,7 +81,7 @@ object MemoryApiConfig {
         } catch (e: Exception) {
             LogStore.e("SEC", "MemoryApiConfig save failed, skip disk write: " + (e.message ?: e.javaClass.simpleName))
         }
-        // 用户存了配置就当"再试一次"；旧明文迁移那种内部重存不算，别把黑名单悄悄清了
+        // 使用者存了配置就当"再试一次"；旧明文迁移那种内部重存不算，别把黑名单悄悄清了
         if (userAction) BackgroundBackfill.onConfigSaved()
     }
 
@@ -102,7 +102,7 @@ object MemoryApiConfig {
 
     /**
      * 后台补写这一条请求要用的整套配置。辅助配置只读一次，主配置也只读一次，
-     * 二选一整套用，不拼。调用方每条请求开跑时拿一份新的，用户中途切模型下一条就跟上。
+     * 二选一整套用，不拼。调用方每条请求开跑时拿一份新的，使用者中途切模型下一条就跟上。
      */
     internal fun snapshot(): ModelSnapshot =
         ModelSnapshot.resolveBackground(load(), ApiConfig.snapshot())

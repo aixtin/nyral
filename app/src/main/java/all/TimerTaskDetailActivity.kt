@@ -14,7 +14,7 @@ import android.widget.TextView
  * 岗位详情页(2026-11-14)。
  *
  * 列表卡片只放得下三行, "目标到底写了什么 / 最近几次跑得怎样"必须有个地方摊开。
- * 页面顺序按用户真实问题排: 现在会不会跑(状态) -> 它要干什么(目标) -> 它能动什么(授权) -> 之前跑了没(台账)。
+ * 页面顺序按使用者真实问题排: 现在会不会跑(状态) -> 它要干什么(目标) -> 它能动什么(授权) -> 之前跑了没(台账)。
  * 底部只有一颗实心主按钮(立即执行), 删除降级为文字: 一屏只能有一个主 CTA。
  */
 class TimerTaskDetailActivity : Activity() {
@@ -268,7 +268,7 @@ class TimerTaskDetailActivity : Activity() {
         return TimerTaskUi.nextHhmm(this, t)
     }
 
-    /** 停用确认: 授权会被暂停, 需要让用户知道代价; 取消时把开关拨回原位 */
+    /** 停用确认: 授权会被暂停, 需要让使用者知道代价; 取消时把开关拨回原位 */
     private fun confirmDisable(t: TimerTaskDb.Task, onDismiss: () -> Unit) {
         val auth = TimerTaskUi.allowKeys(t.allowTools)
         val msg = buildString {

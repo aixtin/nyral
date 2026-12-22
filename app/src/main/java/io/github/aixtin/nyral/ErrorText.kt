@@ -5,7 +5,7 @@ import android.content.Context
 /**
  * 错误文案两层化(2026-11-08)。
  * 旧实现把引擎异常 message 直接上屏: 400/429 的 technical 报文、含 URL/JSON 的原始错误糊在错误卡上,
- * 用户看不懂也不知道该做什么。这里只做"降维": 原始报文一律保留(折叠查看), 主文案给行动建议。
+ * 使用者看不懂也不知道该做什么。这里只做"降维": 原始报文一律保留(折叠查看), 主文案给行动建议。
  * (2026-12-01 i18n: 文案移入 strings.xml, 中英双语)
  */
 object ErrorText {
@@ -33,7 +33,7 @@ object ErrorText {
         listOf("400") to R.string.err_400,
     )
 
-    /** 已是面向用户的引导文案, 原样保留 */
+    /** 已是面向使用者的引导文案, 原样保留 */
     private val PASS_THROUGH = listOf("未配置", "请先")
 
     /** 中断标记: 追加在半截正文末尾(与〔已中断〕同形, 但写明原因) */
@@ -74,7 +74,7 @@ object ErrorText {
             .filter { it != human.trim() }
         val joined = lines.joinToString("\n").trim()
         if (joined.isEmpty()) return ""
-        // 只剩状态码、响应体为空: 补兜底, 不让用户对着半截报文猜
+        // 只剩状态码、响应体为空: 补兜底, 不让使用者对着半截报文猜
         return if (Regex("""(?i)^http\s*\d{3}:?$""").matches(joined)) {
             joined + "（服务端没有返回内容）"
         } else joined

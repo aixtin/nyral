@@ -104,7 +104,7 @@ object McpClientManager {
         }
         // loaded 语义必须是"成功装载过", 不能是"尝试过"(2026-12-12 真机 bug:
         // 全部服务连不上时也置 true, 空清单被永久缓存, 模型此后一直回答"我没有 MCP 工具",
-        // 直到用户去设置页手动保存触发 reload)。全部失败则保持未加载, 由 ensureLoaded
+        // 直到使用者去设置页手动保存触发 reload)。全部失败则保持未加载, 由 ensureLoaded
         // 在退避期后重试; 未配置任何服务时无需重试。
         if (servers.isEmpty() || okCount > 0) {
             loaded = true

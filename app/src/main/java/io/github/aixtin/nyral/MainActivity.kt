@@ -75,7 +75,7 @@ class MainActivity : Activity() {
     internal val aiBusy: Boolean get() = session.aiBusy
     internal val executor = Executors.newSingleThreadExecutor()
     // Markdown 专用并行编译池(2026-09-18 吸底跳变复发根治): 旧版 bind miss 的兜底编译任务在单线程
-    // executor 里排在 prewarm 整条长循环之后(FIFO), 占位可持续数秒, 替换落在用户惯性滚动中 → 高度突变挤动;
+    // executor 里排在 prewarm 整条长循环之后(FIFO), 占位可持续数秒, 替换落在使用者惯性滚动中 → 高度突变挤动;
     // 并行化后: prewarm 拆单消息粒度 3 线程消化(全量提速3倍), bind miss 编译立即获得空闲线程不排队
     internal val mdExecutor = Executors.newFixedThreadPool(3)
     internal val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -171,14 +171,14 @@ class MainActivity : Activity() {
     internal lateinit var chatAdapter: ChatAdapter
     lateinit var chatRec: NyralRecyclerView
     // 流式状态机(代际/阶段/跟随/流式行/表情掩码/AI忙)已抽离至 ChatSessionState
-    internal var scrollUserScrolled = false   // 用户手动上翻/交互接管后不再自动拉底(不打扰阅读)
+    internal var scrollUserScrolled = false   // 使用者手动上翻/交互接管后不再自动拉底(不打扰阅读)
     // 文档式阅读(2026-12-06): 本轮已翻页钉住 = 一切自动贴底让位(收尾/键盘/insets/追加系统行都不许
-    // 把视口拽回底部)。发送时置位, 用户触摸列表/一键到底/切会话时解除 —— 钉住状态只有一个真相位,
+    // 把视口拽回底部)。发送时置位, 使用者触摸列表/一键到底/切会话时解除 —— 钉住状态只有一个真相位,
     // 不再靠在每个贴底入口各写一次 if, 这就是"发送翻页又被下一帧拉回底部"的根因。
     // AI 输出阶段/正文跟随模式已抽离至 ChatSessionState
     internal var jumpFab: android.widget.TextView? = null
     // 一键到底按钮自动消失(2026-12-07): 显示即定时 1.5s, 到点只藏按钮不动滚动状态;
-    // 用户再次滑动(onScrolled dy≠0)清标记重现, 无滑动再自动消失
+    // 使用者再次滑动(onScrolled dy≠0)清标记重现, 无滑动再自动消失
     internal var jumpFabAutoHidden = false
     internal var jumpFabHidePending: Runnable? = null
     internal var activeAiHolder: AiBubbleHolder? = null   // 当前流式会话的 AiBubbleHolder: scrollToBottom 打字期滚动分支判据
@@ -237,7 +237,7 @@ class MainActivity : Activity() {
     /** 切后台瞬间采样的贴底判定(2026-12-22): 开键盘切后台回来, 系统先派发 ime=920 的
      *  幻影 insets 把 bodyWrap 压着(键盘其实没弹), imeFollowBottom 早被开键盘动画 onEnd
      *  清掉, 静态压缩分支的 lift 被 gap 守卫挡掉 -> 点输入框键盘弹起消息不上移。
-     *  onStop 存、回前台/下一次键盘弹出时消费, 用户拖动接管(scrollUserScrolled)时作废。 */
+     *  onStop 存、回前台/下一次键盘弹出时消费, 使用者拖动接管(scrollUserScrolled)时作废。 */
     internal var imeResumeFollow = false
     /** 底部让位收缩延迟(fix 11-21): 收缩方向等 dockContent 布局落地后再写 padding。
      * 即时写会出现"padding 已缩小、聊天区还是旧高"的错配帧, 表现为消息先掉到底再被顶回
@@ -531,7 +531,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal val INDEX_PAGE_LIMIT = 30      // 记忆索引页注入条数(约 1.2k token)
 
     // 气泡配色: AI 侧 4 色(BUBBLE_AI/BUBBLE_AI_TEXT/THINK_TEXT/THINK_BG)已随 AiBubbleHolder 提取至文件级共享
-    // 用户气泡配色: 随主题刷新(onCreate 时同步)
+    // 使用者气泡配色: 随主题刷新(onCreate 时同步)
     internal var BUBBLE_USER: Int = DefaultTheme.bubbleUser
     internal var BUBBLE_USER_TEXT: Int = DefaultTheme.bubbleUserText
     internal val SYS_TEXT = Ui.SUB
@@ -656,13 +656,13 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         // 退到后台: 停掉前台热检测轮询, 避免后台空跑
         UpdateChecker.stopForegroundPolling()
         // 2026-11-06: 流式正文只在 AiBubbleHolder 内存态里, messages 中尚无此条;
-        // 必须先落草稿再走通用兜底, 否则切后台/回前台正文空白(messages 里只有用户消息)
+        // 必须先落草稿再走通用兜底, 否则切后台/回前台正文空白(messages 里只有使用者消息)
         flushStreamingDraft(activeAiHolder)
         // 划掉后台/杀进程前兜底保存当前未落库的对话
         maybeSaveCurrent()
         // 2026-11-14: Live Updates(灵动岛/流体云)。应用在前台时系统会抑制 promoted 请求,
         // 且切后台不会自动重新评估; AI 仍在跑时等 Activity 完全不可见后重发一次通知,
-        // 让系统在后台上下文重新判定提升, 用户自己发起的长任务才能上岛。
+        // 让系统在后台上下文重新判定提升, 使用者自己发起的长任务才能上岛。
         if (session.aiBusy) {
             val app = applicationContext
             android.os.Handler(mainLooper).postDelayed({ TaskService.repromote(app) }, 800L)
@@ -688,7 +688,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         super.onNewIntent(intent)
         // 设备面板 DeviceAssist 已移除, 相关 intent 检查不再需要
         if (intent?.action == TaskService.ACTION_RETRY) {
-            // 重试语义: 先取消当前请求(若在跑), 再重发最后一条用户消息
+            // 重试语义: 先取消当前请求(若在跑), 再重发最后一条使用者消息
             cancelActiveRequest()
             val lastUser = messages.lastOrNull { it.role == "user" && it.content.isNotBlank() } ?: return
             input.setText(lastUser.content)
@@ -740,7 +740,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         TaskService.stop(this@MainActivity)
         updateInputMode()
         stopBtn.visibility = View.GONE
-        LogStore.i(LogStore.MAIN, (if (reason == LocalEngine.CancelReason.SESSION_SWITCH) "切会话取消进行中请求" else "用户停止输出") + ", 代际=${session.epoch}")
+        LogStore.i(LogStore.MAIN, (if (reason == LocalEngine.CancelReason.SESSION_SWITCH) "切会话取消进行中请求" else "使用者停止输出") + ", 代际=${session.epoch}")
     }
 
 
@@ -861,7 +861,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
             return
         }
         if (requestCode == REQ_GUIDE_PERMS) {
-            // 首启引导: 运行时权限结果已回, 继续特殊权限设置页(用户拒了的也不再强制)
+            // 首启引导: 运行时权限结果已回, 继续特殊权限设置页(使用者拒了的也不再强制)
             firstRunGuideState = 0
             startNextSpecialPermission()
         }
@@ -878,7 +878,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
             if (browserPage.open) adjustBrowserWindow()
         }
         updateJumpFab()
-        // 旋转后逐帧补底(2026-12-12 用户复现: 输出/思考中旋转再转回, 之后不再自动滚)。
+        // 旋转后逐帧补底(2026-12-12 使用者复现: 输出/思考中旋转再转回, 之后不再自动滚)。
         // 旋转不重建 Activity, 视口宽高与 IME 全变了, 但思考静默期没有打字机 tick,
         // alignTurnToViewport 根本不会被调用; 一次性 preDraw 也无效——实测首帧拿到的
         // 还是旧视口(viewH=1132), 而键盘随后重新弹起又压一次视口。故在过渡窗口内逐帧补。
@@ -950,7 +950,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
                         Toast.makeText(this, getString(R.string.toast_camera_no_photo), Toast.LENGTH_SHORT).show()
                     }
                 }
-                // 用户按返回取消(RESULT_CANCELED)不打扰
+                // 使用者按返回取消(RESULT_CANCELED)不打扰
                 // 同一条单线程 executor: 排在附件读取/落库之后执行, 避免删早了把照片删没
                 executor.execute { runCatching { contentResolver.delete(msUri, null, null) } }
                 return
@@ -995,13 +995,13 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         // Agent 模式: 全屏宽 w (2026-10-02 起 Agent 模式全屏, 聊天模式恢复对称收窄)
         return if (ModeConfig.chatMode()) {
             // 2026-11-03 恢复走廊约束: 气泡最宽限制在两侧头像之间的走廊 w-120dp,
-            // AI 气泡最宽右缘 = 用户气泡右锚点(右头像内侧), 用户气泡最宽左缘 = AI 气泡起始线, 互不越界
-            // (2026-10-30 的 78% 方案会让两边气泡压进对方头像区, 按用户要求回退)
+            // AI 气泡最宽右缘 = 使用者气泡右锚点(右头像内侧), 使用者气泡最宽左缘 = AI 气泡起始线, 互不越界
+            // (2026-10-30 的 78% 方案会让两边气泡压进对方头像区, 按使用者要求回退)
             val w = resources.displayMetrics.widthPixels
             (w - dp(120)).coerceAtLeast(dp(100))
         } else {
             // 2026-12-13: 列表左右 padding 提到 24dp 后, 这里必须同步扣掉(48dp), 否则按全屏宽算出来的
-            // 用户气泡/图片/视频卡片会宽出 24dp, 右缘被裁; AI 文字段的 maxWidth 同理
+            // 使用者气泡/图片/视频卡片会宽出 24dp, 右缘被裁; AI 文字段的 maxWidth 同理
             (resources.displayMetrics.widthPixels - dp(48)).coerceAtLeast(dp(100))
         }
     }

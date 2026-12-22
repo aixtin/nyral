@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicReference
  *   手动项无 API 读状态，回来先问「开好了吗」，点完成格子才消失，不自动算确认；
  *   全开完自动关、任务自动继续，没有「完成」按钮；
  * - 跳过只在缺的全是保障项时出现；取消 = 任务不要了；
- * - 拒绝打禁止标记：不再弹，模型同步知情；用户在设置里打开后现查自动解除。
+ * - 拒绝打禁止标记：不再弹，模型同步知情；使用者在设置里打开后现查自动解除。
  */
 @Suppress("TooManyFunctions") // 抽屉+标记+算缺项同属权限门禁一件事
 object PermGate {
@@ -43,7 +43,7 @@ object PermGate {
         val kind: Kind,
         /** 仍缺的（跳过/取消时）官方名字 */
         val missing: List<String> = emptyList(),
-        /** 用户已禁止、这次没弹的官方名字 */
+        /** 使用者已禁止、这次没弹的官方名字 */
         val forbidden: List<String> = emptyList()
     )
 
@@ -85,7 +85,7 @@ object PermGate {
         putIdSet(ctx, KEY_FORBIDDEN, idSet(ctx, KEY_FORBIDDEN) - ids.toSet())
     }
 
-    /** 代码现查：已开的自动解除禁止标记（用户自己去设置里打开了） */
+    /** 代码现查：已开的自动解除禁止标记（使用者自己去设置里打开了） */
     fun syncGranted(act: Activity) {
         val opened = PermCatalog.build(act, rootGranted = -1)
             .filter { it.id.isNotEmpty() && !it.manual && runCatching { it.granted() }.getOrDefault(false) }
@@ -132,7 +132,7 @@ object PermGate {
     }
 
     /**
-     * 定时任务缺项 = 保障项 + 按内容算出的功能项，减去已开的、手动确认过的、用户禁止的。
+     * 定时任务缺项 = 保障项 + 按内容算出的功能项，减去已开的、手动确认过的、使用者禁止的。
      * 返回 (要弹抽屉的, 已禁止没弹的)。
      */
     fun timerNeeds(
@@ -478,7 +478,7 @@ object PermGate {
 
     /**
      * 阻塞版（工具线程调用）：模型挂起等抽屉结果，不超时、不编失败。
-     * 用户按停止（cancelRequested）才放行取消。无前台 Activity 时返回 CANCELLED 带缺项名。
+     * 使用者按停止（cancelRequested）才放行取消。无前台 Activity 时返回 CANCELLED 带缺项名。
      */
     @Suppress("ReturnCount", "LongParameterList") // 空/无前台/取消/结果
     fun blocking(
@@ -534,12 +534,12 @@ object PermGate {
     fun outcomeNote(outcome: Outcome): String {
         val parts = mutableListOf<String>()
         if (outcome.kind == Kind.SKIPPED && outcome.missing.isNotEmpty()) {
-            parts += "权限抽屉结果：用户跳过了「${outcome.missing.joinToString("、")}」，" +
-                "任务照常创建。不要再提醒用户开这些，也不要绕路替代。"
+            parts += "权限抽屉结果：使用者跳过了「${outcome.missing.joinToString("、")}」，" +
+                "任务照常创建。不要再提醒使用者开这些，也不要绕路替代。"
         }
         if (outcome.forbidden.isNotEmpty()) {
-            parts += "用户已禁止「${outcome.forbidden.joinToString("、")}」权限，" +
-                "不要再提、不要再弹、不要绕路；只有用户明确说想重新授权时才重新申请。"
+            parts += "使用者已禁止「${outcome.forbidden.joinToString("、")}」权限，" +
+                "不要再提、不要再弹、不要绕路；只有使用者明确说想重新授权时才重新申请。"
         }
         return if (parts.isEmpty()) "" else " " + parts.joinToString(" ")
     }

@@ -42,14 +42,14 @@ internal fun MainActivity.setupBrowserControllers() {
         browserPage.elementsSnapshot().toString()
     } }
     LocalEngine.onBrowserText = { browserOp { browserPage.fetchTextSync(4000) } }
-    // 2026-12-05: 用户接管期间操作类工具一律拒绝, AI 收到提示后自然停下等交还
+    // 2026-12-05: 使用者接管期间操作类工具一律拒绝, AI 收到提示后自然停下等交还
     LocalEngine.onBrowserScroll = { d -> browserOp { browserPage.scrollBySync(d) } }
     LocalEngine.onBrowserClick = { i -> browserOp { browserPage.clickIndex(i) } }
     LocalEngine.onBrowserType = { i, t -> browserOp { browserPage.typeIndex(i, t) } }
     LocalEngine.onBrowserUpload = { i, local -> browserOp { browserPage.uploadIndex(i, local) } }
     LocalEngine.onBrowserClear = { full -> browserPage.clearCacheForAi(full) }
     LocalEngine.onBrowserSaveCookies = { site -> browserPage.cookieStringFor(site) }
-    // 2026-12-05: AI 主动关页 / 交还用户接管(遇到验证码时由模型自己交权, 不必等用户点)
+    // 2026-12-05: AI 主动关页 / 交还使用者接管(遇到验证码时由模型自己交权, 不必等使用者点)
     LocalEngine.onBrowserClose = {
         if (!browserPage.open) "浏览器当前未打开"
         else {
@@ -61,12 +61,12 @@ internal fun MainActivity.setupBrowserControllers() {
         if (!browserPage.open) "浏览器当前未打开"
         else {
             runOnUiThread { if (browserPage.taken != on) browserPage.toggleTakeover() }
-            if (on) "已交还用户接管: 用户现在可直接点网页(验证码/登录)。用户答复后再调 browser(action=takeover,on=false) 交还 AI"
+            if (on) "已交还使用者接管: 使用者现在可直接点网页(验证码/登录)。使用者答复后再调 browser(action=takeover,on=false) 交还 AI"
             else "已交还 AI 继续操作"
         }
     }
     // AI ask_user 澄清桥接(2026-12-06 合并门禁底部面板): question 壳走 SecurityUi 队列,
-    // work 线程阻塞等待用户在底部面板点选/输入, 决策后同步返回文本回注模型
+    // work 线程阻塞等待使用者在底部面板点选/输入, 决策后同步返回文本回注模型
     LocalEngine.onAskUser = { question, options, allowCustom ->
         if (!SecurityUi.hasForeground()) {
             "[ask_user] 需要向你确认: $question (当前无界面可弹窗, AI 请基于已有信息自行判断继续)"
@@ -78,8 +78,8 @@ internal fun MainActivity.setupBrowserControllers() {
                 template = "question", title = getString(R.string.ask_user_title),
                 body = question, options = options, allowCustom = allowCustom,
                 textResult = { answer.set(it) })
-            val sel = answer.get() ?: "用户未作答(超时/取消)"
-            // 2026-12-07 用户拍板: 留痕不进聊天流——问题已在面板展示, 决策即完事,
+            val sel = answer.get() ?: "使用者未作答(超时/取消)"
+            // 2026-12-07 使用者拍板: 留痕不进聊天流——问题已在面板展示, 决策即完事,
             // 聊天里那份只读复读是二次确认, 无操作价值; 选择经返回值回注模型
             sel
         }
@@ -173,7 +173,7 @@ internal fun MainActivity.setupSystemGestures() {
     })
 }
 
-/** 用户接管期间的操作闸门(2026-12-05): 统一拒绝, 避免四份 if 把入口函数顶过复杂度阈值 */
+/** 使用者接管期间的操作闸门(2026-12-05): 统一拒绝, 避免四份 if 把入口函数顶过复杂度阈值 */
 private fun MainActivity.browserOp(block: () -> String): String = when {
     !browserPage.open -> BROWSER_CLOSED_HINT
     browserPage.taken -> TAKEN_HINT

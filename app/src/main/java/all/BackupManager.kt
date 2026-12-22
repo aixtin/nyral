@@ -25,7 +25,7 @@ import javax.crypto.spec.SecretKeySpec
  * - 包格式: ZIP(含 backup.json 清单) / 加密时外层为 [MAGIC][salt16][iv12][AES-GCM密文]
  * - 范围: dataDir/databases + dataDir/shared_prefs + filesDir
  *   (filesDir 根下大于 MAX_ROOT_FILE_BYTES 的文件视为可重下模型, 不进包;
- *    运行期临时文件见 RUNTIME_DIRS/RUNTIME_FILES, 不是用户数据, 备份还原两端都跳过)
+ *    运行期临时文件见 RUNTIME_DIRS/RUNTIME_FILES, 不是使用者数据, 备份还原两端都跳过)
  * - 还原 = 覆盖写回 + 重启进程
  */
 object BackupManager {

@@ -131,7 +131,7 @@ internal fun MainActivity.setupAttachPanelAndSideDrawer() {
     // 抽屉背景铺满全屏, 让卡片上下留白与抽屉同色; 内容 wrapper 仍保持 DRAWER_WIDTH
     root.addView(drawerPanel, FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START))
-    // 抽屉层级压到壁纸层之下(用户拍板): 壁纸与主界面同层滑走, 抽屉从最底下露出
+    // 抽屉层级压到壁纸层之下(使用者拍板): 壁纸与主界面同层滑走, 抽屉从最底下露出
     if (root.indexOfChild(drawerPanel) != 0) {
         root.removeView(drawerPanel)
         root.addView(drawerPanel, 0)
@@ -247,7 +247,7 @@ internal fun MainActivity.setupTokenAndHamburgerPanels() {
     root.addView(tokenMask, FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     // Token 统计面板改为 root 悬浮层: 锚定标题栏右侧下方, 不参与 main 布局流, 展开时不会推挤聊天记录
-    // 宽度随内容自适应(2026-12-08 用户反馈半屏宽太占地方), 由面板自身 minWidth 兜底
+    // 宽度随内容自适应(2026-12-08 使用者反馈半屏宽太占地方), 由面板自身 minWidth 兜底
     root.addView(buildTokenPanel(), FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.WRAP_CONTENT,
         ViewGroup.LayoutParams.WRAP_CONTENT,

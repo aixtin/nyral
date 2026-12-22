@@ -118,10 +118,10 @@ object ScriptEngine {
     /** 最近一次探 root 时 su 明摆着在、调用却被拒绝(进程起得来, 就是拿不到 uid=0)。
      *  压根没有 su 时 ProcessBuilder 直接抛异常, 这就是两档的分界——用的是现成那次
      *  su 调用的结果, 不去查文件痕迹: KSU/SukiSU 的隐藏环境查也查不准, 而且隐藏
-     *  是用户自己的选择, 绕过隐藏去查既不可靠又不礼貌(2026-12-21)。 */
+     *  是使用者自己的选择, 绕过隐藏去查既不可靠又不礼貌(2026-12-21)。 */
     @Volatile internal var suPresentButDenied = false
 
-    /** 危险命令黑名单: 子串命中即整脚本拒绝执行(保守优先; 误伤时让模型跟用户说清, 不教它绕) */
+    /** 危险命令黑名单: 子串命中即整脚本拒绝执行(保守优先; 误伤时让模型跟使用者说清, 不教它绕) */
     private val DANGER_WORDS = listOf(
         "rm -rf /", "rm -fr /", "rm -rf /*", "rm -fr /*",
         "mkfs", "dd if=/dev/zero", "dd of=/dev/",
@@ -177,7 +177,7 @@ object ScriptEngine {
 
     /**
      * 带 H3 硬门禁的 SH 执行(2026-10-03 安全审查修复): 供 executeTool / DebugServer 等外部入口调用。
-     * 先过黑名单(命中永远拒绝, 无窗口期豁免), 再走 SecurityConfig 用户确认(与 executeTool 同款票据机制)。
+     * 先过黑名单(命中永远拒绝, 无窗口期豁免), 再走 SecurityConfig 使用者确认(与 executeTool 同款票据机制)。
      * skipConfirm(2026-10-31): 调用方已完成同参数确认时传 true, 修复 strict 档"要点两次确认"。
      */
     fun runShConfirmed(context: android.content.Context, argRaw: String, skipConfirm: Boolean = false, silent: Boolean = false): String {
@@ -203,7 +203,7 @@ object ScriptEngine {
                     if (refs.isEmpty() && !esc && note.isEmpty() && bg.isEmpty()) null
                     else script + (if (esc) BgProcs.escalationWarning(context) else "") + refs + note + bg })) {
                 true -> { /* 允许: 票据已签发, 继续执行 */ }
-                false -> return "【安全确认】用户拒绝了工具 [sh_run] 的执行请求，本次调用已停止。如需执行，请用户重新发起。"
+                false -> return "【安全确认】使用者拒绝了工具 [sh_run] 的执行请求，本次调用已停止。如需执行，请使用者重新发起。"
                 null -> return "【安全确认】当前无前台界面可弹出确认框，请在前台打开 App 后重试本调用。"
             }
         }
@@ -214,7 +214,7 @@ object ScriptEngine {
      * 整条命令的危险判定: 命令文本 + 它会运行的脚本文件内容一起过筛。
      * 2026-12-21 堵脚本文件洞: 之前把被拦命令写进 py.sh 再 sh py.sh 就整段漏过去了,
      * 两个后端都堵(默认后端是 root shell, 洞在那边更危险)。读不到的文件不在这里硬拦,
-     * 理由见 ScriptRefs——确认框会明确标出内容没读到, 决定权在用户。
+     * 理由见 ScriptRefs——确认框会明确标出内容没读到, 决定权在使用者。
      */
     internal fun blockReasonAll(script: String, termux: Boolean): String? {
         blockReason(script, termux)?.let { return it }
@@ -222,7 +222,7 @@ object ScriptEngine {
             val c = ref.content ?: continue
             blockReason(c, termux)?.let {
                 return it.replaceFirst("已拦截: ", "已拦截: 这条命令要运行的脚本文件 ${ref.path} 里") +
-                    "。文件内容跟命令过同一道筛子, 换个地方藏也一样; 要么改掉那一行, 要么跟用户说清为什么非跑不可。"
+                    "。文件内容跟命令过同一道筛子, 换个地方藏也一样; 要么改掉那一行, 要么跟使用者说清为什么非跑不可。"
             }
         }
         return null
@@ -232,12 +232,12 @@ object ScriptEngine {
     private fun blockReason(script: String, termux: Boolean): String? {
         for (w in DANGER_WORDS) {
             if (termux && w in TERMUX_OK_WORDS) continue
-            if (script.contains(w)) return "已拦截: 脚本命中危险命令[$w], 拒绝执行。不要换写法、拆字符串或藏进脚本文件绕这道拦截; 确实需要就跟用户说清你要干什么、让他自己来"
+            if (script.contains(w)) return "已拦截: 脚本命中危险命令[$w], 拒绝执行。不要换写法、拆字符串或藏进脚本文件绕这道拦截; 确实需要就跟使用者说清你要干什么、让他自己来"
         }
         val norm = normalizeDanger(script)
         for (w in DANGER_NORMALIZED) {
             if (termux && w in TERMUX_OK_NORMALIZED) continue
-            if (norm.contains(w)) return "已拦截: 脚本命中危险命令(规范化)[$w], 拒绝执行。不要换写法、拆字符串或藏进脚本文件绕这道拦截; 确实需要就跟用户说清你要干什么、让他自己来"
+            if (norm.contains(w)) return "已拦截: 脚本命中危险命令(规范化)[$w], 拒绝执行。不要换写法、拆字符串或藏进脚本文件绕这道拦截; 确实需要就跟使用者说清你要干什么、让他自己来"
         }
         blockReasonCmdPos(script, termux)?.let { return it }
         // M1 修复(2026-10-20): 解析型检查兜底, 堵子串匹配可被参数顺序/选项变体绕过的形态
@@ -339,8 +339,8 @@ object ScriptEngine {
 
     /**
      * 安装本地 APK(2026-12-13, app(action=install) 的实现):
-     * root 走 pm install -r 静默安装; 未 root 明确说明只能由用户手动确认,
-     * 避免模型再给出"我没有安装权限"这类能力否认(实测导致用户以为应用装不了东西)。
+     * root 走 pm install -r 静默安装; 未 root 明确说明只能由使用者手动确认,
+     * 避免模型再给出"我没有安装权限"这类能力否认(实测导致使用者以为应用装不了东西)。
      */
     fun installApk(path: String): String {
         val p = path.trim()
@@ -349,7 +349,7 @@ object ScriptEngine {
         if (!f.isAbsolute) return "path 需为绝对路径: $p"
         if (!f.exists()) return "APK 不存在: $p(先用 web(action=download) 下载到工作目录)"
         if (!f.name.endsWith(".apk", true)) return "不是 apk 文件: ${f.name}"
-        if (!isRootAvailable()) return "Nyral 这次没拿到 root, 没法静默安装: 请在文件管理器打开 $p, 由用户点确认安装。" +
+        if (!isRootAvailable()) return "Nyral 这次没拿到 root, 没法静默安装: 请在文件管理器打开 $p, 由使用者点确认安装。" +
             (if (suPresentButDenied) ROOT_NOT_GRANTED_HINT else "")
         val quoted = "'" + f.absolutePath.replace("'", "'\\''") + "'"
         return try {
@@ -369,9 +369,9 @@ object ScriptEngine {
     /**
      * su 在但被拒时的口径(2026-12-21, 三档里的第二档): Magisk 31.1 起也
      * 取消了授权弹窗, 跟 KernelSU 一样要去 Superuser 页提前开开关, 没提前开的应用
-     * 喊 su 会被干净拒绝。压根探不到 su 的时候这段话不许出现——普通用户听不懂,
-     * 把 root 隐藏了的用户是故意的, 两边都不该被念叨, 安安静静走没 root 的路就行。
-     * 第三档(用户自己在聊天里说他有 root)不用代码判定, 分寸写在 sh_run 描述里。
+     * 喊 su 会被干净拒绝。压根探不到 su 的时候这段话不许出现——普通使用者听不懂,
+     * 把 root 隐藏了的使用者是故意的, 两边都不该被念叨, 安安静静走没 root 的路就行。
+     * 第三档(使用者自己在聊天里说他有 root)不用代码判定, 分寸写在 sh_run 描述里。
      */
     internal const val ROOT_NOT_GRANTED_HINT =
         "有件事值得一提: 这台手机的 su 明摆着在, 但调用被拒绝了, 这是没提前授权的典型样子——" +
@@ -380,7 +380,7 @@ object ScriptEngine {
         "别拿这次的结论当永久的; 他不想给也没关系, 别反复劝。"
 
     /** 拿到过 root 就一直算数(授权不会自己消失到值得反复喊 su); 没拿到只缓存
-     *  二十秒, 免得一次工具调用里确认框、执行各探一遍 su, 又不挡用户开完开关回来重探。 */
+     *  二十秒, 免得一次工具调用里确认框、执行各探一遍 su, 又不挡使用者开完开关回来重探。 */
     internal fun rootCacheFresh(ok: Boolean, checkedAt: Long, now: Long): Boolean =
         checkedAt > 0 && (ok || now - checkedAt < 20_000)
 
@@ -422,14 +422,14 @@ object ScriptEngine {
         return try { org.json.JSONObject(t).optString("setup", "").trim().lowercase() } catch (e: Exception) { "" }
     }
 
-    /** 用户亲口说 Termux 打开了/小窗挂着了。模型自己猜的不算, 话术里写明了分寸。 */
+    /** 使用者亲口说 Termux 打开了/小窗挂着了。模型自己猜的不算, 话术里写明了分寸。 */
     private fun parseTermuxOpened(argRaw: String): Boolean {
         val t = argRaw.trim()
         if (!t.startsWith("{")) return false
         return try { org.json.JSONObject(t).optBoolean("termux_opened", false) } catch (e: Exception) { false }
     }
 
-    /** 用户明确说过慢也接着跑: Termux 长命令看门狗这次闭嘴, 跟通用下载同名同规矩。 */
+    /** 使用者明确说过慢也接着跑: Termux 长命令看门狗这次闭嘴, 跟通用下载同名同规矩。 */
     private fun parseContinueSlow(argRaw: String): Boolean {
         val t = argRaw.trim()
         if (!t.startsWith("{")) return false

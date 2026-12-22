@@ -20,7 +20,7 @@ object WorkTools {
         // 没所有文件访问时分不清真空和看不见, 不许报空糊弄
         return if (!WorkDir.hasBroadFileAccess() && WorkDir.entries(context, sub).isEmpty())
             r + "\n注意：当前没有「所有文件访问」权限，别的应用放进来的文件对 Nyral 不可见，" +
-                "所以不能断定文件夹是空的。缺的权限是「所有文件访问」，用户打开后重新列。"
+                "所以不能断定文件夹是空的。缺的权限是「所有文件访问」，使用者打开后重新列。"
         else r
     }
 
@@ -31,9 +31,9 @@ object WorkTools {
     private fun notFoundNote(name: String): String =
         if (!WorkDir.hasBroadFileAccess())
             "错误: 工作目录里读不到该文件: $name。注意：当前没有「所有文件访问」权限，" +
-                "别的应用或用户手动放进 Download/Nyral_work/ 的文件对 Nyral 不可见，看起来就像不存在。" +
-                "请告诉用户去「设置 → 权限管理 → 所有文件访问」打开，打开后告诉你继续；" +
-                "不想开的话，让用户把文件作为附件发进来，或确认文件名后用 workdir_list 看 Nyral 能看见哪些。"
+                "别的应用或使用者手动放进 Download/Nyral_work/ 的文件对 Nyral 不可见，看起来就像不存在。" +
+                "请告诉使用者去「设置 → 权限管理 → 所有文件访问」打开，打开后告诉你继续；" +
+                "不想开的话，让使用者把文件作为附件发进来，或确认文件名后用 workdir_list 看 Nyral 能看见哪些。"
         else "错误: 工作目录不存在该文件: $name (可用 workdir_list 查看)"
 
     private const val SUBDIR_ERR = "错误: subdir 只支持 diary(你的日记本), 不填就是工作目录根"
@@ -55,7 +55,7 @@ object WorkTools {
         val sub = parseSubDir(arg) ?: return SUBDIR_ERR
         if (name.isEmpty()) return "错误: 缺少 name(文件名), 如 {\"name\":\"a.txt\"}"
         if (WorkDir.isSensitiveName(name))
-            return "错误: 安全拦截 — 敏感凭据文件($name)禁止 AI 读取, 如需访问请由用户在手机端手动操作"
+            return "错误: 安全拦截 — 敏感凭据文件($name)禁止 AI 读取, 如需访问请由使用者在手机端手动操作"
         val bytes = WorkDir.read(context, name, sub)
             ?: return notFoundNote(name)
         val text = try {
@@ -85,7 +85,7 @@ object WorkTools {
         // 落盘出现双后缀且与它自己回复的"已存档 xxx.md"不一致。这里做一次白名单纠正。
         val name = stripRedundantTxtSuffix(rawName)
         // fix(2026-11-15): 回报 MediaStore 里的真实 DISPLAY_NAME, 不再把期望名当结果回给模型,
-        // 否则模型会照着写错的期望名去跟用户说"已存为 xxx.md"(实际可能被补成 xxx.md.txt)
+        // 否则模型会照着写错的期望名去跟使用者说"已存为 xxx.md"(实际可能被补成 xxx.md.txt)
         val actual = WorkDir.writeNamed(context, name, content.toByteArray(Charsets.UTF_8), sub)
         return if (actual != null) {
             val fixNote = if (name != rawName) " (已纠正重复后缀, 请求名: $rawName)" else ""
@@ -172,7 +172,7 @@ object WorkTools {
         val name = p.optString("name").trim()
         if (name.isEmpty()) return "错误: 缺少 name(文件名), 如 {\"name\":\"build.gradle\",\"lines\":50}"
         if (WorkDir.isSensitiveName(name))
-            return "错误: 安全拦截 — 敏感凭据文件($name)禁止 AI 读取, 如需访问请由用户在手机端手动操作"
+            return "错误: 安全拦截 — 敏感凭据文件($name)禁止 AI 读取, 如需访问请由使用者在手机端手动操作"
         val bytes = WorkDir.read(context, name, sub)
             ?: return notFoundNote(name)
         val text = try { String(bytes, Charsets.UTF_8) } catch (e: Exception) {
@@ -218,7 +218,7 @@ object WorkTools {
     private fun emptyNote(): String =
         if (!WorkDir.hasBroadFileAccess())
             "(看不到工作目录文件：当前没有「所有文件访问」权限，分不清真空还是不可见，" +
-                "不要断定文件夹是空的。缺的权限是「所有文件访问」，用户打开后重试。)"
+                "不要断定文件夹是空的。缺的权限是「所有文件访问」，使用者打开后重试。)"
         else "(工作目录为空)"
 
     private fun parseName(arg: String): String {

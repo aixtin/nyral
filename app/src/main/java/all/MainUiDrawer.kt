@@ -83,7 +83,7 @@ internal fun MainActivity.buildDrawer() {
         })
         addView(searchWrap)
     })
-    // D8b: 头部分隔线删除, 改用留白分层(用户反馈横线突兀)
+    // D8b: 头部分隔线删除, 改用留白分层(使用者反馈横线突兀)
 
     // 中间区域：新会话 + 会话记录
     sessionList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }

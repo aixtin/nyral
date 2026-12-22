@@ -33,7 +33,7 @@ internal const val MSG_HEADER_TAG = "nyral_msg_header"
 internal fun MainActivity.chatGroupStart(row: ChatRow): Boolean {
     val idx = chatRows.indexOfFirst { it.id == row.id }
     if (idx <= 0) return true
-    // Streaming 流式行归入 AI 侧分组: 用户消息后开新组(显示消息头), AI 连续输出(continueSend)不开新组
+    // Streaming 流式行归入 AI 侧分组: 使用者消息后开新组(显示消息头), AI 连续输出(continueSend)不开新组
     val aiSide = row !is ChatRow.User
     return when (chatRows[idx - 1]) {
         is ChatRow.TimeTag -> true

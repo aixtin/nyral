@@ -26,14 +26,14 @@ internal fun webSave(context: Context, arg: String): String {
         return "错误: 保存文件名不能含路径分隔符, 只能填文件名"
     }
     val headers = mergeHeaders(context, url, parseHeaders(json))
-    // 用户明确说过慢也接着下(2026-12-21): 看门狗闭嘴, 不许工具反复打断人家拍板的事
+    // 使用者明确说过慢也接着下(2026-12-21): 看门狗闭嘴, 不许工具反复打断人家拍板的事
     val patient = json?.optBoolean("continue_slow", false) == true
     var lastErr: String? = null
     // 下载中断(SocketException)自动重试 1 次: ddos-guard 等防护墙常先重置连接再允许访问
     for (attempt in 1..2) {
         val r = saveOnce(context, url, givenName, headers, patient)
         if (r.success) return r.msg
-        // 慢到停下来报告/用户按停止: 这是中间态不是错误, 原样返回, 更不许自己默默重试
+        // 慢到停下来报告/使用者按停止: 这是中间态不是错误, 原样返回, 更不许自己默默重试
         if (r.stage == "slow" || r.stage == "cancelled") return r.msg
         lastErr = r.msg
         if (r.retryable && attempt == 1) {
@@ -74,7 +74,7 @@ private data class DlResult(
     val code: Int = 0, val got: Long = 0, val total: Long = -1, val stage: String = "")
 
 /**
- * 下载断点续传(2026-12-04): 半截文件落在 app 私有 dl_part/ 下, 不污染用户可见的下载目录。
+ * 下载断点续传(2026-12-04): 半截文件落在 app 私有 dl_part/ 下, 不污染使用者可见的下载目录。
  * 断点有效性靠三样: URL 一致 + part 实际字节数等于记录的 got + 服务端 ETag/Last-Modified 未变。
  * 只有拿到 206 且 Content-Range 起点对得上才真正追加写; 服务端回 200(忽略 Range)就丢掉断点从头来。
  */
@@ -127,7 +127,7 @@ private fun dropPart(context: Context, url: String) {
 
 /**
  * 慢到停下来时给模型的话(2026-12-21)。数字全是实测的: 下了多少、最近一段什么
- * 速度、照这个速度还要多久。重点是把决定权还给用户——慢也接着下、换地址、算了,
+ * 速度、照这个速度还要多久。重点是把决定权还给使用者——慢也接着下、换地址、算了,
  * 三条路都说清怎么走, 不许模型自己默默重试同一个地址, 也不许它把中间态说成失败。
  */
 internal fun slowDownloadMessage(name: String, got: Long, total: Long, speedBps: Double?): String {
@@ -137,7 +137,7 @@ internal fun slowDownloadMessage(name: String, got: Long, total: Long, speedBps:
         ", 照这个速度还要 ${DownloadWatch.fmtEta((total - got) / speedBps)}" else ""
     return "[下载先停下来了: 太慢] $name 下了 $size, 最近一段的速度约 ${TermuxMirror.fmtSpeed(speedBps)}$eta。" +
         "我没在聊天里死等下去, 这也不是下载失败: 已下的部分保留成断点(在 Nyral 私有目录里, 没放进下载文件夹冒充完整文件)。" +
-        "把这几个数字告诉用户, 问他怎么办: 1) 慢也接着下——他点头了你用同一个地址再调一次 download 并加 \"continue_slow\":true, " +
+        "把这几个数字告诉使用者, 问他怎么办: 1) 慢也接着下——他点头了你用同一个地址再调一次 download 并加 \"continue_slow\":true, " +
         "服务器支持续传就会从断点接着下, 而且这次不会再因为慢打断(不支持续传的服务器只能从头来, 结果里会说清); " +
         "2) 你手里有别的正规地址或镜像就换一个; 3) 算了, 断点留着不占下载文件夹, 以后想下还能接着。" +
         "别自己默默重试同一个地址, 速度大概率还是这样, 只会再吊住几分钟。"
@@ -146,7 +146,7 @@ internal fun slowDownloadMessage(name: String, got: Long, total: Long, speedBps:
 internal fun cancelledDownloadMessage(name: String, got: Long, total: Long): String {
     val size = if (total > 0) "${DownloadWatch.fmtBytes(got)}/${DownloadWatch.fmtBytes(total)}"
         else DownloadWatch.fmtBytes(got)
-    return "[下载已停止] 用户按了停止, $name 下到 $size 就停了。已下的部分保留成断点, " +
+    return "[下载已停止] 使用者按了停止, $name 下到 $size 就停了。已下的部分保留成断点, " +
         "以后用同一个地址再下, 服务器支持续传的话会接着下, 不用从头来。"
 }
 
@@ -266,7 +266,7 @@ private fun saveOnce(context: Context, url: String, givenName: String, headers: 
             // 速度看门狗 + 进度上报(2026-12-21, 与 Termux 现装共用 DownloadWatch):
             // 界面工具行上能看见下了多少、什么速度; 慢到离谱就停下来把数字报给模型,
             // 而不是一调死等到超时。这里只有一个地址, 没有候选源可自动换——换不换
-            // 地址是用户和模型商量的事, 工具不许自己去别处找文件。完全断流时 read
+            // 地址是使用者和模型商量的事, 工具不许自己去别处找文件。完全断流时 read
             // 阻塞, 这段代码跑不到, 那头靠 60 秒读取超时抛异常走下面的断点保留。
             var stopStage = ""
             var stopSpeed: Double? = null

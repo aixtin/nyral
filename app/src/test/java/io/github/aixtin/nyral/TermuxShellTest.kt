@@ -13,14 +13,14 @@ import android.app.Application
 /** Termux 后端(2026-12-21)的纯逻辑: 状态判定顺序、退出码标记、截断、dpkg 锁识别。 */
 class TermuxShellTest {
     @Test fun precheckOrderReportsEarliestStep() {
-        // 没装时其余全是 false 也只报没装; 顺序错了模型就会教用户做无用功
+        // 没装时其余全是 false 也只报没装; 顺序错了模型就会教使用者做无用功
         assertEquals(TermuxShell.Precheck.NOT_INSTALLED, TermuxShell.classify(false, false, false, false, false))
         assertEquals(TermuxShell.Precheck.NO_INTERFACE, TermuxShell.classify(true, false, false, false, false))
         // 没授权和没文件权限并成一档: 清单一次给全, 不走一步挤一步
         assertEquals(TermuxShell.Precheck.NEEDS_SETUP, TermuxShell.classify(true, true, false, false, false))
         assertEquals(TermuxShell.Precheck.NEEDS_SETUP, TermuxShell.classify(true, true, true, false, false))
         assertEquals(TermuxShell.Precheck.NEEDS_SETUP, TermuxShell.classify(true, true, false, true, true))
-        // 配全了但被强制停止: 谁都叫不醒, 单独一档请用户打开一次
+        // 配全了但被强制停止: 谁都叫不醒, 单独一档请使用者打开一次
         assertEquals(TermuxShell.Precheck.STOPPED, TermuxShell.classify(true, true, true, true, true))
         assertEquals(TermuxShell.Precheck.READY, TermuxShell.classify(true, true, true, true, false))
     }
@@ -31,7 +31,7 @@ class TermuxShellTest {
         for (k in listOf("Termux 命令", "所有文件访问", "termux-setup-storage",
             "allow-external-apps=true", "剪贴板", "重新打开", "一次说完"))
             assertTrue("清单缺 $k", full.contains(k))
-        // 已经配好的项不再让用户重做
+        // 已经配好的项不再让使用者重做
         val partial = TermuxShell.setupChecklist(permGranted = true, allFiles = false, copied = false)
         assertTrue(!partial.contains("Termux 命令」点允许"))
         assertTrue(partial.contains("所有文件访问"))
@@ -186,7 +186,7 @@ class TermuxMirrorTest {
         // 当前连不上, 有能用的镜像就问
         assertTrue(TermuxMirror.shouldOffer(null, 800_000.0, false))
         assertEquals(false, TermuxMirror.shouldOffer(null, null, false))
-        // 用户自己开口查时门槛放低, 但没明显差距仍然不弹
+        // 使用者自己开口查时门槛放低, 但没明显差距仍然不弹
         assertTrue(TermuxMirror.shouldOffer(2_000_000.0, 3_500_000.0, true))
         assertEquals(false, TermuxMirror.shouldOffer(2_000_000.0, 2_500_000.0, true))
     }
@@ -197,7 +197,7 @@ class TermuxMirrorTest {
             "# The main termux repository:\ndeb https://packages.termux.org/apt/termux-main/ stable main\n"))
         assertEquals("https://packages.termux.org/apt/termux-main/", ok.main?.url)
         assertEquals(0, ok.extras)
-        // 用户自己配的源走同一个弹窗, 不因为不是默认源就区别对待
+        // 使用者自己配的源走同一个弹窗, 不因为不是默认源就区别对待
         val custom = TermuxMirror.checkConfig(mapOf(
             "$p/sources.list" to "deb https://mirrors.example.com/termux stable main\n",
             "$p/sources.list.d/root.list" to "deb https://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-root root stable\n"))
@@ -226,14 +226,14 @@ class TermuxMirrorTest {
         assertTrue(after.contains("# The main termux repository:"))
         assertTrue(after.contains("deb https://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main/ stable main"))
         assertTrue(after.contains("deb-src https://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main/ stable main"))
-        // 注释掉的那行是用户自己的备忘, 不跟着换
+        // 注释掉的那行是使用者自己的备忘, 不跟着换
         assertTrue(after.contains("# deb https://packages.termux.org/apt/termux-main/ stable main"))
     }
 
     @Test fun declineCooldownAndCacheWindow() {
         val t = 1_000_000_000L
         assertTrue(TermuxMirror.withinWindow("u", t, "u", t + 3600_000, TermuxMirror.DECLINE_COOLDOWN_MS))
-        // 六小时后不再挡, 用户没被永久锁死; 源变了冷却立刻不算数
+        // 六小时后不再挡, 使用者没被永久锁死; 源变了冷却立刻不算数
         assertEquals(false, TermuxMirror.withinWindow("u", t, "u", t + TermuxMirror.DECLINE_COOLDOWN_MS + 1, TermuxMirror.DECLINE_COOLDOWN_MS))
         assertEquals(false, TermuxMirror.withinWindow("u", t, "other", t + 1000, TermuxMirror.DECLINE_COOLDOWN_MS))
         assertEquals(false, TermuxMirror.withinWindow("", 0, "u", t, TermuxMirror.CHECK_CACHE_MS))
@@ -298,7 +298,7 @@ class TermuxMirrorTest {
     }
 }
 
-/** 没 root 正门(2026-12-21 晚): 提议口径、等用户的时序、中间态话术、探速不带偏好。 */
+/** 没 root 正门(2026-12-21 晚): 提议口径、等使用者的时序、中间态话术、探速不带偏好。 */
 class TermuxNonRootTest {
     @Test fun offerGivesNonRootADoorAndStatesCost() {
         val o = TermuxSetup.offerText(root = false, canInstall = false, bigPage = false)
@@ -347,7 +347,7 @@ class TermuxNonRootTest {
 
     @Test fun userWaitTimingDoesNotJumpToConclusions() {
         val t = 1_000_000L
-        // 安装器跳出来了(离开前台), 用户在看警告: 没到超时就不收口
+        // 安装器跳出来了(离开前台), 使用者在看警告: 没到超时就不收口
         val w = TermuxSetup.UserActionWaiter(t, 180_000)
         assertNull(w.update(t + 1_000, done = false, foreground = true, cancelled = false))
         assertNull(w.update(t + 2_000, false, foreground = false, cancelled = false))
@@ -436,7 +436,7 @@ class DownloadWatchTest {
         // 只有一个地址: 同样的门槛, 处置是停下来报告, 不是自己找别的源
         assertEquals(DownloadWatch.Verdict.REPORT, judge(speed = 30_000.0, remaining = 50_000_000))
         assertEquals(DownloadWatch.Verdict.REPORT, judge(speed = 100_000.0, remaining = 200_000_000))
-        // 用户说过慢也接着下: 看门狗闭嘴
+        // 使用者说过慢也接着下: 看门狗闭嘴
         assertEquals(DownloadWatch.Verdict.KEEP, judge(speed = 10_000.0, remaining = 200_000_000,
             patient = true))
         // 总长未知: 九十秒内不吭声, 拖久了还细水长流才报; 速度正常永远不报
@@ -471,7 +471,7 @@ class DownloadWatchTest {
 /** root 三档(2026-12-21): 探不到 su 就安静, su 在但被拒才提管理器。 */
 class RootWordingTest {
     @Test fun noSuMeansNoManagerTalk() {
-        // 第一档: 压根没有 su(普通用户/隐藏了 root 的用户), 文案不许提管理器
+        // 第一档: 压根没有 su(普通使用者/隐藏了 root 的使用者), 文案不许提管理器
         val o = TermuxSetup.offerText(root = false, canInstall = true, bigPage = false, suDenied = false)
         assertTrue(o.contains("Nyral 这次没拿到 root"))
         for (k in listOf("KernelSU", "Magisk", "Superuser"))
@@ -494,7 +494,7 @@ class RootWordingTest {
 
     @Test fun negativeRootProbeExpiresQuickly() {
         val t = 1_000_000L
-        // 同一次调用里别反复喊 su, 但用户开完开关回来必须能探到新的
+        // 同一次调用里别反复喊 su, 但使用者开完开关回来必须能探到新的
         assertTrue(ScriptEngine.rootCacheFresh(false, t, t + 5_000))
         assertEquals(false, ScriptEngine.rootCacheFresh(false, t, t + 20_000))
         // 拿到过的一直算数; 从没探过的不算缓存
@@ -515,7 +515,7 @@ class TermuxChannelTest {
         for (f in TermuxChannel.Failure.values())
             assertEquals(TermuxChannel.Action.JUST_OPEN,
                 TermuxChannel.action(TermuxChannel.Evidence.PROVEN, false, f))
-        // 迁移洞: 没落盘记录但两项授权齐全, 老用户多半早就配过,
+        // 迁移洞: 没落盘记录但两项授权齐全, 老使用者多半早就配过,
         // 冷了也只请小窗, 不许因为空记录就重递清单
         assertEquals(TermuxChannel.Evidence.LIKELY, TermuxChannel.evidence(false, true, true))
         for (f in TermuxChannel.Failure.values())
@@ -569,7 +569,7 @@ class TermuxChannelTest {
         assertEquals(false, m.contains("termux-setup-storage"))
         assertEquals(false, m.contains("NYRAL_SETUP_DONE"))
         assertTrue(m.startsWith("[Termux 没接单"))
-        // 同一轮已经请过: 不许再催用户开一次, 先看他回没回话
+        // 同一轮已经请过: 不许再催使用者开一次, 先看他回没回话
         val again = TermuxChannel.justOpenMessage("x。", t, TermuxChannel.Failure.NO_ANSWER,
             false, askedBefore = true, suDenied = false)
         assertTrue(again.contains("别再让他开一次"))
@@ -593,7 +593,7 @@ class TermuxChannelTest {
     }
 
     @Test fun likelyConfiguredAsksSmallWindowOnlyAndTrustsSession() {
-        // 老用户迁移档: 没记录、授权齐全。只请小窗, 配置命令一个字都不许出现,
+        // 老使用者迁移档: 没记录、授权齐全。只请小窗, 配置命令一个字都不许出现,
         // 并且写清空记录盖不过会话里刚跑通过的事实
         val m = TermuxChannel.justOpenMessage("等了二十秒没动静。", null,
             TermuxChannel.Failure.NO_ANSWER, userSaysOpened = false, askedBefore = false,
@@ -709,7 +709,7 @@ class TermuxWatchTest {
         assertTrue(!c.tick(1_000, "", 0))
         assertTrue(!c.tick(300_000, "", 0))
         assertTrue(!c.tick(540_000, "", 0))
-        // 用户拍板接着跑, 联网命令安静多久都不打断
+        // 使用者拍板接着跑, 联网命令安静多久都不打断
         val p = monitor("curl -LO https://x/y", patient = true)
         assertTrue(!p.tick(1_000, "  1%\n", 5))
         assertTrue(!p.tick(500_000, "  1%\n", 5))
@@ -768,7 +768,7 @@ class TermuxWatchTest {
         for (k in listOf("不是装不了", "开代理", "镜像", "\"continue_slow\":true",
             "进程组干净停掉", "不要自己连环重试", "debian-rootfs"))
             assertTrue("中间态缺 $k", msg.contains(k))
-        // 不预设用户在哪儿
+        // 不预设使用者在哪儿
         assertTrue(!msg.contains("国内直连") && !msg.contains("翻墙"))
     }
 }
@@ -814,7 +814,7 @@ class BgProcsTest {
             lastCpuTicks = 0, lastSampleAt = 60_000)
         assertEquals(BgProcs.Verdict.KEEP, BgProcs.judgeSuspect(s, 300_000, 0.1))
         assertEquals(BgProcs.Verdict.HOT, BgProcs.judgeSuspect(s, 660_000, 0.95))
-        // 闲着的也别永久住下, 半小时宽限够用户发现她忘了登记的服务了
+        // 闲着的也别永久住下, 半小时宽限够使用者发现她忘了登记的服务了
         assertEquals(BgProcs.Verdict.ESCAPEE_IDLE, BgProcs.judgeSuspect(s, 1800_001, 0.0))
     }
 

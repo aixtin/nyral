@@ -20,8 +20,8 @@ import java.io.FileOutputStream
  * - 顶部资料卡：AI 头像（居中），点击弹更换窗口
  * - 下方分组：AI 名字、AI 人设（页面内平面化输入框）
  * 头像选择/裁剪流程仅处理 AI 侧（相册选图→拷私有目录→裁剪→落盘）；
- * 用户侧资料（头像/名字/爱好）独立在 UserProfileActivity，
- * 由聊天页点击用户头像直接进入。
+ * 使用者侧资料（头像/名字/爱好）独立在 UserProfileActivity，
+ * 由聊天页点击使用者头像直接进入。
  */
 class PersonalityActivity : Activity() {
 
@@ -60,7 +60,7 @@ class PersonalityActivity : Activity() {
         root.addView(scroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        // ---- 资料卡：AI(左) / 用户(右) 双头像并排 ----
+        // ---- 资料卡：AI(左) / 使用者(右) 双头像并排 ----
         personaCardContainer = content
         personaCardRef = personaCard()
         content.addView(personaCardRef)

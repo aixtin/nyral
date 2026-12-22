@@ -167,7 +167,7 @@ internal fun BrowserPage.expandHamburger() {
         return
     }
     hamburgerOpen = true
-    // 每次打开抽屉默认展示思考页(与用户上次停留的页签无关)
+    // 每次打开抽屉默认展示思考页(与使用者上次停留的页签无关)
     showThinkTab()
     // 跟手拖动中 mask 已实时显示(alpha=frac), 不再重置为 0 再淡入(否则抬手瞬间遮罩闪没又淡入=灯光闪烁)
     if (hamburgerMask.visibility != View.VISIBLE) {

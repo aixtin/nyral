@@ -210,7 +210,7 @@ private fun MainActivity.buildSecuritySheet(req: SecurityUi.PendingRequest): Vie
                 topMargin = dp(Ui.SP2)
             })
         }
-        // 取消作答: 等价原对话框 dismiss, 文本回注"用户取消"
+        // 取消作答: 等价原对话框 dismiss, 文本回注"使用者取消"
         content.addView(TextView(this).apply {
             text = getString(R.string.ask_user_cancel)
             textSize = 13f

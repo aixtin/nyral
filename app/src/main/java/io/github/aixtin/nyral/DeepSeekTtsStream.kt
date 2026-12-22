@@ -186,7 +186,7 @@ internal class DeepSeekTtsStream(
         }
     }
 
-    /** 用户打断 / 切会话 / 关开关：立刻断开并清空 AudioTrack 缓冲 */
+    /** 使用者打断 / 切会话 / 关开关：立刻断开并清空 AudioTrack 缓冲 */
     fun cancel() {
         // 只在会话仍然活跃时记一条：排查时能分清「被新一轮打断」和「自己断掉」
         if (settled.compareAndSet(false, true)) {

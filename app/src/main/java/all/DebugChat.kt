@@ -35,7 +35,7 @@ internal fun DebugServer.timeouts(out: OutputStream, body: String) {
 
 /**
  * /v1/provider/mock: 回归专用。on=true 新增(或复用) mock provider 并切过去, on=false 切回原 provider。
- * 全程不修改用户既有 provider 的任何字段, 测完不留痕。
+ * 全程不修改使用者既有 provider 的任何字段, 测完不留痕。
  */
 internal fun DebugServer.mockProvider(c: Context, out: OutputStream, body: String) {
     val req = try { JSONObject(body) } catch (e: Exception) { JSONObject() }
@@ -170,7 +170,7 @@ internal fun DebugServer.chat(out: OutputStream, body: String) {
             val ev = queue.poll(5, TimeUnit.SECONDS)
             if (ev == null) {
                 // 主链路未产生事件(理论不会), 防死循环: 连续 36 次空轮询(180s)视为异常
-                // 延长阈值: ask_user 澄清弹窗会阻塞主链路等待用户点选(最长120s), 30s 会误判超时
+                // 延长阈值: ask_user 澄清弹窗会阻塞主链路等待使用者点选(最长120s), 30s 会误判超时
                 idle++
                 if (idle >= 36) {
                     queue.offer("error" to "调试链路超时")

@@ -19,7 +19,7 @@ private const val BADGE_SLOT = "\uFFFC"
 private const val BADGE_GAP = "  "
 
 /**
- * 长文本卡片(2026-12-06): 用户消息超过 6 行不再折叠正文, 直接按"发附件"的卡片样式渲染
+ * 长文本卡片(2026-12-06): 使用者消息超过 6 行不再折叠正文, 直接按"发附件"的卡片样式渲染
  * —— 类型角标 + 名称 + 字数, 点击打开全文。判定在绑定前用 StaticLayout 预估折行完成,
  * 不会出现"先渲染全文再变矮"的列表跳动; 不建容器、不改 LayoutParams, 间距与对齐沿用气泡本身。
  */
@@ -38,7 +38,7 @@ internal fun MainActivity.longTextLines(content: String, textWidth: Int): Int {
         .lineCount
 }
 
-/** 用户消息是否超行(超过 Ui.USER_FOLD_LINES 行): 扣除气泡左右内边距后的可用宽度 */
+/** 使用者消息是否超行(超过 Ui.USER_FOLD_LINES 行): 扣除气泡左右内边距后的可用宽度 */
 internal fun MainActivity.isLongUserText(content: String, maxW: Int): Boolean =
     longTextLines(content, maxW - dp(Ui.SP4) * 2) > Ui.USER_FOLD_LINES
 

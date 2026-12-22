@@ -5,14 +5,14 @@ import android.view.ViewTreeObserver
 import androidx.recyclerview.widget.LinearLayoutManager
 
 /**
- * 旋转后的贴底过渡(2026-12-12 用户复现: 输出/思考中旋转再转回, 之后不再自动滚)。
+ * 旋转后的贴底过渡(2026-12-12 使用者复现: 输出/思考中旋转再转回, 之后不再自动滚)。
  *
  * 旋转不重建 Activity([MainActivity.onConfigurationChanged] 只重算浮层), 视口宽高与 IME
  * 全都变了, 但思考静默期没有打字机 tick, alignTurnToViewport 根本不会被调用;
  * 一次性 preDraw 同样无效——实测首帧拿到的还是旧视口(viewH=1132), 键盘随后重新弹起
  * 又会压一次视口。所以在过渡窗口内逐帧补, 直到布局与键盘都稳定。
  *
- * 只服务自动跟随态: 用户上翻阅读中旋转必须保持阅读位, 不能拽回底部。
+ * 只服务自动跟随态: 使用者上翻阅读中旋转必须保持阅读位, 不能拽回底部。
  */
 internal fun MainActivity.rotationFollowBottom() {
     if (scrollUserScrolled || chatAdapter.itemCount == 0) return

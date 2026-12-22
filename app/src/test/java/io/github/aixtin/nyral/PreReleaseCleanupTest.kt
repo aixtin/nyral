@@ -49,7 +49,7 @@ class PreReleaseCleanupTest {
                 assertTrue(m.contains("划掉"))
             }
         }
-        // 没写成就不许模型跟用户说已经复制好了
+        // 没写成就不许模型跟使用者说已经复制好了
         val failed = TermuxShell.coldMessage("x。", copied = false, suDenied = false)
         assertTrue(failed.contains("剪贴板这次没写成"))
         assertFalse(failed.contains("我已经放进剪贴板了"))
@@ -84,7 +84,7 @@ class PreReleaseCleanupTest {
         val n = BgProcs.confirmNote(ctx, "静态文件服务", 0, false, termux = true)
         assertTrue(n.contains("静态文件服务")); assertTrue(n.contains("120 分钟"))
         assertTrue(n.contains(".nyral_bg")); assertTrue(n.contains("不是跑完就走"))
-        // 超上限按实际生效的数写, 不能把模型报的数抄给用户
+        // 超上限按实际生效的数写, 不能把模型报的数抄给使用者
         val capped = BgProcs.confirmNote(ctx, "长计算", 5000, true, termux = false)
         assertTrue(capped.contains("720 分钟")); assertTrue(capped.contains("上限"))
         assertTrue(capped.contains("两小时"))
@@ -96,7 +96,7 @@ class PreReleaseCleanupTest {
             DownloadWatch.judge(120_000, 20_000.0, 100_000_000, null, hasAlternative = false))
         assertEquals(DownloadWatch.Verdict.SWITCH,
             DownloadWatch.judge(120_000, 20_000.0, 100_000_000, null, hasAlternative = true))
-        // 用户明确说慢也接着下, 看门狗闭嘴
+        // 使用者明确说慢也接着下, 看门狗闭嘴
         assertEquals(DownloadWatch.Verdict.KEEP,
             DownloadWatch.judge(120_000, 20_000.0, 100_000_000, null, false, patient = true))
     }

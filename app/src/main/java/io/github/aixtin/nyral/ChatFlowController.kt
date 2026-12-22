@@ -33,7 +33,7 @@ internal class ChatFlowController(
         TokenStore.currentSessionId = activity.currentSessionId
         // 发起新请求前清掉可能残留的取消标记(如切会话时 requestCancel 但引擎未在跑)
         LocalEngine.cancelRequested = false
-        // 立即占住 AI 忙碌态: 附件路径走后台异步, 若不提前置位, 用户快速连发时第二个请求会穿透检查
+        // 立即占住 AI 忙碌态: 附件路径走后台异步, 若不提前置位, 使用者快速连发时第二个请求会穿透检查
         session.markBusy()   // 占住 AI 忙碌态(防连发穿透); 代际推进在 continueSend
         LogStore.i(LogStore.MAIN, "发送消息 len=${text.length} 附件=${attachments.size} 会话=${activity.currentSessionId}")
         // 前置轻量 UI 清理: 清空输入与附件预览(与耗时逻辑无关, 先做保证手感)
@@ -41,7 +41,7 @@ internal class ChatFlowController(
         activity.pendingAttachments.clear()
         activity.attachPreviewRow.removeAllViews()
         activity.attachPreviewWrap.visibility = View.GONE
-        // fix6: 发送后自动收起键盘(用户提议): 流式追底期间键盘高度全程稳定, 消除收回竞态
+        // fix6: 发送后自动收起键盘(使用者提议): 流式追底期间键盘高度全程稳定, 消除收回竞态
         // fix7: 原这里有"发送后主动弹回键盘"逻辑, 与收键盘意图相反造成"缩一下又弹出像重启", 已删
         // 收起时必须 clearFocus, 否则焦点残留时 IME 会在 layout 变化后自动弹回
         if (!activity.voiceMode) {
@@ -110,8 +110,8 @@ internal class ChatFlowController(
      * 拆出来以支持"附件后台落盘后回主线程继续"这一流程。
      */
     private fun continueSend(text: String, dispList: List<String>, attachments: List<LocalEngine.Attachment>) {
-        // 09-24 追底回填: 发送即重置用户接管——上翻阅读旧消息的状态不带入新回复, 本轮流式恢复追底;
-        // 发送后用户再上滑, RV onTouch(ACTION_DOWN)重新置位, 守卫即恢复生效
+        // 09-24 追底回填: 发送即重置使用者接管——上翻阅读旧消息的状态不带入新回复, 本轮流式恢复追底;
+        // 发送后使用者再上滑, RV onTouch(ACTION_DOWN)重新置位, 守卫即恢复生效
         activity.scrollUserScrolled = false
         activity.activeAiHolder?.catchUpTypewriter()   // 发送: 追平上一轮积压(2026-12-12)
         for (d in dispList) {
@@ -176,10 +176,10 @@ internal class ChatFlowController(
     }
 
     /**
-     * 出错重试(2026-10-29 温和错误卡): 复用最后一条用户消息重发 AI 轮次——
-     * 用户气泡/落库在首次发送已完成, 此处只重建历史+流式行+引擎请求;
+     * 出错重试(2026-10-29 温和错误卡): 复用最后一条使用者消息重发 AI 轮次——
+     * 使用者气泡/落库在首次发送已完成, 此处只重建历史+流式行+引擎请求;
      * 附件解析文本(docTexts)未随 messages 持久化, 重试不携带(原附件 att:// 引用仍在历史里)。
-     * 返回 false 表示正忙或末条非用户消息(调用方保留错误卡)。
+     * 返回 false 表示正忙或末条非使用者消息(调用方保留错误卡)。
      */
     internal fun retryLast(): Boolean {
         if (session.aiBusy) return false

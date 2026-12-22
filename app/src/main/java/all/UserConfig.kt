@@ -6,7 +6,7 @@ import android.content.SharedPreferences
 /**
  * 用户档案配置（设置 → 外观 → AI 个性化 → 我的资料）。
  * - 用户名字：对话对象的名字，留空时界面显示"我"
- * - 用户爱好：注入系统提示词"用户档案"段，帮助 AI 了解对话对象
+ * - 使用者爱好：注入系统提示词"用户档案"段，帮助 AI 了解对话对象
  */
 object UserConfig {
     private const val PREF = "user_config"

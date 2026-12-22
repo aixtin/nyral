@@ -172,11 +172,11 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
     // 真机取证(2026-11-30): 净化器攒到 EOF 才放行时整段单 delta 到达, 首帧即 done,
     // 旧「done 冲刺 600 不设限 + 限速只挂 !done」正是"一眨眼糊出"的主因
     val backlog = total - b.shownLen
-    // 12-09: 台阶换连续曲线 —— 视口跟吐字速度, 台阶即滚动速度瞬跳(用户取证 12-08);
+    // 12-09: 台阶换连续曲线 —— 视口跟吐字速度, 台阶即滚动速度瞬跳(使用者取证 12-08);
     // 随积压 smoothstep 平滑提速, 48/160/6000 三处跳变全部消除, 收尾减速同样连续
     // 12-09 表格尾限速撤销(速度连续化第三刀): inTableTail 钉 30 与 catchUpCap 曲线之间
     // 是布尔断崖 —— 表格行输出期间末行恒为 |...|, cap=30 而模型吐字 50~70 字/秒, 积压
-    // 滚到 200+ 后判定翻转, cap 瞬间 30->329, 速率跳 10 倍即用户取证(12-09)的
+    // 滚到 200+ 后判定翻转, cap 瞬间 30->329, 速率跳 10 倍即使用者取证(12-09)的
     // "前面很慢后面突然加速"。列宽冻结已修(12-09), 表格重排稳定, 统一走 catchUpCap
     // 连续曲线; 节奏放墨 backlog/gap 自适应防喷, inTableTail 封段本职不受影响
     val cap = catchUpCap(backlog, total > 6000)
@@ -225,7 +225,7 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
     // 墨水微抖(方案2): ±20% 随机抖动消除匀速机器感, 让字迹跟随"脑内节奏"呼吸
     rate *= (0.8 + 0.4 * Math.random())
     // 超屏冲刺(2026-09-23): 气泡完全滚出视口(不可见)时不留余地, 本帧直接追平已收文本;
-    // 屏内保留分级变速(短慢长快)打字感, 超屏说明用户不在看输出(上翻阅读/吸顶顶出), 全力追上模型
+    // 屏内保留分级变速(短慢长快)打字感, 超屏说明使用者不在看输出(上翻阅读/吸顶顶出), 全力追上模型
     // D26: 块级段判 blocksView 的可见性——b.view 是被容器替换摘除的旧占位, 恒判不可见会误冲刺
     val visView = b.segApplier?.container ?: b.view
     if (visView != null && visView.isLaidOut) {
@@ -269,7 +269,7 @@ internal fun AiBubbleHolder.stepBlock(b: AiBubbleHolder.ContentBlock, frameNs: L
                 tv.text = suppressCards(b.text.substring(0, b.shownLen))
                 keepBubbleWidth(b, tv)
                 // 纯文本阶段无 markdown span, 表格 invalidator 收尾渲染时再挂
-                // 追底已去除(2026-09-23): 打字期间不再自动滚动, 用户自由阅读; 收尾 force 贴底对齐
+                // 追底已去除(2026-09-23): 打字期间不再自动滚动, 使用者自由阅读; 收尾 force 贴底对齐
             }
             contentRendered = true
         }

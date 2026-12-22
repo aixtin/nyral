@@ -6,7 +6,7 @@ import android.content.Intent
 import io.github.aixtin.nyral.Diag as Log
 
 /**
- * 定时岗位重排广播入口(2026-10-11, 2026-11-10 扩至多触发源):
+ * 任务重排广播入口(2026-10-11, 2026-11-10 扩至多触发源):
  * 设备重启 / 应用更新 / 时间被改 / 时区变更 都会让 AlarmManager 与实际时刻脱节,
  * 收到广播后统一交给 TimerRecovery 幂等重排。
  *
@@ -14,7 +14,7 @@ import io.github.aixtin.nyral.Diag as Log
  * - MacroDroid: BOOT priority=INT_MAX, 另有 crashguard SchedulerReceiver 监听 TIME_SET+TIMEZONE_CHANGED
  * - Tasker: BOOT priority=999, 只靠 priority 而不做 Direct Boot
  * - 两家都监听 QUICKBOOT_POWERON(部分厂商重启只发这个, 不发 BOOT_COMPLETED)
- * - Tasker 还监听 PACKAGE_ADDED/REMOVED: 重启后用户只要装/卸任意 App 就多一次重排机会(该 action 在 O+ 隐式广播豁免清单内)
+ * - Tasker 还监听 PACKAGE_ADDED/REMOVED: 重启后使用者只要装/卸任意 App 就多一次重排机会(该 action 在 O+ 隐式广播豁免清单内)
  * 顺序抄 MacroDroid StartupReceiver: 广播里先做"立进程"的动作, 再进入可失败的业务逻辑。
  */
 class TimerBootReceiver : BroadcastReceiver() {

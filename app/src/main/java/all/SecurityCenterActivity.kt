@@ -16,7 +16,7 @@ import android.widget.TextView
 
 /**
  * 安全中心(2026-10-04):
- * - 危险操作门禁三档切换(严格/自动/放行), 仅用户 UI 可改(AI 的 security_set 工具已摘除, 方案 A)
+ * - 危险操作门禁三档切换(严格/自动/放行), 仅使用者 UI 可改(AI 的 security_set 工具已摘除, 方案 A)
  * - 切档动作写审计 approvedBy=ui_user / channel=security_center
  * - 审计历史入口 → AuditActivity
  */

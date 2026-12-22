@@ -9,7 +9,7 @@ import java.util.Calendar
 import java.util.TimeZone
 
 /**
- * 定时岗位调度器(2026-10-11, v2 setAlarmClock 版):
+ * 任务调度器(2026-10-11, v2 setAlarmClock 版):
  * Android M+ 用 AlarmManager.setAlarmClock(系统闹钟级)注册任务, 到点唤醒 TimerWakeReceiver,
  * 由它拉起 TaskService 静默执行。
  * setAlarmClock 豁免 Doze/App Standby/battery saver 攒批, 厂商代理层(如 ColorOS

@@ -13,7 +13,7 @@ import kotlin.random.Random
  * 随机拼、随机切, 断言不变式:
  *  I1 上屏正文永远不含工具壳标签(含半截形态)
  *  I2 每个泄漏块必须有交代: 要么 ToolCall, 要么 LeakDropped/NeedRetry, 不允许静默蒸发
- *  I3 纯正文片段必须原样保留(不许为了防泄漏把用户内容吃掉)
+ *  I3 纯正文片段必须原样保留(不许为了防泄漏把使用者内容吃掉)
  */
 class StreamSanitizerFuzzTest {
 

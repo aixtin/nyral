@@ -24,12 +24,12 @@ import java.util.concurrent.atomic.AtomicReference
  * 数据源策略：两个仓库的 Release 内容完全一致，因此不做手工切换，改为"竞速测源"：
  * 两个仓库的 Release 列表接口并行发起请求，谁先成功返回就用谁的日志渲染版本详情，
  * 并记录该侧实测耗时（快 = 网速好）。这样国内网络 GitHub 不通时自动落到 Gitee，
- * 海外网络则优先吃到 GitHub，用户无需关心。
+ * 海外网络则优先吃到 GitHub，使用者无需关心。
  *
  * - 自动检查（启动/回前台 + 前台每 6 小时轮询，6 小时网络节流）
  * - 自动提示为 Toast 轻提示：同版本 24 小时内最多一次，新版本号首次出现立即提示
  * - 检查结果整包缓存到本地（1 小时新鲜期），更新页首屏读缓存秒开再后台刷新
- * - 下载渠道由用户手动选择：官方直链 / GitHub / Gitee（三者同一份包）
+ * - 下载渠道由使用者手动选择：官方直链 / GitHub / Gitee（三者同一份包）
  */
 object UpdateChecker {
 
@@ -88,7 +88,7 @@ object UpdateChecker {
      *
      * 2026-11-16: 删除"手动检查弹窗 + 此版本不再提醒"整条死链路。
      * 判断依据是它已经没有调用点(关于页早改为直开更新页)，且功能本身冗余：
-     * 自动检查 6h 一次、Toast 按版本号 24h 去重，用户每天最多被打扰一句；
+     * 自动检查 6h 一次、Toast 按版本号 24h 去重，使用者每天最多被打扰一句；
      * 为此再维护一个永久屏蔽开关 + 一个后台线程弹 Dialog 的路径(还有 BadTokenException 风险)不划算。
      * 要看更新内容，更新页随时可进（About → 检查更新 / 桌面通知）。
      */
@@ -214,7 +214,7 @@ object UpdateChecker {
             val dm = ctx.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
             // fix(2026-11-16): 目标文件名固定会导致"第二次下载"必然失败 —— DownloadManager
             // 在目标文件已存在时报 ERROR_FILE_ALREADY_EXISTS(注意: enqueue 仍返回 id, 所以这里看不出来,
-            // 用户只看到 Toast"已开始下载", 通知栏几秒后变失败)。加"日期-时分秒"后缀保证每次唯一。
+            // 使用者只看到 Toast"已开始下载", 通知栏几秒后变失败)。加"日期-时分秒"后缀保证每次唯一。
             val stamp = java.text.SimpleDateFormat("MMdd-HHmmss", Locale.US)
                 .format(java.util.Date(System.currentTimeMillis()))
             val req = DownloadManager.Request(Uri.parse(url))
@@ -364,7 +364,7 @@ object UpdateChecker {
     // ============================ 提示与弹窗 ============================
 
     /**
-     * 自动检查命中新版本: Toast 轻提示, 引导用户自行前往更新页。
+     * 自动检查命中新版本: Toast 轻提示, 引导使用者自行前往更新页。
      * 节流: 新版本号首次出现立刻提示; 同一版本 24 小时内最多一次。
      */
     private fun toastUpdateAvailable(ctx: Context, version: String) {

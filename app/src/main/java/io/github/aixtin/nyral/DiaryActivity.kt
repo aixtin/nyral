@@ -255,7 +255,7 @@ class DiaryActivity : Activity() {
 
         // ---- 补写脚注: 欠账多时才出现的一行小字 + 暂停开关 ----
         // 不弹窗、不进书里: 书是用来读的, 后台在烧谁的钥匙这种事放在书外脚注就够了。
-        // 一轮能清完的欠账不出这行, 暂停了则一直留着, 不然用户找不到继续的入口。
+        // 一轮能清完的欠账不出这行, 暂停了则一直留着, 不然使用者找不到继续的入口。
         backfillBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER

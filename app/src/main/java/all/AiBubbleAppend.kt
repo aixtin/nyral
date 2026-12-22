@@ -8,7 +8,7 @@ internal fun AiBubbleHolder.appendContent(rawText: String) {
     if (text.isEmpty()) return
     clearToolPending()   // 正文开始输出: 参数生成提示让位
     // 静默分层(阶段4): 正文输出期不停止三点占位——内容静默累积后台排版,
-    // 用户视野保持"正在输入"; 占位在收尾原位切换成真实气泡+打字显现
+    // 使用者视野保持"正在输入"; 占位在收尾原位切换成真实气泡+打字显现
     ensureBodyDots()
     var b = activeContent
     if (b == null || b.done) {

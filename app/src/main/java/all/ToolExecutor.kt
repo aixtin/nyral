@@ -77,7 +77,7 @@ object ToolExecutor {
         "ssh_config_add" to ("ssh_run" to "add_config")
     )
 
-    /** H3(2026-10-03): 危险工具确认名单: 工具名 或 工具:action; 命中即需用户确认 */
+    /** H3(2026-10-03): 危险工具确认名单: 工具名 或 工具:action; 命中即需使用者确认 */
     internal val DANGER_CONFIRM_TOOLS = setOf(
         "ssh_run", "ssh_run:add_config", "sh_run", "js_run", "web:download",
         "file:write", "file:upload", "workdir:write",
@@ -87,8 +87,8 @@ object ToolExecutor {
     )
 
     /**
-     * 静默任务的预授权判定, 跟门禁档位完全分开。门禁三档管的是「用户在场时要不要
-     * 弹确认」: 放行档是用户说聊天里别再问他, 不是替某个定时任务把他没勾的危险
+     * 静默任务的预授权判定, 跟门禁档位完全分开。门禁三档管的是「使用者在场时要不要
+     * 弹确认」: 放行档是使用者说聊天里别再问他, 不是替某个定时任务把他没勾的危险
      * 工具也一并批了; 五分钟的确认票据同理, 那是他刚在聊天里批的一次调用, 不能
      * 顺手授权半夜跑的任务。所以静默场景只认任务自己的 allowTools, 档位、票据
      * 一概不看。唯一的例外是能证明只读的 ssh 查询: 它本身不危险, 之前自动档也
@@ -104,8 +104,8 @@ object ToolExecutor {
      * P0 安全封口(2026-10-30): 门禁类参数不对模型开放。
      * 背景: security_set 属 CRITICAL 工具但模型可调, 模型只要把 danger_mode 改成 off,
      * 之后所有危险工具的确认门禁全局失效——等于给模型留了自我提权后门。
-     * 处置: 门禁三档与 root 自动补权只能由用户在「设置 → 安全中心」手动修改;
-     * 仅保留 ssh_trust(信任 SSH 主机密钥) 作为模型可请求的子项, 且仍需用户当面核对指纹确认。
+     * 处置: 门禁三档与 root 自动补权只能由使用者在「设置 → 安全中心」手动修改;
+     * 仅保留 ssh_trust(信任 SSH 主机密钥) 作为模型可请求的子项, 且仍需使用者当面核对指纹确认。
      */
     internal val MODEL_FORBIDDEN_SECURITY_KEYS = setOf("danger_mode", "danger_confirm", "root_auto_grant")
 
@@ -140,13 +140,13 @@ object ToolExecutor {
             }
         } else arg0
         // P0 安全封口(2026-10-30): 模型调用 security_set 修改门禁档位/root 补权一律硬拒,
-        // 不弹确认框(避免用户被诱导点允许), 只提示去设置页人工操作。
+        // 不弹确认框(避免使用者被诱导点允许), 只提示去设置页人工操作。
         if (n == "security_set") {
             val hit = MODEL_FORBIDDEN_SECURITY_KEYS.filter { arg.contains("\"" + it + "\"") }
             if (hit.isNotEmpty()) {
                 SecurityConfig.audit(context, "security_set", "denied:model-call " + hit.joinToString(","), "ai", "bubble")
-                return "【已拒绝】security_set 的门禁类参数(" + hit.joinToString("/") + ")仅限用户在「设置 → 安全中心」手动修改, 模型无权调用。" +
-                        "若用户确需调整门禁档位或 root 补权, 请提示其自行打开 设置 → 安全中心 操作, 不要重试本参数。"
+                return "【已拒绝】security_set 的门禁类参数(" + hit.joinToString("/") + ")仅限使用者在「设置 → 安全中心」手动修改, 模型无权调用。" +
+                        "若使用者确需调整门禁档位或 root 补权, 请提示其自行打开 设置 → 安全中心 操作, 不要重试本参数。"
             }
         }
         // 自热度统计(2026-09-14): 有效工具执行即 +1(含 MCP 动态工具), 纯本地不上云
@@ -154,8 +154,8 @@ object ToolExecutor {
             ToolHotStore.recordHit(context, n)
         }
         // 硬门禁 v3(2026-10-04): 三档(strict/auto/off) + 双通道(气泡/通知) + 并发队列
-        // 命中危险工具时本线程在此挂起: 等待用户决策——
-        // 用户允许 → 签发票据并继续执行本调用; 用户拒绝 → 立即返回拒绝, 不执行工具;
+        // 命中危险工具时本线程在此挂起: 等待使用者决策——
+        // 使用者允许 → 签发票据并继续执行本调用; 使用者拒绝 → 立即返回拒绝, 不执行工具;
         // 超时(2分钟) → 自动拒绝。strict 档每次确认(无窗口期), auto 档窗口期票据复用(5分钟)。
         // R3-1 修复(2026-10-04): 门禁判定/风险评级/票据 key 统一用复合键 name:action(如 browser:click)。
         // 原实现先用裸工具名(n=browser)判 needsConfirm → riskOf 匹配不上高危名单中的 browser:click,
@@ -167,7 +167,7 @@ object ToolExecutor {
         // 检查套在它里面时没勾危险工具的任务到点能直接跑 root shell(见 silentDenied)。
         // 静默过了这道闸就不再走确认: 没人值守时弹确认只会白等两分钟, 严格档也一样。
         if (silent && silentDenied(key0, n, arg, allowTools)) {
-            return "【安全确认】静默定时任务已自动拒绝危险工具 [$n](未在任务能力授权内)。门禁档位管的是用户在场时要不要弹确认, 替不了这个任务自己的授权。请改用非危险工具(memory_search/calc/get_time/file 只读等)完成目标，不要重试本工具。"
+            return "【安全确认】静默定时任务已自动拒绝危险工具 [$n](未在任务能力授权内)。门禁档位管的是使用者在场时要不要弹确认, 替不了这个任务自己的授权。请改用非危险工具(memory_search/calc/get_time/file 只读等)完成目标，不要重试本工具。"
         }
         // 第一次调工具干活才问通知(只问一次, 阻塞抽屉, 模型挂起等决策)。
         // 定时创建自带权限抽屉含通知项, 不在这里重复问; 放行档也照样问(放行≠系统权限)。
@@ -177,7 +177,7 @@ object ToolExecutor {
         // sh_run 权限前置(2026-12-22): 排在门禁档位前面, 放行档也照样走。
         // 1) 读工作目录外共享存储: 没「所有文件访问」先弹抽屉, 不许拿空列表糊弄成空文件夹;
         // 2) 模型拿 root 给自己开权限: 默认拦, 确认框永远亮一次(放行档也亮),
-        //    用户点了确认才算暗号, 模型只能提议不能自批。
+        //    使用者点了确认才算暗号, 模型只能提议不能自批。
         var selfGrantApproved = false
         if (!silent && n == "sh_run") {
             val scriptText = jo0?.optString("script", "").orEmpty()
@@ -195,8 +195,8 @@ object ToolExecutor {
                     allowLabel = "允许", rejectLabel = "拒绝", decision = { }
                 )) {
                     true -> selfGrantApproved = true
-                    else -> return "【权限】用户拒绝了用 root 给自己开权限，命令未执行。" +
-                        "不要绕路、不要换写法重试；缺权限就走权限抽屉让用户亲手开。"
+                    else -> return "【权限】使用者拒绝了用 root 给自己开权限，命令未执行。" +
+                        "不要绕路、不要换写法重试；缺权限就走权限抽屉让使用者亲手开。"
                 }
             } else if (act != null && !WorkDir.hasBroadFileAccess()) {
                 val outside = PermGate.outsideStoragePaths(scriptText, WorkDir.displayPath)
@@ -204,8 +204,8 @@ object ToolExecutor {
                 if (outside.isNotEmpty() && !rootOk) {
                     val (missing, forbidden) = PermGate.singleNeed(act, "all_files")
                     if (forbidden.isNotEmpty()) {
-                        return "【权限】用户已禁止「所有文件访问」，读不了 ${outside.joinToString("、")}。" +
-                            "不要说文件夹是空的，不要绕路；只有用户明确说想重新授权时才重新申请。"
+                        return "【权限】使用者已禁止「所有文件访问」，读不了 ${outside.joinToString("、")}。" +
+                            "不要说文件夹是空的，不要绕路；只有使用者明确说想重新授权时才重新申请。"
                     }
                     val outcome = PermGate.blocking(
                         context = act, specs = missing,
@@ -215,15 +215,15 @@ object ToolExecutor {
                         forbiddenNames = forbidden.map { it.name }
                     )
                     if (outcome.kind == PermGate.Kind.CANCELLED) {
-                        return "【权限】用户拒绝「所有文件访问」，读不了 ${outside.joinToString("、")}，命令未执行。" +
-                            "不要说文件夹是空的，不要绕路、不要降级替代，直接向用户说明。"
+                        return "【权限】使用者拒绝「所有文件访问」，读不了 ${outside.joinToString("、")}，命令未执行。" +
+                            "不要说文件夹是空的，不要绕路、不要降级替代，直接向使用者说明。"
                     }
                 }
             }
         }
         if (!silent && !selfGrantApproved && SecurityConfig.needsConfirm(context, key0, arg)) {
             if (key0 in DANGER_CONFIRM_TOOLS || n in DANGER_CONFIRM_TOOLS) {
-                // Termux 里 su/tsu/sudo 按最高风险算(2026-12-21): 用户给 Termux 授过 root 时
+                // Termux 里 su/tsu/sudo 按最高风险算(2026-12-21): 使用者给 Termux 授过 root 时
                 // 一句 su 就绕开全部防护, 不能混在普通 Termux 命令里蒙混过关。脚本文件里藏的也算
                 val escRisk = n == "sh_run" && jo0?.optString("env", "").orEmpty().trim().equals("termux", true) &&
                     run { val st = jo0?.optString("script", "").orEmpty()
@@ -231,7 +231,7 @@ object ToolExecutor {
                         BgProcs.escalates(st) || ScriptRefs.collect(st, true).any { it.content != null && BgProcs.escalates(it.content) } }
                 val risk = if (escRisk) SecurityConfig.RiskLevel.CRITICAL else SecurityConfig.riskOf(key0)
                 run {
-                    // R3-3(2026-10-04): ssh_trust 信任类确认直接展示待确认主机指纹, 供用户核对后再批准
+                    // R3-3(2026-10-04): ssh_trust 信任类确认直接展示待确认主机指纹, 供使用者核对后再批准
                     val displayArg = when {
     n == "security_set" && arg.contains("ssh_trust") -> {
         val fp = SshTools.pendingFingerprint()
@@ -248,8 +248,8 @@ object ToolExecutor {
         } else arg
     }
     n == "sh_run" && jo0?.optString("env", "").orEmpty().trim().equals("termux", true) -> {
-        // 借谁的手跑的必须写在确认框最前面: Termux 里有用户存的密钥和配置, 权限面比本机 shell 大。
-        // 四档梯队里用户批的东西不一样, 确认框得说清这次是哪一档, 不能笼统一句话糊过去。
+        // 借谁的手跑的必须写在确认框最前面: Termux 里有使用者存的密钥和配置, 权限面比本机 shell 大。
+        // 四档梯队里使用者批的东西不一样, 确认框得说清这次是哪一档, 不能笼统一句话糊过去。
         val termuxIn = try { context.packageManager.getPackageInfo(TermuxShell.PKG, 0); true } catch (_: Exception) { false }
         val root = try { ScriptEngine.isRootAvailable() } catch (_: Throwable) { false }
         val head = when {
@@ -268,7 +268,7 @@ object ToolExecutor {
         val scriptText = jo0?.optString("script", "").orEmpty().ifBlank { jo0?.optString("command", "").orEmpty() }
             .ifBlank { jo0?.optString("cmd", "").orEmpty() }
         // 命令要运行脚本文件时, 确认框必须亮出文件内容(2026-12-21): 只看得见 sh py.sh
-        // 等于让用户闭着眼批, 那正是模型当天绕过去的那条路
+        // 等于让使用者闭着眼批, 那正是模型当天绕过去的那条路
         val refs = ScriptRefs.collect(scriptText, true)
         // 换源本来走工具自己的弹窗; 模型直接改 sources.list 的命令要在确认框顶部挑明
         val warn = if (TermuxMirror.touchesSourceConfig(scriptText) ||
@@ -277,7 +277,7 @@ object ToolExecutor {
             else ""
         head + (if (escRisk) BgProcs.escalationWarning(context) else "") + warn + "\n\n" + scriptText.ifBlank { arg } +
             ScriptRefs.displaySection(context, refs) +
-            // 装包默认值是工具替用户做的决定(保留他改过的配置), 账得摆在确认框里
+            // 装包默认值是工具替使用者做的决定(保留他改过的配置), 账得摆在确认框里
             TermuxShell.packageDefaultsNote(context, listOf(scriptText) + refs.mapNotNull { it.content }) +
             BgProcs.confirmNote(context, jo0?.optString("background", "").orEmpty().trim(),
                 jo0?.optInt("lease_minutes", 0) ?: 0,
@@ -288,7 +288,7 @@ object ToolExecutor {
             .ifBlank { jo0?.optString("cmd", "").orEmpty() }.ifBlank { if (jo0 == null) arg.trim() else "" }
         val refs = ScriptRefs.displaySection(context, ScriptRefs.collect(scriptText, false))
         // root 命令现在带全局视野跑(RootSu), 能看的东西比以前多, 确认框一句话
-        // 说清就够: 门禁弹出来、话说明白, 点不点是用户自己的事。
+        // 说清就够: 门禁弹出来、话说明白, 点不点是使用者自己的事。
         // Termux 那档不加这句——脚本降回 Termux 自己的身份, 本来就看不了全系统
         val root = try { ScriptEngine.isRootAvailable() } catch (_: Throwable) { false }
         val bgNote = BgProcs.confirmNote(context, jo0?.optString("background", "").orEmpty().trim(),
@@ -306,7 +306,7 @@ object ToolExecutor {
 }
                     when (SecurityUi.requestConfirm(context, key0, arg, risk, displayArg)) {
                         true -> { /* 允许: 票据已在决策回调中签发, 继续执行本调用 */ }
-                        false -> return "【安全确认】用户拒绝了工具 [$n] 的执行请求，本次调用已停止。如需执行，请用户重新发起。"
+                        false -> return "【安全确认】使用者拒绝了工具 [$n] 的执行请求，本次调用已停止。如需执行，请使用者重新发起。"
                         null -> return "【安全确认】确认通道不可用(应用不在前台且通知被禁用)，请在打开 App 后重试本调用。"
                     }
                 }
@@ -322,7 +322,7 @@ object ToolExecutor {
                     cm.setPrimaryClip(android.content.ClipData.newPlainText("nyral", text))
                     SecurityConfig.audit(context, "write_clipboard", "len=${text.length}", "ai", "bubble")
                     Diag.i("Nyral", "write_clipboard ok, len=${text.length}")
-                    "已写入剪贴板(共 ${text.length} 字符)。请告知用户: 内容已复制, 切换到目标应用后长按粘贴即可。"
+                    "已写入剪贴板(共 ${text.length} 字符)。请告知使用者: 内容已复制, 切换到目标应用后长按粘贴即可。"
                 } catch (e: Exception) {
                     Diag.e("Nyral", "write_clipboard fail", e)
                     "错误: 剪贴板写入失败: ${e.message}"
@@ -509,7 +509,7 @@ object ToolExecutor {
                 val f = AttachmentStore.fileOf(context, rawName) ?: return@run "错误: 附件未落盘(音频统一落库后才可读取): $rawName"
                 // 注入上限: 与直发预算一致, 超预算音频无法整段注入(API 限制), 应转 file_export 导出
                 val maxBytes = UploadConfig.maxMb().toLong() * 1024 * 1024
-                if (f.length() > maxBytes) return@run "[audio_read] $rawName 音频过大(${f.length() / 1024 / 1024}MB), 无法整段注入对话; 请提示用户: 已落库可调 file_export(name=\"att://$rawName\") 导出听取"
+                if (f.length() > maxBytes) return@run "[audio_read] $rawName 音频过大(${f.length() / 1024 / 1024}MB), 无法整段注入对话; 请提示使用者: 已落库可调 file_export(name=\"att://$rawName\") 导出听取"
                 val raw = try { f.readBytes() } catch (e: Throwable) { return@run "错误: 读取失败: $rawName" }
                 // m4a brand 修正: isom/mp42 → M4A, 保证 input_audio 可解析
                 val finalRaw = if (raw.size >= 16 && raw[4].toInt().toChar() == 'f' && raw[5].toInt().toChar() == 't' &&
@@ -534,9 +534,9 @@ object ToolExecutor {
                 val raw = (jo?.optString("name") ?: arg.trim()).removePrefix("att://")
                 if (raw.isBlank()) return@run "错误: 缺少 name(附件文件名)"
                 val f = AttachmentStore.fileOf(context, raw) ?: return@run "错误: 附件不存在: $raw"
-                val bytes = readAttBytes(f) ?: return@run "错误: $raw 体积 ${fmtMb(f.length())} 超过导出上限 ${fmtMb(MAX_DOC_BYTES)}(整读会闪退)。请改用 ssh_run 或让用户直接在文件管理器处理"
+                val bytes = readAttBytes(f) ?: return@run "错误: $raw 体积 ${fmtMb(f.length())} 超过导出上限 ${fmtMb(MAX_DOC_BYTES)}(整读会闪退)。请改用 ssh_run 或让使用者直接在文件管理器处理"
                 val ok = WorkDir.write(context, raw, bytes, WorkDir.SUB_DIR_FILES)
-                if (ok) "已导出到工作目录 ${WorkDir.displaySubPath(WorkDir.SUB_DIR_FILES)}$raw (用户可见可改)" else "错误: 导出失败(工作目录不可写)"
+                if (ok) "已导出到工作目录 ${WorkDir.displaySubPath(WorkDir.SUB_DIR_FILES)}$raw (使用者可见可改)" else "错误: 导出失败(工作目录不可写)"
             }
             "browser" -> run {
                 val jo = try { JSONObject(arg.trim()) } catch (e: Exception) { null }
@@ -577,7 +577,7 @@ object ToolExecutor {
                             val meta = ArtifactStore.metaOf(context, fn)
                             val v = meta?.optInt("artifact_version", 1) ?: 1
                             SecurityConfig.audit(context, "artifact", "name=$name kind=file v=$v bytes=${src.length()}", "ai", "bubble")
-                            "产物已登记: $name (第 $v 版, ${src.length()} 字节)。请立即在回复正文中单独一行原样输出 [产物:$name](att://$fn) 向用户展示产物卡片; 文件已在卡片里可直接点开, 不要再让用户去文件管理器找。"
+                            "产物已登记: $name (第 $v 版, ${src.length()} 字节)。请立即在回复正文中单独一行原样输出 [产物:$name](att://$fn) 向使用者展示产物卡片; 文件已在卡片里可直接点开, 不要再让使用者去文件管理器找。"
                         }
                     }
                 } else if (isBin) {
@@ -594,7 +594,7 @@ object ToolExecutor {
                                 val meta = ArtifactStore.metaOf(context, fn)
                                 val v = meta?.optInt("artifact_version", 1) ?: 1
                                 SecurityConfig.audit(context, "artifact", "name=$name kind=binary v=$v bytes=${bytes.size}", "ai", "bubble")
-                                "产物已登记: $name (第 $v 版, ${bytes.size} 字节)。请立即在回复正文中单独一行原样输出 [产物:$name](att://$fn) 向用户展示产物卡片; 不要再重复贴出产物内容。"
+                                "产物已登记: $name (第 $v 版, ${bytes.size} 字节)。请立即在回复正文中单独一行原样输出 [产物:$name](att://$fn) 向使用者展示产物卡片; 不要再重复贴出产物内容。"
                             }
                         }
                     }
@@ -608,7 +608,7 @@ object ToolExecutor {
                             val meta = ArtifactStore.metaOf(context, fn)
                             val v = meta?.optInt("artifact_version", 1) ?: 1
                             SecurityConfig.audit(context, "artifact", "name=$name kind=text v=$v len=${content.length}", "ai", "bubble")
-                            "产物已登记: $name (第 $v 版, ${content.length} 字符)。请立即在回复正文中单独一行原样输出 [产物:$name](att://$fn) 向用户展示产物卡片; 不要再重复贴出产物全文。"
+                            "产物已登记: $name (第 $v 版, ${content.length} 字符)。请立即在回复正文中单独一行原样输出 [产物:$name](att://$fn) 向使用者展示产物卡片; 不要再重复贴出产物全文。"
                         }
                     }
                 }
@@ -653,16 +653,16 @@ object ToolExecutor {
                         val p = jo.optString("path", "").orEmpty()
                         if (p.isBlank()) "请指定 APK 绝对路径 path(先用 web(action=download) 下载)"
                         // 静默安装的风险等同执行系统命令: 复用 sh_run 的确认门禁,
-                        // 由用户点确认决定, 而不是让模型以"没有权限"自行拒绝。
+                        // 由使用者点确认决定, 而不是让模型以"没有权限"自行拒绝。
                         // 无人值守时同理按 sh_run 记账: 任务没勾 sh_run 就不能装,
                         // 门禁放行档也替不了任务自己的授权; 勾了就直接装, 不弹没人看的确认。
                         else if (silent && "sh_run" !in allowTools)
-                            "【安全确认】静默定时任务已自动拒绝安装 app:install(任务没勾 sh_run, 安装应用按系统命令记账)。等用户在的时候再装, 不要换个工具绕。"
+                            "【安全确认】静默定时任务已自动拒绝安装 app:install(任务没勾 sh_run, 安装应用按系统命令记账)。等使用者在的时候再装, 不要换个工具绕。"
                         else if (silent || !SecurityConfig.needsConfirm(context, "sh_run", argRaw)) ScriptEngine.installApk(p)
                         else when (SecurityUi.requestConfirm(context, "sh_run", argRaw, SecurityConfig.riskOf("sh_run"))) {
                             true -> ScriptEngine.installApk(p)
-                            false -> "【安全确认】用户拒绝了安装 app:install($p)，本次调用已停止。"
-                            null -> "【安全确认】等待用户确认超时，安装未执行。"
+                            false -> "【安全确认】使用者拒绝了安装 app:install($p)，本次调用已停止。"
+                            null -> "【安全确认】等待使用者确认超时，安装未执行。"
                         }
                     }
                     "tap" -> {
@@ -691,7 +691,7 @@ object ToolExecutor {
                     // 非 JSON 的裸脚本仍按原行为整段当脚本(老路径兼容)
                     if (jo == null) arg.trim() else ""
                 }
-                if (script.isBlank() && jo?.optString("setup", "").orEmpty().trim().lowercase() !in setOf("install", "mirror") && jo?.optBoolean("background_list", false) != true && jo?.optString("background_stop", "").orEmpty().isBlank()) return@run "错误: sh_run 这次什么都没说要干。跑命令带 script; 查后台带 background_list=true; 停后台带 background_stop=id; 现装或接着配 Termux 带 env=termux 和 setup=install(用户点头之后); 查下载源带 env=termux 和 setup=mirror。后几种不用编 script 凑数。"
+                if (script.isBlank() && jo?.optString("setup", "").orEmpty().trim().lowercase() !in setOf("install", "mirror") && jo?.optBoolean("background_list", false) != true && jo?.optString("background_stop", "").orEmpty().isBlank()) return@run "错误: sh_run 这次什么都没说要干。跑命令带 script; 查后台带 background_list=true; 停后台带 background_stop=id; 现装或接着配 Termux 带 env=termux 和 setup=install(使用者点头之后); 查下载源带 env=termux 和 setup=mirror。后几种不用编 script 凑数。"
                 val normArg = JSONObject().put("script", script).put("timeout_ms", jo?.optLong("timeout_ms", 15000L) ?: 15000L)
                     .apply { jo?.optString("env", "").orEmpty().trim().ifEmpty { null }?.let { put("env", it) }; jo?.optString("setup", "").orEmpty().trim().ifEmpty { null }?.let { put("setup", it) }; if (jo?.optBoolean("termux_opened", false) == true) put("termux_opened", true); if (jo?.optBoolean("continue_slow", false) == true) put("continue_slow", true); jo?.optString("background", "").orEmpty().trim().ifEmpty { null }?.let { put("background", it) }; jo?.optString("background_stop", "").orEmpty().trim().ifEmpty { null }?.let { put("background_stop", it) }; if (jo?.optBoolean("background_list", false) == true) put("background_list", true); if (jo?.optBoolean("long_compute", false) == true) put("long_compute", true); jo?.optInt("lease_minutes", 0)?.takeIf { it > 0 }?.let { put("lease_minutes", it) } }.toString()
                 // 上方 key0="sh_run" 已走完同参数确认(strict 档曾要点两次), 这里跳过内层重复确认
@@ -726,7 +726,7 @@ object ToolExecutor {
                         run {
                             when (SecurityUi.requestConfirm(context, mcpKey, arg, SecurityConfig.riskOf(mcpKey))) {
                                 true -> sanitizeMcpOutput(McpClientManager.callTool(name, arg))
-                                false -> "【安全确认】用户拒绝了工具 [$name] 的执行请求，本次调用已停止。如需执行，请用户重新发起。"
+                                false -> "【安全确认】使用者拒绝了工具 [$name] 的执行请求，本次调用已停止。如需执行，请使用者重新发起。"
                                 null -> "【安全确认】确认通道不可用(应用不在前台且通知被禁用)，请在打开 App 后重试本调用。"
                             }
                         }

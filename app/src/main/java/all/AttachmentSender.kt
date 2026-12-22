@@ -18,7 +18,7 @@ import org.json.JSONObject
 
 /**
  * 附件发送链路（从 MainActivity 抽离，持有 host 访问其内部成员）。
- * 分流原则: 不因类型/大小拒绝用户(仅 0 字节空文件拒绝);
+ * 分流原则: 不因类型/大小拒绝使用者(仅 0 字节空文件拒绝);
  * 模型能直接识别的媒体(图片/小视频/小音频/小文本)直发,
  * 其余(大视频/大音频/文档/压缩包/未知格式/伪装文件)流式落私有附件库(att://)并发索引卡,
  * 由 AI 按需 attach_read / video_frame / file_export 处理。
@@ -76,7 +76,7 @@ internal class AttachmentSender(internal val host: MainActivity) {
                     // 预览条方案: 附件先进输入框上方预览, 补文字后由 onSend 一并发送, 不再直接发出
                     // 总量上限 5: 无论单次还是多次累积, 超出部分拒绝加入预览条(不占发送队列)
                     val MAX_ATT = 5
-                    // PDF 扫描件页图(pdfSourceName 非空)是同一个 PDF 的内部展开, 不占用户文件计数
+                    // PDF 扫描件页图(pdfSourceName 非空)是同一个 PDF 的内部展开, 不占使用者文件计数
                     var userAtt = host.pendingAttachments.count { it.pdfSourceName == null }
                     for (att in atts) {
                         val isPageImg = att.pdfSourceName != null

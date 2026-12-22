@@ -9,13 +9,13 @@ import android.widget.Toast
 import android.widget.LinearLayout
 import android.widget.TextView
 import java.util.concurrent.atomic.AtomicBoolean
-/** 流式行气泡盒入场: v8.7 去掉"上移+淡入"蹦出动画(用户反馈消息是'蹦'出来的), 直接显示 */
+/** 流式行气泡盒入场: v8.7 去掉"上移+淡入"蹦出动画(使用者反馈消息是'蹦'出来的), 直接显示 */
 internal fun MainActivity.enterBubble(v: View) {
     v.post { v.alpha = 1f; v.translationY = 0f }
 }
 
 internal fun MainActivity.appendUser(content: String) {
-    // D23: 发送即退场——首屏空态只在空会话展示, 用户气泡出现就移除欢迎卡(原先要等 AI 输出完全量重建才消失)
+    // D23: 发送即退场——首屏空态只在空会话展示, 使用者气泡出现就移除欢迎卡(原先要等 AI 输出完全量重建才消失)
     removeWelcomeIntro()
     // 阶段4 时间标签: 首条消息或距上条消息 >=30 分钟时, 先插分组标签(appendUser 前 messages 已含本条)
     val last = messages.getOrNull(messages.size - 2)
@@ -27,13 +27,13 @@ internal fun MainActivity.appendUser(content: String) {
     // 稳定 id: 本条在 messages 中的索引(messages.add 在 appendUser 之后), 与重建公式一致;
     // fix4: 追底挂到 diff 提交后(onCommitted), itemCount 已是新值, 否则 skip 判断用旧值误跳过拉底
     chatAdapter.add(ChatRow.User(sessionBaseSeq + messages.size.toLong(), content, System.currentTimeMillis())) {
-        // 新一轮从贴底开始(2026-12-06 抄底): 复位两标记, 用户气泡落底, 之后交给 alignTurnToViewport 维护
+        // 新一轮从贴底开始(2026-12-06 抄底): 复位两标记, 使用者气泡落底, 之后交给 alignTurnToViewport 维护
         scrollUserScrolled = false
         chatRec.scrollToPosition(chatAdapter.itemCount - 1)
     }
 }
 
-/** 一键到底按钮自动消失延时(2026-12-07): 显示 1.5s 无滑动即藏, 用户再滑动重现 */
+/** 一键到底按钮自动消失延时(2026-12-07): 显示 1.5s 无滑动即藏, 使用者再滑动重现 */
 private const val JUMP_FAB_AUTO_HIDE_MS = 1500L
 
 /** 一键到底按钮显隐: 正文阶段(未跟随)且可向下滚动时显示 */
@@ -41,7 +41,7 @@ internal fun MainActivity.updateJumpFab() {
     val fab = jumpFab ?: return
     // 09-24 定稿: AI 输出中隐藏(跟随=看打字动画不是读消息, 输出中滚到底只是瞄进度,
     // 无按钮语义); 仅静态显示"跳到最新", 点击一次性回底, 无跟随
-    // 12-07 自动消失: 到时隐藏的按钮不因程序化刷新调用重现, 只有用户滑动清标记才重现
+    // 12-07 自动消失: 到时隐藏的按钮不因程序化刷新调用重现, 只有使用者滑动清标记才重现
     val show = !session.aiBusy &&
         chatRec.canScrollVertically(1) && !jumpFabAutoHidden
     fab.visibility = if (show) View.VISIBLE else View.GONE
@@ -97,7 +97,7 @@ internal fun MainActivity.removeWelcomeIntro() {
 /**
  * 空会话首屏(2026-11-29 三版): 极简品牌空态。
  * D6-3: 透明底标志(桌面图标原图带米色圆角底, app 内白底上有贴纸感)。
- * D6-3e: 用户自绘气泡N标志下加回标题+副标题(参照用户提供的参考图排版)。
+ * D6-3e: 使用者自绘气泡N标志下加回标题+副标题(参照使用者提供的参考图排版)。
  * D6-4: 空态换骷髅吉祥物(skull-1 内层 + blurple 圆底, VectorDrawable 任意尺寸)。
  */
 internal fun MainActivity.welcomeCardView(): View {
@@ -126,7 +126,7 @@ internal fun MainActivity.welcomeCardView(): View {
     }.apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
-        // D6-7: 整体上移(底部留白把居中内容顶上去), 用户反馈默认居中偏下不耐看
+        // D6-7: 整体上移(底部留白把居中内容顶上去), 使用者反馈默认居中偏下不耐看
         setPadding(0, 0, 0, dp(96))
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)

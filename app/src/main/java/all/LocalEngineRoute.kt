@@ -17,7 +17,7 @@ internal fun LocalEngine.buildRouteMessages(context: Context, cfg: ModelSnapshot
     val bundledSsh = java.io.File(context.applicationInfo.nativeLibraryDir, "libnyral_ssh.so")
     val sshBinHint = if (bundledSsh.exists())
         "\n内置OpenSSH客户端(静态编译): ${bundledSsh.absolutePath}\n" +
-            "标准 ssh/scp/sftp 命令可直接用该绝对路径执行(如 ${bundledSsh.absolutePath} -p 端口 用户@主机 命令), " +
+            "标准 ssh/scp/sftp 命令可直接用该绝对路径执行(如 ${bundledSsh.absolutePath} -p 端口 使用者@主机 命令), " +
             "支持 -o StrictHostKeyChecking=no / -o UserKnownHostsFile=/dev/null 等标准参数; 连接信息/文档上的标准 OpenSSH 命令可原样照抄, 把开头的 ssh 换成该绝对路径即可。"
     else ""
     val thinkingOff = cfg.thinkingEffort == ApiConfig.THINK_OFF
@@ -135,7 +135,7 @@ internal fun LocalEngine.buildRouteMessages(context: Context, cfg: ModelSnapshot
                         } else {
                             // 后续工具轮次 stripVideoParts 剥离 video_url 并改写本卡为 file_export 指引(DIRECT_VIDEO_MARK 标记)
                             parts.put(JSONObject().put("type", "text")
-                                .put("text", "[视频附件 ${a.name} | 已落私有附件库 att://${a.name} | $DIRECT_VIDEO_MARK, 描述视频直接基于你看到的画面即可, 禁止多余工具调用(仅当用户明确要求特定时间点特写画面时才调 file_export(name=\"att://${a.name}\") 导出]"))
+                                .put("text", "[视频附件 ${a.name} | 已落私有附件库 att://${a.name} | $DIRECT_VIDEO_MARK, 描述视频直接基于你看到的画面即可, 禁止多余工具调用(仅当使用者明确要求特定时间点特写画面时才调 file_export(name=\"att://${a.name}\") 导出]"))
                             // 官方限制: base64 后 ≤50MB(原始约 ≤37MB), 支持 MP4/MOV/AVI/WMV
                             val vurl = JSONObject().put("url", "data:${a.mime};base64,${a.base64}")
                             parts.put(JSONObject().put("type", "video_url")

@@ -7,10 +7,10 @@ import java.util.Base64
 import java.util.Locale
 
 /**
- * Termux 下载源慢时, 弹窗问用户要不要换更快的镜像(2026-12-21)。
+ * Termux 下载源慢时, 弹窗问使用者要不要换更快的镜像(2026-12-21)。
  *
  * 起因很实际: 一台无 root 机器用官方默认源装 Python 等了几分钟, 成功是成功了,
- * 体验很差。这里不能写死「现成环境不碰」或「默认源才许动」——用户自己配的
+ * 体验很差。这里不能写死「现成环境不碰」或「默认源才许动」——使用者自己配的
  * 源慢了也一样值得问一句, 弹窗本身就是边界: 说清现在多慢、想换到哪、大概快多少,
  * 他点头才切, 他说不用了就照旧用原来的源把原命令跑完, 一段时间内不再唠叨。
  *
@@ -19,7 +19,7 @@ import java.util.Locale
  *     先探当前源一个, 够快就收工, 连镜像都不探; 明显慢才并行探镜像。探速用
  *     TermuxSetup 那套真实吞吐, 单源三秒封顶, 结果按源地址缓存半小时。
  *  2. 弹窗走现有的 SecurityUi 底座(前台底部面板、后台通知、两分钟超时、审计全共用),
- *     不新造通道, 也不因为用户把门禁调到放行档就跳过——换源是改人家环境, 点头才算数。
+ *     不新造通道, 也不因为使用者把门禁调到放行档就跳过——换源是改人家环境, 点头才算数。
  *     只有静默定时任务不弹: 没人值守时弹窗只会白等两分钟, 那种活儿照旧跑。
  *  3. 配置看不懂就不动。sources.list 里正好一条主源才有把握换; 多条主源、deb822
  *     的 .sources、本地路径源这类, 返回值里如实跟模型说清, 让它转述, 绝不猜着改。
@@ -32,7 +32,7 @@ import java.util.Locale
  * 原命令还是外层那条: 黑名单、脚本文件扫描、确认门禁一样没少。
  */
 object TermuxMirror {
-    // 当前源到这个速度就不打扰用户了: 1.5 MB/s 装一百兆也就一分多钟, 换源省的
+    // 当前源到这个速度就不打扰使用者了: 1.5 MB/s 装一百兆也就一分多钟, 换源省的
     // 时间抵不上弹窗打断一次。低于 200 KB/s 算慢到离谱, 快一倍就值得问;
     // 中间地带要镜像快三倍以上才弹, 免得网络抖一下就跳出来。
     internal const val FAST_ENOUGH_BPS = 1_500_000.0
@@ -40,7 +40,7 @@ object TermuxMirror {
     internal const val MIN_CANDIDATE_BPS = 250_000.0
     private const val PROBE_DEADLINE_MS = 3000L
     // 拒绝后六小时内不再问同一个源(跟 Termux 自己轮换镜像的节奏一个量级):
-    // 同一次折腾里不会反复弹, 过半天网络可能已经变了, 也不会把用户永久锁死。
+    // 同一次折腾里不会反复弹, 过半天网络可能已经变了, 也不会把使用者永久锁死。
     // 落盘存, 进程被杀也记得; 源地址变了冷却自动不算数。够快/没更快的结论只记
     // 在内存里半小时, 进程没了就重新探, 那点开销不值得落盘。
     internal const val DECLINE_COOLDOWN_MS = 6L * 3600 * 1000
@@ -96,7 +96,7 @@ object TermuxMirror {
 
     /**
      * 模型自己的命令是不是在直接改下载源配置。正常换源走工具的弹窗, 不该出现这种
-     * 命令; 真出现了(比如用户要配一个表外的镜像), 确认框顶部要把话挑明, 让用户
+     * 命令; 真出现了(比如使用者要配一个表外的镜像), 确认框顶部要把话挑明, 让使用者
      * 知道自己批的是什么, 而不是混在一串 shell 里批过去。只读 cat 不算。
      */
     internal fun touchesSourceConfig(script: String): Boolean {
@@ -150,7 +150,7 @@ object TermuxMirror {
 
     /**
      * 换源后的文件内容: 只替换生效行(deb 和同地址的 deb-src)里的地址,
-     * 注释、空行、选项括号原样留着。用户手写的东西能少动就少动。
+     * 注释、空行、选项括号原样留着。使用者手写的东西能少动就少动。
      */
     internal fun switchedContent(content: String, oldUrl: String, newUrl: String): String {
         val dest = newUrl.trimEnd('/') + "/"
@@ -189,7 +189,7 @@ object TermuxMirror {
     /**
      * 值不值得弹这个窗。自动触发时门槛高: 当前够快绝不弹, 镜像本身太慢也不弹
      * (全都慢是网络的事, 换了也白换); 当前连不上、慢到离谱时快一倍就问, 中间
-     * 地带要快三倍。用户自己开口让查(setup=mirror)时门槛放低, 明显快一截就问。
+     * 地带要快三倍。使用者自己开口让查(setup=mirror)时门槛放低, 明显快一截就问。
      */
     internal fun shouldOffer(currentBps: Double?, candidateBps: Double?, explicit: Boolean): Boolean {
         val cand = candidateBps ?: return false
@@ -307,11 +307,11 @@ object TermuxMirror {
     fun beforeCommand(context: Context, explicit: Boolean, silent: Boolean,
                       hasCommand: Boolean = true, exec: (String, Long) -> String): Outcome {
         if (silent) return Outcome(if (explicit)
-            "[下载源] 这是没人值守的静默任务, 我没弹窗也没动下载源——换源要用户当面点头。等用户在的时候再提。\n" else "")
+            "[下载源] 这是没人值守的静默任务, 我没弹窗也没动下载源——换源要使用者当面点头。等使用者在的时候再提。\n" else "")
         val read = exec(READ_SCRIPT, 30_000)
         if (didntRun(read)) return Outcome(abort = read)
         if (execExit(read) != 0) return Outcome(if (explicit)
-            "[下载源] 没读到 Termux 的源配置(回话: ${read.take(200)}), 这次没动它。跟用户如实说, 别自己去改 sources.list。\n" else "")
+            "[下载源] 没读到 Termux 的源配置(回话: ${read.take(200)}), 这次没动它。跟使用者如实说, 别自己去改 sources.list。\n" else "")
         val (files, archRaw) = parseReadOutput(execOutput(read))
         val arch = if (Regex("[A-Za-z0-9_\\-]+").matches(archRaw)) archRaw
             else TermuxSetup.debArch(Build.SUPPORTED_ABIS.firstOrNull().orEmpty())
@@ -322,15 +322,15 @@ object TermuxMirror {
             if (!explicit && withinWindow(cachedKey, cachedAt, key, now, CHECK_CACHE_MS)) return Outcome()
             cachedKey = key; cachedAt = now
             return Outcome("[下载源] 我看了 Termux 的源配置, ${check.problem}, 没把握安全改, 所以一个字都没动。" +
-                "用户要是嫌慢, 把这个情况告诉他, 让他自己在 Termux 里调整; 你不要自己改 sources.list。\n")
+                "使用者要是嫌慢, 把这个情况告诉他, 让他自己在 Termux 里调整; 你不要自己改 sources.list。\n")
         }
         val main = check.main
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!explicit) {
             if (withinWindow(prefs.getString("declined_url", "").orEmpty(),
                     prefs.getLong("declined_at", 0), main.url, now, DECLINE_COOLDOWN_MS))
-                return Outcome("[下载源] 现在用的还是 ${sourceLabel(main.url)}; 用户之前说过不用换, 冷却期里我没再弹弹窗, " +
-                    "这次照旧用它。你也别跟用户反复提换源, 除非他自己问起来。\n")
+                return Outcome("[下载源] 现在用的还是 ${sourceLabel(main.url)}; 使用者之前说过不用换, 冷却期里我没再弹弹窗, " +
+                    "这次照旧用它。你也别跟使用者反复提换源, 除非他自己问起来。\n")
             if (withinWindow(cachedKey, cachedAt, main.url, now, CHECK_CACHE_MS)) return Outcome()
         }
 
@@ -352,11 +352,11 @@ object TermuxMirror {
             val speedLine = probes.joinToString("、") { "${it.name} ${fmtSpeed(it.bps)}" }
             return Outcome(when {
                 explicit -> "[下载源] 查过了: 现在的 ${sourceLabel(main.url)} 实测 ${fmtSpeed(cur.bps)}; " +
-                    "镜像那边是 $speedLine。没有明显更快的, 我没换, 也没弹窗打扰用户。把这个结果告诉他就行。\n"
+                    "镜像那边是 $speedLine。没有明显更快的, 我没换, 也没弹窗打扰使用者。把这个结果告诉他就行。\n"
                 // 非显式且当前源够快的在上面就收工了, 能走到这儿的只剩慢或连不上
                 else ->
                     "[下载源] 现在的 ${sourceLabel(main.url)} 实测 ${fmtSpeed(cur.bps)}, 不算快, 但探过的镜像也没明显更快" +
-                        "($speedLine), 多半是这会儿网络本身的事。我没换源也没弹窗; 装得慢就跟用户如实说, 别自己改 sources.list 碰运气。\n"
+                        "($speedLine), 多半是这会儿网络本身的事。我没换源也没弹窗; 装得慢就跟使用者如实说, 别自己改 sources.list 碰运气。\n"
             })
         }
 
@@ -389,11 +389,11 @@ object TermuxMirror {
             prefs.edit().putString("declined_url", main.url)
                 .putLong("declined_at", System.currentTimeMillis()).apply()
             return Outcome("[下载源] 我探到现在的 ${sourceLabel(main.url)} 只有 ${fmtSpeed(cur.bps)}, " +
-                "${best.name} 有 ${fmtSpeed(best.bps)}, 弹窗问过了, 用户说不用了(或者没响应)。源没动, 下面就是照旧用原源跑的结果。" +
-                "六小时内我不会再为这个源弹弹窗; 你也别在聊天里反复劝, 用户自己改主意了会说的。\n")
+                "${best.name} 有 ${fmtSpeed(best.bps)}, 弹窗问过了, 使用者说不用了(或者没响应)。源没动, 下面就是照旧用原源跑的结果。" +
+                "六小时内我不会再为这个源弹弹窗; 你也别在聊天里反复劝, 使用者自己改主意了会说的。\n")
         }
         if (LocalEngine.cancelRequested)
-            return Outcome("[下载源] 用户点了停止, 源我没换。\n")
+            return Outcome("[下载源] 使用者点了停止, 源我没换。\n")
 
         // ---- 同意了才切: 备份 -> 写入 -> apt-get update 验证 -> 不对劲自动回滚 ----
         val mainContent = files[main.file].orEmpty()
@@ -402,29 +402,29 @@ object TermuxMirror {
             switchedContent(mainContent, main.url, bestBase)), 30_000)
         val backup = Regex("NYRAL_BACKUP=(\\S+)").find(switched)?.groupValues?.get(1).orEmpty()
         if (execExit(switched) != 0 || backup.isEmpty())
-            return Outcome("[下载源] 用户同意换源了, 但切换没写进去(回话: ${switched.take(300)})。" +
-                "原来的配置应该还是原样, 下面照旧跑原命令。跟用户如实说没换成, 别自己动手改 sources.list。\n")
+            return Outcome("[下载源] 使用者同意换源了, 但切换没写进去(回话: ${switched.take(300)})。" +
+                "原来的配置应该还是原样, 下面照旧跑原命令。跟使用者如实说没换成, 别自己动手改 sources.list。\n")
         val upd = exec("export DEBIAN_FRONTEND=noninteractive; apt-get update -o Acquire::Retries=1", 120_000)
         if (!keepAfterUpdate(execExit(upd), execOutput(upd), hostOf(bestBase))) {
             val rb = rollbackScript(backup)?.let { exec(it, 30_000) }.orEmpty()
             val rolled = rb.contains("NYRAL_ROLLED_BACK")
             cachedKey = main.url; cachedAt = System.currentTimeMillis()
-            return Outcome("[下载源] 用户同意后我切到了 ${best.name}, 但 apt-get update 验证没过" +
+            return Outcome("[下载源] 使用者同意后我切到了 ${best.name}, 但 apt-get update 验证没过" +
                 "(探速时它是 ${fmtSpeed(best.bps)}, 真更新却没拉到东西, 多半是镜像这会儿不稳或者还在同步)。" +
                 (if (rolled) "我已经自动换回原来的 ${sourceLabel(main.url)} 了, 备份留着在 $backup。"
-                 else "更麻烦的是自动回滚也没成功, 备份在 $backup, 请用户自己把备份拷回 sources.list, 或者他点头你再帮他拷。") +
-                "下面是照旧(或按现状)跑原命令的结果。跟用户如实说这一串, 别换个镜像再试一轮。\n" +
+                 else "更麻烦的是自动回滚也没成功, 备份在 $backup, 请使用者自己把备份拷回 sources.list, 或者他点头你再帮他拷。") +
+                "下面是照旧(或按现状)跑原命令的结果。跟使用者如实说这一串, 别换个镜像再试一轮。\n" +
                 "[验证输出尾巴]\n${execOutput(upd).takeLast(400)}\n")
         }
         cachedKey = bestBase.trimEnd('/') + "/"; cachedAt = System.currentTimeMillis()
         val extrasNote = if (execExit(upd) != 0)
-            "提醒一句: apt-get update 整体报错了, 但新主源自己拉取正常, 报错多半来自附加源(我没动过附加源), 值得跟用户提一句。" else ""
+            "提醒一句: apt-get update 整体报错了, 但新主源自己拉取正常, 报错多半来自附加源(我没动过附加源), 值得跟使用者提一句。" else ""
         return Outcome("[下载源] 已经换好了。原来的 ${sourceLabel(main.url)} 实测 ${fmtSpeed(cur.bps)}, " +
-            "用户在弹窗里点头后, 我切到了 ${best.name} (${hostOf(bestBase)}, 实测 ${fmtSpeed(best.bps)}" +
+            "使用者在弹窗里点头后, 我切到了 ${best.name} (${hostOf(bestBase)}, 实测 ${fmtSpeed(best.bps)}" +
             (if (ratio > 0) ", 大概快 ${fmtRatio(ratio)} 倍" else "") + "), apt-get update 验证通过。" +
             "原配置备份在 $backup, 想换回去把备份拷回 sources.list 就行。" +
             (if (check.extras > 0) "附加源没动。" else "") + extrasNote +
             (if (hasCommand) "下面就是用新源跑的原命令, 你不用重新调。" else "") +
-            "跟用户汇报时提一句换了源和备份位置就好。\n")
+            "跟使用者汇报时提一句换了源和备份位置就好。\n")
     }
 }

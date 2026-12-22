@@ -208,7 +208,7 @@ object AttachmentStore {
     /** 删除附件及其配对 meta(同生共死), 返回是否成功; source 标记删除来源(user/user_batch/ai...) */
     fun delete(context: Context, fileName: String, source: String = "user"): Boolean {
         val f = fileOf(context, fileName) ?: return false
-        // 删除前快照: 写审计日志(2026-11-04, 用户不可删, 仅文件管理器私有目录)
+        // 删除前快照: 写审计日志(2026-11-04, 使用者不可删, 仅文件管理器私有目录)
         val metaJson = metaOf(context, fileName)
         val disp = try {
             val n = org.json.JSONObject(metaJson).optString("name")
@@ -278,7 +278,7 @@ class LocalFileProvider : ContentProvider() {
             }.getOrNull()
         }
         // 待安装的 APK(content://<pkg>.files/install/<文件名>, 2026-12-21): 没 root 现装
-        // Termux 时把校验过的安装包递给系统安装器, 由用户亲手点确认。只读、只要
+        // Termux 时把校验过的安装包递给系统安装器, 由使用者亲手点确认。只读、只要
         // cacheDir/install/ 里纯文件名的 .apk, 授权靠 Intent 的 GRANT_READ 临时给,
         // Provider 本身不导出, 别的应用拿不到这个目录里的东西。
         if (path.startsWith("/install/")) {

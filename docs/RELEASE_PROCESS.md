@@ -19,7 +19,7 @@
 命名含义约定：
 - 第三位（Z，补丁）：只修 bug、改文案、调渲染，无新功能
 - 第二位（Y，次版本）：新增功能或架构调整（如 minSdk 变更、表格方案换代）
-- 第一位（X，大版本）：破坏性变更（数据格式不兼容、需要用户迁移）
+- 第一位（X，大版本）：破坏性变更（数据格式不兼容、需要使用者迁移）
 
 **为什么 tag 必须规范**：`UpdateChecker` 请求 `/releases/latest` 的 `tag_name` 与本地 `versionName` 比大小来决定是否弹更新窗。tag 格式乱、非递增、或漏打，更新提示要么静默失效，要么对老版本乱提示。
 
@@ -57,7 +57,7 @@
 
 - [ ] 产物改名为 `nyral-vX.Y.Z.apk`
 - [ ] 记录 SHA256：`sha256sum nyral-vX.Y.Z.apk`（Release notes 里要写）
-- [ ] 校验签名：`apksigner verify --print-certs` 输出与上次发版同一证书指纹（**换签名 = 老用户无法覆盖安装**）
+- [ ] 校验签名：`apksigner verify --print-certs` 输出与上次发版同一证书指纹（**换签名 = 老使用者无法覆盖安装**）
 
 CI 也会产出签名包（`.github/workflows/android.yml` 的 `build-release`，仅 push 触发、PR 不跑），签名材料从 Secrets 读：`KEYSTORE_BASE64` / `KEYSTORE_PASSWORD` / `KEYSTORE_ALIAS`。但**发版以本地构建的包为准**，CI 包仅作校验用途——避免两次构建产物不一致。
 
@@ -73,7 +73,7 @@ CI 也会产出签名包（`.github/workflows/android.yml` 的 `build-release`�
 - [ ] 打 tag 并推送：`git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z`（**tag 与 versionName 必须一致**）
 - [ ] 新建 Release：选中上面那个 tag，标题 `vX.Y.Z`，正文写变更要点 + 完整 SHA256，上传 `nyral-vX.Y.Z.apk`
 - [ ] 三个不许犯的错：
-  1. 不许存成 **Draft** —— `/releases/latest` 不返回草稿，全体用户更新检查静默失效
+  1. 不许存成 **Draft** —— `/releases/latest` 不返回草稿，全体使用者更新检查静默失效
   2. 不许勾 **Pre-release** —— 同上
   3. 不许传错资产名或压缩包（必须是可直接安装的 .apk）
 
@@ -127,10 +127,10 @@ CI 也会产出签名包（`.github/workflows/android.yml` 的 `build-release`�
 
 ## 6. 出问题时
 
-- **包已上传但发现严重 bug**：不要删 Release 重新传同名 tag 覆盖安装包（用户下载的 hash 会对不上）。正确做法：保留病版本 Release，把 `latest` 指向其前一个**正常 Release**（可在 Releases 页把病版本改为 Pre-release，`/releases/latest` 就会跳过它），然后立刻发补丁版 `X.Y.Z+1`。
+- **包已上传但发现严重 bug**：不要删 Release 重新传同名 tag 覆盖安装包（使用者下载的 hash 会对不上）。正确做法：保留病版本 Release，把 `latest` 指向其前一个**正常 Release**（可在 Releases 页把病版本改为 Pre-release，`/releases/latest` 就会跳过它），然后立刻发补丁版 `X.Y.Z+1`。
 - **tag 打错了**：`git push origin :refs/tags/vX.Y.Z` 删远端 tag，本地 `git tag -d`，改对再推。已建 Release 的先在页面删掉。
 - **versionCode 忘了加**：安装会被系统拒绝覆盖（INSTALL_FAILED_VERSION_DOWNGRADE 的反向问题），必须重新构建、重新打 tag、重新发版，不能只改文档。
-- **误把签名换了**：老用户只能卸载重装（数据丢失）。这是不可逆事故，发版前一定要核对证书指纹。
+- **误把签名换了**：老使用者只能卸载重装（数据丢失）。这是不可逆事故，发版前一定要核对证书指纹。
 
 ---
 

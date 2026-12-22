@@ -7,11 +7,11 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * 后台补写的共用规矩: 日记和索引精修一轮一共能发多少次请求、配置不对时怎么停、用户暂停了怎么办。
+ * 后台补写的共用规矩: 日记和索引精修一轮一共能发多少次请求、配置不对时怎么停、使用者暂停了怎么办。
  *
  * 旧做法是两条线程各跑各的、谁都不看谁: 日记把全部历史逐日补完才罢休(从最旧开始, 今天也写),
- * 索引首启一轮精修 200 条。90 天旧库首启实测要排约 300 次模型调用, 烧的是用户自己的钥匙,
- * 而且用户在界面上什么都看不见、也停不掉。现在改成一轮一个预算、两边顺序跑:
+ * 索引首启一轮精修 200 条。90 天旧库首启实测要排约 300 次模型调用, 烧的是使用者自己的钥匙,
+ * 而且使用者在界面上什么都看不见、也停不掉。现在改成一轮一个预算、两边顺序跑:
  *
  *  - 一轮总共最多 [TOTAL_PER_ROUND] 次模型调用, 失败的尝试也算数;
  *  - 日记先跑, 最多 [DIARY_PER_ROUND] 天、从最近的一天往前补, 今天不写(等明天, 免得半天日记反复重写);
@@ -19,7 +19,7 @@ import java.util.Locale
  *  - 没补完的留在队列里, 下次启动或下次归档接着补, 不需要任何额外状态。
  *
  * 配置类错误(401/403)按配置指纹记黑名单并立刻停掉整轮: 同一套配置没变就不再撞,
- * 用户改了地址/钥匙/模型/鉴权方式中的任何一样, 指纹变了自然放行。网络抖动、5xx、429 这类
+ * 使用者改了地址/钥匙/模型/鉴权方式中的任何一样, 指纹变了自然放行。网络抖动、5xx、429 这类
  * 临时错误不记黑名单, 那条留在队列里等下轮重试, 只是连着失败 3 次会先停本轮, 免得对着坏网络空转。
  */
 @Suppress("TooManyFunctions") // 预算、排队、黑名单、暂停、执行是同一套规矩, 分散了反而没人看得全
@@ -33,7 +33,7 @@ internal object BackgroundBackfill {
 
     /**
      * 两轮之间至少隔这么久。启动时正好攒够了归档, 归档后和启动会各排一轮,
-     * 不合并的话首启就是 60 次调用, 预算白定了。用户过一会儿真聊出新归档, 那时早就过了窗口。
+     * 不合并的话首启就是 60 次调用, 预算白定了。使用者过一会儿真聊出新归档, 那时早就过了窗口。
      */
     const val COALESCE_MS = 60_000L
 
@@ -66,15 +66,15 @@ internal object BackgroundBackfill {
 
     /**
      * 暂停/继续历史补写(日记+索引精修; 归档入库是本地的, 不受影响)。
-     * 点"继续"顺带清掉配置黑名单: 服务端那边修好了但配置一个字没改时, 这是用户手动说"再试一次"的入口。
+     * 点"继续"顺带清掉配置黑名单: 服务端那边修好了但配置一个字没改时, 这是使用者手动说"再试一次"的入口。
      */
     fun setPaused(paused: Boolean) {
         prefs()?.edit()?.putBoolean(K_PAUSED, paused)?.apply()
         if (!paused) gate().clearAll()
-        LogStore.i(LogStore.MEM, if (paused) "历史补写已暂停(用户操作)" else "历史补写已继续(用户操作)")
+        LogStore.i(LogStore.MEM, if (paused) "历史补写已暂停(使用者操作)" else "历史补写已继续(使用者操作)")
     }
 
-    /** 用户保存了模型配置: 同样当"再试一次", 免得原样重存一次还被旧黑名单挡着 */
+    /** 使用者保存了模型配置: 同样当"再试一次", 免得原样重存一次还被旧黑名单挡着 */
     fun onConfigSaved() {
         gateInstance?.clearAll()
     }
@@ -84,7 +84,7 @@ internal object BackgroundBackfill {
 
     /**
      * 真正欠着的日记日期: 今天和以后的都不算(今天等明天写, 未来日期多半是时钟飘过),
-     * 从最近的一天往前排 —— 用户最先想看的是昨天, 不是三个月前。
+     * 从最近的一天往前排 —— 使用者最先想看的是昨天, 不是三个月前。
      */
     fun diaryBacklog(stale: List<String>, today: String): List<String> =
         stale.filter { it < today }.distinct().sortedDescending()
@@ -93,7 +93,7 @@ internal object BackgroundBackfill {
     fun planDiary(stale: List<String>, today: String): List<String> =
         diaryBacklog(stale, today).take(DIARY_PER_ROUND)
 
-    /** 日记页那行提示出不出: 欠账超过一轮的量, 或者用户暂停了(暂停了总得留个继续的入口) */
+    /** 日记页那行提示出不出: 欠账超过一轮的量, 或者使用者暂停了(暂停了总得留个继续的入口) */
     fun shouldShowHint(backlogDays: Int, paused: Boolean): Boolean =
         paused || backlogDays > HINT_THRESHOLD
 
@@ -117,7 +117,7 @@ internal object BackgroundBackfill {
 
     /**
      * 跑一段补写队列(日记的几天, 或索引的几条), 规矩都在这里, 两边不用各写一份:
-     * 每条开跑时现拿一份配置快照(用户切模型勤, 下一条就跟新配置, 不整批锁定),
+     * 每条开跑时现拿一份配置快照(使用者切模型勤, 下一条就跟新配置, 不整批锁定),
      * 暂停/配置不能用/黑名单/预算用完/配置类错误都立刻停, 临时失败留队列等下轮。
      */
     // 每种停法一个早退; 后台线程兜住一切异常, 一条补写炸了不能带崩归档
@@ -214,7 +214,7 @@ internal class BackfillBudget(val total: Int = BackgroundBackfill.TOTAL_PER_ROUN
 }
 
 /**
- * 配置错误黑名单, 只存指纹不存配置本身。留最近几套: 用户在几套坏配置之间来回切,
+ * 配置错误黑名单, 只存指纹不存配置本身。留最近几套: 使用者在几套坏配置之间来回切,
  * 切回来也不该再撞一次。成功一次就把那套摘掉。
  */
 internal class FingerprintGate(

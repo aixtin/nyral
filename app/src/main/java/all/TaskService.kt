@@ -13,7 +13,7 @@ import androidx.core.app.NotificationCompat
 
 /**
  * 任务执行前台服务: AI 处理任务期间拉起(带常驻通知), 防止进程切后台后被系统回收。
- * 任务开始 -> start(); 任务结束/出错/用户停止 -> stop()。
+ * 任务开始 -> start(); 任务结束/出错/使用者停止 -> stop()。
  * targetSdk 36 / Android 16: 接入 Live Updates(系统胶囊/流体云/超级岛)。
  *
  * Live Updates 关键点(参考官方规范):
@@ -21,11 +21,11 @@ import androidx.core.app.NotificationCompat
  * - TASK 场景用 ProgressStyle(API 36 无 MetricStyle), setProgressIndeterminate(true) 表示持续进行;
  * - 满足前置条件: setOngoing(true) / setContentTitle / 无 RemoteViews / 非 group summary / 非 colorized;
  * - setShortCriticalText(<=7字符) 控制状态栏胶囊文案;
- * - setDeleteIntent 防用户划走通知后 Live Updates 复活;
+ * - setDeleteIntent 防使用者划走通知后 Live Updates 复活;
  * - 通知渠道 importance 不可为 IMPORTANCE_MIN(当前 LOW 满足);
  * - 低版本 Android(<36) 安全降级为普通 ongoing 通知, 不影响现有逻辑。
  *
- * 2026-10-11 扩展: ACTION_TIMER_TASK 定时岗位静默执行分支。
+ * 2026-10-11 扩展: ACTION_TIMER_TASK 任务静默执行分支。
  * TimerWakeReceiver 到点拉起 -> runTimerTask: 复用 LocalEngine.chat 无 UI 链路(与 DebugServer /v1/chat 同源),
  * 回调只落库+审计不碰 UI, 完成后自动停前台服务。
  */
@@ -37,9 +37,9 @@ class TaskService : Service() {
         internal const val NOTIF_ID = 1001
         internal const val NOTIF_DONE_ID = 1005
         // 第五批(2026-11-14): 失败告警独立渠道。完成通知是 IMPORTANCE_LOW(静默不打扰),
-        // 但失败必须能被看见, 所以单独开 DEFAULT 渠道, 用户可单独关掉它而不影响完成通知。
+        // 但失败必须能被看见, 所以单独开 DEFAULT 渠道, 使用者可单独关掉它而不影响完成通知。
         internal const val CHANNEL_ALERT_ID = "task_alert"
-        /** 一次性提醒渠道(2026-12-21): 提醒必须能响, 不能挤在静默的完成通知里, 用户也可单独调它 */
+        /** 一次性提醒渠道(2026-12-21): 提醒必须能响, 不能挤在静默的完成通知里, 使用者也可单独调它 */
         internal const val CHANNEL_REMINDER_ID = "timer_reminder"
         internal const val NOTIF_FAIL_ID = 1006
         /** fix(2026-11-15): 投递被丢弃的提示(固定 id, 不刷屏) */
@@ -47,7 +47,7 @@ class TaskService : Service() {
 
         /**
          * fix(2026-11-13): 定岗任务前台服务看门狗上限(30 分钟)。
-         * 定时岗位要跑完整 AI 链路(联网+工具), 正常 1~3 分钟; 但 LocalEngine.chat 经 chatLock 单飞,
+         * 任务要跑完整 AI 链路(联网+工具), 正常 1~3 分钟; 但 LocalEngine.chat 经 chatLock 单飞,
          * 若主对话长时间不释放锁、或网络请求挂死, 后台线程会一直阻塞, TaskService 前台状态不退出,
          * 直到 dataSync 6 小时配额到期被系统杀进程(2026-11-13 08:00:10 线上崩溃即此路径,
          * 与 08:00 早报闹钟同一秒, 任务被打断)。故超过上限主动收摊, 只丢这一轮, 不连累进程。
@@ -57,7 +57,7 @@ class TaskService : Service() {
         /** 胶囊重试动作(通知 Action 携带, MainActivity.onNewIntent 处理) */
         const val ACTION_RETRY = "io.github.aixtin.nyral.action.RETRY_TASK"
 
-        /** 定时岗位唤醒动作(2026-10-11): TimerWakeReceiver 拉起后静默执行定时任务 */
+        /** 任务唤醒动作(2026-10-11): TimerWakeReceiver 拉起后静默执行定时任务 */
         const val ACTION_TIMER_TASK = "io.github.aixtin.nyral.action.TIMER_TASK"
         const val EXTRA_TASK_ID = "task_id"
         /** 第二批(2026-11-14): 本次投递是否为"错过补跑", 决定提示语与通知标题 */
@@ -85,7 +85,7 @@ class TaskService : Service() {
          * fix(2026-11-14): 灵动岛上岛修复。
          * 服务存活实例: updateStage 必须经由服务自身 startForeground 更新通知。
          * 旧实现用 nm.notify 更新前台服务通知, ColorOS 会把通知按普通通知刷新, promoted 提升态丢失;
-         * 定时任务只在启动时发布一次通知, 所以后台任务能上岛, 而用户聊天在 thinking/tool 阶段更新后就不上岛。
+         * 定时任务只在启动时发布一次通知, 所以后台任务能上岛, 而使用者聊天在 thinking/tool 阶段更新后就不上岛。
          */
         @Volatile internal var instance: TaskService? = null
         /** 最近一次发布的阶段文案: 切后台重新申请提升时复用 */
@@ -181,7 +181,7 @@ class TaskService : Service() {
         }
 
         /**
-         * fix(2026-11-09): 定时岗位唤醒专用启动。
+         * fix(2026-11-09): 任务唤醒专用启动。
          * TimerWakeReceiver 原先直接 startForegroundService, 绕过了 start() 里的 pendingStop=false,
          * 导致上一轮对话在服务未前台化时登记的补停标记残留, 下一次真实闹钟被 onStartCommand 直接自停吞掉
          * (任务不执行、last_run 不变、且因不进 onDone 而不续期, 任务从此静默死亡)。
@@ -218,7 +218,7 @@ class TaskService : Service() {
                 context.stopService(Intent(context, TaskService::class.java))
             }
             // ColorOS/Android16 Live Updates: 通知被提升(promoted)后 stopForeground 不移除,
-            // 必须显式 cancel 兜底, 否则任务已停但"任务执行中"通知残留, 用户误以为取消没生效
+            // 必须显式 cancel 兜底, 否则任务已停但"任务执行中"通知残留, 使用者误以为取消没生效
             try {
                 (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NOTIF_ID)
             } catch (_: Exception) {
@@ -233,7 +233,7 @@ class TaskService : Service() {
          *
          * fix(2026-11-14): 服务存活时一律走 startForeground 更新, 不再用 nm.notify。
          * nm.notify 会把前台服务通知按普通通知重发, ColorOS 上 promoted 提升态随之丢失
-         * (定时任务只在启动时发布一次, 所以不受影响; 用户聊天一更新阶段就不上岛)。
+         * (定时任务只在启动时发布一次, 所以不受影响; 使用者聊天一更新阶段就不上岛)。
          */
         fun updateStage(context: Context, stage: String) {
             try {
@@ -353,7 +353,7 @@ class TaskService : Service() {
          * fix(2026-11-14): 切后台重新申请 Live Updates 提升。
          * 应用在前台时系统会抑制 promoted 请求(前台不需要上岛), 且切后台不会自动重新评估;
          * MainActivity.onStop 时 Activity 已不可见, 此时重发一次通知让系统在后台上下文重新判定,
-         * 用户自己发起的长任务切后台后才有胶囊/流体云。
+         * 使用者自己发起的长任务切后台后才有胶囊/流体云。
          */
         fun repromote(context: Context) {
             val svc = instance ?: return
@@ -374,7 +374,7 @@ class TaskService : Service() {
                 Intent(context, MainActivity::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            // 防用户划走通知后 Live Updates 复活: 划走即触发 receiver 自清理
+            // 防使用者划走通知后 Live Updates 复活: 划走即触发 receiver 自清理
             val deleteIntent = PendingIntent.getBroadcast(
                 context, 0,
                 Intent(context, TaskDismissReceiver::class.java),
@@ -410,7 +410,7 @@ class TaskService : Service() {
                     ).build()
                 )
             } else {
-            // 胶囊交互卡: 取消(广播后台静默停)+重试(拉起主界面重发最后一条用户消息)
+            // 胶囊交互卡: 取消(广播后台静默停)+重试(拉起主界面重发最后一条使用者消息)
             val cancelPI = PendingIntent.getBroadcast(
                 context, 1,
                 Intent(context, TaskControlReceiver::class.java)
@@ -499,7 +499,7 @@ class TaskService : Service() {
         // 若 onCreate 前就被 stop() 请求过则保持 STOPPING, 交给末尾补停分支收摊
         if (state == State.STARTING) state = State.FOREGROUND
         // fix(2026-11-09): 定时唤醒必须优先于 pendingStop 补停处理。
-        // 旧实现先消费 pendingStop 再判断 ACTION_TIMER_TASK, 只要用户做过一次普通对话
+        // 旧实现先消费 pendingStop 再判断 ACTION_TIMER_TASK, 只要使用者做过一次普通对话
         // (对话结束 stop() 时服务已销毁 → fgStarted=false → 登记 pendingStop),
         // 下一次真实闹钟 100% 被自停吞掉: 任务不执行、不续期, UI 仍显示"启用中"。
         // fix(2026-11-14): 定时唤醒必须优先于 pendingStop 补停处理。

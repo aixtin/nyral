@@ -40,7 +40,7 @@ internal fun MainActivity.reconcileVideoBubbles(rv: RecyclerView) {
     Log.d("ReconcileV", "trigger first=$first last=$last lastVis=$lastVis count=${chatRows.size} sScrolling=$sScrolling sBatchLoad=$sBatchLoad players=${sBubblePlayers.size} gate=${ExoGate.INLINE_MAX}")
     // 中心检测区跟随真实 UI 边界: 顶栏底部 → 底栏顶部(标题栏/输入栏锚定),
     // 标题栏多高遮多高、输入栏多高遮多高, 手机/平板/折叠屏/键盘弹起均自适应;
-    // 不再用固定屏幕比例(比例制在平板等大屏会遮掉本可播放区域, 09-19 用户确认改锚定)
+    // 不再用固定屏幕比例(比例制在平板等大屏会遮掉本可播放区域, 09-19 使用者确认改锚定)
     val rvLoc = IntArray(2).also { rv.getLocationInWindow(it) }
     val tLoc = IntArray(2).also { titleBar.getLocationInWindow(it) }
     val iLoc = IntArray(2).also { inputBar.getLocationInWindow(it) }
@@ -120,7 +120,7 @@ internal fun MainActivity.videoLoopBubble(content: String, isUser: Boolean, maxW
     // 关键: 必须 allowGrab=false —— 本气泡已内嵌真实循环播放器, 不需要抓帧缩略图; 若临时取不到缩略图,
     // 绝不触发全屏 ExoPlayer 抓帧(系统取帧失败的转发视频/GIF 转码片走该兜底时, 会在真机全屏闪放视频、
     // 抢占合成层与硬件解码器, 把正在循环播放的气泡渲染顶掉, 表现为 Gif/视频气泡黑块或整体消失, 即本故障根因)
-    // 统一横向卡片(用户确认): 宽度撑满可用宽(userMaxW), 高度按 16:9 封顶 maxH,
+    // 统一横向卡片(使用者确认): 宽度撑满可用宽(userMaxW), 高度按 16:9 封顶 maxH,
     // PlayerView ZOOM 等比填满裁掉溢出 —— 横屏 16:9 零裁剪完整显示; 竖屏/方形只露中间段,
     // 点击气泡进全屏弹窗看完整视频。此前切换会话后撑满屏是缩略图缓存返回已回收完整帧的
     // 偶然副作用, 现已固化为有意设计, 切不切换会话观感相同。
@@ -137,7 +137,7 @@ internal fun MainActivity.videoLoopBubble(content: String, isUser: Boolean, maxW
     // QQ 式滚动暂停: 滑动中不创建播放器, 走缩略图降级(vtb 分支); 滚动停止 notify 刷新后重建自动播放
     if (sScrolling) return null
     // 批量加载窗口: 切会话/重启全量重建提交后首帧布局完成前不创建播放器, 全部走缩略图,
-    // 避免"大量视频行同一帧同步 inflate+prepare 硬解码"整屏闪烁卡顿(09-19 用户反馈首屏闪烁);
+    // 避免"大量视频行同一帧同步 inflate+prepare 硬解码"整屏闪烁卡顿(09-19 使用者反馈首屏闪烁);
     // 布局稳定后由 buildRowsFromMessages 主动释放标志并对账补建, 静止首屏也能自动播放
     if (sBatchLoad) return null
     // 全局解码器硬上限(内嵌2 + 弹窗/抓帧1): 弹窗预览/抓帧占满时也拒绝创建, 不因绕过气泡名额堆积 OOM

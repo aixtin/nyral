@@ -7,15 +7,15 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
- * Termux 的 root 桥(2026-12-21)。用户给了 root, 这条路就该用上。
+ * Termux 的 root 桥(2026-12-21)。使用者给了 root, 这条路就该用上。
  *
  * 起因很实际: 一台机器上 allow-external-apps 没开, 官方通道超时, 模型自己用 root
- * 钻进 Termux 的挂载命名空间把 Python 借出来了。用户都把 root 交给 Nyral 了,
+ * 钻进 Termux 的挂载命名空间把 Python 借出来了。使用者都把 root 交给 Nyral 了,
  * 这条路不该堵, 该转正——但转正要比模型临场发挥讲究:
  *
  *  1. 身份降回去。进命名空间之后降回 Termux 应用自己的 UID 再执行, 不然脚本写出
  *     的缓存和文件属主全是 root, 时间长了会硌住人家自己的包管理。降不下去就不跑,
- *     降级官方正门, 绝不悄悄以 root 身份跑用户的 Termux。
+ *     降级官方正门, 绝不悄悄以 root 身份跑使用者的 Termux。
  *  2. 先预检再执行。bash 在不在、降身份通不通、命名空间进不进得去, 全在脚本
  *     真正开跑之前测完。预检失败时脚本一次都没跑过, 降级官方通道才是安全的;
  *     要是跑到一半失败再重跑, 装包这类活儿就会干两遍。
@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit
  *
  * 这条路顺带绕开了官方通道的几个前置条件: RUN_COMMAND 授权、allow-external-apps、
  * 前台限制、Google Play 版没接口——root 眼里这些都不存在。没「所有文件访问」时
- * 日志靠 su 读, 所以那一步也不用用户去开。审批门禁和黑名单在外层, 一样都不少;
+ * 日志靠 su 读, 所以那一步也不用使用者去开。审批门禁和黑名单在外层, 一样都不少;
  * 确认框会写明是用 root 借的 Termux 环境。
  *
  * 真机验收撞出两个坑, 都已修掉: 普通 su 继承 Nyral 的
@@ -109,12 +109,12 @@ object TermuxRoot {
             ProbeState.NO_ANSWER ->
                 // 没探明就别下结论: 脚本一次都没跑过, 降级官方正门, 那边探得明明白白
                 return Outcome(null, "[root 桥这次没探明: su 没答话, 或者这台机器的 su 不认全局视图、看不见别家应用的数据, " +
-                    "分不清是真没有还是看不见。这次改走官方通道, 别跟用户说 Termux 没初始化]\n")
+                    "分不清是真没有还是看不见。这次改走官方通道, 别跟使用者说 Termux 没初始化]\n")
             ProbeState.NOT_INITIALIZED ->
                 // 全局视图里明确查不到 bash: 装了但从没打开过, bootstrap 还没解压, root 也变不出来
                 return Outcome(
                     "[Termux 还没初始化] Termux 装着, 但它从没被打开过, 自己的 Linux 环境还没解压出来, 命令没执行。" +
-                        "请用户手动打开一次 Termux, 等它把环境装完(第一次打开要等一会儿, 出现命令提示符就是好了), " +
+                        "请使用者手动打开一次 Termux, 等它把环境装完(第一次打开要等一会儿, 出现命令提示符就是好了), " +
                         "然后跟你说一声, 你再接着干。他不想折腾的话, 这活儿先用默认后端凑合。不要反复重试。"
                 )
             ProbeState.DROP_FAILED ->
@@ -203,7 +203,7 @@ object TermuxRoot {
             if (!dir.deleteRecursively() && dir.exists()) rootExec("rm -rf '${dir.absolutePath}'", 5000)
             val t = text + launchNote + if (staged)
                 "\n[这次 Termux 的身份够不着共享目录 Download/Nyral_work, 脚本是中转进它的 tmp 跑的, 工作目录在它的 HOME; " +
-                    "要往共享目录写文件的话, 先请用户打开一次 Termux 再来]" else ""
+                    "要往共享目录写文件的话, 先请使用者打开一次 Termux 再来]" else ""
             return Outcome(if (timeoutMsRaw > TermuxShell.MAX_TIMEOUT_MS)
                 t + "\n[timeout_ms 请求 ${timeoutMsRaw}ms, 已按 600s 上限执行]" else t)
         }
@@ -229,7 +229,7 @@ object TermuxRoot {
             "cancel" -> {
                 stop()
                 val out = TermuxShell.stripMarker(readLog().orEmpty(), id)
-                finish("[Termux/root] 已停止(用户中断, 进程组已终止)" +
+                finish("[Termux/root] 已停止(使用者中断, 进程组已终止)" +
                     if (out.isBlank()) "" else "\n[中断前输出]\n${TermuxShell.cap(out)}")
             }
             "timeout" -> {
@@ -252,7 +252,7 @@ object TermuxRoot {
                 try { proc.destroyForcibly() } catch (_: Exception) {}
                 finish("[Termux/root] 命令递进去了, ${NO_ANSWER_MS / 1000} 秒没见日志, 已请求终止。" +
                     "预检当时是通的(bash 在、身份降得下去), 所以多半是 Termux 的环境本身有问题, 比如它自己的文件被动过。" +
-                    "请用户手动打开一次 Termux 看看它自己能不能正常用, 能用你再试; 脚本可能已经跑过一部分了, 别不问就原样重跑。")
+                    "请使用者手动打开一次 Termux 看看它自己能不能正常用, 能用你再试; 脚本可能已经跑过一部分了, 别不问就原样重跑。")
             }
         }
     }

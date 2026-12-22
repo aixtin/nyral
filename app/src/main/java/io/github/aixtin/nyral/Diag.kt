@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * 全局诊断日志(2026-12-12)。
  *
- * 背景: 用户反馈"卡住"时需要切到别的 App 说明情况, 而切走那一刻现场就变了, 无法保留。
+ * 背景: 使用者反馈"卡住"时需要切到别的 App 说明情况, 而切走那一刻现场就变了, 无法保留。
  * 因此需要一份**事后可查**的证据: 全量、常驻、落盘、不依赖 adb 是否连着。
  *
  * 做法(框架级, 不是逐功能埋点):
@@ -394,7 +394,7 @@ object Diag {
     }
 
     /**
-     * 5s 心跳: 堆 / 线程数 / 当前页面。用户"卡住"后回看时, 即便没有任何报错,
+     * 5s 心跳: 堆 / 线程数 / 当前页面。使用者"卡住"后回看时, 即便没有任何报错,
      * 也能确认卡住期间进程是否还活着、内存是否异常、页面有没有被切走。
      */
     private fun heartbeatLoop() {
@@ -487,7 +487,7 @@ object Diag {
 
     private fun resolveDir(context: Context): File {
         val candidates = ArrayList<File>()
-        // 已授予"所有文件访问权限"时直接写公共目录: adb pull 最省事, 用户自己也能用文件管理器取
+        // 已授予"所有文件访问权限"时直接写公共目录: adb pull 最省事, 使用者自己也能用文件管理器取
         if (runCatching { Environment.isExternalStorageManager() }.getOrDefault(false)) {
             candidates.add(File("/sdcard/Nyral/logs/app"))
         }

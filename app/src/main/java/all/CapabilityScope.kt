@@ -10,7 +10,7 @@ package io.github.aixtin.nyral
  *               **App 内模型在任何域下都不可见**, 模型没有提权通道(见 ToolExecutor 的 MODEL_FORBIDDEN_SECURITY_KEYS)。
  *
  * 域状态不落盘、不进记忆、不随会话持久化: 进程重启回默认; 由会话类型推导(体检会话 = READONLY)。
- * 降级自动(进体检会话即只读), 升级由用户离开该会话自然完成, 模型无法自行把域抬高。
+ * 降级自动(进体检会话即只读), 升级由使用者离开该会话自然完成, 模型无法自行把域抬高。
  */
 object CapabilityScope {
     const val ZONE_READONLY = 0

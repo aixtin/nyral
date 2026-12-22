@@ -50,9 +50,9 @@
     <string name="dialog_ok">确定</string>
     <string name="dialog_cancel">取消</string>
     <string name="ask_user_title">AI 需要确认</string>
-    <string name="ask_user_pick">用户选择: %1$s</string>
-    <string name="ask_user_typed">用户输入: %1$s</string>
-    <string name="ask_user_cancel">用户取消(未选择)</string>
+    <string name="ask_user_pick">使用者选择: %1$s</string>
+    <string name="ask_user_typed">使用者输入: %1$s</string>
+    <string name="ask_user_cancel">使用者取消(未选择)</string>
     <string name="ask_user_custom_hint">输入其他内容…</string>
     <string name="ask_user_submit">提交</string>
     <string name="ask_user_empty">请输入内容</string>
@@ -272,7 +272,7 @@
     <string name="persona_hint_ai_persona_sub">已预填内置默认人设, 直接修改即可覆盖 · 清空保存则恢复默认 · 最多 2000 字</string>
     <string name="persona_toast_saved">AI 人设与名字已保存</string>
     <string name="persona_change_ai">更换 AI 头像</string>
-    <string name="persona_change_user">更换用户头像</string>
+    <string name="persona_change_user">更换使用者头像</string>
     <string name="persona_current_custom">当前为自定义头像</string>
     <string name="persona_current_default">当前为默认文字头像</string>
     <string name="persona_pick_album">从相册选择图片</string>
@@ -377,7 +377,7 @@
     <string name="perm_25">系统级提权：就地执行 Shell 脚本、读取系统文件等高级操作</string>
     <string name="perm_26">检测中…</string>
     <string name="perm_27">本机未授予 Root 权限。请在系统的 Root 授权工具（如 KernelSU / Magisk）中为本应用授权；App 不会跳转具体授权软件。</string>
-    <!-- 定时岗位硬前提(2026-11-14): 之前权限页只有通知/麦克风/悬浮窗/文件/安装/Root, 真正决定任务能否跑的四项全缺 -->
+    <!-- 任务硬前提(2026-11-14): 之前权限页只有通知/麦克风/悬浮窗/文件/安装/Root, 真正决定任务能否跑的四项全缺 -->
     <string name="perm_28">电池优化</string>
     <string name="perm_29">不受电池优化限制，后台任务才不被限流</string>
     <string name="perm_30">精确闹钟</string>
@@ -696,10 +696,10 @@
     <string name="perm_drawer_promoted_go">去开启上岛</string>
     <string name="ts_action_cancel">取消</string>
     <string name="ts_action_retry">重试</string>
-    <string name="tk_channel_name">定时岗位</string>
-    <string name="tk_channel_desc">定时岗位运行期间的常驻通知，防止进程被系统回收</string>
-    <string name="tk_running">定时岗位运行中</string>
-    <string name="tk_content">AI 定时岗位已开启，后台静默执行中，点此管理任务</string>
+    <string name="tk_channel_name">任务</string>
+    <string name="tk_channel_desc">任务运行期间的常驻通知，防止进程被系统回收</string>
+    <string name="tk_running">任务运行中</string>
+    <string name="tk_content">AI 任务已开启，后台静默执行中，点此管理任务</string>
     <!-- 聊天背景 -->
     <!-- 侧栏 -->
     <string name="mui_new_chat">新会话</string>
@@ -713,7 +713,7 @@
 
 
     <!-- 协议全文 -->
-    <string name="agr_disclaimer" formatted="false">本应用为个人开发者提供的安卓智能体工具，仅用于学习、研究、技术交流，不构成任何正式产品承诺。\n\n一、无担保声明\n\n本应用按&quot;现状&quot;提供，作者不作任何明示或默示担保，包括但不限于适销性、特定用途适用性、不侵犯第三方权利、运行稳定、数据完整无损。因使用本应用产生的任何直接或间接损失，作者不承担责任。\n\n二、数据与 API 披露（重要）\n\n1. 本应用不内置任何本地大语言模型，对话均由你自行配置的第三方 AI 服务商 API（如 OpenAI 兼容接口）完成。应用另有一个仅用于记忆检索的小型嵌入模型（bge-small-zh，ONNX），首次启动时从作者的 Gitee 发布页下载（GitHub 为备用源）并校验签名，向量化全程在本机运行，文本不会因生成向量而外发。\n\n2. 你在对话中提交的内容、附带的上下文（如记忆检索结果、工具调用参数、文件内容片段）将通过网络请求发送至你所配置的模型服务商服务器处理，数据并不只停留在本地设备。\n\n3. 上述数据的处理、存储与合规遵循该服务商自身的服务条款与隐私政策，与作者无关；请在配置 API 前阅读并确认服务商相关协议。\n\n4. 涉及文件内容、SSH 远程信息、个人隐私、账号凭据等敏感数据，请在发送前充分知悉其必然经过你指定的模型通道，谨慎选择模型与配置。\n\n三、远程与系统操作风险\n\n本应用可能包含 SSH 远程连接、文件读写、系统调试（root/adb）等能力，此类操作可能对设备、远程服务器或其上数据造成不可预期的后果（包括但不限于数据丢失、服务中断、设备异常）。所有远程与系统级操作后果由操作者自行承担，请自行评估风险并做好备份。\n\n下面几样是这个版本新长出来的能力，单独说清，免得笼统一句糊过去：\n\n1. root 命令带全局视野。手机给了本应用 root 时，root 命令能在全系统的视图里运行，看得见其他应用的数据目录和共享存储，不再只是本应用自己那一间屋子。确认框会在最前面写明这一条能看全系统。\n\n2. 经你同意现装 Termux。本应用不内置 Linux 环境；你明确同意并在确认框批准后，它可以下载官方 Termux（校验哈希和签名）、安装或递给系统安装器，再在里面装 Python 等软件包、运行模型写的脚本。Termux 和它里面的包是第三方软件，装什么、跑什么仍要过本应用的确认框，但它们本身的缺陷、安全更新和许可不归本应用管。\n\n3. 后台进程和巡逻清理。登记过的后台任务会在你关掉聊天后继续跑，到租约或持续烧满 CPU 又没有产出时，巡逻会停掉它并通知你；命令正常返回时，它自己带出来的残留进程也会被清掉。巡逻只管本应用带出来的进程，你自己在 Termux 里跑的东西它不碰；但它也不是万能的——清掉环境标记再脱钩的进程、以及在 Termux 里升到 root 的进程，本应用没 root 时可能看不见，更停不掉。\n\n4. 一次性提醒和定时任务预授权。定时任务到点时没人值守，所以危险工具只能用你创建任务时逐项勾过的那些，门禁档位和聊天里的确认票据都替不了这份授权；能证明只读的 SSH 查询是唯一例外。一次性提醒响完自动删除，错过的会补响并标明迟到，但系统省电策略、关机和权限被收回都可能让它迟到甚至不响，别拿它当唯一的闹钟。\n\n这几样共用同一条规矩：门禁弹出来、风险在确认框里说清，你点了确认，这条命令的后果就由你负责。模型生成的命令可能出错、可能理解错你的意思，危险命令拦截和脚本文件扫描能挡住日常形态，但挡不全；确认框是最后一道关，看不懂或者拿不准时，拒绝永远是安全的选项。\n\n四、责任边界\n\n作者不对第三方服务商和第三方软件（包括 Termux 及其软件包、镜像站、模型与搜索服务）的可用性、安全性、合规性作任何担保，不对网络、模型输出内容、第三方服务故障引发的损失负责；用户违反法律法规、服务商条款或他人权利导致的后果，由用户自行承担。\n\n五、变更\n\n作者保留随时修改本声明的权利，修改后自更新之日起适用；继续使用本应用即视为接受最新版本。</string>
+    <string name="agr_disclaimer" formatted="false">本应用为个人开发者提供的安卓智能体工具，仅用于学习、研究、技术交流，不构成任何正式产品承诺。\n\n一、无担保声明\n\n本应用按&quot;现状&quot;提供，作者不作任何明示或默示担保，包括但不限于适销性、特定用途适用性、不侵犯第三方权利、运行稳定、数据完整无损。因使用本应用产生的任何直接或间接损失，作者不承担责任。\n\n二、数据与 API 披露（重要）\n\n1. 本应用不内置任何本地大语言模型，对话均由你自行配置的第三方 AI 服务商 API（如 OpenAI 兼容接口）完成。应用另有一个仅用于记忆检索的小型嵌入模型（bge-small-zh，ONNX），首次启动时从作者的 Gitee 发布页下载（GitHub 为备用源）并校验签名，向量化全程在本机运行，文本不会因生成向量而外发。\n\n2. 你在对话中提交的内容、附带的上下文（如记忆检索结果、工具调用参数、文件内容片段）将通过网络请求发送至你所配置的模型服务商服务器处理，数据并不只停留在本地设备。\n\n3. 上述数据的处理、存储与合规遵循该服务商自身的服务条款与隐私政策，与作者无关；请在配置 API 前阅读并确认服务商相关协议。\n\n4. 涉及文件内容、SSH 远程信息、个人隐私、账号凭据等敏感数据，请在发送前充分知悉其必然经过你指定的模型通道，谨慎选择模型与配置。\n\n三、远程与系统操作风险\n\n本应用可能包含 SSH 远程连接、文件读写、系统调试（root/adb）等能力，此类操作可能对设备、远程服务器或其上数据造成不可预期的后果（包括但不限于数据丢失、服务中断、设备异常）。所有远程与系统级操作后果由操作者自行承担，请自行评估风险并做好备份。\n\n下面几样是这个版本新长出来的能力，单独说清，免得笼统一句糊过去：\n\n1. root 命令带全局视野。手机给了本应用 root 时，root 命令能在全系统的视图里运行，看得见其他应用的数据目录和共享存储，不再只是本应用自己那一间屋子。确认框会在最前面写明这一条能看全系统。\n\n2. 经你同意现装 Termux。本应用不内置 Linux 环境；你明确同意并在确认框批准后，它可以下载官方 Termux（校验哈希和签名）、安装或递给系统安装器，再在里面装 Python 等软件包、运行模型写的脚本。Termux 和它里面的包是第三方软件，装什么、跑什么仍要过本应用的确认框，但它们本身的缺陷、安全更新和许可不归本应用管。\n\n3. 后台进程和巡逻清理。登记过的后台任务会在你关掉聊天后继续跑，到租约或持续烧满 CPU 又没有产出时，巡逻会停掉它并通知你；命令正常返回时，它自己带出来的残留进程也会被清掉。巡逻只管本应用带出来的进程，你自己在 Termux 里跑的东西它不碰；但它也不是万能的——清掉环境标记再脱钩的进程、以及在 Termux 里升到 root 的进程，本应用没 root 时可能看不见，更停不掉。\n\n4. 一次性提醒和定时任务预授权。定时任务到点时没人值守，所以危险工具只能用你创建任务时逐项勾过的那些，门禁档位和聊天里的确认票据都替不了这份授权；能证明只读的 SSH 查询是唯一例外。一次性提醒响完自动删除，错过的会补响并标明迟到，但系统省电策略、关机和权限被收回都可能让它迟到甚至不响，别拿它当唯一的闹钟。\n\n这几样共用同一条规矩：门禁弹出来、风险在确认框里说清，你点了确认，这条命令的后果就由你负责。模型生成的命令可能出错、可能理解错你的意思，危险命令拦截和脚本文件扫描能挡住日常形态，但挡不全；确认框是最后一道关，看不懂或者拿不准时，拒绝永远是安全的选项。\n\n四、责任边界\n\n作者不对第三方服务商和第三方软件（包括 Termux 及其软件包、镜像站、模型与搜索服务）的可用性、安全性、合规性作任何担保，不对网络、模型输出内容、第三方服务故障引发的损失负责；使用者违反法律法规、服务商条款或他人权利导致的后果，由使用者自行承担。\n\n五、变更\n\n作者保留随时修改本声明的权利，修改后自更新之日起适用；继续使用本应用即视为接受最新版本。</string>
     <string name="agr_privacy" formatted="false">本应用遵循&quot;最小收集&quot;原则：不建立账号体系，不收集你的身份信息，使用记录默认仅保存在你自己的设备上。以下是全部对外传输与本机保存内容，如实列出，不作省略。\n\n一、数据收集\n\n1. 作者不收集你的身份信息，也不建立用户档案。\n\n2. 本应用集成友盟+SDK（运营方：友盟同欣（北京）科技有限公司），用于应用运营统计分析、崩溃与性能监测、消息推送。该 SDK 在你同意本政策后初始化（可在 外观设置 → 快捷开关 → 友盟统计与推送 中关闭，关闭后下次启动不再初始化），采集设备标识（OAID、Android ID 等，取决于系统版本与授权情况）、设备与应用版本信息、网络状态。本应用未申请电话、短信权限，因此不采集 IMEI、IMSI、ICCID。友盟 SDK 的数据处理规则见：https://www.umeng.com/page/policy 。\n\n3. 应用内登录态、配置、记忆、知识库等内容均由你自行管理与操作。\n\n二、数据去向（重要）\n\n1. 你配置并启用的模型 API：对话内容与附带上下文（记忆检索结果、工具调用参数、附件内容片段）经网络发送至你所配置的第三方模型服务商，处理规则以其隐私政策为准。\n\n2. 联网搜索与网页抓取：搜索关键词会直接提交给你所选的搜索引擎（内置百度、必应、谷歌、搜狗、神马、知乎），抓取时直接请求目标网站，规则与普通浏览器一致；你自己填了 Tavily Key 时，搜索会优先把关键词发给 api.tavily.com。官方语音朗读会把要念的文本发给你配置的同源模型服务商，系统语音则在本机合成。\n\n3. 更新检查与资源下载：访问 GitHub、Gitee 的仓库接口；记忆检索用的嵌入模型（bge-small-zh）从作者的 Gitee 发布页分片下载，GitHub 为备用源。\n\n4. 生图等你主动调用的能力：提示词与生成参数发送给你在 设置 → AI 生成 里自行添加的生图厂商（应用可按接口地址自动识别智谱、火山方舟、腾讯混元、通义万相与 OpenAI 兼容接口的协议，厂商与 Key 均由你填写）；MCP、SSH、调试服务仅连接你自行配置的地址，调试服务默认关闭。\n\n5. Termux（只有你明确同意后才会碰）：本应用不内置、不分发 Termux，也不会在后台偷偷联系它的服务器。你在聊天里同意现装、并在确认框里再批准一次之后，应用才会先测三个安装包来源谁快——f-droid.org、mirrors.tuna.tsinghua.edu.cn、mirror.nju.edu.cn，三处是同一份官方安装包——再从最快的那处下载，校验大小、哈希和签名证书都对得上才安装或递给系统安装器。配包管理源、以及装包前发现当前源明显慢时，应用还会测六个软件包来源的速度：packages.termux.dev、packages-cf.termux.dev、mirrors.tuna.tsinghua.edu.cn、mirrors.nju.edu.cn、mirrors.ustc.edu.cn、mirrors.bfsu.edu.cn。探速就是向每个来源要一个文件的前 512KB，不带账号、聊天内容或设备标识；但跟任何下载一样，对方服务器能看见你的 IP 地址、时间和请求了哪个文件。之后在 Termux 里装包是 Termux 自己的包管理器在联网，它会向它当前配置的来源请求具体的包，那个来源因此知道装了什么。换下载源要你点确认才切，静默定时任务既不能现装 Termux，也不能换源。\n\n6. 作者服务器（atin.asia/crash）：仅接收下列三类匿名技术数据，不含聊天内容与身份信息。\n\n（1）崩溃、无响应或异常退出日志：设备型号、系统版本、崩溃堆栈、最近 40 条运行日志、随机安装 ID；日志在上传前会打码邮箱、用户名@主机、URL 参数值与绝对路径。\n\n（2）定时任务对账事件：只报粗粒度结论——本机任务编号、任务是每天重复还是一次性、延迟落在哪个量级、失败原因枚举、设备型号、系统版本和事件时间。任务名、具体日期和时刻、任务目标与运行结果都不发；旧版本写下、升级时还没发完的队列事件，发送前也会先把这几样摘掉。\n\n（3）你主动提交的意见反馈：建议正文（最多 500 字）、版本号、系统版本、时间与随机安装 ID。\n\n除上述通道外，本应用不向任何其他第三方传输你的数据。\n\n三、本地存储内容\n\n1. 聊天记录、记忆库、知识库、定时任务及其运行记录。\n\n2. 你添加的附件与工作目录文件。\n\n3. 模型、SSH 等连接配置（含你自行填写的地址、令牌、密钥）。\n\n4. 应用运行日志与崩溃日志。\n\n5. 本应用申请联网、麦克风（语音输入）、相机（你主动拍照）、通知、悬浮窗、安装应用（安装你选择的 APK，以及你同意后把校验过的 Termux 安装包递给系统安装器）、文件管理权限，均只用于对应功能。应用还声明了 Termux 的 RUN_COMMAND 权限（com.termux.permission.RUN_COMMAND）：只有你装了 Termux、亲自授权并打开它的外部调用开关之后，应用才能把你批准过的命令递给它；没装或没授权时这个权限什么也做不了。\n\n四、上报开关与保留期\n\n1. 崩溃与诊断上报：第二章第 6 款的崩溃日志与定时任务对账事件由同一开关控制，默认开启，可在 外观设置 → 快捷开关 → 崩溃与诊断上报 中关闭；关闭后不再上传，日志仅留在本机私有目录。\n\n2. 上述数据在作者服务器上最多保留 30 天，到期自动删除，并设有每日与总量配额以防滥用。\n\n3. 作者仅将其用于故障定位与功能修复，不出售、不共享、不用于用户画像。\n\n请妥善保管含敏感信息的配置数据；卸载应用或清除应用数据即可删除上述本地内容。Termux 是独立应用，卸载本应用不会删掉它、它里面装的包和文件，要删请单独卸载 Termux。</string>
     <!-- 主题名 -->
     <string name="theme_default">默认</string>
@@ -773,7 +773,7 @@
     <string name="guide_model_placeholder">填好 Key 后自动选最优模型</string>
     <string name="guide_replace_model">替换</string>
     <string name="guide_pick_one_model">选择模型</string>
-    <!-- 定时岗位保活指引(2026-11-12) -->
+    <!-- 任务保活指引(2026-11-12) -->
     <string name="perm_45">在弹出的通知设置页里，把「锁屏通知」开关打开。</string>
     <string name="perm_46">在弹出的通知设置页里，把「横幅通知」开关打开。</string>
     <string name="perm_47">基础权限</string>
@@ -857,10 +857,10 @@
     <string name="timer_delete_scope">\n\n任务专属会话一并清理, 授权范围=任务生命周期。</string>
     <string name="timer_delete_title">删除岗位</string>
     <string name="btn_delete">删除</string>
-    <string name="timer_title">定时岗位</string>
+    <string name="timer_title">任务</string>
     <string name="cd_run_report">运行报告</string>
     <string name="cd_new_task">新建岗位</string>
-    <string name="timer_empty_list">还没有定时岗位\n点右下角「＋」创建第一个</string>
+    <string name="timer_empty_list">还没有任务\n点右下角「＋」创建第一个</string>
     <string name="timer_next">下次 %1$s</string>
     <string name="timer_disabled">已停用</string>
     <string name="timer_last">上次 %1$s</string>
@@ -886,7 +886,7 @@
     <string name="timer_saved">已保存</string>
     <string name="timer_perm_check">权限与授权检查</string>
     <string name="timer_checking">正在检查…</string>
-    <string name="timer_empty_short">还没有定时岗位</string>
+    <string name="timer_empty_short">还没有任务</string>
     <string name="timer_go_create">去创建岗位</string>
     <string name="timer_deleted_task">已删除的岗位</string>
     <string name="timer_perm_ok">已就绪 · %1$d 项需手动确认</string>
@@ -983,7 +983,7 @@
     <string name="fa_ai_badge">AI产物</string>
     <string name="fa_batch">批量删除</string>
     <string name="fa_ai_delete">AI 删除</string>
-    <string name="fa_user_delete">用户删除</string>
+    <string name="fa_user_delete">使用者删除</string>
     <string name="fa_stored_as">\n落库名: %1$s</string>
     <string name="av_save">保存</string>
     <string name="av_too_large_share">文件过大，请用分享</string>
@@ -1263,10 +1263,10 @@
     <string name="notif_timer_done">定时任务完成：%1$s</string>
     <string name="notif_catchup_failed">补跑失败：%1$s</string>
     <string name="notif_timer_failed">定时任务失败：%1$s</string>
-    <string name="notif_failed_hint">  （点击检查定时岗位体检）</string>
-    <string name="notif_failed_hint_long">\n\n点击进入定时岗位体检，检查精确闹钟、自启动、电池优化等前置条件。</string>
+    <string name="notif_failed_hint">  （点击检查任务体检）</string>
+    <string name="notif_failed_hint_long">\n\n点击进入任务体检，检查精确闹钟、自启动、电池优化等前置条件。</string>
     <string name="notif_channel_alert">定时任务失败告警</string>
-    <string name="notif_channel_alert_desc">定时任务执行失败时提醒，点击可直达定时岗位体检页排查</string>
+    <string name="notif_channel_alert_desc">定时任务执行失败时提醒，点击可直达任务体检页排查</string>
     <string name="notif_channel_reminder">一次性提醒</string>
     <string name="notif_channel_reminder_desc">你让她在某个时刻提醒的事，到点响一次</string>
     <string name="notif_bg_patrol">后台巡逻</string>

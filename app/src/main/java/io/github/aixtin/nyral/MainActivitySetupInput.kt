@@ -178,7 +178,7 @@ internal fun MainActivity.setupBodyAndInputArea() {
         addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-            // 曾在此把 \n\n 归一为单个 \n 兜底"输入法双行"——但会吞掉用户刻意连续换行/空行分段，
+            // 曾在此把 \n\n 归一为单个 \n 兜底"输入法双行"——但会吞掉使用者刻意连续换行/空行分段，
             // 导致回车只能换一行; 现 MULTI_LINE 输入类型 + Enter 深度拦截已防双行, 删除归一以支持自由多行
             override fun afterTextChanged(s: Editable?) {
                 val n = s?.count { it == '\n' } ?: 0
