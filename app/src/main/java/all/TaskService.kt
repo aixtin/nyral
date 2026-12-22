@@ -457,6 +457,12 @@ class TaskService : Service() {
                 val ps = NotificationCompat.ProgressStyle()
                 if (pct in 0..100) {
                     ps.setProgressIndeterminate(false)
+                    // ProgressStyle 必须给分段定义总长, 只 setProgress 不给段,
+                    // 系统不知道满格是多少, 大胶囊的条一直整条亮着不动(2026-12-22 真机)
+                    ps.setProgressSegments(
+                        listOf(NotificationCompat.ProgressStyle.Segment(100))
+                    )
+                    ps.setStyledByProgress(true)
                     ps.setProgress(pct)
                 } else {
                     ps.setProgressIndeterminate(true)
