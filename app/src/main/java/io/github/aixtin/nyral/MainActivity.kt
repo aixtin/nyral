@@ -584,6 +584,11 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
 
     override fun onResume() {
         super.onResume()
+        // 门禁抽屉回前台重同步(2026-12-22): 后台期间新门禁/动画竞态可能让抽屉缺席,
+        // 岛上却显示待确认; 回来按队列快照重弹, 保证有待确认必有抽屉
+        if (::chatRec.isInitialized) {
+            chatRec.post { syncSecurityRows(SecurityUi.snapshot()) }
+        }
         // 回前台热检测: 距上次检查超 6 小时才真请求, 并启动前台轮询覆长时间驻留不切后台的场景
         UpdateChecker.startForegroundPolling(this)
         // 首启权限引导: 从特殊权限设置页返回后推进到下一项
