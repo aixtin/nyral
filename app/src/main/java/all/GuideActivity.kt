@@ -1,8 +1,6 @@
 package io.github.aixtin.nyral
 
 import android.app.Activity
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -13,11 +11,13 @@ import android.widget.TextView
 import android.widget.Toast
 
 /**
- * 首启引导页（配置向导版）：
- * Step0 亮点介绍 + 聊天/Agent 模式双卡 + 协议同意区；
- * Step1 选择模型服务商（独立一屏，顶部标题栏返回；复用 ApiConfig 预设三家 + 自定义入口）；
- * Step2 填写 API Key（? 说明首次默认展开、官网跳转、测试连接），完成或稍后配置后进入权限页。
- * 老用户（已看过引导）直接透传进主界面。
+ * 首启引导页（2026-12-22 改版，三步）：
+ * Step0 欢迎（名片头 + 三条亮点 + 猫娘一句话 + 协议合订本勾选）；
+ * Step1 选择模型服务商（复用 ApiConfig 预设三家 + 自定义入口）；
+ * Step2 填写 API Key（说明、官网跳转、测试连接），完成或稍后配置直接进 App。
+ * 权限屏已删除：权限改到干活时再要（定时任务首次创建检查单、慢放球开关、
+ * 文件工具返回值点名）。模式选择已删除：默认全宽皮肤，进 App 在外观里换。
+ * 老用户（已看过引导）直接透传进主界面，不重新引导。
  */
 class GuideActivity : Activity() {
 
@@ -46,25 +46,6 @@ class GuideActivity : Activity() {
     // 顶部 Tab 栏引用
     internal val tabBars = mutableListOf<View>()
 
-    // Step3 完成与设置: 权限列表 + 模式选择引用
-    internal var listBox: LinearLayout? = null
-    /** Step3 总进度: 摘要文字 + 细进度条(2026-11-30 引导页改版) */
-    internal var permSummary: TextView? = null
-    internal var permProgressBar: LinearLayout? = null
-    /** 折叠的分组(默认收起"高级与扩展": 12 项平铺太长, 常用项不该被淹没) */
-    internal val collapsedGroups = mutableSetOf(PermSpec.GROUP_ADV)
-    /** root 授权状态: -1=检测中/未知, 0=未授权, 1=已授权(首帧取进程缓存, 后台重探) */
-    internal var rootGranted = when (RootCheck.cachedGranted()) {
-        true -> 1
-        false -> 0
-        else -> -1
-    }
-    /** 设备是否具备 root 环境: 仅后台探测, 主线程读缓存(避免列表首帧卡在 su 子进程) */
-    internal var deviceRooted = RootCheck.cachedRooted() ?: false
-    /** 本次进程内是否已用 root 自动补齐过自身权限(仅一次, 幂等) */
-    @Volatile internal var rootAutoGranted = false
-    /** 进入 Step3(完成与设置) 前所在的步骤: 返回按钮按来源回跳 */
-    internal var step3SourceStep = 2
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -111,19 +92,19 @@ class GuideActivity : Activity() {
         }
         rootContent = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), 0, dp(24), dp(20))
+            setPadding(dp(28), 0, dp(28), dp(20))
         }
         scrollView = ScrollView(this).apply {
             addView(rootContent)
             isFillViewport = true
             clipToPadding = false
         }
-        // 底部固定操作栏：每步主按钮（开始授权/下一步/完成）始终可见，不随内容滚动，
+        // 底部固定操作栏：每步主按钮（开始/下一步/完成）始终可见，不随内容滚动，
         // 矮屏机型无需滑动即可操作，实现不同屏幕高度自适应
         bottomBar = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Ui.SURFACE)
-            setPadding(dp(24), dp(10), dp(24), dp(10))
+            setBackgroundColor(Ui.BG)
+            setPadding(dp(28), dp(10), dp(28), dp(14))
         }
         root.addView(buildTabBar(), ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(scrollView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
@@ -132,22 +113,6 @@ class GuideActivity : Activity() {
         showStep(0)
     }
 
-    override fun onResume() {
-        super.onResume()
-        if (step == 3) {
-            refreshPerms()
-            probeRoot()
-        }
-    }
-
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (step != 3) return
-        refreshPerms()
-        if (grantResults.any { it != PackageManager.PERMISSION_GRANTED }) {
-            Toast.makeText(this, getString(R.string.perm_04), Toast.LENGTH_LONG).show()
-        }
-    }
 
     companion object {
         const val REQ_RUNTIME = 2001
