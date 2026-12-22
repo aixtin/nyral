@@ -74,7 +74,11 @@ object TimerPermCheck {
                 ).apply { topMargin = Ui.dp(act, 8) }
                 isClickable = true
                 Ui.press(this)
-                setOnClickListener { spec.request(act) }
+                setOnClickListener {
+                    // 检查单里点过通知项就算问过, 别换个入口再弹一次
+                    if (spec.group == PermSpec.GROUP_BASE) NotifPerm.markAsked(act)
+                    spec.request(act)
+                }
                 addView(LinearLayout(act).apply {
                     orientation = LinearLayout.VERTICAL
                     layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)

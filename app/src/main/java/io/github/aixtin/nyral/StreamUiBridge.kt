@@ -151,6 +151,8 @@ internal class StreamUiBridge(
                     activity.updateJumpFab()
                     activity.setAiTitleStage(activity.getString(R.string.ai_stage_tool))   // 阶段标题: 调用工具中
                     TaskService.updateStage(activity, activity.getString(R.string.ts_stage_tool))
+                    // 干活了才问通知权限(只问一次): 长任务切后台靠灵动岛看进度
+                    NotifPerm.maybeAsk(activity)
                     holder.showTool(name, arg)
                     // 进入工具调用即表示本段思考已结束: 折叠思考区, 避免一直停在"思考中"
                     holder.collapseThinking()

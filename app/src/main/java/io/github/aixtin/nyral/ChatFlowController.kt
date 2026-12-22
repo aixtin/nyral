@@ -1,8 +1,5 @@
 package io.github.aixtin.nyral
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
 import android.util.Base64
 import android.view.View
 import android.view.inputmethod.InputMethodManager
@@ -54,13 +51,11 @@ internal class ChatFlowController(
                 if (activity.input.isFocused) activity.input.clearFocus()
             }
         }
-        // 前台服务+通知保活: 尽早启动(主线程此刻最空闲), 避免后续附件落盘/历史构建等重活
+        // 前台服务保活: 尽早启动(主线程此刻最空闲), 避免后续附件落盘/历史构建等重活
         // 阻塞主线程导致 startForegroundService 后约5s内未 startForeground, 触发
-        // ForegroundServiceDidNotStartInTimeException 闪退; Android 13+ 先请求通知权限
-        if (Build.VERSION.SDK_INT >= 33 &&
-            activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), activity.REQ_NOTIF)
-        }
+        // ForegroundServiceDidNotStartInTimeException 闪退。
+        // 通知权限不在发送时要(2026-12-22): 纯聊天用不上, 没授权只是不上灵动岛,
+        // 服务照跑; 真正干活(调工具)时由 NotifPerm 问一次。
         try {
             TaskService.start(activity)
         } catch (e: Exception) {

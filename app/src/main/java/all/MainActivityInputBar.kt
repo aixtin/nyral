@@ -5,23 +5,8 @@ import android.view.View
 /** 输入栏与附件发送入口(MainActivity 扩展)。 */
 
 internal fun MainActivity.onSend() {
-    maybeRequestNotification()
+    // 纯聊天不问通知权限(2026-12-22): 干活时再要, 见 NotifPerm
     doSend(pendingAttachments.toList())
-}
-
-/**
- * 通知权限改到干活时再要（2026-12-22 引导权限屏删除）：第一次发消息时弹一次系统授权框，
- * 之后不再打扰；拒绝不影响聊天，只是任务完成与提醒没通知，可去设置→权限管理补开。
- */
-@Suppress("ReturnCount") // 版本/已授权/问过 三道守卫早退
-private fun MainActivity.maybeRequestNotification() {
-    if (android.os.Build.VERSION.SDK_INT < 33) return
-    if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
-        android.content.pm.PackageManager.PERMISSION_GRANTED) return
-    val prefs = getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE)
-    if (prefs.getBoolean("notif_perm_asked", false)) return
-    prefs.edit().putBoolean("notif_perm_asked", true).apply()
-    requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 2001)
 }
 
 /** 门禁档位变化后同步侧栏文字与盾图标色点; 底栏入口已收进 + 抽屉。 */
