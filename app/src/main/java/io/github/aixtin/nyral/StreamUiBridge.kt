@@ -100,6 +100,8 @@ internal class StreamUiBridge(
 
     /** 构造流式回调簇(思考/工具/正文/收尾/错误); epoch 用于代际校验 */
     fun createCallback(epoch: Long, holder: AiBubbleHolder): LocalEngine.Callback = object : LocalEngine.Callback {
+            // 输出中阶段只报一次: 正文第一个 token 到达时切, 不随每个 token 刷岛
+            @Volatile private var outputStageShown = false
             override fun onThinkingStart() {
                 LogStore.i(LogStore.MAIN, "开始思考")
                 activity.debugSseSink?.invoke("thinking_start", "")
@@ -150,6 +152,7 @@ internal class StreamUiBridge(
                     session.setAiStage(2)
                     activity.updateJumpFab()
                     activity.setAiTitleStage(activity.getString(R.string.ai_stage_tool))   // 阶段标题: 调用工具中
+                    outputStageShown = false
                     TaskService.updateStage(activity, activity.getString(R.string.ts_stage_tool))
                     // 通知权限改到工具执行前阻塞问(ToolExecutor), 这里不再弹, 免得和抽屉撞车
                     holder.showTool(name, arg)
@@ -172,6 +175,10 @@ internal class StreamUiBridge(
                 if (LocalEngine.cancelRequested) return
                 Diag.i("Nyral", "onDelta len=${text.length} (M6 脱敏)")
                 activity.debugSseSink?.invoke("delta", text)
+                if (!outputStageShown) {
+                    outputStageShown = true
+                    TaskService.updateStage(activity, activity.getString(R.string.ts_stage_output))
+                }
                 synchronized(bufLock) { pendingContent.append(text) }
                 // 2026-12-05: 同步喂给浏览器字幕条(非激活态内部直接丢弃)
                 activity.pushBrowserCaption(text)

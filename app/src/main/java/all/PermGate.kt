@@ -3,7 +3,11 @@ package io.github.aixtin.nyral
 import android.app.Activity
 import android.app.Application
 import android.app.Dialog
+import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
@@ -180,6 +184,12 @@ object PermGate {
             onResult(Outcome(Kind.CANCELLED, specs.map { it.name }, forbiddenNames))
             return
         }
+        // 权限授权中上岛: 小胶囊「去授权」, 展开写清等哪几项; 抽屉关即恢复阶段
+        TaskService.updateWaiting(
+            act,
+            act.getString(R.string.ts_wait_perm, specs.joinToString("、") { it.name }),
+            R.string.ts_short_granting
+        )
         val visitedManual = mutableSetOf<String>()
         var pendingManual: PermSpec? = null
         var confirmingManual: PermSpec? = null
@@ -245,6 +255,7 @@ object PermGate {
                 if (left.any { it.id == "notification" }) NotifPerm.markAsked(act)
             }
             runCatching { dlg.dismiss() }
+            TaskService.clearWaiting(act)
             onResult(Outcome(kind, left.map { it.name }, forbiddenNames))
         }
 
@@ -322,6 +333,40 @@ object PermGate {
                     setTextColor(Ui.SUB)
                     setPadding(0, Ui.dp(act, 4), 0, 0)
                 })
+                // 上岛开关: 第一次问通知时顺带查, 没开多一句引导+跳转, 话术不承诺
+                if (spec.id == "notification" && Build.VERSION.SDK_INT >= 36 &&
+                    !runCatching {
+                        (act.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                            .canPostPromotedNotifications()
+                    }.getOrDefault(true)
+                ) {
+                    content.addView(TextView(act).apply {
+                        text = act.getString(R.string.perm_drawer_promoted_hint)
+                        textSize = 13f
+                        setTextColor(Ui.SUB)
+                        setPadding(0, Ui.dp(act, 10), 0, 0)
+                    })
+                    content.addView(
+                        Ui.dialogCancelBtn(act, act.getString(R.string.perm_drawer_promoted_go)) {
+                            runCatching {
+                                act.startActivity(
+                                    Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS)
+                                        .putExtra(Settings.EXTRA_APP_PACKAGE, act.packageName)
+                                )
+                            }.onFailure {
+                                runCatching {
+                                    act.startActivity(
+                                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                            .putExtra(Settings.EXTRA_APP_PACKAGE, act.packageName)
+                                    )
+                                }
+                            }
+                        },
+                        LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = Ui.dp(act, 8) }
+                    )
+                }
                 content.addView(
                     Ui.primaryBtn(act, act.getString(R.string.perm_drawer_allow)) {
                         requestSpec(spec)

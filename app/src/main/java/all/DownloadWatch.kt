@@ -128,7 +128,13 @@ object DownloadWatch {
             val size = if (totalBytes > 0) "${fmtBytes(gotBytes)}/${fmtBytes(totalBytes)}"
                 else fmtBytes(gotBytes)
             val speed = speedBps?.let { " · " + TermuxMirror.fmtSpeed(it) }.orEmpty()
-            ToolProgress.report(context.getString(labelRes, size + speed))
+            val text = context.getString(labelRes, size + speed)
+            ToolProgress.report(text)
+            // 真实进度上岛: 总长已知喂百分比, 未知保持无限式; 节流与工具行共用(1 秒一更)
+            val pct = if (totalBytes > 0) {
+                (gotBytes * 100 / totalBytes).toInt().coerceIn(0, 100)
+            } else -1
+            TaskService.updateProgress(context, text, pct)
         }
     }
 }
