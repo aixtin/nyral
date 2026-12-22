@@ -27,6 +27,7 @@ internal fun MainActivity.setupKeyboardInsets() {
     var animSbBottom = 0  // 动画开始前导航栏高快照: 动画期间 systemBars 读数会漂移(实测 sb 48->248), 恢复基准需用快照
     var animStartImeH = 0  // 动画开始前 ime 高快照: onEnd 判断动画方向(弹出/收回), 收回结束立即恢复不等最终 insets 回调
     var imeFloatingListener: RecyclerView.OnScrollListener? = null
+    var lastImeAnimAt = 0L  // 键盘动画最近一帧时刻(onPrepare/onProgress/onEnd 更新), 对账判残留用
     // 键盘收回时 bodyWrap 平滑补完剩余距离: 系统 insets 动画最后几帧 onProgress 可能提前停止,
     // bodyWrap 停在中间高度, 直接恢复权重会从中间跳变到满高(停顿卡一下);
     // 用短动画把剩余高度补完再还原权重, 与键盘收回观感无缝衔接
@@ -70,6 +71,25 @@ internal fun MainActivity.setupKeyboardInsets() {
             })
             start()
         }
+    }
+    // 回前台对账(2026-12-22): 开着键盘切后台, 系统收键盘常不派发 insets/不走完动画回调,
+    // inImeAnim 残留 true、imeTargetShown 残留 true。回来点输入框键盘瞬时弹出(无逐帧动画),
+    // insets 监听见 inImeAnim 就跳过静态压缩 -> 消息不上移被键盘挡住(安卓17/ColorOS 稳定复现)。
+    // 对账: 动画标记超 400ms 没新帧即判残留清掉(真动画逐帧更新, 不误伤);
+    // 补完动画残留同理取消; 再强制重派 insets, 让监听按真实键盘高度压缩或恢复。
+    imeReconcile = {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (inImeAnim && now - lastImeAnimAt > 400L) {
+            Diag.d("NyralIme", "reconcile clear stale inImeAnim idle=${now - lastImeAnimAt}ms " +
+                "shown=$imeShown target=$imeTargetShown")
+            inImeAnim = false
+        }
+        if (imeAnimator?.isRunning == true && (imeTargetShown || imeShown)) {
+            Diag.d("NyralIme", "reconcile cancel stale restore animator")
+            imeAnimator?.cancel()
+            imeAnimator = null
+        }
+        root.requestApplyInsets()
     }
     root.setOnApplyWindowInsetsListener { v, insets ->
         val sb = insets.getInsets(android.view.WindowInsets.Type.systemBars())
@@ -193,6 +213,7 @@ internal fun MainActivity.setupKeyboardInsets() {
         override fun onPrepare(animation: android.view.WindowInsetsAnimation) {
             if ((animation.typeMask and android.view.WindowInsets.Type.ime()) == 0) return
             inImeAnim = true
+            lastImeAnimAt = android.os.SystemClock.uptimeMillis()
             Diag.d("NyralIme", "prepare startIme=$animStartImeH shown=$imeShown " +
                 "drawer=$drawerOpen focus=${input.isFocused}")
             animSbBottom = try {
@@ -242,6 +263,7 @@ internal fun MainActivity.setupKeyboardInsets() {
         }
         override fun onProgress(insets: android.view.WindowInsets, runningAnimations: MutableList<android.view.WindowInsetsAnimation>): android.view.WindowInsets {
             if (runningAnimations.none { (it.typeMask and android.view.WindowInsets.Type.ime()) != 0 }) return insets
+            lastImeAnimAt = android.os.SystemClock.uptimeMillis()
             // 当前帧真实 ime 高度(动画中间值), 与键盘视觉逐帧同步
             val imeH = insets.getInsets(android.view.WindowInsets.Type.ime()).bottom
             val sb = insets.getInsets(android.view.WindowInsets.Type.systemBars())
@@ -278,6 +300,7 @@ internal fun MainActivity.setupKeyboardInsets() {
         override fun onEnd(animation: android.view.WindowInsetsAnimation) {
             if ((animation.typeMask and android.view.WindowInsets.Type.ime()) == 0) return
             inImeAnim = false
+            lastImeAnimAt = android.os.SystemClock.uptimeMillis()
             Diag.d("NyralIme", "end lastProgress=$lastProgressImeH shown=$imeShown startIme=$animStartImeH")
             imeFollowBottom = false  // 动画结束, 跟随判定回归位置规则(采样见 onPrepare)
             // 反悔打断保护: 系统取消本动画并启动反向新动画(键盘收回中切回抽屉/抽屉下滑中切回键盘),

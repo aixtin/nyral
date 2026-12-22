@@ -306,6 +306,11 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
 }
 
     internal var inImeAnim = false  // 系统键盘 insets 动画进行中(提升为成员, 供抽屉转头判断 inImeAnim)
+    /** 键盘状态对账(2026-12-22): setupKeyboardInsets 注册, onResume 调用。
+     *  开着键盘切后台时系统常吞掉收起动画/onEnd 与 insets 派发, inImeAnim/imeTargetShown
+     *  残留为 true; 回前台点输入框键盘瞬时弹出(无动画逐帧), insets 监听又被残留标记挡住
+     *  不压缩 bodyWrap -> 消息不跟着上移、被键盘挡住。回前台主动对账自愈。 */
+    internal var imeReconcile: (() -> Unit)? = null
     // 消息区独立 FrameLayout: browserBar 悬浮 overlay 不占位, 聊天区高度恒定防气泡抖动
     internal lateinit var chatArea: FrameLayout
     /** 浮层容器(10-30 第二批): 消息区 + 悬浮输入栏同层叠放 */
@@ -588,6 +593,11 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         // 岛上却显示待确认; 回来按队列快照重弹, 保证有待确认必有抽屉
         if (::chatRec.isInitialized) {
             chatRec.post { syncSecurityRows(SecurityUi.snapshot()) }
+            // 键盘状态对账(2026-12-22): 开键盘切后台回来, 残留动画标记会挡住压缩,
+            // 点输入框键盘弹起消息却不上移。立即对一次, 450ms 后再对一次兜住
+            // 系统延迟恢复键盘/瞬时弹出无动画的情形; 动画真在跑时对账不误伤(见注册处)
+            chatRec.post { imeReconcile?.invoke() }
+            chatRec.postDelayed({ imeReconcile?.invoke() }, 450L)
         }
         // 回前台热检测: 距上次检查超 6 小时才真请求, 并启动前台轮询覆长时间驻留不切后台的场景
         UpdateChecker.startForegroundPolling(this)
