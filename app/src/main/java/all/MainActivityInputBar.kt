@@ -4,7 +4,10 @@ import android.view.View
 
 /** 输入栏与附件发送入口(MainActivity 扩展)。 */
 
-internal fun MainActivity.onSend() = doSend(pendingAttachments.toList())
+internal fun MainActivity.onSend() {
+    // 纯聊天不问通知权限(2026-12-22): 干活时再要, 见 NotifPerm
+    doSend(pendingAttachments.toList())
+}
 
 /** 门禁档位变化后同步侧栏文字与盾图标色点; 底栏入口已收进 + 抽屉。 */
 internal fun MainActivity.refreshGateButtons() {

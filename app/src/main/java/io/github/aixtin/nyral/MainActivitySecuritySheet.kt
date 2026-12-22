@@ -44,14 +44,17 @@ internal fun MainActivity.syncSecuritySheet(list: List<SecurityUi.PendingRequest
         hideSecuritySheet()
         return
     }
-    // 同一条申请已在展示中: 不重建(避免决策按钮被动画打断)
-    if (securitySheetReqId == req.requestId && host.visibility == View.VISIBLE) return
+    // 同一条申请已在展示中: 不重建(避免决策按钮被动画打断);
+    // host 被旧收起动画误清(childCount<2)时不算在展示, 必须重建, 否则岛待确认却无抽屉卡死
+    if (securitySheetReqId == req.requestId && host.visibility == View.VISIBLE &&
+        host.childCount >= 2) return
     showSecuritySheet(req)
 }
 
 private fun MainActivity.showSecuritySheet(req: SecurityUi.PendingRequest) {
     val host = securitySheetHost ?: return
     securitySheetReqId = req.requestId
+    cancelSheetAnimations(host)
     host.removeAllViews()
     host.visibility = View.VISIBLE
     // 遮罩: 点击不关闭(必须决策), 只做视觉聚焦
@@ -65,6 +68,8 @@ private fun MainActivity.showSecuritySheet(req: SecurityUi.PendingRequest) {
     sheet.translationY = dp(480).toFloat()
     dim.alpha = 0f
     sheet.post {
+        // 已被决策收起/被下一条顶替时, 迟到的滑入动画不得把旧面板顶回来
+        if (securitySheetReqId != req.requestId) return@post
         sheet.animate().translationY(0f).setDuration(240L)
             .setInterpolator(DecelerateInterpolator(1.2f)).start()
         dim.animate().alpha(1f).setDuration(200L).start()
@@ -72,6 +77,11 @@ private fun MainActivity.showSecuritySheet(req: SecurityUi.PendingRequest) {
     // 键盘避让(2026-12-06 抄底收口): 浮层只注册, 位移由 FloatingIme 统一驱动
     // (见 MainActivityFloatingIme + MainActivityKeyboardInsets), 键盘收起自动回落
     FloatingIme.register(sheet)
+}
+
+/** 取消宿主内旧面板/遮罩动画: 连续门禁时旧收起动画的结束回调不得误清新抽屉 */
+private fun cancelSheetAnimations(host: FrameLayout) {
+    for (i in 0 until host.childCount) host.getChildAt(i).animate().cancel()
 }
 
 internal fun MainActivity.hideSecuritySheet() {
@@ -87,8 +97,13 @@ internal fun MainActivity.hideSecuritySheet() {
     val dim = host.getChildAt(0)
     sheet.animate().translationY(sheet.height.toFloat()).setDuration(200L)
         .setInterpolator(DecelerateInterpolator()).withEndAction {
-            host.visibility = View.GONE
-            host.removeAllViews()
+            // 竞态守卫(2026-12-22): 收起动画 200ms 内下一个门禁已展示新抽屉时,
+            // 旧动画结束回调只收自己这一张, 不得把新抽屉清掉(否则岛待确认、无抽屉卡死)
+            if (securitySheetReqId == null && host.childCount >= 2 &&
+                host.getChildAt(1) === sheet) {
+                host.visibility = View.GONE
+                host.removeAllViews()
+            }
         }.start()
     dim.animate().alpha(0f).setDuration(180L).start()
 }
@@ -300,6 +315,7 @@ internal fun MainActivity.showViewerSheet(title: String, text: String) {
     ensureSecuritySheetHost()
     val host = securitySheetHost ?: return
     securitySheetReqId = null
+    cancelSheetAnimations(host)
     host.removeAllViews()
     host.visibility = View.VISIBLE
     val dim = View(this).apply { setBackgroundColor(Color.argb(110, 15, 15, 20)) }

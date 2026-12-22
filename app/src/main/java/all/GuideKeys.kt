@@ -257,14 +257,16 @@ internal fun GuideActivity.showGuideModelPicker(models: List<String>) {
     dlg.show()
 }
 
-/** 结束配置：标记已完成，进入第4步「完成与设置」（授权 + 模式选择） */
+/** 结束引导：标记已完成，直接进 App（完成页与权限屏均已删除）。
+ *  她第一句话在聊天页等用户，不做预览页；权限改到干活时再要，
+ *  first_run_perms_done 一并标记，避免进主界面后旧强制引导再轰炸权限。 */
 internal fun GuideActivity.finishGuide() {
-    step3SourceStep = step
     prefs().edit()
         .putBoolean("privacy_accepted", true)
         .putBoolean("guide_done", true)
+        .putBoolean("first_run_perms_done", true)
         .putInt("policy_version", Agreements.POLICY_VERSION)
         .apply()
     (application as NyralApp).initUmengAfterConsent()
-    showStep(3)
+    goMain(finishSelf = true)
 }

@@ -169,7 +169,59 @@ object ToolExecutor {
         if (silent && silentDenied(key0, n, arg, allowTools)) {
             return "【安全确认】静默定时任务已自动拒绝危险工具 [$n](未在任务能力授权内)。门禁档位管的是用户在场时要不要弹确认, 替不了这个任务自己的授权。请改用非危险工具(memory_search/calc/get_time/file 只读等)完成目标，不要重试本工具。"
         }
-        if (!silent && SecurityConfig.needsConfirm(context, key0, arg)) {
+        // 第一次调工具干活才问通知(只问一次, 阻塞抽屉, 模型挂起等决策)。
+        // 定时创建自带权限抽屉含通知项, 不在这里重复问; 放行档也照样问(放行≠系统权限)。
+        if (!silent && n != "timer_task_create" && n != "ask_user") {
+            NotifPerm.maybeAskBlocking(context)
+        }
+        // sh_run 权限前置(2026-12-22): 排在门禁档位前面, 放行档也照样走。
+        // 1) 读工作目录外共享存储: 没「所有文件访问」先弹抽屉, 不许拿空列表糊弄成空文件夹;
+        // 2) 模型拿 root 给自己开权限: 默认拦, 确认框永远亮一次(放行档也亮),
+        //    用户点了确认才算暗号, 模型只能提议不能自批。
+        var selfGrantApproved = false
+        if (!silent && n == "sh_run") {
+            val scriptText = jo0?.optString("script", "").orEmpty()
+                .ifBlank { jo0?.optString("command", "").orEmpty() }
+                .ifBlank { jo0?.optString("cmd", "").orEmpty() }
+                .ifBlank { if (jo0 == null) arg.trim() else "" }
+            val act = (context as? android.app.Activity) ?: SecurityUi.foregroundActivity()
+            if (PermGate.isSelfGrantCommand(scriptText, context.packageName)) {
+                when (SecurityUi.request(
+                    context, tool = "perm_self_grant", arg = scriptText.take(300),
+                    risk = SecurityConfig.RiskLevel.CRITICAL, template = "confirm",
+                    title = "给自己开权限",
+                    body = "模型提议用 root 给 Nyral 自己开权限:\n\n" + scriptText +
+                        "\n\n只有你明确说过「你自己去打开」才点允许。点允许 = 你亲手授权。",
+                    allowLabel = "允许", rejectLabel = "拒绝", decision = { }
+                )) {
+                    true -> selfGrantApproved = true
+                    else -> return "【权限】用户拒绝了用 root 给自己开权限，命令未执行。" +
+                        "不要绕路、不要换写法重试；缺权限就走权限抽屉让用户亲手开。"
+                }
+            } else if (act != null && !WorkDir.hasBroadFileAccess()) {
+                val outside = PermGate.outsideStoragePaths(scriptText, WorkDir.displayPath)
+                val rootOk = runCatching { ScriptEngine.isRootAvailable() }.getOrDefault(false)
+                if (outside.isNotEmpty() && !rootOk) {
+                    val (missing, forbidden) = PermGate.singleNeed(act, "all_files")
+                    if (forbidden.isNotEmpty()) {
+                        return "【权限】用户已禁止「所有文件访问」，读不了 ${outside.joinToString("、")}。" +
+                            "不要说文件夹是空的，不要绕路；只有用户明确说想重新授权时才重新申请。"
+                    }
+                    val outcome = PermGate.blocking(
+                        context = act, specs = missing,
+                        titleFor = { cnt -> act.getString(R.string.perm_drawer_task_title, cnt) },
+                        skipLabel = null,
+                        cancelLabel = act.getString(R.string.perm_drawer_cancel),
+                        forbiddenNames = forbidden.map { it.name }
+                    )
+                    if (outcome.kind == PermGate.Kind.CANCELLED) {
+                        return "【权限】用户拒绝「所有文件访问」，读不了 ${outside.joinToString("、")}，命令未执行。" +
+                            "不要说文件夹是空的，不要绕路、不要降级替代，直接向用户说明。"
+                    }
+                }
+            }
+        }
+        if (!silent && !selfGrantApproved && SecurityConfig.needsConfirm(context, key0, arg)) {
             if (key0 in DANGER_CONFIRM_TOOLS || n in DANGER_CONFIRM_TOOLS) {
                 // Termux 里 su/tsu/sudo 按最高风险算(2026-12-21): 用户给 Termux 授过 root 时
                 // 一句 su 就绕开全部防护, 不能混在普通 Termux 命令里蒙混过关。脚本文件里藏的也算

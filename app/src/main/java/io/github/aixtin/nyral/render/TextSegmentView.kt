@@ -16,13 +16,7 @@ internal object TextSegmentView {
     fun create(context: Context, markwon: Markwon, renderLock: Any, text: String, maxWidthPx: Int, streaming: Boolean = false): TextView {
         val tv = TextView(context).apply {
             setTextColor(BUBBLE_AI_TEXT)
-            // 小标题靠"字号档位+字重"立节奏锚点, 不再和正文同重同大(此前长回答被压成一片灰字)
-            val heading = isHeadingLine(text)
-            textSize = if (heading) Ui.FS_LG else 15f
-            if (heading) setTypeface(typeface, Typeface.BOLD)
-            // 行距(2026-12-13): 原来这里是 mult=1f + 3dp, 等于几乎默认行高(实测行距 66px≈22dp),
-            // 长段落读起来发挤; 统一走 Ui 里的正文行距取值
-            setLineSpacing(Dimens.dp(context, Ui.AI_BODY_LINE_EXTRA_DP).toFloat(), Ui.AI_BODY_LINE_MULT)
+            applyBodyStyle(text)
             maxWidth = maxWidthPx
             synchronized(renderLock) { markwon.setMarkdown(this, CjkEmphasisFix.fix(text)) }
             attachCards(text)
@@ -34,9 +28,31 @@ internal object TextSegmentView {
 
     fun update(view: TextView, markwon: Markwon, renderLock: Any, text: String, streaming: Boolean = false) {
         view.visibility = visibilityOf(text, streaming)
+        // 字号/字重/行距每次更新重算(2026-12-22): 此前只在 create 定格——流式首帧
+        // 可见前缀恰好是单行小标题(**结论：**/# 标题)时整段被定成 17sp 加粗,
+        // 后续正文长出来也不回落, 现场行距比历史恢复(全文判定 15sp)大一圈;
+        // 反之首帧普通、收尾成小标题时现场又偏小。两条路径必须同口径。
+        view.applyBodyStyle(text)
         synchronized(renderLock) { markwon.setMarkdown(view, CjkEmphasisFix.fix(text)) }
         view.attachCards(text)
         view.markInfoSpans()
+    }
+
+    /** 正文段样式单一口径: create/update 共用, 防流式与历史恢复行距漂移 */
+    private fun TextView.applyBodyStyle(text: String) {
+        // 小标题靠"字号档位+字重"立节奏锚点, 不再和正文同重同大(此前长回答被压成一片灰字)
+        val heading = isHeadingLine(text)
+        textSize = if (heading) Ui.FS_LG else Ui.FS_BASE
+        if (heading) {
+            setTypeface(typeface, Typeface.BOLD)
+        } else {
+            // setTypeface(tf, NORMAL) 不会摘掉已加粗的 tf, 必须显式换回常规字重并清 fakeBold
+            paint.isFakeBoldText = false
+            setTypeface(Typeface.create(typeface, Typeface.NORMAL))
+        }
+        // 行距(2026-12-13): 原来这里是 mult=1f + 3dp, 等于几乎默认行高(实测行距 66px≈22dp),
+        // 长段落读起来发挤; 统一走 Ui 里的正文行距取值
+        setLineSpacing(Dimens.dp(context, Ui.AI_BODY_LINE_EXTRA_DP).toFloat(), Ui.AI_BODY_LINE_MULT)
     }
 
     /** 小标题识别(2026-12-13): 整段只有一行、形如 `**亮点分析：**` 或 `# 亮点分析`。

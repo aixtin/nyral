@@ -28,7 +28,7 @@ object ErrorText {
             "failed to connect", "connect timed out") to R.string.err_cannot_connect,
         listOf("broken pipe", "connection reset", "unexpected end",
             "stream was closed", "网络连接中断") to R.string.err_disconnected,
-        listOf("502", "503", "504") to R.string.err_5xx,
+        listOf("502", "503", "504", "550", "http 5") to R.string.err_5xx,
         listOf("500") to R.string.err_500,
         listOf("400") to R.string.err_400,
     )
@@ -57,10 +57,27 @@ object ErrorText {
 
     /** 是否值得折叠展示原始报文(纯通用文案时不重复展示) */
     fun hasDetail(raw: String, human: String): Boolean {
-        val m = raw.trim()
-        if (m.isEmpty() || m == human) return false
+        val m = detailText(raw, human)
+        if (m.isEmpty()) return false
         return m.length > DETAIL_TEXT_LIMIT ||
-            m.contains("http") || m.contains("{") || m.contains("error")
+            m.contains("http", ignoreCase = true) || m.contains("{") ||
+            m.contains("error", ignoreCase = true)
+    }
+
+    /**
+     * 详情去重+空兜底(2026-12-22): API 550 空响应体时原文只有「HTTP 550:」,
+     * 旧实现主文案和详情重复展示同一句。规则: 与主文案相同的行删掉, 重复行只留一份,
+     * 空响应体补一句人话, 不留空详情。
+     */
+    fun detailText(raw: String, human: String): String {
+        val lines = raw.lines().map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+            .filter { it != human.trim() }
+        val joined = lines.joinToString("\n").trim()
+        if (joined.isEmpty()) return ""
+        // 只剩状态码、响应体为空: 补兜底, 不让用户对着半截报文猜
+        return if (Regex("""(?i)^http\s*\d{3}:?$""").matches(joined)) {
+            joined + "（服务端没有返回内容）"
+        } else joined
     }
 
     /** 英文界面不把中文异常原文糊上屏: 含 CJK 就退回通用文案(原始报文仍可展开) */

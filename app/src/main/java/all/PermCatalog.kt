@@ -3,7 +3,6 @@ package io.github.aixtin.nyral
 import android.Manifest
 import android.app.Activity
 import android.app.AlarmManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -21,6 +20,7 @@ import android.widget.Toast
  * 一份 items(), 权限页从 6 项扩到 12 项时引导页没跟上, 用户首次启动看到的仍是旧 6 项。
  * 现在清单只保留这一份, 以后再增删权限只改 PermCatalog.build()。
  */
+@Suppress("LongParameterList") // 权限项定义字段多但内聚, 拆参数对象反而绕
 class PermSpec(
     val iconRes: Int,
     val name: String,
@@ -40,7 +40,13 @@ class PermSpec(
     val manual: Boolean = false,
     /** 引导页不展示(2026-12-21): 折腾党才用得上的项别在首次启动砸普通用户脸上,
      *  只在权限管理页留一行入口。默认 false, 老行为不变。 */
-    val hideInGuide: Boolean = false
+    val hideInGuide: Boolean = false,
+    /** 稳定标识: 禁止标记/按任务算缺项都认它, 不认展示名(展示名随语言变) */
+    val id: String = "",
+    /** 功能项: 缺了任务根本跑不了(抽屉不给跳过); 保障项缺了只是可能迟到/被清, 可跳过 */
+    val functional: Boolean = false,
+    /** 权限管理页不列(悬浮窗只服务调试慢放球, 只在那个开关处引导) */
+    val hideInList: Boolean = false
 ) {
     companion object {
         const val GROUP_BASE = 0
@@ -53,7 +59,7 @@ class PermSpec(
  * 全量权限清单(12 项) —— 引导页与权限管理页共用。
  *
  * 分组原则:
- *   基础权限   —— 任何功能都要用(通知 / 麦克风 / 悬浮窗)
+ *   基础权限   —— 任何功能都要用(通知 / 麦克风)
  *   定时任务保障 —— 真正决定定时任务能否按时跑起来(精确闹钟 / 电池优化 / 自启动 / 后台运行 / 锁屏显示 / 后台弹窗)
  *   高级与扩展 —— 按需开启(所有文件访问 / 安装未知应用 / Root)
  */
@@ -74,21 +80,26 @@ object PermCatalog {
             PermSpec.GROUP_BASE,
             { Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU },
             { act.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED },
-            { a -> a.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_RUNTIME) }
+            { a -> a.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_RUNTIME) },
+            id = "notification"
         ),
         PermSpec(
             R.drawable.ic_perm_mic, act.getString(R.string.perm_07), act.getString(R.string.perm_08),
             PermSpec.GROUP_BASE,
             { true },
             { act.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED },
-            { a -> a.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_RUNTIME) }
+            { a -> a.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_RUNTIME) },
+            id = "mic"
         ),
         PermSpec(
             R.drawable.ic_perm_overlay, act.getString(R.string.perm_09), act.getString(R.string.perm_10),
-            PermSpec.GROUP_BASE,
+            PermSpec.GROUP_ADV,
             { true },
             { Settings.canDrawOverlays(act) },
-            { a -> PermActions.openOverlay(a) }
+            { a -> PermActions.openOverlay(a) },
+            id = "overlay",
+            hideInGuide = true,
+            hideInList = true
         ),
         // ===================== 定时任务运行保障 =====================
         PermSpec(
@@ -96,14 +107,16 @@ object PermCatalog {
             PermSpec.GROUP_TIMER,
             { true },
             { PermActions.exactAlarmOk(act) },
-            { a -> PermActions.openExactAlarm(a) }
+            { a -> PermActions.openExactAlarm(a) },
+            id = "exact_alarm"
         ),
         PermSpec(
             R.drawable.ic_perm_battery, act.getString(R.string.perm_28), act.getString(R.string.perm_29),
             PermSpec.GROUP_TIMER,
             { true },
             { PermActions.batteryOk(act) },
-            { a -> PermActions.openBattery(a) }
+            { a -> PermActions.openBattery(a) },
+            id = "battery"
         ),
         PermSpec(
             R.drawable.ic_perm_package, act.getString(R.string.perm_32), act.getString(R.string.perm_33),
@@ -111,7 +124,8 @@ object PermCatalog {
             { true },
             { false },
             { a -> PermActions.openAutoStart(a) },
-            manual = true
+            manual = true,
+            id = "autostart"
         ),
         PermSpec(
             R.drawable.ic_perm_background, act.getString(R.string.perm_34), act.getString(R.string.perm_35),
@@ -119,7 +133,8 @@ object PermCatalog {
             { true },
             { false },
             { a -> PermActions.openBackground(a) },
-            manual = true
+            manual = true,
+            id = "background"
         ),
         PermSpec(
             R.drawable.ic_perm_lock, act.getString(R.string.perm_36), act.getString(R.string.perm_37),
@@ -127,7 +142,8 @@ object PermCatalog {
             { true },
             { false },
             { a -> PermActions.openLockScreen(a) },
-            manual = true
+            manual = true,
+            id = "lockscreen"
         ),
         PermSpec(
             R.drawable.ic_perm_popup, act.getString(R.string.perm_38), act.getString(R.string.perm_39),
@@ -135,7 +151,8 @@ object PermCatalog {
             { true },
             { false },
             { a -> PermActions.openPopup(a) },
-            manual = true
+            manual = true,
+            id = "popup"
         ),
         // ===================== 高级与扩展 =====================
         PermSpec(
@@ -143,14 +160,18 @@ object PermCatalog {
             PermSpec.GROUP_ADV,
             { true },
             { Environment.isExternalStorageManager() },
-            { a -> PermActions.openAllFiles(a) }
+            { a -> PermActions.openAllFiles(a) },
+            id = "all_files",
+            functional = true
         ),
         PermSpec(
             R.drawable.ic_perm_package, act.getString(R.string.perm_13), act.getString(R.string.perm_14),
             PermSpec.GROUP_ADV,
             { true },
             { act.packageManager.canRequestPackageInstalls() },
-            { a -> PermActions.openUnknownSources(a) }
+            { a -> PermActions.openUnknownSources(a) },
+            id = "install_unknown",
+            functional = true
         ),
         PermSpec(
             R.drawable.ic_perm_root, act.getString(R.string.perm_24), act.getString(R.string.perm_25),
@@ -158,6 +179,7 @@ object PermCatalog {
             { rooted },
             { rootGranted == 1 },
             { a -> PermActions.rootHint(a) },
+            id = "root",
             isRoot = true
         ),
         // Termux 命令(2026-12-21): 只为弹系统授权窗留一行, 引导页不展示;
@@ -168,6 +190,8 @@ object PermCatalog {
             { try { act.packageManager.getPackageInfo(TermuxShell.PKG, 0); true } catch (e: Exception) { false } },
             { act.checkSelfPermission(TermuxShell.PERMISSION) == PackageManager.PERMISSION_GRANTED },
             { a -> a.requestPermissions(arrayOf(TermuxShell.PERMISSION), REQ_RUNTIME) },
+            id = "termux",
+            functional = true,
             hideInGuide = true
         )
     )
@@ -227,6 +251,13 @@ object PermActions {
         openAppDetail(act)
     }
 
+    /** 只有自启动跳系统设置首页: 一加自启动不在应用详情里, 设置首页顶部有搜索框,
+     *  搜「自启动」就能找到。其他手动项照旧走各自原入口, 不跟着改。 */
+    fun openSettingsHome(act: Activity) {
+        if (runCatching { act.startActivity(Intent(Settings.ACTION_SETTINGS)) }.isSuccess) return
+        openAppDetail(act)
+    }
+
     /** 后台运行(厂商"允许后台活动/耗电管理"开关)。
      *  与"电池优化"不是一回事: 那是 Doze 白名单, 有 isIgnoringBatteryOptimizations 可读;
      *  这个纯属厂商私有策略, 无 API、无独立入口, 只能落到应用详情页让用户自己点。 */
@@ -255,40 +286,9 @@ object PermActions {
         openNotifSettings(act)
     }
 
-    /** 自启动: 各厂商私有页无标准 Intent, 只能逐个试候选。
-     *  注(2026-11-14 一加 ColorOS 16 实证): oplus 的 StartupAppListActivity 声明了
-     *  oplus.permission.OPLUS_COMPONENT_SAFE, 第三方跳转必被 Permission Denial(返回 -91),
-     *  所以 OPPO 系直接走应用详情页 + 文字指引, 不做无效尝试。 */
     fun openAutoStart(act: Activity) {
-        if (isOplus()) {
-            Toast.makeText(act, act.getString(R.string.perm_42), Toast.LENGTH_LONG).show()
-            openAppDetail(act)
-            return
-        }
-        val candidates = listOf(
-            "com.miui.securitycenter/com.miui.permcenter.autostart.AutoStartManagementActivity",
-            "com.huawei.systemmanager/.startupmgr.ui.StartupNormalAppListActivity",
-            "com.hihonor.systemmanager/.startupmgr.ui.StartupNormalAppListActivity",
-            "com.vivo.permissionmanager/.activity.BgStartUpManagerActivity",
-            "com.iqoo.secure/.safeguard.PurviewTabActivity",
-            "com.samsung.android.lool/.activity.BatterySettingsActivity",
-            "com.meizu.safe/.permission.SmartBGActivity",
-            "com.transsion.phonemaster/.autostart.AutoStartActivity"
-        )
-        for (cn in candidates) {
-            val pkg = cn.substringBefore('/')
-            var cls = cn.substringAfter('/')
-            if (cls.startsWith(".")) cls = pkg + cls
-            val i = Intent().setComponent(ComponentName(pkg, cls)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (runCatching { act.startActivity(i) }.isSuccess) return
-        }
-        Toast.makeText(act, act.getString(R.string.perm_43), Toast.LENGTH_LONG).show()
-        openAppDetail(act)
-    }
-
-    fun isOplus(): Boolean {
-        val m = Build.MANUFACTURER.lowercase()
-        return m.contains("oppo") || m.contains("oneplus") || m.contains("realme")
+        Toast.makeText(act, act.getString(R.string.perm_42), Toast.LENGTH_LONG).show()
+        openSettingsHome(act)
     }
 
     fun openAppDetail(act: Activity) {

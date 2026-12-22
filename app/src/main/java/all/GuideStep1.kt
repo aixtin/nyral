@@ -14,16 +14,17 @@ import android.widget.Toast
 internal fun GuideActivity.buildStep1(c: LinearLayout, bottom: LinearLayout) {
     c.addView(TextView(this).apply {
         text = getString(R.string.guide_step_provider_title)
-        textSize = 24f
+        textSize = 26f
         typeface = Typeface.DEFAULT_BOLD
         setTextColor(Ui.TEXT)
-        setPadding(0, dp(12), 0, dp(4))
+        setPadding(0, dp(26), 0, dp(4))
     })
     c.addView(TextView(this).apply {
         text = getString(R.string.guide_step_provider_sub)
-        textSize = 13f
+        textSize = 15f
         setTextColor(Ui.SUB)
-        setPadding(0, dp(6), 0, dp(6))
+        setLineSpacing(dp(4).toFloat(), 1f)
+        setPadding(0, dp(10), 0, dp(14))
     })
 
     providerList.clear()
@@ -42,24 +43,11 @@ internal fun GuideActivity.buildStep1(c: LinearLayout, bottom: LinearLayout) {
         setPadding(dp(16), dp(14), dp(14), dp(14))
         background = Ui.rounded(Ui.SURFACE, 16, this@buildStep1)
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            setMargins(0, dp(10), 0, 0)
+            setMargins(0, dp(14), 0, 0)
         }
         isClickable = true
         Ui.press(this)
-        setOnClickListener {
-            val (dlg, box) = Ui.dialog(this@buildStep1, getString(R.string.guide_more_provider_desc))
-            box.addView(Ui.primaryBtn(this@buildStep1, getString(R.string.dialog_ok)) {
-                dlg.dismiss()
-                finishGuide()
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(12)
-            })
-            box.addView(Ui.dialogCancelBtn(this@buildStep1, getString(R.string.dialog_cancel)) { dlg.dismiss() }, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(10)
-            })
-            dlg.show()
-        }
+        setOnClickListener { finishGuide() }
         addView(TextView(this@buildStep1).apply {
             text = getString(R.string.guide_more_provider)
             textSize = 15f
@@ -68,28 +56,40 @@ internal fun GuideActivity.buildStep1(c: LinearLayout, bottom: LinearLayout) {
         })
         addView(Space(this@buildStep1), LinearLayout.LayoutParams(0, 1, 1f))
         addView(TextView(this@buildStep1).apply {
-            text = "›"
+            text = getString(R.string.guide_more_provider_go)
             textSize = 22f
             setTextColor(Ui.SUB)
         })
     })
 
-    bottom.addView(LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        val prevBtn = Ui.lightBtn(this@buildStep1, getString(R.string.guide_back)) { showStep(0) }
-        prevBtn.textSize = 15f
-        prevBtn.layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f)
-        addView(prevBtn)
-        addView(Space(this@buildStep1), LinearLayout.LayoutParams(dp(10), 1))
-        val nextBtn = Ui.primaryBtn(this@buildStep1, getString(R.string.guide_next)) {
+    val nextBtn = TextView(this).apply {
+        text = getString(R.string.guide_next)
+        textSize = 16f
+        typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.CENTER
+        setTextColor(GuidePalette.onPrimary())
+        background = Ui.rounded(GuidePalette.primary(), 18, this@buildStep1)
+        isClickable = true
+        Ui.press(this)
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56))
+        setOnClickListener {
             if (selectedProvider == null) {
                 Toast.makeText(this@buildStep1, getString(R.string.guide_provider_pick_hint), Toast.LENGTH_SHORT).show()
-                return@primaryBtn
+                return@setOnClickListener
             }
             showStep(2)
         }
-        nextBtn.layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f)
-        addView(nextBtn)
+    }
+    bottom.addView(nextBtn)
+    bottom.addView(TextView(this).apply {
+        text = getString(R.string.guide_back)
+        textSize = 14f
+        gravity = Gravity.CENTER
+        setTextColor(Ui.SUB)
+        setPadding(0, dp(14), 0, dp(2))
+        isClickable = true
+        Ui.press(this)
+        setOnClickListener { showStep(0) }
     })
 }
 
@@ -101,14 +101,14 @@ internal fun GuideActivity.buildStep1(c: LinearLayout, bottom: LinearLayout) {
 internal fun GuideActivity.providerCard(p: ApiConfig.Provider): LinearLayout =
     LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(16), dp(14), dp(16), dp(14))
+        setPadding(dp(20), dp(20), dp(20), dp(20))
         background = GradientDrawable().apply {
             setColor(Ui.SURFACE)
-            cornerRadius = dp(16).toFloat()
+            cornerRadius = dp(20).toFloat()
             setStroke(dp(1), Ui.STROKE)
         }
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            setMargins(0, dp(10), 0, 0)
+            setMargins(0, dp(14), 0, 0)
         }
         val row = LinearLayout(this@providerCard).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -119,7 +119,7 @@ internal fun GuideActivity.providerCard(p: ApiConfig.Provider): LinearLayout =
         }
         val tvTitle = TextView(this@providerCard).apply {
             text = p.label
-            textSize = 16f
+            textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Ui.TEXT)
         }
@@ -134,8 +134,8 @@ internal fun GuideActivity.providerCard(p: ApiConfig.Provider): LinearLayout =
         row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         // 单选圆点：外圈 22dp，选中=主色底+白色内点，未选=描边空圈
         val radio = View(this@providerCard).apply {
-            background = Ui.roundedBorder(Ui.STROKE, 11, 1, this@providerCard)
-            layoutParams = LinearLayout.LayoutParams(dp(22), dp(22))
+            background = Ui.roundedBorder(Ui.STROKE, 12, 1, this@providerCard)
+            layoutParams = LinearLayout.LayoutParams(dp(24), dp(24))
         }
         row.addView(radio)
         addView(row)
@@ -156,12 +156,12 @@ internal fun GuideActivity.refreshProviderSel() {
         val sel = providerList.getOrNull(i)?.id == selectedProvider?.id
         card.background = GradientDrawable().apply {
             setColor(Ui.SURFACE)
-            cornerRadius = dp(16).toFloat()
-            setStroke(dp(if (sel) 2 else 1), if (sel) Ui.PRIMARY else Ui.STROKE)
+            cornerRadius = dp(20).toFloat()
+            setStroke(dp(if (sel) 2 else 1), if (sel) GuidePalette.primary() else Ui.STROKE)
         }
         (card.tag as? View)?.background =
-            if (sel) Ui.rounded(Ui.PRIMARY, 11, this@refreshProviderSel)
-            else Ui.roundedBorder(Ui.STROKE, 11, 1, this@refreshProviderSel)
+            if (sel) Ui.rounded(GuidePalette.primary(), 12, this@refreshProviderSel)
+            else Ui.roundedBorder(Ui.STROKE, 12, 1, this@refreshProviderSel)
         providerTitleViews.getOrNull(i)?.setTextColor(Ui.TEXT)
         providerSubViews.getOrNull(i)?.setTextColor(Ui.SUB)
     }

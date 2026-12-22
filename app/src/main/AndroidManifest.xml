@@ -62,7 +62,7 @@
     <application
         android:extractNativeLibs="true" android:name=".NyralApp"
         android:enableOnBackInvokedCallback="true"
-        android:label="Nyral"
+        android:label="${appLabel}"
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/Theme.Nyral"
         android:networkSecurityConfig="@xml/network_security_config"

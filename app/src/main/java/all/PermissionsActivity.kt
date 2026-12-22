@@ -92,7 +92,8 @@ class PermissionsActivity : Activity() {
         }
     }
 
-    private fun items(): List<PermSpec> = PermCatalog.build(this, rootGranted, deviceRooted)
+    private fun items(): List<PermSpec> =
+        PermCatalog.build(this, rootGranted, deviceRooted).filter { !it.hideInList }
 
     /** 重建列表(不 recreate activity, 避免闪屏) */
     private fun refresh() {

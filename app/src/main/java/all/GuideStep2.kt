@@ -23,16 +23,16 @@ internal fun GuideActivity.buildStep2(c: LinearLayout, bottom: LinearLayout) {
     }
     c.addView(TextView(this).apply {
         text = getString(R.string.guide_step_key_title, p.label)
-        textSize = 24f
+        textSize = 26f
         typeface = Typeface.DEFAULT_BOLD
         setTextColor(Ui.TEXT)
-        setPadding(0, dp(12), 0, dp(8))
+        setPadding(0, dp(26), 0, dp(20))
     })
 
     // 白底描边输入框（2026-12-01 二次改版：浅灰实底 → 白卡+细描边，与全站卡片语言一致）
     fun fieldBg(): GradientDrawable = GradientDrawable().apply {
         setColor(Ui.SURFACE)
-        cornerRadius = dp(14).toFloat()
+        cornerRadius = dp(16).toFloat()
         setStroke(dp(1), Ui.STROKE)
     }
 
@@ -101,7 +101,7 @@ internal fun GuideActivity.buildStep2(c: LinearLayout, bottom: LinearLayout) {
     c.addView(TextView(this).apply {
         text = getString(R.string.guide_key_hint)
         textSize = 12f
-        setTextColor(Ui.PRIMARY)
+        setTextColor(GuidePalette.primary())
         setPadding(dp(2), dp(12), dp(2), dp(4))
         isClickable = true
         setOnClickListener { toggleHelp() }
@@ -162,8 +162,8 @@ internal fun GuideActivity.buildStep2(c: LinearLayout, bottom: LinearLayout) {
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setTextColor(Ui.PRIMARY)
-            background = Ui.rounded(Ui.PRIMARY_LIGHT, 22, this@buildStep2)
+            setTextColor(GuidePalette.primary())
+            background = Ui.rounded(GuidePalette.primarySoft(), 22, this@buildStep2)
             setPadding(dp(6), dp(12), dp(6), dp(12))
             isClickable = true
             Ui.press(this)
@@ -179,34 +179,34 @@ internal fun GuideActivity.buildStep2(c: LinearLayout, bottom: LinearLayout) {
     }
     c.addView(connTv)
 
-    // 底部操作：左「上一步」回选服务商，右「下一步」自动校验连接并保存（同 Step1 布局）
-    bottom.addView(LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        val prevBtn = Ui.lightBtn(this@buildStep2, getString(R.string.guide_back)) { showStep(1) }
-        prevBtn.textSize = 15f
-        prevBtn.layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f)
-        addView(prevBtn)
-        addView(Space(this@buildStep2), LinearLayout.LayoutParams(dp(10), 1))
-        val nextBtn = Ui.primaryBtn(this@buildStep2, getString(R.string.guide_next)) {
+    // 底部操作（草稿）：「完成，进 App」主按钮 + 「稍后配置」次按钮；完成页已砍，校验成功直接进 App
+    val doneBtn = TextView(this).apply {
+        text = getString(R.string.guide_done_enter)
+        textSize = 16f
+        typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.CENTER
+        setTextColor(GuidePalette.onPrimary())
+        background = Ui.rounded(GuidePalette.primary(), 18, this@buildStep2)
+        isClickable = true
+        Ui.press(this)
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56))
+        setOnClickListener {
             val key = pendingKeys[p.id].orEmpty()
             if (key.isEmpty()) {
                 Toast.makeText(this@buildStep2, getString(R.string.guide_key_empty_hint), Toast.LENGTH_SHORT).show()
-                return@primaryBtn
+                return@setOnClickListener
             }
             doneWithCheck(p, key)
         }
-        nextBtn.layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f)
-        addView(nextBtn)
-    })
-
-    // 稍后配置：跳过 Key，直接进权限页
+    }
+    bottom.addView(doneBtn)
     bottom.addView(TextView(this).apply {
         text = getString(R.string.guide_skip_config)
         textSize = 14f
         isClickable = true
         gravity = Gravity.CENTER
         setTextColor(Ui.SUB)
-        setPadding(0, dp(14), 0, 0)
+        setPadding(0, dp(14), 0, dp(2))
         Ui.press(this)
         setOnClickListener { finishGuide() }
     })

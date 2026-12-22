@@ -56,7 +56,7 @@ internal fun TaskService.destroyAll() {
     TaskService.state = TaskService.Companion.State.IDLE
     TaskService.instance = null
     // 阶段文案属于单轮任务, 清掉避免下一轮先显示上一轮的阶段
-    TaskService.lastStage = null
+    TaskService.clearIslandState()
     // 任务结束由外部显式 stopService, 这里只需移除前台标记
 
     stopForeground(Service.STOP_FOREGROUND_REMOVE)

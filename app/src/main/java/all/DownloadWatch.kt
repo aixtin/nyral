@@ -116,19 +116,27 @@ object DownloadWatch {
     }
 
     /**
-     * 进度上报节流: 前三秒不报(小文件早下完了, 别给界面加戏), 之后每秒一行。
+     * 进度上报节流: 前一秒不报(小文件早下完了, 别给界面加戏), 之后每秒一行。
+     * 原先压三秒, 十几秒的下载盯着岛看前段全是静止的, 还以为没接上(2026-12-22)。
      * 文案是给用户看的, 走字符串资源; label 由调用方给(「下载中」/「下载 Termux」)。
      */
     internal class Reporter(private val context: Context, private val labelRes: Int,
                             private val totalBytes: Long, private val startedAt: Long) {
         private var lastAt = 0L
         fun maybeReport(now: Long, gotBytes: Long, speedBps: Double?) {
-            if (now - startedAt < 3_000 || now - lastAt < 1_000) return
+            if (now - startedAt < 1_000 || now - lastAt < 1_000) return
             lastAt = now
             val size = if (totalBytes > 0) "${fmtBytes(gotBytes)}/${fmtBytes(totalBytes)}"
                 else fmtBytes(gotBytes)
             val speed = speedBps?.let { " · " + TermuxMirror.fmtSpeed(it) }.orEmpty()
-            ToolProgress.report(context.getString(labelRes, size + speed))
+            val text = context.getString(labelRes, size + speed)
+            ToolProgress.report(text)
+            // 真实进度上岛: 总长已知喂百分比, 未知保持无限式; 节流与工具行共用(1 秒一更)
+            val pct = if (totalBytes > 0) {
+                (gotBytes * 100 / totalBytes).toInt().coerceIn(0, 100)
+            } else -1
+            Diag.i("DownloadWatch", "进度上报 got=$gotBytes total=$totalBytes pct=$pct")
+            TaskService.updateProgress(context, text, pct)
         }
     }
 }

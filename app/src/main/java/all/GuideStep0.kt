@@ -6,105 +6,132 @@ import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.Space
 import android.widget.TextView
 import android.widget.Toast
 
-// ===================== Step0：亮点 + 模式双卡 + 协议 =====================
+// ===================== Step0：欢迎（名片头 + 三条亮点 + 猫娘一句话 + 协议勾选） =====================
+// 2026-12-22 改版：模式双卡删除（两模式只剩皮肤差异，默认全宽，进 App 在外观里换）；
+// 权限屏整屏删除，权限改到干活时再要，欢迎页只留猫娘一句把规矩说在明处。
 internal fun GuideActivity.buildStep0(c: LinearLayout, bottom: LinearLayout) {
-    // 顶部品牌区：图标 + 品牌名 + 标语，整体居中（顶部留白收紧，矮屏免滚动）
+    val compact = isCompactGuide()
+
+    // 名片头：Logo 靠左，右侧上下排软件名 + 一句话介绍，整组居中不贴左边缘
     c.addView(LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        gravity = Gravity.CENTER_HORIZONTAL
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            setMargins(0, dp(24), 0, 0)
-        }
-        addView(ImageView(this@buildStep0).apply {
-            setImageResource(R.mipmap.ic_launcher)
-            background = Ui.rounded(Ui.SURFACE, 26, this@buildStep0)
-            clipToOutline = true
-            layoutParams = LinearLayout.LayoutParams(dp(92), dp(92))
-        })
-        addView(TextView(this@buildStep0).apply {
-            text = getString(R.string.guide_app_name)
-            textSize = 28f
-            typeface = Typeface.DEFAULT_BOLD
-            letterSpacing = 0.04f
-            setTextColor(Ui.TEXT)
-            gravity = Gravity.CENTER
-            setPadding(0, dp(18), 0, 0)
-        })
-        addView(TextView(this@buildStep0).apply {
-            text = getString(R.string.guide_slogan)
-            textSize = 14f
-            setTextColor(Ui.SUB)
-            gravity = Gravity.CENTER
-            setPadding(0, dp(8), 0, 0)
-        })
-    })
-
-
-    // 模式双卡横排：聊天 / Agent —— 这是引导流程里唯一的选择入口, 点卡片即选中
-    val modeRow = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER
         layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(28)
-        }
-    }
-    fun fillModeRow() {
-        modeRow.removeAllViews()
-        modeRow.addView(modeCard(
-            R.drawable.ic_guide_chat,
-            getString(R.string.guide_mode_chat_t),
-            getString(R.string.guide_mode_chat_d),
-            listOf(
-                Triple(R.drawable.ic_guide_chat, getString(R.string.guide_f1_t), getString(R.string.guide_point_chat_d)),
-                Triple(R.drawable.ic_guide_folder, getString(R.string.guide_f3_t), getString(R.string.guide_point_file_d))
-            ),
-            checked = ModeConfig.chatMode(),
-            onPick = { ModeConfig.setChatMode(true); fillModeRow() }
-        ))
-        modeRow.addView(Space(this@buildStep0), LinearLayout.LayoutParams(dp(12), 1))
-        modeRow.addView(modeCard(
-            R.drawable.ic_guide_tool,
-            getString(R.string.guide_mode_agent_t),
-            getString(R.string.guide_mode_agent_d),
-            listOf(
-                Triple(R.drawable.ic_guide_tool, getString(R.string.guide_f2_t), getString(R.string.guide_f2_d)),
-                Triple(R.drawable.ic_guide_server, getString(R.string.guide_f4_t), getString(R.string.guide_f4_d))
-            ),
-            checked = !ModeConfig.chatMode(),
-            onPick = { ModeConfig.setChatMode(false); fillModeRow() }
-        ))
-    }
-    fillModeRow()
-    c.addView(modeRow)
-    c.addView(TextView(this).apply {
-        text = getString(R.string.guide_mode_pick_tip)
-        textSize = 11f
-        setTextColor(Ui.SUB)
-        setPadding(dp(4), dp(10), dp(4), 0)
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { setMargins(0, dp(if (compact) 16 else 32), 0, 0) }
+        val logoSize = if (compact) 64 else 80
+        addView(ImageView(this@buildStep0).apply {
+            setImageResource(R.mipmap.ic_launcher)
+            background = Ui.rounded(Ui.SURFACE, 24, this@buildStep0)
+            clipToOutline = true
+            layoutParams = LinearLayout.LayoutParams(dp(logoSize), dp(logoSize))
+        })
+        addView(LinearLayout(this@buildStep0).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { leftMargin = dp(18) }
+            addView(TextView(this@buildStep0).apply {
+                text = getString(R.string.guide_app_name)
+                textSize = if (compact) 28f else 32f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(Ui.TEXT)
+            })
+            addView(TextView(this@buildStep0).apply {
+                text = getString(R.string.guide_slogan)
+                textSize = 15f
+                letterSpacing = 0.08f
+                setTextColor(Ui.SUB)
+                setPadding(0, dp(6), 0, 0)
+            })
+        })
     })
 
-    // ===== 协议勾选栏：方形勾选框 + 同意文字 + 品牌色链接 =====
-    var agreed = prefs().getBoolean("privacy_accepted", false)
-    var disclaimerRead = prefs().getBoolean("disclaimer_read", false)
-    var privacyRead = prefs().getBoolean("privacy_read", false)
-    val boxChecked = booleanArrayOf(agreed)
-    var dLink: TextView? = null
-    var pLink: TextView? = null
-    var cb: ImageView? = null
-    fun refreshLinks() {
-        dLink?.setTextColor(Ui.PRIMARY)
-        pLink?.setTextColor(Ui.PRIMARY)
+    // 三条亮点：日记打头（这是脸），图标芯片 + 标题 + 一句说明，大留白排开
+    val points = listOf(
+        Triple(R.drawable.ic_guide_chat, R.string.guide_point_diary_t, R.string.guide_point_diary_d),
+        Triple(R.drawable.ic_guide_tool, R.string.guide_point_work_t, R.string.guide_point_work_d),
+        Triple(R.drawable.ic_guide_folder, R.string.guide_point_local_t, R.string.guide_point_local_d)
+    )
+    points.forEachIndexed { i, (icon, title, desc) ->
+        c.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(when {
+                    i == 0 && compact -> 30
+                    i == 0 -> 56
+                    compact -> 18
+                    else -> 32
+                })
+            }
+            addView(ImageView(this@buildStep0).apply {
+                setImageResource(icon)
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+                setColorFilter(GuidePalette.primary())
+                background = Ui.rounded(GuidePalette.primarySoft(), 14, this@buildStep0)
+                setPadding(dp(9), dp(9), dp(9), dp(9))
+                layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
+            })
+            addView(LinearLayout(this@buildStep0).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    leftMargin = dp(16)
+                }
+                addView(TextView(this@buildStep0).apply {
+                    text = getString(title)
+                    textSize = 16f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(Ui.TEXT)
+                })
+                addView(TextView(this@buildStep0).apply {
+                    text = getString(desc)
+                    textSize = 14f
+                    setTextColor(Ui.SUB)
+                    setLineSpacing(dp(3).toFloat(), 1f)
+                    setPadding(0, dp(3), 0, 0)
+                })
+            })
+        })
     }
+
+    // 猫娘抠图小头像 + 权限规矩一句话（透明底，只进细节不抢功能）
+    c.addView(LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(if (compact) 30 else 52) }
+        val catH = if (compact) 56 else 68
+        addView(ImageView(this@buildStep0).apply {
+            setImageBitmap(guideCatBitmap(this@buildStep0))
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            layoutParams = LinearLayout.LayoutParams(dp(catH * 145 / 256), dp(catH))
+        })
+        addView(TextView(this@buildStep0).apply {
+            text = getString(R.string.guide_perm_note)
+            textSize = 13.5f
+            setTextColor(Ui.SUB)
+            setLineSpacing(dp(3).toFloat(), 1f)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                leftMargin = dp(12)
+            }
+        })
+    })
+
+    // ===== 协议勾选：一个复选框 + 合订本一个书名（隐私与免责合订，一次读完一次同意） =====
+    // 勾选行进底部固定区，跟「开始」绑在一起，矮屏上不会一个在屏内一个在屏外。
+    val boxChecked = booleanArrayOf(prefs().getBoolean("privacy_accepted", false))
+    var cb: ImageView? = null
     fun refreshBox() {
         val v = cb ?: return
         if (boxChecked[0]) {
             v.setImageDrawable(Ui.lucideBadgeCheck(this@buildStep0, Color.WHITE, 12))
-            v.background = Ui.rounded(Ui.PRIMARY, 7, this@buildStep0)
+            v.background = Ui.rounded(GuidePalette.primary(), 7, this@buildStep0)
         } else {
             v.setImageDrawable(null)
             v.background = Ui.roundedBorder(Ui.STROKE, 7, 1, this@buildStep0)
@@ -114,28 +141,9 @@ internal fun GuideActivity.buildStep0(c: LinearLayout, bottom: LinearLayout) {
         scaleType = ImageView.ScaleType.CENTER_INSIDE
         setPadding(dp(3), dp(3), dp(3), dp(3))
         isClickable = true
+        contentDescription = getString(R.string.guide_agree_pre) + getString(R.string.guide_agreement_book)
         setOnClickListener {
             boxChecked[0] = !boxChecked[0]
-            if (boxChecked[0]) {
-                if (!disclaimerRead && !privacyRead) {
-                    agreed = true
-                    disclaimerRead = true
-                    privacyRead = true
-                    prefs().edit()
-                        .putBoolean("disclaimer_read", true)
-                        .putBoolean("privacy_read", true)
-                        .apply()
-                } else if (!(disclaimerRead && privacyRead)) {
-                    val unread = if (!disclaimerRead) getString(R.string.guide_disclaimer) else getString(R.string.guide_privacy)
-                    Toast.makeText(this@buildStep0, getString(R.string.guide_agree_unread, unread), Toast.LENGTH_SHORT).show()
-                    boxChecked[0] = false
-                    agreed = false
-                } else {
-                    agreed = true
-                }
-            } else {
-                agreed = false
-            }
             refreshBox()
         }
     }
@@ -143,61 +151,49 @@ internal fun GuideActivity.buildStep0(c: LinearLayout, bottom: LinearLayout) {
     val agreeRow = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            setMargins(0, dp(24), 0, 0)
-        }
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { setMargins(0, 0, 0, dp(12)) }
     }
     agreeRow.addView(cb, LinearLayout.LayoutParams(dp(22), dp(22)))
     agreeRow.addView(TextView(this).apply {
         text = getString(R.string.guide_agree_pre)
-        textSize = 13f
+        textSize = 13.5f
         setTextColor(Ui.SUB)
         setPadding(dp(8), 0, 0, 0)
     })
-    fun markRead(isDisclaimer: Boolean) {
-        if (isDisclaimer) {
-            disclaimerRead = true
-            prefs().edit().putBoolean("disclaimer_read", true).apply()
-        } else {
-            privacyRead = true
-            prefs().edit().putBoolean("privacy_read", true).apply()
-        }
-        refreshLinks()
-        if (disclaimerRead && privacyRead) {
-            boxChecked[0] = true
-            agreed = true
-            refreshBox()
-        }
-    }
-    fun link(tag: String, isDisclaimer: Boolean, open: () -> Unit) = TextView(this).apply {
-        text = tag
-        textSize = 13f
-        setTextColor(Ui.PRIMARY)
-        setPadding(dp(8), 0, 0, 0)
+    agreeRow.addView(TextView(this).apply {
+        text = getString(R.string.guide_agreement_book)
+        textSize = 13.5f
+        setTextColor(GuidePalette.primary())
+        setPadding(dp(2), 0, 0, 0)
         isClickable = true
-        setOnClickListener { open() }
-    }.also {
-        if (isDisclaimer) dLink = it else pLink = it
-        agreeRow.addView(it)
-    }
-    dLink = link(getString(R.string.guide_disclaimer), true) {
-        showAgreementDialog(getString(R.string.guide_disclaimer), Agreements.disclaimerText(this), onAgree = { markRead(true) })
-    }
-    pLink = link(getString(R.string.guide_privacy), false) {
-        showAgreementDialog(getString(R.string.guide_privacy), Agreements.privacyText(this), onAgree = { markRead(false) })
-    }
-    refreshLinks()
-    c.addView(agreeRow)
+        setOnClickListener {
+            showAgreementDialog(
+                getString(R.string.guide_agreement_title),
+                Agreements.upgradeText(this@buildStep0),
+                onAgree = {
+                    boxChecked[0] = true
+                    prefs().edit()
+                        .putBoolean("disclaimer_read", true)
+                        .putBoolean("privacy_read", true)
+                        .apply()
+                    refreshBox()
+                }
+            )
+        }
+    })
+    bottom.addView(agreeRow)
 
-    // 主按钮：开始授权（主题主色通栏圆角大按钮）
+    // 主按钮：开始（草稿薰衣草紫，颜色收在 GuidePalette 一处，待拍板换回蓝只改那里）
     val startBtn = TextView(this).apply {
         text = getString(R.string.guide_start)
         textSize = 16f
         typeface = Typeface.DEFAULT_BOLD
         isClickable = true
-        setTextColor(Color.WHITE)
+        setTextColor(GuidePalette.onPrimary())
         gravity = Gravity.CENTER
-        background = Ui.rounded(Ui.PRIMARY, 16, this@buildStep0)
+        background = Ui.rounded(GuidePalette.primary(), 18, this@buildStep0)
         Ui.press(this)
         setOnClickListener {
             if (!boxChecked[0]) {
@@ -212,17 +208,17 @@ internal fun GuideActivity.buildStep0(c: LinearLayout, bottom: LinearLayout) {
             showStep(1)
         }
     }
-    startBtn.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54))
+    startBtn.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56))
     bottom.addView(startBtn)
 
-    // 次按钮：稍后再说（跳过配置与授权，之后可在 设置 中补齐）
+    // 次按钮：稍后再说（跳过配置直接进 App，之后可在设置中补齐；协议勾选不跳过）
     bottom.addView(TextView(this).apply {
         text = getString(R.string.guide_later)
         textSize = 14f
         isClickable = true
         gravity = Gravity.CENTER
         setTextColor(Ui.SUB)
-        setPadding(0, dp(14), 0, 0)
+        setPadding(0, dp(14), 0, dp(2))
         Ui.press(this)
         setOnClickListener {
             if (!boxChecked[0]) {
@@ -232,5 +228,4 @@ internal fun GuideActivity.buildStep0(c: LinearLayout, bottom: LinearLayout) {
             finishGuide()
         }
     })
-
 }

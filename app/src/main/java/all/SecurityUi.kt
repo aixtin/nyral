@@ -84,6 +84,10 @@ object SecurityUi {
     @JvmStatic
     fun hasForeground(): Boolean = activity != null
 
+    /** 前台 Activity（权限抽屉等共用底座借它展示）；无前台返回 null */
+    @JvmStatic
+    fun foregroundActivity(): Activity? = activity
+
     fun snapshot(): List<PendingRequest> = queue.toList()
 
     /**
@@ -128,8 +132,20 @@ object SecurityUi {
         } else {
             postNotification(ctx, req)
         }
+        // 门禁中上岛: 小胶囊「待确认」, 展开写清等什么, 已等时长走 chronometer;
+        // 岛上按钮只能回应用确认, 不能直接批准。决策/超时后恢复阶段。
+        TaskService.updateWaiting(
+            ctx,
+            ctx.getString(
+                if (template == "question") R.string.ts_wait_question else R.string.ts_wait_gate
+            )
+        )
         // 等待决策: 用户点 ✔/✘ (decide 触发 countDown) 或 2 分钟超时
-        val done = req.latch.await(REQUEST_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        val done = try {
+            req.latch.await(REQUEST_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        } finally {
+            TaskService.clearWaiting(ctx)
+        }
         if (req.channel == "notification") cancelNotification(ctx, req)
         if (!done) {
             req.status = "TIMEOUT"

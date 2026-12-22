@@ -81,7 +81,7 @@ class TimerTaskActivity : Activity() {
             elevation = dp(6).toFloat()
             contentDescription = getString(R.string.cd_new_task)
             Ui.press(this)
-            setOnClickListener { openEditor(-1L) }
+            setOnClickListener { TimerPermCheck.maybeShow(this@TimerTaskActivity) { openEditor(-1L) } }
         }
         val fabLp = FrameLayout.LayoutParams(dp(56), dp(56), Gravity.END or Gravity.BOTTOM).apply {
             setMargins(0, 0, dp(20), dp(20))

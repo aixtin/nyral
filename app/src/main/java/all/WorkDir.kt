@@ -18,9 +18,11 @@ import java.util.concurrent.TimeUnit
  */
 object WorkDir {
 
-    /** MediaStore 相对路径(不带尾斜杠, 查询时用 LIKE 前缀匹配兼容带斜杠存储) */
-    const val RELATIVE = "Download/Nyral_work"
-    val displayPath: String get() = "/storage/emulated/0/Download/Nyral_work/"
+    /** MediaStore 相对路径(不带尾斜杠, 查询时用 LIKE 前缀匹配兼容带斜杠存储)。
+     *  共存测试包(包名 .dbg 后缀)用独立工作目录, 不跟正式版共用日记本与文件。 */
+    val RELATIVE: String
+        get() = if (BuildConfig.APPLICATION_ID.endsWith(".dbg")) "Download/Nyral_work_dbg" else "Download/Nyral_work"
+    val displayPath: String get() = "/storage/emulated/0/$RELATIVE/"
 
     /** 子目录分类(2026-09-21 三级目录): 用户可见导出物按类落子目录, 根目录保留给 AI 工作区 */
     const val SUB_DIR_LOG_MAIN = "日志/主日志"

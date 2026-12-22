@@ -106,7 +106,6 @@ internal fun ToolExecutor.timerTaskCreate(context: Context, argRaw: String, sile
         }
     }
     sb.append(context.getString(R.string.sec_task_footer))
-    val created = java.util.concurrent.atomic.AtomicBoolean(false)
     val approved = SecurityUi.request(
         context,
         tool = "timer_task_create",
@@ -117,32 +116,56 @@ internal fun ToolExecutor.timerTaskCreate(context: Context, argRaw: String, sile
         body = sb.toString(),
         allowLabel = context.getString(R.string.req_allow_task),
         rejectLabel = context.getString(R.string.req_reject),
-        decision = { allowed ->
-            if (allowed) {
-                try {
-                    val db = TimerTaskDb(context)
-                    val id = db.insert(name, goal, fullCron, keys)
-                    val sessionId = MemoryDb(context).saveSession(name, emptyList(), kind = MemoryDb.KIND_TIMER)
-                    db.bindSession(id, sessionId)
-                    TimerScheduler.schedule(context, id, fullCron)
-                    // 用户确认期间时刻刚好过去的一次性: 闹钟不会排, 立刻走补跑别让它躺到下次冷启动
-                    if (onceAt != null && onceAt <= System.currentTimeMillis()) {
-                        TimerRecovery.sweepCatchUpAsync(context, "once_created_due")
-                    }
-                    SecurityConfig.audit(context, "timer_task_register", "$name / $goal / $keys", "user", "bubble")
-                    TimerKeepAliveService.ensure(context)
-                    created.set(true)
-                } catch (e: Exception) {
-                    Diag.e("TimerTaskCreate", "创建失败: ${e.message}")
-                }
-            }
-        }
+        decision = { }
     )
-    return when {
-        approved != true -> "【安全确认】用户拒绝或未确认创建定时任务「$name」, 未产生任何数据残留。请停止创建, 直接向用户说明。"
-        !created.get() -> "定时任务创建失败(内部异常), 未产生残留。请检查日志后重试或改用普通轮次执行。"
-        else -> "定时任务「$name」已创建并预授权(${if (reqs.isEmpty()) "无危险工具" else reqs.joinToString("、") { "${it.first}(${it.second})" }}), $fullCron " +
+    if (approved != true) {
+        return "【安全确认】用户拒绝或未确认创建定时任务「$name」, 未产生任何数据残留。请停止创建, 直接向用户说明。"
+    }
+    // 权限抽屉(2026-12-22): 按任务内容算缺项, 底部抽屉格子去授权, 模型在此挂起等结果。
+    // 不许模型传话; 放行档也照样弹(放行≠系统权限); 取消=任务不建, 跳过=照建。
+    val act = (context as? android.app.Activity) ?: SecurityUi.foregroundActivity()
+    var permNote = ""
+    if (act != null) {
+        val (missing, forbidden) = PermGate.timerNeeds(act, goal + " " + name, reqs.map { it.first })
+        val outcome = PermGate.blocking(
+            context = act,
+            specs = missing,
+            titleFor = { n -> act.getString(R.string.perm_drawer_task_title, n) },
+            skipLabel = act.getString(R.string.perm_drawer_skip_create),
+            cancelLabel = act.getString(R.string.perm_drawer_cancel_task),
+            forbiddenNames = forbidden.map { it.name }
+        )
+        if (outcome.kind == PermGate.Kind.CANCELLED) {
+            return "【权限】用户在权限抽屉取消了任务「$name」" +
+                (if (outcome.missing.isEmpty()) "" else "（还缺：${outcome.missing.joinToString("、")}）") +
+                "，任务未创建。请停止，不要绕路、不要降级替代，直接向用户说明。" +
+                PermGate.outcomeNote(outcome)
+        }
+        permNote = PermGate.outcomeNote(outcome)
+    }
+    val created = try {
+        val db = TimerTaskDb(context)
+        val id = db.insert(name, goal, fullCron, keys)
+        val sessionId = MemoryDb(context).saveSession(name, emptyList(), kind = MemoryDb.KIND_TIMER)
+        db.bindSession(id, sessionId)
+        TimerScheduler.schedule(context, id, fullCron)
+        if (onceAt != null && onceAt <= System.currentTimeMillis()) {
+            TimerRecovery.sweepCatchUpAsync(context, "once_created_due")
+        }
+        SecurityConfig.audit(context, "timer_task_register", "$name / $goal / $keys", "user", "bubble")
+        TimerKeepAliveService.ensure(context)
+        true
+    } catch (e: Exception) {
+        Diag.e("TimerTaskCreate", "创建失败: ${e.message}")
+        false
+    }
+    return if (!created) {
+        "定时任务创建失败(内部异常), 未产生残留。请检查日志后重试或改用普通轮次执行。"
+    } else {
+        "定时任务「$name」已创建并预授权(" +
+            (if (reqs.isEmpty()) "无危险工具"
+            else reqs.joinToString("、") { "${it.first}(${it.second})" }) + "), $fullCron " +
             (if (onceAt != null) "执行一次(到点先弹提醒通知, 响完任务自动删除; 关机错过会在醒来后补响并说明迟到)" else "静默执行") +
-            "; 删除/停用任务时授权同步回收。"
+            "; 删除/停用任务时授权同步回收。" + permNote
     }
 }

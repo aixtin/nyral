@@ -31,6 +31,7 @@ import androidx.core.app.NotificationCompat
  */
 class TaskService : Service() {
 
+    @Suppress("TooManyFunctions") // 生命周期+上岛状态(阶段/待确认/进度)同属任务通知一件事
     companion object {
         internal const val CHANNEL_ID = "task_running"
         internal const val NOTIF_ID = 1001
@@ -89,6 +90,80 @@ class TaskService : Service() {
         @Volatile internal var instance: TaskService? = null
         /** 最近一次发布的阶段文案: 切后台重新申请提升时复用 */
         @Volatile internal var lastStage: String? = null
+        /** 小胶囊短文案随阶段变(思考中/调用工具/待确认/下载中), 不再写死 */
+        @Volatile internal var lastShortText: String? = null
+        /** 真实进度百分比; -1 = 无真数字, 无限式, 不编进度 */
+        @Volatile internal var lastProgressPercent: Int = -1
+        /** 本阶段开始时刻(墙钟), 喂系统 chronometer 计时, 不用每秒重发通知 */
+        @Volatile internal var stageStartedAtMs: Long = 0L
+        /** 门禁/权限抽屉挂起深度与开始时刻; >0 时岛上显示待确认 */
+        @Volatile internal var waitingDepth: Int = 0
+        @Volatile internal var waitingSinceMs: Long = 0L
+        private var savedStage: String? = null
+        private var savedShortText: String? = null
+        private var savedProgressPercent: Int = -1
+        private var savedStageStartedAtMs: Long = 0L
+        private val islandLock = Any()
+        private var lastIslandPostAtMs: Long = 0L
+        private var islandPostCount: Int = 0
+
+        internal fun shortForStage(context: Context, stage: String): String = when {
+            stage == context.getString(R.string.ts_stage_thinking) ->
+                context.getString(R.string.ts_short_thinking)
+            stage == context.getString(R.string.ts_stage_tool) ->
+                context.getString(R.string.ts_short_tool)
+            stage == context.getString(R.string.ts_stage_output) ->
+                context.getString(R.string.ts_short_output)
+            stage.contains(context.getString(R.string.ts_download_word)) ->
+                context.getString(R.string.ts_short_downloading)
+            else -> context.getString(R.string.ts_short_text)
+        }
+
+        internal fun clearIslandState() {
+            synchronized(islandLock) {
+                lastStage = null
+                lastShortText = null
+                lastProgressPercent = -1
+                stageStartedAtMs = 0L
+                waitingDepth = 0
+                waitingSinceMs = 0L
+                savedStage = null
+                savedShortText = null
+                savedProgressPercent = -1
+                savedStageStartedAtMs = 0L
+                lastIslandPostAtMs = 0L
+                islandPostCount = 0
+            }
+        }
+
+        /**
+         * AI 内容上岛的内部口子(2026-12-22 只留口子, 先不接入):
+         * 不给模型暴露工具、不进提示词, 用途想清了再接。约束先钉死在代码里:
+         * - 短文案 <=7 字, 展开文案 <=60 字, 超长截断;
+         * - 限频: 两次至少隔 10 秒, 一轮任务最多 6 次, 防刷屏;
+         * - 待确认(门禁/权限挂起)期间一律拒绝, 模型内容不能盖掉待确认;
+         * - 只在任务真在跑时生效, 任务结束服务停、通知撤, 自动下岛, 不留残留。
+         * 返回 true = 已上岛; false = 被约束拦下(调用方不要重试刷)。
+         */
+        @Suppress("ReturnCount", "UnusedParameter") // 没任务/待确认/限频/次数上限; context 留给接入时取文案
+        internal fun islandPost(context: Context, shortText: String, detail: String): Boolean {
+            val svc = instance ?: return false
+            if (state != State.FOREGROUND) return false
+            val now = System.currentTimeMillis()
+            synchronized(islandLock) {
+                if (waitingDepth > 0) return false
+                if (islandPostCount >= 6) return false
+                if (now - lastIslandPostAtMs < 10_000L) return false
+                lastIslandPostAtMs = now
+                islandPostCount++
+                lastStage = detail.take(60)
+                lastShortText = shortText.take(7)
+                lastProgressPercent = -1
+                stageStartedAtMs = now
+            }
+            svc.startForegroundCompat(lastStage)
+            return true
+        }
 
         /** 第三批(2026-11-14): 标记本次启动, 清掉可能残留的 STOPPING */
         internal fun markStarting() {
@@ -148,6 +223,7 @@ class TaskService : Service() {
                 (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NOTIF_ID)
             } catch (_: Exception) {
             }
+            synchronized(islandLock) { waitingDepth = 0; waitingSinceMs = 0L }
             ServiceNotifGroup.publishSummary(context)
         }
 
@@ -161,7 +237,20 @@ class TaskService : Service() {
          */
         fun updateStage(context: Context, stage: String) {
             try {
-                lastStage = stage
+                synchronized(islandLock) {
+                    if (waitingDepth > 0) {
+                        // 挂起等确认期间阶段变化只记账, 岛上继续显示待确认, 确认完再恢复
+                        savedStage = stage
+                        savedShortText = shortForStage(context, stage)
+                        savedProgressPercent = -1
+                        savedStageStartedAtMs = System.currentTimeMillis()
+                        return
+                    }
+                    if (stage != lastStage) stageStartedAtMs = System.currentTimeMillis()
+                    lastStage = stage
+                    lastShortText = shortForStage(context, stage)
+                    lastProgressPercent = -1
+                }
                 val svc = instance
                 if (svc != null && state == State.FOREGROUND) {
                     svc.startForegroundCompat(stage)
@@ -172,6 +261,91 @@ class TaskService : Service() {
                 ServiceNotifGroup.publishSummary(context)
             } catch (e: Exception) {
                 Diag.e("TaskService", "updateStage 失败: ${e.message}")
+            }
+        }
+
+        /**
+         * 门禁/权限抽屉挂起上岛: 小胶囊换「待确认」, 展开文案写清等什么,
+         * 已等时长由系统 chronometer 从 waitingSinceMs 起数, 不每秒重发通知。
+         * 只在任务真在跑时生效, 没任务不凭空造岛。按钮在 buildNotification 里
+         * 只给「回应用确认」, 岛上不能直接批准, 暗号必须落锤在抽屉上。
+         */
+        fun updateWaiting(context: Context, detail: String, shortRes: Int = R.string.ts_short_waiting) {
+            val svc = instance ?: return
+            if (state != State.FOREGROUND) return
+            try {
+                synchronized(islandLock) {
+                    if (waitingDepth == 0) {
+                        savedStage = lastStage
+                        savedShortText = lastShortText
+                        savedProgressPercent = lastProgressPercent
+                        savedStageStartedAtMs = stageStartedAtMs
+                        waitingSinceMs = System.currentTimeMillis()
+                    }
+                    waitingDepth++
+                    lastStage = detail
+                    lastShortText = context.getString(shortRes)
+                    lastProgressPercent = -1
+                }
+                svc.startForegroundCompat(detail)
+            } catch (e: Exception) {
+                Diag.e("TaskService", "updateWaiting 失败: ${e.message}")
+            }
+        }
+
+        /** 确认/授权结束: 恢复挂起前的阶段文案、短文案与进度 */
+        fun clearWaiting(context: Context) {
+            val svc = instance ?: return
+            try {
+                var restored: String? = null
+                synchronized(islandLock) {
+                    if (waitingDepth > 0) waitingDepth--
+                    if (waitingDepth == 0) {
+                        waitingSinceMs = 0L
+                        lastStage = savedStage
+                        lastShortText = savedShortText
+                        lastProgressPercent = savedProgressPercent
+                        stageStartedAtMs = savedStageStartedAtMs
+                        restored = savedStage
+                        savedStage = null
+                        savedShortText = null
+                        savedProgressPercent = -1
+                        savedStageStartedAtMs = 0L
+                    }
+                }
+                if (waitingDepth == 0 && state == State.FOREGROUND) {
+                    svc.startForegroundCompat(restored ?: context.getString(R.string.ts_content))
+                }
+            } catch (e: Exception) {
+                Diag.e("TaskService", "clearWaiting 失败: ${e.message}")
+            }
+        }
+
+        /**
+         * 真实进度上岛: 下载/装包有真百分比才喂确定进度, 小胶囊带百分比;
+         * percent 传 -1 表示总长未知, 保持无限式。没任务在跑时不造岛。
+         */
+        @Suppress("ReturnCount") // 没任务/没前台/待确认三条出口
+        fun updateProgress(context: Context, stage: String, percent: Int) {
+            val svc = instance ?: return
+            if (state != State.FOREGROUND) return
+            try {
+                synchronized(islandLock) {
+                    if (waitingDepth > 0) return
+                    if (lastProgressPercent < 0 && stageStartedAtMs == 0L) {
+                        stageStartedAtMs = System.currentTimeMillis()
+                    }
+                    lastStage = stage
+                    lastProgressPercent = percent.coerceIn(-1, 100)
+                    lastShortText = if (percent in 0..100) {
+                        context.getString(R.string.ts_short_download_pct, percent)
+                    } else {
+                        context.getString(R.string.ts_short_downloading)
+                    }
+                }
+                svc.startForegroundCompat(stage)
+            } catch (e: Exception) {
+                Diag.e("TaskService", "updateProgress 失败: ${e.message}")
             }
         }
 
@@ -193,6 +367,7 @@ class TaskService : Service() {
         }
 
         /** 构建 Live Updates 通知; 非 API36 设备降级为普通 ongoing 通知 */
+        @Suppress("LongMethod") // 通知组装一处看全: 按钮/计时/进度/胶囊文案
         fun buildNotification(context: Context, stage: String): NotificationCompat.Builder {
             val contentIntent = PendingIntent.getActivity(
                 context, 0,
@@ -214,8 +389,27 @@ class TaskService : Service() {
                 .setDeleteIntent(deleteIntent)
                 .setOnlyAlertOnce(true)
                 .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            // 已运行/已等待时长走系统 chronometer: 系统自己一秒一数, 不用每秒重发通知耗电。
+            // 等确认时从挂起时刻数(已等多久), 平时从本阶段开始数。
+            val chronoStart = if (waitingDepth > 0) waitingSinceMs else stageStartedAtMs
+            if (chronoStart > 0L) {
+                builder.setWhen(chronoStart)
+                    .setShowWhen(true)
+                    .setUsesChronometer(true)
+                    .setChronometerCountDown(false)
+            }
             // 2026-11-14: 任务通知不并入 ServiceNotifGroup。
             // ColorOS 16 只把通知栏里独立展示的前台服务通知提升为实况大卡片, 组内 child 会被折叠。
+            if (waitingDepth > 0) {
+                // 待确认时岛上只给「回应用确认」: 不能在岛上直接批准, 暗号落锤在抽屉上
+                builder.addAction(
+                    NotificationCompat.Action.Builder(
+                        android.R.drawable.ic_dialog_alert,
+                        context.getString(R.string.ts_action_open_confirm),
+                        contentIntent
+                    ).build()
+                )
+            } else {
             // 胶囊交互卡: 取消(广播后台静默停)+重试(拉起主界面重发最后一条用户消息)
             val cancelPI = PendingIntent.getBroadcast(
                 context, 1,
@@ -244,19 +438,38 @@ class TaskService : Service() {
                     retryPI
                 ).build()
             )
+            }
             if (Build.VERSION.SDK_INT >= 36) {
                 // Android 16 Live Updates: 申请提升为系统胶囊(TASK 场景, 无限进度)
                 builder.setRequestPromotedOngoing(true)
                 // 2026-11-14: 同时挂老式 indeterminate 进度。
                 // ColorOS 16(API 36.0) 的实况/流体云判定读的是 Notification.progress 老字段,
                 // 只写 ProgressStyle 时系统不认, 通知栏大卡片和上岛都不出现。
-                builder.setProgress(0, 0, true)
-                // 2026-11-14: 固定 3 字短标题。原先取阶段前 7 字(如"AI 正在后台")
-                // 正好顶到系统 7 字符上限, 厂商渲染时容易被截断/拒绝提升。
-                builder.setShortCriticalText(context.getString(R.string.ts_short_text))
+                // 真实进度: 有真百分比喂确定进度(老字段+ProgressStyle 双写, ColorOS 读老字段),
+                // 没真数字保持无限式, 不编进度让死条装活。
+                val pct = lastProgressPercent
+                if (pct in 0..100) builder.setProgress(100, pct, false)
+                else builder.setProgress(0, 0, true)
+                // 小胶囊短文案随阶段变(思考中/调用工具/待确认/下载中/下载42%), 都在 7 字内
+                builder.setShortCriticalText(
+                    lastShortText ?: shortForStage(context, stage)
+                )
                 val ps = NotificationCompat.ProgressStyle()
-                ps.setProgressIndeterminate(true)
+                if (pct in 0..100) {
+                    ps.setProgressIndeterminate(false)
+                    // ProgressStyle 必须给分段定义总长, 只 setProgress 不给段,
+                    // 系统不知道满格是多少, 大胶囊的条一直整条亮着不动(2026-12-22 真机)
+                    ps.setProgressSegments(
+                        listOf(NotificationCompat.ProgressStyle.Segment(100))
+                    )
+                    ps.setStyledByProgress(true)
+                    ps.setProgress(pct)
+                } else {
+                    ps.setProgressIndeterminate(true)
+                }
                 builder.setStyle(ps)
+            } else if (lastProgressPercent in 0..100) {
+                builder.setProgress(100, lastProgressPercent, false)
             }
             return builder
         }

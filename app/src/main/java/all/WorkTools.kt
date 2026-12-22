@@ -8,6 +8,7 @@ import org.json.JSONObject
  * 用途: AI 从服务器拉文件 -> 本地查看/修改 -> 传回, 绕开 SSH 命令行嵌套转义。
  * 非文本文件请用 ssh_download / web_download 落盘, 不要用本工具读。
  */
+@Suppress("TooManyFunctions") // 工作目录读写工具聚合
 object WorkTools {
 
     private const val MAX_READ_CHARS = 200000  // 单次最多返回 20 万字符, 防刷屏
@@ -15,8 +16,25 @@ object WorkTools {
     /** 列工作目录文件; subdir 目前只开放 diary(AI 自己的日记本), 不开放任意路径 */
     fun list(context: Context, arg: String = ""): String {
         val sub = parseSubDir(arg) ?: return SUBDIR_ERR
-        return WorkDir.list(context, sub)
+        val r = WorkDir.list(context, sub)
+        // 没所有文件访问时分不清真空和看不见, 不许报空糊弄
+        return if (!WorkDir.hasBroadFileAccess() && WorkDir.entries(context, sub).isEmpty())
+            r + "\n注意：当前没有「所有文件访问」权限，别的应用放进来的文件对 Nyral 不可见，" +
+                "所以不能断定文件夹是空的。缺的权限是「所有文件访问」，用户打开后重新列。"
+        else r
     }
+
+    /**
+     * 读不到时的回报：没「所有文件访问」时，别的应用放进工作目录的文件对 Nyral 不可见，
+     * 只报"不存在"会让模型瞎猜。点名缺哪个权限、去哪开，开完继续（干活时才要权限）。
+     */
+    private fun notFoundNote(name: String): String =
+        if (!WorkDir.hasBroadFileAccess())
+            "错误: 工作目录里读不到该文件: $name。注意：当前没有「所有文件访问」权限，" +
+                "别的应用或用户手动放进 Download/Nyral_work/ 的文件对 Nyral 不可见，看起来就像不存在。" +
+                "请告诉用户去「设置 → 权限管理 → 所有文件访问」打开，打开后告诉你继续；" +
+                "不想开的话，让用户把文件作为附件发进来，或确认文件名后用 workdir_list 看 Nyral 能看见哪些。"
+        else "错误: 工作目录不存在该文件: $name (可用 workdir_list 查看)"
 
     private const val SUBDIR_ERR = "错误: subdir 只支持 diary(你的日记本), 不填就是工作目录根"
 
@@ -39,7 +57,7 @@ object WorkTools {
         if (WorkDir.isSensitiveName(name))
             return "错误: 安全拦截 — 敏感凭据文件($name)禁止 AI 读取, 如需访问请由用户在手机端手动操作"
         val bytes = WorkDir.read(context, name, sub)
-            ?: return "错误: 工作目录不存在该文件: $name (可用 workdir_list 查看)"
+            ?: return notFoundNote(name)
         val text = try {
             String(bytes, Charsets.UTF_8)
         } catch (e: Exception) {
@@ -111,7 +129,7 @@ object WorkTools {
         val caseSensitive = p.optBoolean("case", false)
         if (kw.isEmpty()) return "错误: 缺少 kw(搜索关键词), 如 {\"kw\":\"TODO\"} 或 {\"kw\":\"fun main\",\"ext\":\".kt\"}"
         val files = WorkDir.entries(context, sub)
-        if (files.isEmpty()) return "(工作目录为空)"
+        if (files.isEmpty()) return emptyNote()
         val sb = StringBuilder()
         var scanned = 0
         var hitFiles = 0
@@ -156,7 +174,7 @@ object WorkTools {
         if (WorkDir.isSensitiveName(name))
             return "错误: 安全拦截 — 敏感凭据文件($name)禁止 AI 读取, 如需访问请由用户在手机端手动操作"
         val bytes = WorkDir.read(context, name, sub)
-            ?: return "错误: 工作目录不存在该文件: $name (可用 workdir_list 查看)"
+            ?: return notFoundNote(name)
         val text = try { String(bytes, Charsets.UTF_8) } catch (e: Exception) {
             return "错误: 文件不是有效的 UTF-8 文本: $name"
         }
@@ -183,7 +201,7 @@ object WorkTools {
      */
     fun stats(context: Context): String {
         val files = WorkDir.entries(context)
-        if (files.isEmpty()) return "(工作目录为空)"
+        if (files.isEmpty()) return emptyNote()
         val totalBytes = files.sumOf { it.size }
         val byExt = LinkedHashMap<String, Int>()
         for (f in files) {
@@ -196,6 +214,12 @@ object WorkTools {
         val dist = byExt.entries.joinToString(", ") { "${it.key}×${it.value}" }
         return "工作目录共 ${files.size} 个文件, 总大小 $sizeStr\n按类型: $dist"
     }
+
+    private fun emptyNote(): String =
+        if (!WorkDir.hasBroadFileAccess())
+            "(看不到工作目录文件：当前没有「所有文件访问」权限，分不清真空还是不可见，" +
+                "不要断定文件夹是空的。缺的权限是「所有文件访问」，用户打开后重试。)"
+        else "(工作目录为空)"
 
     private fun parseName(arg: String): String {
         val t = arg.trim()

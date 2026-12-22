@@ -173,6 +173,10 @@ private fun saveOnce(context: Context, url: String, givenName: String, headers: 
             val b = Request.Builder().url(current)
                 .header("User-Agent", WebTools.UA)
                 .header("Accept", "*/*")
+                // 不让 OkHttp 透明 gzip: 文本类文件一压缩, Content-Length 就被摘掉,
+                // 总长未知 -> 进度百分比算不出来, 岛上进度条纹丝不动(2026-12-22 真机)。
+                // 与 ModelDownload/TermuxSetup 同一处理, 下载文件本来就该拿原始字节数。
+                .header("Accept-Encoding", "identity")
             for ((k, v) in hs) b.header(k, v)
             if (resume > 0) {
                 b.header("Range", "bytes=$resume-")

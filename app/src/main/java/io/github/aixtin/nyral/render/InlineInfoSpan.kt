@@ -4,10 +4,15 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.text.Spannable
+import android.text.TextPaint
 import android.text.style.BackgroundColorSpan
+import android.text.style.LineBackgroundSpan
+import android.text.style.MetricAffectingSpan
 import android.text.style.ReplacementSpan
 import android.text.style.URLSpan
 import io.github.aixtin.nyral.AttLinkSpan
+import io.github.aixtin.nyral.RoundedCodeSpan
+import io.github.aixtin.nyral.lineSegmentX
 
 /**
  * 信息型内联高亮(2026-12-13): 包名 / 绝对路径 / URL / 多点版本号 / 文件名 / 带单位数字
@@ -42,49 +47,62 @@ internal object InlineInfoSpan {
             for (m in rule.findAll(sp)) {
                 val s = m.range.first
                 val e = m.range.last + 1
-                if (s >= e) continue
-                if (sp.getSpans(s, e, BackgroundColorSpan::class.java).isNotEmpty()) continue
-                if (sp.getSpans(s, e, ReplacementSpan::class.java).isNotEmpty()) continue
-                if (sp.getSpans(s, e, URLSpan::class.java).isNotEmpty()) continue
-                // 产物/附件卡本身就是链接组件, 文件名不再叠一层信息灰底
-                if (sp.getSpans(s, e, AttLinkSpan::class.java).isNotEmpty()) continue
+                if (s >= e || alreadyStyled(sp, s, e)) continue
                 sp.setSpan(InfoChipSpan(bgColor, textColor, radiusPx), s, e, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
         }
     }
+
+    /** 已带代码/链接/底色/产物卡的区段不叠加。行内代码已不是 ReplacementSpan
+     *  (2026-12-22 可断行改造), 需单独判 RoundedCodeSpan, 避免双层底色。 */
+    private fun alreadyStyled(sp: Spannable, s: Int, e: Int): Boolean =
+        sp.getSpans(s, e, BackgroundColorSpan::class.java).isNotEmpty() ||
+            sp.getSpans(s, e, ReplacementSpan::class.java).isNotEmpty() ||
+            sp.getSpans(s, e, RoundedCodeSpan::class.java).isNotEmpty() ||
+            sp.getSpans(s, e, InfoChipSpan::class.java).isNotEmpty() ||
+            sp.getSpans(s, e, URLSpan::class.java).isNotEmpty() ||
+            sp.getSpans(s, e, AttLinkSpan::class.java).isNotEmpty()
 }
 
 /**
  * 行内信息 chip: 等宽字 + 圆角浅底。
  * 高度按字号取(上探 0.92em / 下探 0.26em), 不跟着字体 metrics 撑满整行;
- * 左右各留 0.18em, 避免底块贴着字边。
+ * 左右各扩 0.18em, 避免底块贴着字边。
+ *
+ * 2026-12-22 改为 MetricAffectingSpan + LineBackgroundSpan(原 ReplacementSpan):
+ * ReplacementSpan 整块不可断行, 长路径/长链接超行宽被裁。改后文字正常断行,
+ * 底色按每行片段画; 文本一字不改, 复制原文与表格横滑测宽不受影响。
  */
 internal class InfoChipSpan(
     private val bgColor: Int,
     private val textColor: Int,
     private val radiusPx: Float
-) : ReplacementSpan() {
+) : MetricAffectingSpan(), LineBackgroundSpan {
 
-    override fun getSize(paint: Paint, text: CharSequence, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int {
-        val old = paint.typeface
-        paint.typeface = Typeface.MONOSPACE
-        val w = paint.measureText(text, start, end) + paint.textSize * 0.36f
-        paint.typeface = old
-        return w.toInt()
+    private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+
+    override fun updateMeasureState(p: TextPaint) = applyStyle(p, false)
+    override fun updateDrawState(ds: TextPaint) = applyStyle(ds, true)
+
+    private fun applyStyle(p: TextPaint, draw: Boolean) {
+        val style = p.typeface?.style ?: Typeface.NORMAL
+        p.typeface = Typeface.create(Typeface.MONOSPACE, style)
+        if (draw) p.color = textColor
     }
 
-    override fun draw(canvas: Canvas, text: CharSequence, start: Int, end: Int, x: Float, top: Int, y: Int, bottom: Int, paint: Paint) {
-        val oldTypeface = paint.typeface
-        val oldColor = paint.color
-        paint.typeface = Typeface.MONOSPACE
+    override fun drawBackground(
+        canvas: Canvas, paint: Paint, left: Int, right: Int, top: Int,
+        baseline: Int, bottom: Int, text: CharSequence, start: Int, end: Int, lnum: Int
+    ) {
+        // left/right 是整行范围而非本 span 范围, 直接画会涂满整行、多个小高亮连成一条。
+        val (segLeft, segRight) = lineSegmentX(paint, left, text, start, end) ?: return
         val size = paint.textSize
         val padH = size * 0.18f
-        val w = paint.measureText(text, start, end) + padH * 2
-        paint.color = bgColor
-        canvas.drawRoundRect(x, y - size * 0.92f, x + w, y + size * 0.26f, radiusPx, radiusPx, paint)
-        paint.color = textColor
-        canvas.drawText(text, start, end, x + padH, y.toFloat(), paint)
-        paint.color = oldColor
-        paint.typeface = oldTypeface
+        bgPaint.color = bgColor
+        canvas.drawRoundRect(
+            segLeft - padH, baseline - size * 0.92f,
+            segRight + padH, baseline + size * 0.26f,
+            radiusPx, radiusPx, bgPaint
+        )
     }
 }
