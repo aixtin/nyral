@@ -35,6 +35,7 @@ object NotifPerm {
 
     /** 非阻塞版：保活开关处调用，弹抽屉不挡手头操作 */
     @Suppress("TooGenericExceptionCaught")
+    @Suppress("ComplexCondition") // 已开/问过/禁止/界面没了, 任一成立都不弹
     fun maybeAsk(act: Activity) {
         if (granted(act) || asked(act) || act.isFinishing || act.isDestroyed) return
         if (PermGate.isForbidden(act, "notification")) return
@@ -58,6 +59,7 @@ object NotifPerm {
      * 阻塞版：第一次调工具时在工具线程调用，模型挂起等用户在抽屉里决策。
      * 通知是保障项：用户以后再说，工具照常跑，只是不再问。
      */
+    @Suppress("ReturnCount") // 已开或问过/无前台/禁止/不缺
     fun maybeAskBlocking(context: Context) {
         if (granted(context) || asked(context)) return
         val act = (context as? Activity) ?: SecurityUi.foregroundActivity() ?: return

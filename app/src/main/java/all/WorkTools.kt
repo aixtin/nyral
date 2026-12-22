@@ -8,6 +8,7 @@ import org.json.JSONObject
  * 用途: AI 从服务器拉文件 -> 本地查看/修改 -> 传回, 绕开 SSH 命令行嵌套转义。
  * 非文本文件请用 ssh_download / web_download 落盘, 不要用本工具读。
  */
+@Suppress("TooManyFunctions") // 工作目录读写工具聚合
 object WorkTools {
 
     private const val MAX_READ_CHARS = 200000  // 单次最多返回 20 万字符, 防刷屏

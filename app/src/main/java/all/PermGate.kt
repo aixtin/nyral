@@ -27,6 +27,7 @@ import java.util.concurrent.atomic.AtomicReference
  * - 跳过只在缺的全是保障项时出现；取消 = 任务不要了；
  * - 拒绝打禁止标记：不再弹，模型同步知情；用户在设置里打开后现查自动解除。
  */
+@Suppress("TooManyFunctions") // 抽屉+标记+算缺项同属权限门禁一件事
 object PermGate {
 
     enum class Kind { ALL_GRANTED, SKIPPED, CANCELLED }
@@ -116,6 +117,7 @@ object PermGate {
     }
 
     /** 一项现在算不算缺：不需要的、已开的、手动确认过的都不缺。状态永远现查，不靠记忆 */
+    @Suppress("ReturnCount") // 不需要/手动/现查三条出口
     fun isMissing(ctx: Context, spec: PermSpec): Boolean {
         if (!runCatching { spec.required() }.getOrDefault(false)) return false
         if (spec.manual) return spec.id !in manualDone(ctx)
@@ -139,6 +141,7 @@ object PermGate {
     }
 
     /** 单项缺项（通知/所有文件这类干活时要的）；已禁止返回空 + forbidden 名单 */
+    @Suppress("ReturnCount") // 无此项/不缺/禁止/要弹
     fun singleNeed(act: Activity, id: String): Pair<List<PermSpec>, List<PermSpec>> {
         syncGranted(act)
         val spec = PermCatalog.build(act, rootGranted = -1).firstOrNull { it.id == id }
@@ -156,7 +159,7 @@ object PermGate {
      * @param skipLabel 跳过按钮文案；null = 不给跳过（功能项缺着时调用方传 null 也行，
      *   抽屉内部还会再判：剩余有功能项就藏跳过）
      */
-    @Suppress("LongMethod", "CyclomaticComplexMethod")
+    @Suppress("LongMethod", "CyclomaticComplexMethod", "LongParameterList")
     fun show(
         act: Activity,
         specs: List<PermSpec>,
@@ -377,6 +380,7 @@ object PermGate {
      * 阻塞版（工具线程调用）：模型挂起等抽屉结果，不超时、不编失败。
      * 用户按停止（cancelRequested）才放行取消。无前台 Activity 时返回 CANCELLED 带缺项名。
      */
+    @Suppress("ReturnCount", "LongParameterList") // 空/无前台/取消/结果
     fun blocking(
         context: Context,
         specs: List<PermSpec>,

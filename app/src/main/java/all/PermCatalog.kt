@@ -21,6 +21,7 @@ import android.widget.Toast
  * 一份 items(), 权限页从 6 项扩到 12 项时引导页没跟上, 用户首次启动看到的仍是旧 6 项。
  * 现在清单只保留这一份, 以后再增删权限只改 PermCatalog.build()。
  */
+@Suppress("LongParameterList") // 权限项定义字段多但内聚, 拆参数对象反而绕
 class PermSpec(
     val iconRes: Int,
     val name: String,

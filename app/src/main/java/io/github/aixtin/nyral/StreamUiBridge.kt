@@ -414,7 +414,10 @@ internal class StreamUiBridge(
                         // 零输出: 流式行让位给错误卡
                         activity.chatAdapter.remove(errRow)
                     }
-                    activity.appendError(human, if (ErrorText.hasDetail(msg, human)) ErrorText.detailText(msg, human) else "")
+                    activity.appendError(
+                        human,
+                        if (ErrorText.hasDetail(msg, human)) ErrorText.detailText(msg, human) else ""
+                    )
                     LocalEngine.cancelRequested = false
                     LocalEngine.cancelReason = LocalEngine.CancelReason.NONE
                     session.endRequest()
