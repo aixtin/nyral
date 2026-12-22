@@ -18,6 +18,18 @@ object WorkTools {
         return WorkDir.list(context, sub)
     }
 
+    /**
+     * 读不到时的回报：没「所有文件访问」时，别的应用放进工作目录的文件对 Nyral 不可见，
+     * 只报"不存在"会让模型瞎猜。点名缺哪个权限、去哪开，开完继续（干活时才要权限）。
+     */
+    private fun notFoundNote(name: String): String =
+        if (!WorkDir.hasBroadFileAccess())
+            "错误: 工作目录里读不到该文件: $name。注意：当前没有「所有文件访问」权限，" +
+                "别的应用或用户手动放进 Download/Nyral_work/ 的文件对 Nyral 不可见，看起来就像不存在。" +
+                "请告诉用户去「设置 → 权限管理 → 所有文件访问」打开，打开后告诉你继续；" +
+                "不想开的话，让用户把文件作为附件发进来，或确认文件名后用 workdir_list 看 Nyral 能看见哪些。"
+        else "错误: 工作目录不存在该文件: $name (可用 workdir_list 查看)"
+
     private const val SUBDIR_ERR = "错误: subdir 只支持 diary(你的日记本), 不填就是工作目录根"
 
     /** subdir 白名单: 空=根目录, diary=日记本; 其余返回 null, 不让模型拼任意路径 */
@@ -39,7 +51,7 @@ object WorkTools {
         if (WorkDir.isSensitiveName(name))
             return "错误: 安全拦截 — 敏感凭据文件($name)禁止 AI 读取, 如需访问请由用户在手机端手动操作"
         val bytes = WorkDir.read(context, name, sub)
-            ?: return "错误: 工作目录不存在该文件: $name (可用 workdir_list 查看)"
+            ?: return notFoundNote(name)
         val text = try {
             String(bytes, Charsets.UTF_8)
         } catch (e: Exception) {
@@ -156,7 +168,7 @@ object WorkTools {
         if (WorkDir.isSensitiveName(name))
             return "错误: 安全拦截 — 敏感凭据文件($name)禁止 AI 读取, 如需访问请由用户在手机端手动操作"
         val bytes = WorkDir.read(context, name, sub)
-            ?: return "错误: 工作目录不存在该文件: $name (可用 workdir_list 查看)"
+            ?: return notFoundNote(name)
         val text = try { String(bytes, Charsets.UTF_8) } catch (e: Exception) {
             return "错误: 文件不是有效的 UTF-8 文本: $name"
         }
