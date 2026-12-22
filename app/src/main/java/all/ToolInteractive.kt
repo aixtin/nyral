@@ -143,6 +143,6 @@ internal fun ToolExecutor.timerTaskCreate(context: Context, argRaw: String, sile
         !created.get() -> "定时任务创建失败(内部异常), 未产生残留。请检查日志后重试或改用普通轮次执行。"
         else -> "定时任务「$name」已创建并预授权(${if (reqs.isEmpty()) "无危险工具" else reqs.joinToString("、") { "${it.first}(${it.second})" }}), $fullCron " +
             (if (onceAt != null) "执行一次(到点先弹提醒通知, 响完任务自动删除; 关机错过会在醒来后补响并说明迟到)" else "静默执行") +
-            "; 删除/停用任务时授权同步回收。"
+            "; 删除/停用任务时授权同步回收。" + TimerPermCheck.missingNote(context)
     }
 }
