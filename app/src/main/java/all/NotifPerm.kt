@@ -34,6 +34,7 @@ object NotifPerm {
             .edit().putBoolean(PREF_ASKED, true).apply()
     }
 
+    @Suppress("TooGenericExceptionCaught") // 授权框弹不出来也不能拖垮干活
     /** 干活时机到了调用：没授权且从没问过才弹系统授权框，只弹这一次 */
     fun maybeAsk(act: Activity) {
         if (granted(act)) return
