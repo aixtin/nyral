@@ -35,6 +35,7 @@ android {
     defaultConfig {
         buildConfigField("String", "UMENG_MESSAGE_SECRET", "\"${System.getenv("UMENG_PUSH_MESSAGE_SECRET") ?: ""}\"")
         manifestPlaceholders["UMENG_MESSAGE_SECRET"] = System.getenv("UMENG_PUSH_MESSAGE_SECRET") ?: ""
+        manifestPlaceholders["appLabel"] = "Nyral"
 
         applicationId = "io.github.aixtin.nyral"
         minSdk = 31
@@ -65,6 +66,8 @@ android {
             if (project.hasProperty("dbgSuffix")) {
                 applicationIdSuffix = ".dbg"
                 versionNameSuffix = "-dbg"
+                // 共存测试包桌面上能跟正式版分清
+                manifestPlaceholders["appLabel"] = "Nyral 测试"
             }
             // L2 验证用: 以正式签名打包 debug 构建, 覆盖安装到正式包上可保留 uid 与 root 授权
             if (project.hasProperty("signDebugRelease") && hasReleaseKey) {
