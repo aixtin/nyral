@@ -13,6 +13,7 @@ internal fun MainActivity.onSend() {
  * 通知权限改到干活时再要（2026-12-22 引导权限屏删除）：第一次发消息时弹一次系统授权框，
  * 之后不再打扰；拒绝不影响聊天，只是任务完成与提醒没通知，可去设置→权限管理补开。
  */
+@Suppress("ReturnCount") // 版本/已授权/问过 三道守卫早退
 private fun MainActivity.maybeRequestNotification() {
     if (android.os.Build.VERSION.SDK_INT < 33) return
     if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==

@@ -1,3 +1,6 @@
+// 文件名沿用 GuideWidgets（原模式双卡所在），现装配色与小工具，单顶层声明名对不上属存量命名
+@file:Suppress("MatchingDeclarationName")
+
 package io.github.aixtin.nyral
 
 import android.content.Intent

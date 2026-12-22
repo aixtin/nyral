@@ -23,10 +23,14 @@ internal fun SettingsActivity.buildSlowBallRow(): View {
                         // 干活时才要权限：没悬浮窗就当场送去设置页，不再静默失败；
                         // 有悬浮窗但没 root 的，慢放本身写不了系统缩放，照旧说清要 root。
                         if (!Settings.canDrawOverlays(ctx)) {
-                            Toast.makeText(ctx, getString(R.string.settings_slow_ball_overlay), Toast.LENGTH_LONG).show()
+                            Toast.makeText(
+                                ctx, getString(R.string.settings_slow_ball_overlay), Toast.LENGTH_LONG
+                            ).show()
                             PermActions.openOverlay(ctx)
                         } else {
-                            Toast.makeText(ctx, getString(R.string.settings_slow_ball_noroot), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(
+                                ctx, getString(R.string.settings_slow_ball_noroot), Toast.LENGTH_SHORT
+                            ).show()
                         }
                         sw.isChecked = false
                         return@runOnUiThread

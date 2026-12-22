@@ -28,6 +28,7 @@ object TimerPermCheck {
     }
 
     /** 聊天里创建时给模型的话：缺项点名，让模型转告用户去哪补，不拦创建 */
+    @Suppress("ReturnCount") // 无 Activity/不缺项/缺项 三条出口
     fun missingNote(context: Context): String {
         val act = context as? Activity ?: return ""
         val miss = missing(act).filter { !it.manual }
@@ -40,7 +41,7 @@ object TimerPermCheck {
      * 首次创建前弹检查单；已弹过或一项不缺则直接放行。
      * @param onProceed 用户点继续（或无需检查）后回调，创建流程从这里往下走
      */
-    @Suppress("LongMethod") // 检查单一张弹窗: 文案+缺项列表+两按钮, 拆开反而看不清全貌
+    @Suppress("LongMethod", "CyclomaticComplexMethod") // 检查单一张弹窗: 文案+缺项列表+两按钮, 拆开反而看不清全貌
     fun maybeShow(act: Activity, onProceed: () -> Unit) {
         val prefs = act.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
         if (prefs.getBoolean(PREF_SHOWN, false)) {
