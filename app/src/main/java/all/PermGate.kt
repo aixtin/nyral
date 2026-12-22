@@ -185,7 +185,7 @@ object PermGate {
         var confirmingManual: PermSpec? = null
         var leftForManual = false
         var finished = false
-        lateinit var lifecycle: Application.ActivityLifecycleCallbacks
+        var lifecycle: Application.ActivityLifecycleCallbacks? = null
         var lastLeftIds = specs.map { it.id }
 
         val dlg = Dialog(act)
@@ -233,8 +233,8 @@ object PermGate {
             if (finished) return
             finished = true
             handler.removeCallbacks(poll)
-            if (::lifecycle.isInitialized) {
-                runCatching { act.application.unregisterActivityLifecycleCallbacks(lifecycle) }
+            lifecycle?.let {
+                runCatching { act.application.unregisterActivityLifecycleCallbacks(it) }
             }
             val left = remaining()
             if (kind == Kind.CANCELLED) {
@@ -424,7 +424,7 @@ object PermGate {
         dlg.setOnCancelListener { finish(Kind.CANCELLED) }
         render()
         if (!finished) {
-            act.application.registerActivityLifecycleCallbacks(lifecycle)
+            lifecycle?.let { act.application.registerActivityLifecycleCallbacks(it) }
             dlg.show()
             handler.postDelayed(poll, 600L)
         }
