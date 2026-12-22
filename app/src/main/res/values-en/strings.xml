@@ -1278,4 +1278,9 @@
     <string name="timer_perm_check_continue">Continue creating</string>
     <string name="timer_perm_check_later">Continue anyway</string>
     <string name="settings_slow_ball_overlay">The slow-motion ball needs overlay permission. Opening settings; allow it, then come back and turn the switch on</string>
+    <string name="notif_perm_title">Let her reach you</string>
+    <string name="notif_perm_body">She is getting to work. With notifications on, reminders will sound on time and background tasks will report when they finish or fail. It still works without them; you may just miss things while away from the screen. You can add this anytime in Settings → Permissions.</string>
+    <string name="notif_perm_body_island">She is getting to work. With notifications on, reminders will sound on time and background tasks will report when they finish or fail. On systems that support it, long-task progress can also appear in the live island (it may need enabling in system settings). It still works without them; you may just miss things while away from the screen. You can add this anytime in Settings → Permissions.</string>
+    <string name="notif_perm_go">Turn on notifications</string>
+    <string name="notif_perm_later">Not now</string>
 </resources>

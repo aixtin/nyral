@@ -1276,4 +1276,9 @@
     <string name="timer_perm_check_continue">继续创建</string>
     <string name="timer_perm_check_later">先这样，继续</string>
     <string name="settings_slow_ball_overlay">慢放球需要悬浮窗权限，已为你打开设置页，允许后回来再开开关</string>
+    <string name="notif_perm_title">让她能提醒你</string>
+    <string name="notif_perm_body">她开始干活了。打开通知，提醒到点会响，后台任务完成或失败也会告诉你；不开也能用，只是人不在屏幕前时容易错过。之后随时能在「设置 → 权限管理」里补。</string>
+    <string name="notif_perm_body_island">她开始干活了。打开通知，提醒到点会响，后台任务完成或失败也会告诉你；这台系统支持的话，长任务进度还能上灵动岛（需在系统里开启）。不开也能用，只是人不在屏幕前时容易错过。之后随时能在「设置 → 权限管理」里补。</string>
+    <string name="notif_perm_go">打开通知</string>
+    <string name="notif_perm_later">先不用</string>
 </resources>
