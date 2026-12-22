@@ -98,7 +98,16 @@ internal fun MainActivity.imeWasAtBottom(): Boolean {
     if (chatAdapter.itemCount == 0) return true
     val lm = chatRec.layoutManager as? LinearLayoutManager ?: return true
     val last = lm.findViewByPosition(chatAdapter.itemCount - 1) ?: return true
-    return last.bottom - (chatRec.height - chatRec.paddingBottom) <= dp(16)
+    val atBottom = last.bottom - (chatRec.height - chatRec.paddingBottom) <= dp(16)
+    // 贴底再上滑(2026-12-23 使用者复现): 已在底部时继续上滑只进 DRAGGING 置
+    // scrollUserScrolled, 位置没离开底部、dy=0 不触发 onScrolled 的稳定贴底清除,
+    // 标记残留把键盘 lift 挡死(一键到底清标记才恢复)。采样时刻视口未压缩、
+    // 几何贴底是真值: 残留标记在此派生解除, 与 resolveUserScrolled 同口径。
+    if (atBottom && scrollUserScrolled) {
+        scrollUserScrolled = false
+        scrollLog("键盘采样贴底 -> scrollUserScrolled=false(派生解除残留标记)")
+    }
+    return atBottom
 }
 
 /** 收尾短回复补显(2026-12-01): 内联呈现后收尾零动作, 信任封顶跟随——但键盘压缩视口、

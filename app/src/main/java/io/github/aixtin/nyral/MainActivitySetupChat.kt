@@ -331,6 +331,21 @@ internal fun MainActivity.setupChatList() {
                 }
                 if (newState == RecyclerView.SCROLL_STATE_IDLE) {
                     updateJumpFab()   // 惯性滚动停: 按最终位置刷新显隐(09-24)
+                    // 贴底再上滑(2026-12-23 使用者复现): 已在底部继续上滑只进 DRAGGING
+                    // 置 scrollUserScrolled, 位置不动、dy=0, onScrolled 的稳定贴底清除
+                    // 永不触发, 残留标记挡死键盘 lift。停稳时若几何仍在底部, 按
+                    // onScrolled 同款双帧确认派生解除(防单帧伪贴底误清)。
+                    if (scrollUserScrolled && !rv.canScrollVertically(1)) {
+                        rv.postOnAnimation {
+                            if (scrollUserScrolled && !rv.canScrollVertically(1) &&
+                                rv.scrollState == RecyclerView.SCROLL_STATE_IDLE) {
+                                scrollUserScrolled = false
+                                scrollLog("停稳贴底 -> scrollUserScrolled=false(派生解除, 恢复自动跟随)")
+                                activeAiHolder?.catchUpTypewriter()
+                                updateJumpFab()
+                            }
+                        }
+                    }
                 }
             }
             override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
