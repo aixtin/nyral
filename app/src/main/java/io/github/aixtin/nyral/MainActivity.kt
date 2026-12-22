@@ -234,6 +234,11 @@ class MainActivity : Activity() {
     // 会瞬间变成已压缩量(远超容差), 用动画后视口算 gap 无法区分"原本贴底"与"上翻阅读"。
     // onPrepare/静态压缩前采样, 动画期间据此逐帧跟随, 对齐贴底后清除。
     internal var imeFollowBottom = false
+    /** 切后台瞬间采样的贴底判定(2026-12-22): 开键盘切后台回来, 系统先派发 ime=920 的
+     *  幻影 insets 把 bodyWrap 压着(键盘其实没弹), imeFollowBottom 早被开键盘动画 onEnd
+     *  清掉, 静态压缩分支的 lift 被 gap 守卫挡掉 -> 点输入框键盘弹起消息不上移。
+     *  onStop 存、回前台/下一次键盘弹出时消费, 用户拖动接管(scrollUserScrolled)时作废。 */
+    internal var imeResumeFollow = false
     /** 底部让位收缩延迟(fix 11-21): 收缩方向等 dockContent 布局落地后再写 padding。
      * 即时写会出现"padding 已缩小、聊天区还是旧高"的错配帧, 表现为消息先掉到底再被顶回
      * (API29 键盘顶起 / 面板收起的掉底主因)。-1 表示无挂起。 */
@@ -598,6 +603,16 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
             // 系统延迟恢复键盘/瞬时弹出无动画的情形; 动画真在跑时对账不误伤(见注册处)
             chatRec.post { imeReconcile?.invoke() }
             chatRec.postDelayed({ imeReconcile?.invoke() }, 450L)
+            // 回前台键盘幻影压缩对账(2026-12-22): 系统恢复 ime insets 时 bodyWrap 已压缩
+            // 但消息没跟上移(imeFollowBottom 已清)。用切后台存的贴底判定补一次 lift;
+            // 键盘随后被收起再点开的路径在静态压缩分支消费同一标记。
+            chatRec.post {
+                if (imeShown && imeResumeFollow && !scrollUserScrolled) {
+                    imeFollowBottom = true
+                    Log.d("NyralIme", "resume lift follow=true shown=$imeShown")
+                    imeLiftToBottom()
+                }
+            }
         }
         // 回前台热检测: 距上次检查超 6 小时才真请求, 并启动前台轮询覆长时间驻留不切后台的场景
         UpdateChecker.startForegroundPolling(this)
@@ -632,6 +647,12 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
 
     override fun onStop() {
         super.onStop()
+        // 切后台存贴底判定: 此刻视口还是切走前的真实状态(键盘开着就是压缩态贴底),
+        // 回来系统幻影 insets 压缩时据此补 lift, 见 imeResumeFollow 注释
+        if (::chatRec.isInitialized) {
+            imeResumeFollow = imeWasAtBottom()
+            Log.d("NyralIme", "stop save resumeFollow=$imeResumeFollow shown=$imeShown")
+        }
         // 退到后台: 停掉前台热检测轮询, 避免后台空跑
         UpdateChecker.stopForegroundPolling()
         // 2026-11-06: 流式正文只在 AiBubbleHolder 内存态里, messages 中尚无此条;

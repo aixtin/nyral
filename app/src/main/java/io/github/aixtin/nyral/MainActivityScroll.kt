@@ -35,19 +35,34 @@ internal fun MainActivity.imeLiftToBottom() {
     revealClippedShortReply()
     if (chatAlignPending) return
     chatAlignPending = true
-    chatRec.post {
-        chatAlignPending = false
-        if (chatRec.scrollState != androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_IDLE) return@post
-        val lmA2 = chatRec.layoutManager as? LinearLayoutManager ?: return@post
-        val n = chatAdapter.itemCount
-        if (n == 0) return@post
-        val lastChild = lmA2.findViewByPosition(n - 1) ?: return@post
-        val gap = lastChild.bottom - (chatRec.height - chatRec.paddingBottom)
-        if (gap > dp(16) && !imeFollowBottom) return@post
-        if (gap != 0) {
-            chatRec.scrollBy(0, gap)
+    // preDraw 而非 post(2026-12-22): 静态瞬时压缩时 post 可能跑在 relayout 前,
+    // chatRec.height 还是旧全高, gap 算出约 0 空转一帧, 布局压缩后末条掉到折叠线下
+    // 再无人补 lift(回前台点输入框消息不上移)。preDraw 在布局后绘制前, gap 是真值。
+    chatRec.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+        override fun onPreDraw(): Boolean {
+            chatRec.viewTreeObserver.removeOnPreDrawListener(this)
+            chatAlignPending = false
+            if (chatRec.scrollState != androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_IDLE) return true
+            val lmA2 = chatRec.layoutManager as? LinearLayoutManager ?: return true
+            val n = chatAdapter.itemCount
+            if (n == 0) return true
+            val lastChild = lmA2.findViewByPosition(n - 1)
+            if (lastChild == null) {
+                scrollLog("lift: 末行未布局 items=$n follow=$imeFollowBottom")
+                return true
+            }
+            val gap = lastChild.bottom - (chatRec.height - chatRec.paddingBottom)
+            if (gap > dp(16)) {
+                scrollLog("lift: gap=$gap follow=$imeFollowBottom " +
+                    "userScrolled=$scrollUserScrolled chatH=${chatRec.height}")
+            }
+            if (gap > dp(16) && !imeFollowBottom) return true
+            if (gap != 0) {
+                chatRec.scrollBy(0, gap)
+            }
+            return true
         }
-    }
+    })
 }
 
 /** 键盘动画开始前的贴底采样(2026-12-07): 动画中视口逐帧压缩, 原贴底列表的 gap 会瞬间

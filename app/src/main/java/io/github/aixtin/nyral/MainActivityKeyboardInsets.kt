@@ -138,8 +138,13 @@ internal fun MainActivity.setupKeyboardInsets() {
                     chatRec.stopScroll()
                 }
                 imeFloating = false   // fix8: 悬浮分支彻底禁用(硬编码), 统一走压缩分支
-                // 键盘瞬时弹出(无动画)路径: 压缩前采样贴底判定, 与 onPrepare 同基准
-                imeFollowBottom = imeWasAtBottom()
+                // 键盘瞬时弹出(无动画)路径: 压缩前采样贴底判定, 与 onPrepare 同基准。
+                // 切后台回来再点开时采样基准已被幻影压缩/恢复污染, 并上 onStop 存的判定
+                // (用户拖动接管时作废), 消费后清标记防下次误用
+                imeFollowBottom = imeWasAtBottom() || (imeResumeFollow && !scrollUserScrolled)
+                Diag.d("NyralIme", "static sample follow=$imeFollowBottom resumeFollow=$imeResumeFollow " +
+                    "userScrolled=$scrollUserScrolled chatH=${chatRec.height}")
+                imeResumeFollow = false
                 lp.weight = 0f; lp.height = bodyWrapFullH
                 bodyWrap.layoutParams = lp
                 prevCompressH = bodyWrapFullH
@@ -240,8 +245,10 @@ internal fun MainActivity.setupKeyboardInsets() {
                 if (chatRec.scrollState != RecyclerView.SCROLL_STATE_IDLE) {
                     chatRec.stopScroll()
                 }
-                // 键盘弹出前采样贴底判定: 此刻视口尚未被压缩, 是唯一可信基准
-                imeFollowBottom = imeWasAtBottom()
+                // 键盘弹出前采样贴底判定: 此刻视口尚未被压缩, 是唯一可信基准。
+                // 回前台幻影压缩后点开走动画路径时视口已压缩, 并上 onStop 存的判定
+                imeFollowBottom = imeWasAtBottom() || (imeResumeFollow && !scrollUserScrolled)
+                imeResumeFollow = false
                 imeShown = true
                 // 全高基准用公式计算(同 insets 回调注释): 抽屉切键盘时 bodyWrap 仍处压缩态,
                 // bodyWrap.height 会记录到抽屉顶压缩高度 -> 键盘收回输入框先顶到顶再卡中间
