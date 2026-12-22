@@ -34,3 +34,16 @@ internal fun GuideActivity.goMain(finishSelf: Boolean) {
 }
 
 internal fun GuideActivity.dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+/**
+ * 猫娘抠图透明图（145×256 RGBA，只抠不重绘）。
+ * 资产以 base64 文本存 res/raw：188 停电期间代码经 GitHub 连接器推送，
+ * 该通道只收 UTF-8 文本、二进制 PNG 推不上去。188 恢复后可换回 drawable PNG 直存。
+ */
+internal fun guideCatBitmap(act: android.app.Activity): android.graphics.Bitmap? = try {
+    val b64 = act.resources.openRawResource(R.raw.guide_cat_b64).bufferedReader().readText()
+    val bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
+    android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+} catch (e: Exception) {
+    null
+}
