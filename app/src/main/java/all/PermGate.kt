@@ -110,7 +110,7 @@ object PermGate {
         }
         val scriptWords = listOf("python", "termux", "脚本", "sh_run", "shell", "运行命令", "跑命令")
         if (scriptWords.any { g.contains(it) } || keys.contains("sh_run")) out += "termux"
-        val installWords = listOf("安装", "install", ".apk")
+        val installWords = listOf("安装", "装好", "装上", "装 qq", "装qq", "install", ".apk")
         if (installWords.any { g.contains(it) }) out += "install_unknown"
         return out
     }
