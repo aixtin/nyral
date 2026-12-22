@@ -16,11 +16,10 @@ internal fun GuideActivity.showStep(n: Int) {
         0 -> buildStep0(c, bb)
         1 -> buildStep1(c, bb)
         2 -> buildStep2(c, bb)
-        3 -> buildStep3(c, bb)
     }
 }
 
-// ===================== 顶部进度指示器：四段胶囊进度条 =====================
+// ===================== 顶部进度指示器：三段胶囊进度条 =====================
 // 2026-12-01 引导页二次改版：弃用"四 Tab + 下划线"的浏览器页签式指示，
 // 换成现代 onboarding 的分段胶囊进度——已到步骤=主色胶囊，未到=浅灰胶囊。
 internal fun GuideActivity.buildTabBar(): LinearLayout = LinearLayout(this).apply {
@@ -29,7 +28,7 @@ internal fun GuideActivity.buildTabBar(): LinearLayout = LinearLayout(this).appl
     setBackgroundColor(Color.TRANSPARENT)
     val segWidth = dp(30)
     val segHeight = dp(4)
-    repeat(4) { i ->
+    repeat(3) { i ->
         addView(View(this@buildTabBar).apply {
             background = Ui.rounded(Ui.INPUT_BG, 2, this@buildTabBar)
             layoutParams = LinearLayout.LayoutParams(segWidth, segHeight).apply {
@@ -41,6 +40,6 @@ internal fun GuideActivity.buildTabBar(): LinearLayout = LinearLayout(this).appl
 
 internal fun GuideActivity.updateTabs(n: Int) {
     tabBars.forEachIndexed { i, v ->
-        v.background = Ui.rounded(if (i <= n) Ui.PRIMARY else Ui.INPUT_BG, 2, this@updateTabs)
+        v.background = Ui.rounded(if (i <= n) GuidePalette.primary() else Ui.INPUT_BG, 2, this@updateTabs)
     }
 }
