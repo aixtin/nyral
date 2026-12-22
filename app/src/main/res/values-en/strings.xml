@@ -488,7 +488,7 @@
     <string name="guide_agree_pre">I have read and agree to</string>
     <string name="guide_disclaimer">Disclaimer</string>
     <string name="guide_privacy">Privacy Policy</string>
-    <string name="guide_agree_hint">Please check "I have read and agree to the Disclaimer and Privacy Policy"</string>
+    <string name="guide_agree_hint">Please check "I have read and agree to the Privacy Policy and Disclaimer"</string>
     <string name="guide_agree_unread">You have not read %s yet; please read and agree before checking</string>
     <string name="guide_dlg_cancel">Not Now</string>
     <string name="guide_dlg_read_go">Please scroll to the bottom</string>
@@ -636,12 +636,12 @@
     <string name="guide_mode_agent_d">Hand it over and let it work for you</string>
     <string name="guide_point_chat_d">Multi-model switching</string>
     <string name="guide_point_file_d">Document &amp; image analysis</string>
-    <string name="guide_step_provider_title">Choose a model provider</string>
-    <string name="guide_step_provider_sub">Pick a provider; you can change it later in Settings</string>
-    <string name="guide_more_provider">More</string>
+    <string name="guide_step_provider_title">First, choose a model provider</string>
+    <string name="guide_step_provider_sub">Nyral does not bundle a model; use your own account. You can switch or add more later in Settings.</string>
+    <string name="guide_more_provider">Using another provider? Add it in Settings → Model Config after entering the app</string>
     <string name="guide_more_provider_desc">For custom providers and advanced config, go to Settings → Model Config → + Add → Add model</string>
     <string name="guide_provider_pick_hint">Please pick a provider first</string>
-    <string name="guide_step_key_title">Enter the API Key for %1$s</string>
+    <string name="guide_step_key_title">Enter your %1$s API Key</string>
     <string name="guide_key_hint">Tap here: what an API Key is and where to get one</string>
     <string name="guide_key_help_title">What is an API Key?</string>
     <string name="guide_key_help_body">An API Key is your access credential issued by the AI provider, used to identify your account and bill usage.&#10;&#10;How to get one:&#10;1. Open the provider\'s official site and sign in&#10;2. Go to the console and find \"API Key\" or \"Token\"&#10;3. Create and copy the generated key&#10;4. Paste it into the field above</string>
@@ -1261,4 +1261,21 @@
     <string name="notif_timer_skipped_bad_id">The trigger arrived without a valid task (task_id=%1$d), so nothing ran</string>
     <string name="notif_timer_skipped_disabled">This task cannot run right now (it is disabled, or its state is not right), so nothing ran</string>
     <string name="notif_timer_timeout">The model service timed out and returned nothing</string>
+    <string name="guide_point_diary_t">Remembers your days</string>
+    <string name="guide_point_diary_d">She keeps what you talked about and writes it into a diary. Days later, she still remembers.</string>
+    <string name="guide_point_work_t">Gets things done</string>
+    <string name="guide_point_work_d">Search the web, read files, connect to servers, run the Termux toolchain.</string>
+    <string name="guide_point_local_t">Your data stays on your phone</string>
+    <string name="guide_point_local_d">No account. Chats and memory stay on this device by default; the model is your own.</string>
+    <string name="guide_perm_note">No need to grant every permission now. I will ask for each one when it is needed.</string>
+    <string name="guide_agreement_book">the Privacy Policy and Disclaimer</string>
+    <string name="guide_agreement_title">Privacy Policy and Disclaimer</string>
+    <string name="guide_agreement_sub">Two documents bound as one: read once, agree once. Scroll to the bottom to agree.</string>
+    <string name="guide_more_provider_go">›</string>
+    <string name="guide_done_enter">Done, enter the app</string>
+    <string name="timer_perm_check_title">A few safeguards first</string>
+    <string name="timer_perm_check_body">For reminders to fire on time, a few system switches should be on. Tap any missing item to open its setting, then come back. You can create without them; the reminder may just be late, cleared by battery saving, or hidden on the lock screen. You can add them anytime in Settings → Permissions.</string>
+    <string name="timer_perm_check_continue">Continue creating</string>
+    <string name="timer_perm_check_later">Continue anyway</string>
+    <string name="settings_slow_ball_overlay">The slow-motion ball needs overlay permission. Opening settings; allow it, then come back and turn the switch on</string>
 </resources>
