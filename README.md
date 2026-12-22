@@ -11,7 +11,7 @@ Android 端个人 AI Agent。数据存在本机，推理走使用者自填的 Op
 </p>
 
 - 包名：`io.github.aixtin.nyral`
-- 版本：2.22.0（versionCode 177）
+- 版本：2.22.1（versionCode 178）
 - 平台：最低 Android 12（minSdk 31，targetSdk 36；Android 11 及以下装不上），仅 `arm64-v8a`
 - 许可：Nyral 自身代码 MIT；APK 含闭源与非自由成分，边界见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 

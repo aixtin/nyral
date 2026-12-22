@@ -1,7 +1,6 @@
 package io.github.aixtin.nyral
 
 import android.graphics.Color
-import io.github.aixtin.nyral.Diag as Log
 import android.view.View
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
 internal fun MainActivity.initThemeAndWindow() {

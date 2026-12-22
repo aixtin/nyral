@@ -70,6 +70,8 @@ internal object TableFiller {
                         val tagVal = if (streaming) "\u0001$src" else src
                         if (tv.tag != tagVal) {
                             synchronized(renderLock) { markwon.setMarkdown(tv, CjkEmphasisFix.fix(display)) }
+                            // 与正文段同口径清理行内代码(灰字/首尾空格), 防表格与正文两线漂移
+                            (tv.text as? android.text.Spannable)?.let { InlineCodeCleanup.cleanInlineCode(it) }
                             tv.tag = tagVal
                             changed?.add(tv)
                         }

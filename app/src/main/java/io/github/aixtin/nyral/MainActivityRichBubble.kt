@@ -1,6 +1,5 @@
 package io.github.aixtin.nyral
 
-import io.github.aixtin.nyral.Diag as Log
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View

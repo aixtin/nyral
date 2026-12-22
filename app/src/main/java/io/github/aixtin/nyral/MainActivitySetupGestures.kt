@@ -4,7 +4,6 @@ import android.graphics.Rect
 import android.view.Gravity
 import android.view.GestureDetector
 import android.view.MotionEvent
-import android.view.View
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
 import android.widget.Toast
 import android.widget.FrameLayout

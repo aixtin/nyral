@@ -27,12 +27,12 @@ import kotlinx.coroutines.launch
  * - 未启用 / 未填全时自动跟随主对话 API（保底机制），本页仅为可选独立配置。
  */
 class MemModelConfigActivity : Activity() {
-    private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    internal val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private lateinit var labelInput: EditText
-    private lateinit var baseInput: EditText
-    private lateinit var keyInput: EditText
-    private lateinit var modelInput: EditText
+    internal lateinit var baseInput: EditText
+    internal lateinit var keyInput: EditText
+    internal lateinit var modelInput: EditText
     private lateinit var enableBox: TextView
     private lateinit var authTypeContainer: LinearLayout
     private lateinit var authHeaderInput: EditText
@@ -220,7 +220,7 @@ class MemModelConfigActivity : Activity() {
     }
 
     /** 表单当前这套值对应的鉴权头; 进线程之前一次取齐, 中途改表单也拼不乱 */
-    private fun formAuthHeaders(key: String): Map<String, String> =
+    internal fun formAuthHeaders(key: String): Map<String, String> =
         ModelSnapshot.authHeadersFor(
             selectedAuthType, authHeaderInput.text.toString().trim(), key
         )
@@ -307,91 +307,7 @@ class MemModelConfigActivity : Activity() {
         }.start()
     }
 
-    /** 点击「拉取」：子线程请求 {baseUrl}/models，成功后弹列表选择 */
-    private fun fetchModels() {
-        val base = baseInput.text.toString().trim().trimEnd('/')
-        val key = keyInput.text.toString().trim()
-        if (base.isEmpty() || key.isEmpty()) {
-            Toast.makeText(this, getString(R.string.mmcfg_20), Toast.LENGTH_SHORT).show()
-            return
-        }
-        val headers = formAuthHeaders(key)
-        Toast.makeText(this, getString(R.string.mmcfg_21), Toast.LENGTH_SHORT).show()
-        Thread {
-            val models = fetchModelsFromNetwork(base, headers)
-            uiScope.launch {
-                when {
-                    models == null -> Toast.makeText(this@MemModelConfigActivity, getString(R.string.mmcfg_22), Toast.LENGTH_SHORT).show()
-                    models.isEmpty() -> Toast.makeText(this@MemModelConfigActivity, getString(R.string.mmcfg_23), Toast.LENGTH_SHORT).show()
-                    else -> showModelPicker(models)
-                }
-            }
-        }.start()
-    }
-
-    @Suppress("ReturnCount") // 存量: 请求失败/无 data/正常 各一条出口
-    private fun fetchModelsFromNetwork(base: String, headers: Map<String, String>): List<String>? {
-        val jb = ApiClient.getJson(
-            "$base/models",
-            headers = headers,
-            connectMs = 10_000, readMs = 15_000,
-        ).getOrNull() ?: return null
-        val arr = jb.optJSONArray("data") ?: return emptyList()
-        val list = mutableListOf<String>()
-        for (i in 0 until arr.length()) {
-            val id = arr.optJSONObject(i)?.optString("id", "") ?: ""
-            if (id.isNotEmpty()) list.add(id)
-        }
-        return list
-    }
-
-    private fun showModelPicker(models: List<String>) {
-        val (dlg, box) = Ui.dialog(this, getString(R.string.mmcfg_24))
-        val listBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val checked = BooleanArray(models.size)
-        models.forEachIndexed { i, m ->
-            val cb = Ui.check(this, checked[i])
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                isClickable = true
-                setPadding(dp(2), dp(10), dp(2), dp(10))
-                setOnClickListener {
-                    checked[i] = !checked[i]
-                    Ui.applyCheck(cb, checked[i])
-                }
-                Ui.press(this)
-            }
-            row.addView(TextView(this).apply {
-                text = m
-                textSize = 14f
-                setTextColor(Ui.TEXT)
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            })
-            row.addView(cb)
-            listBox.addView(row)
-        }
-        box.addView(ScrollView(this).apply { addView(listBox) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(300)))
-
-        box.addView(Ui.primaryBtn(this, getString(R.string.mmcfg_25)) {
-            dlg.dismiss()
-            val picked = models.filterIndexed { i, _ -> checked[i] }
-            if (picked.isNotEmpty()) modelInput.setText(picked.first())
-            Toast.makeText(this, getString(R.string.mmcfg_30, picked.size), Toast.LENGTH_SHORT).show()
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(12)
-        })
-        box.addView(Ui.dialogCancelBtn(this, getString(R.string.mmcfg_26)) { dlg.dismiss() }, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(10)
-        })
-        dlg.show()
-    }
-
-    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+    internal fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
     override fun onResume() {
         super.onResume()

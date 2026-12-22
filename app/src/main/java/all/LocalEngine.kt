@@ -938,9 +938,6 @@ internal val toolRegistry = listOf(
             "provider" to tStr("可选: 指定厂商显示名(如 通义万相/腾讯混元), 不填走默认")))
 )
 
-internal const val TOOL_DETAIL = "tool_detail"
-
-
 internal const val MCP_TOP_N = 4        // MCP 工具按热度常驻数
 
 

@@ -46,7 +46,7 @@ object MdSpannable {
     @Volatile var headingColor: Int = HEADING_COLOR
     @Volatile var quoteBarColor: Int = HEADING_COLOR
     const val CODE_BG = 0x1437474F                // 代码块底色
-    const val INLINE_CODE_BG = 0x2237474F         // 行内代码底色
+    const val INLINE_CODE_GREY = 0xFF999999.toInt() // 行内代码灰字(默认主题次级灰兜底)
 
     /** markwon headingTextSizeMultipliers(1.5,1.35,1.2,1.1,1.05,1.0) 对齐 */
     private val HEADING_SCALE = floatArrayOf(1.5f, 1.35f, 1.2f, 1.1f, 1.05f, 1.0f)
@@ -56,9 +56,10 @@ object MdSpannable {
     @Volatile var density: Float = 1f
     /** 流式表格可用宽度(px): AiBubbleHolder 渲染前注入 TextView 可用宽, 供表格行首测宽度稳定 */
     @Volatile var tableMaxWidth: Int = 0
-    /** 代码块/行内代码底色: MainActivity 注入 Ui.INPUT_BG 与 markwon theme 对齐, 消除收尾突变 */
+    /** 代码块底色: MainActivity 注入 Ui.SURFACE 与 markwon theme 对齐, 消除收尾突变 */
     @Volatile var codeBlockBg: Int = CODE_BG
-    @Volatile var inlineCodeBg: Int = INLINE_CODE_BG
+    /** 行内代码灰字色: Ui.applyTheme 注入主题次级灰 Ui.SUB, 与 markwon 两线同口径 */
+    @Volatile var inlineCodeColor: Int = INLINE_CODE_GREY
 
     /** att:// 链接打开回调(2026-11-02 产物通道): 宿主注入, 点击气泡内附件/产物占位进预览 */
     @Volatile var attLinkOpener: ((String) -> Unit)? = null
@@ -82,7 +83,15 @@ object MdSpannable {
                 MdSpanType.STRIKETHROUGH ->
                     sb.setSpan(StrikethroughSpan(), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 MdSpanType.INLINE_CODE -> {
-                    sb.setSpan(RoundedCodeSpan(inlineCodeBg, (4f * density).toInt()), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    // 灰字等宽无底色(2026-12-23 参考同类实现), 与 markwon 两线同口径:
+                    // 同 InlineCodeSpan/主题次级灰; span 首尾空格不进灰字区间
+                    var s2 = s
+                    var e2 = e
+                    while (s2 < e2 && sb[s2] == ' ') s2++
+                    while (e2 > s2 && sb[e2 - 1] == ' ') e2--
+                    if (s2 < e2) {
+                        sb.setSpan(InlineCodeSpan(inlineCodeColor), s2, e2, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
                 }
                 MdSpanType.CODE_BLOCK -> {
                     sb.setSpan(TypefaceSpan("monospace"), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -120,7 +129,7 @@ object MdSpannable {
                     // 嵌套列表圆点不跟随修复: 按 indentLevel 右移圆点, 与缩进后的内容对齐
                     val level = sp.extra?.toIntOrNull() ?: 0
                     // 圆点随主题正文色（默认黑在暗色气泡上不可见）
-                    // 二改(2026-12-13): 圆点改用副色——正文更突出, 列表不再和正文抢重量(对齐 DeepSeek 的灰点)
+                    // 二改(2026-12-13): 圆点改用副色——正文更突出, 列表不再和正文抢重量(对齐同类实现的灰点)
                     sb.setSpan(LevelBulletSpan((12f * density).toInt(), level, Ui.SUB), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
                 MdSpanType.IMAGE -> {

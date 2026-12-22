@@ -2,8 +2,6 @@ package io.github.aixtin.nyral
 
 import android.content.Intent
 import android.graphics.Color
-import io.github.aixtin.nyral.Diag as Log
-import android.graphics.drawable.GradientDrawable
 import android.text.method.LinkMovementMethod
 import android.view.Gravity
 import android.view.View
@@ -55,6 +53,10 @@ internal fun MainActivity.bubble(content: String, isUser: Boolean): View {
             // 第四批: 渲染缓存域退役, 直接 markwon 同步渲染 + 产物卡描边
             val md = ModeConfig.stripChatProtocolPrefix(content.trim())
             synchronized(markwonRenderLock) { markwon.setMarkdown(this, md) }
+            // 与流式/历史正文段同口径清理行内代码, 防 bubble 路径灰字漂移
+            (text as? android.text.Spannable)?.let {
+                io.github.aixtin.nyral.render.InlineCodeCleanup.cleanInlineCode(it)
+            }
             (text as? android.text.Spannable)?.let { attachArtifactCardBorders(it) }
             applyArtifactCardPadding(this)
         }

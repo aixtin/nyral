@@ -41,9 +41,6 @@ private const val TICK_LOG_INTERVAL_MS = 1000L
 /** 段式流式重渲节流(ms): 末段 Markwon 原地重渲最高频率, 兼顾打字感与排版成本 */
 internal const val SEG_APPLY_MS = 32L
 
-/** 活段逐字刷新节流间隔(ms): raw 文本增量上屏节奏, 弱机 setText 重排成本封顶 */
-internal const val LIVE_TICK_MS = 200L
-
 /** 思考摘要节流(2026-11-06): 句末即时切, 其余按此间隔节流, 胶囊文字不再逐字闪 */
 internal const val THINK_TITLE_THROTTLE_NS = 600_000_000L
 // ==== 单行状态行(09-24 重构) ====

@@ -105,8 +105,9 @@ class MainActivity : Activity() {
         Markwon.builder(this)
             .usePlugin(object : AbstractMarkwonPlugin() {
                 override fun configureTheme(builder: MarkwonTheme.Builder) {
-                    // 代码块/行内代码统一浅灰底; CodeBlockSpan 由 markwon 默认 factory 按 theme 整块绘制
-                    builder.codeBackgroundColor(Ui.SURFACE)
+                    // 行内代码灰字无底色(2026-12-23); codeBackgroundColor 只影响 markwon 默认
+                    // CodeSpan(已被下方 factory 替换), 置透明防漏网; 代码块底色照旧
+                    builder.codeBackgroundColor(0)
                     builder.codeBlockBackgroundColor(Ui.SURFACE)
                     // 标题: 显式设置字号倍率+加粗, 避免默认倍率缺失导致标题不放大
                     builder.headingTextSizeMultipliers(floatArrayOf(1.5f, 1.35f, 1.2f, 1.1f, 1.05f, 1.0f))
@@ -121,9 +122,10 @@ class MainActivity : Activity() {
                     }
                     builder.setFactory(FencedCodeBlock::class.java, codeBlockFactory)
                     builder.setFactory(IndentedCodeBlock::class.java, codeBlockFactory)
-                    // 行内代码: 等宽 + 浅灰小圆角底(D3 Discord 质感, 替代 markwon 默认直角 CodeSpan)
+                    // 行内代码: 等宽 + 次级灰字, 无底色(2026-12-23 参考同类实现;
+                    // 灰度=主题 Ui.SUB, 默认主题 #999999, 与 MdSpannable 两线同口径)
                     builder.setFactory(Code::class.java) { _, _ ->
-                        RoundedCodeSpan(Ui.SURFACE, (4f * resources.displayMetrics.density).toInt())
+                        InlineCodeSpan(Ui.SUB)
                     }
                     // 引用块: 灰竖条 + 次级灰文字(与流式 QuoteBarSpan 同视觉; 系统 QuoteSpan 不用(自绘 QuoteBarSpan 同视觉))
                     builder.setFactory(BlockQuote::class.java) { _, _ ->
@@ -360,7 +362,6 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     // 附件选择请求码
     internal val REQ_FILE = 1002
     internal val REQ_RECORD = 1005
-    internal val REQ_NOTIF = 1006  // Android 13+ 通知权限(前台服务通知展示用)
     internal val REQ_GUIDE_PERMS = 1007  // 首启权限引导: 一次申请运行时权限
     internal val REQ_MEDIA = 1009  // 相册(图片+视频混合): 系统 Photo Picker, 低版本降级 DocumentsUI
     internal val REQ_CAMERA = 1010  // 拍照(2026-11-03 抽屉接入): ACTION_IMAGE_CAPTURE 写 cacheDir/camera/
@@ -559,7 +560,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         MdSpannable.tableTheme = mdTableTheme
         MdSpannable.density = resources.displayMetrics.density
         MdSpannable.codeBlockBg = Ui.SURFACE
-        MdSpannable.inlineCodeBg = Ui.SURFACE
+        MdSpannable.inlineCodeColor = Ui.SUB
         MdSpannable.attLinkOpener = { file -> openAttachmentPreview(listOf(file), 0) }
         // 2026-11-02: 产物卡图标(Lucide package) — 每次新 Drawable 实例, 着色随主题链接色
         MdSpannable.artifactIconFactory = {

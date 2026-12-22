@@ -1,7 +1,6 @@
 package io.github.aixtin.nyral
 
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity

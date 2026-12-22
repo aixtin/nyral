@@ -3,7 +3,6 @@ package io.github.aixtin.nyral
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import org.json.JSONArray
-import org.json.JSONObject
 import kotlin.concurrent.withLock
 
 /** v16: diary_pages 表(纯派生物, 可随时从 memory 表重建) */

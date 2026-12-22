@@ -227,3 +227,16 @@ internal fun parseHeaders(json: JSONObject?): Map<String, String> {
     if (cookie != null) map["Cookie"] = cookie
     return map
 }
+/** 粗略HTML转文本: 去script/style/标签, 解码实体, 保留标题 */
+internal fun extractText(html: String): String {
+    val title = Regex("(?is)<title[^>]*>(.*?)</title>").find(html)?.groupValues?.get(1)?.trim().orEmpty()
+    var s = html
+    s = s.replace(Regex("(?is)<(script|style|noscript)[^>]*>.*?</\\1>"), " ")
+    s = s.replace(Regex("(?is)<br\\s*/?>"), "\n")
+    s = s.replace(Regex("(?is)</(p|div|h[1-6]|li|tr)>"), "\n")
+    s = s.replace(Regex("(?s)<[^>]+>"), " ")
+    s = s.replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<")
+        .replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'")
+        .replace("&apos;", "'")
+    return if (title.isNotEmpty()) "标题: $title\n$s" else s
+}

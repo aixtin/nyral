@@ -4,12 +4,10 @@ import android.graphics.Typeface
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.TextPaint
-import android.text.style.BackgroundColorSpan
 import android.text.style.ClickableSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
-import android.text.style.TypefaceSpan
 import android.view.View
 
 /** 更新日志轻量 Markdown 渲染（UpdateActivity 扩展）。 */
@@ -103,8 +101,8 @@ private fun UpdateActivity.appendInline(out: SpannableStringBuilder, text: Strin
         } else if (g[2].isNotEmpty()) {
             val s = out.length
             out.append(g[2])
-            out.setSpan(TypefaceSpan("monospace"), s, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            out.setSpan(BackgroundColorSpan(0x14000000), s, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            // 行内代码灰字等宽无底色(2026-12-23), 与聊天/知识库全线同口径
+            out.setSpan(InlineCodeSpan(Ui.SUB), s, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         } else {
             val s = out.length
             out.append(g[3])

@@ -22,8 +22,8 @@
     <ID>ComplexCondition:CropImageViewGeom.kt$x &gt;= r.right - t &amp;&amp; x &lt;= r.right + t &amp;&amp; y &gt;= r.bottom - t &amp;&amp; y &lt;= r.bottom + t</ID>
     <ID>ComplexCondition:CropImageViewGeom.kt$x &gt;= r.right - t &amp;&amp; x &lt;= r.right + t &amp;&amp; y &gt;= r.top &amp;&amp; y &lt;= r.bottom</ID>
     <ID>ComplexCondition:CropImageViewGeom.kt$x &gt;= r.right - t &amp;&amp; x &lt;= r.right + t &amp;&amp; y &gt;= r.top - t &amp;&amp; y &lt;= r.top + t</ID>
-    <ID>ComplexCondition:DiaryActivity.kt$DiaryActivity$token != precacheToken || current != page || slide != null || tracking || coverAnim != null || openBook.visibility != View.VISIBLE</ID>
-    <ID>ComplexCondition:DiaryActivity.kt$DiaryActivity$token == precacheToken &amp;&amp; current == page &amp;&amp; slide == null &amp;&amp; !tracking</ID>
+    <ID>ComplexCondition:DiaryCover.kt$token != precacheToken || current != page || slide != null || tracking || coverAnim != null || openBook.visibility != View.VISIBLE</ID>
+    <ID>ComplexCondition:DiaryCover.kt$token == precacheToken &amp;&amp; current == page &amp;&amp; slide == null &amp;&amp; !tracking</ID>
     <ID>ComplexCondition:DocTextExtract.kt$b.size &gt;= 3 &amp;&amp; b[0] == 0xEF.toByte() &amp;&amp; b[1] == 0xBB.toByte() &amp;&amp; b[2] == 0xBF.toByte()</ID>
     <ID>ComplexCondition:DownloadWatch.kt$DownloadWatch$hasAlternative &amp;&amp; altEtaSec != null &amp;&amp; altEtaSec + 15 &lt; eta / 2 &amp;&amp; eta - altEtaSec &gt;= SWITCH_SAVE_SEC</ID>
     <ID>ComplexCondition:FormatSniffer.kt$FormatSniffer$n &gt;= 12 &amp;&amp; (head[4].toInt() and 0xFF) == 0x66 &amp;&amp; (head[5].toInt() and 0xFF) == 0x74 &amp;&amp; (head[6].toInt() and 0xFF) == 0x79 &amp;&amp; (head[7].toInt() and 0xFF) == 0x70</ID>
@@ -103,11 +103,11 @@
     <ID>CyclomaticComplexMethod:DebugInput.kt$internal fun DebugServer.touch(out: OutputStream, body: String)</ID>
     <ID>CyclomaticComplexMethod:DebugRoutes.kt$DebugRoutes$fun routeOf(method: String, path: String): String?</ID>
     <ID>CyclomaticComplexMethod:DiaryActivity.kt$DiaryActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
-    <ID>CyclomaticComplexMethod:DiaryActivity.kt$DiaryActivity$private fun beginSlide(dir: Int): Boolean</ID>
-    <ID>CyclomaticComplexMethod:DiaryActivity.kt$DiaryActivity$private fun buildClosedBook(slot: FrameLayout)</ID>
-    <ID>CyclomaticComplexMethod:DiaryActivity.kt$DiaryActivity$private fun pageHeader(i: Int, p: Pg): View</ID>
-    <ID>CyclomaticComplexMethod:DiaryActivity.kt$DiaryActivity$private fun reloadPages()</ID>
-    <ID>CyclomaticComplexMethod:DiaryActivity.kt$DiaryActivity$private fun summaryBox(p: Pg): View</ID>
+    <ID>CyclomaticComplexMethod:DiaryCover.kt$internal fun DiaryActivity.buildClosedBook(slot: FrameLayout)</ID>
+    <ID>CyclomaticComplexMethod:DiaryMenu.kt$internal fun DiaryActivity.reloadPages()</ID>
+    <ID>CyclomaticComplexMethod:DiaryPage.kt$internal fun DiaryActivity.pageHeader(i: Int, p: DiaryPg): View</ID>
+    <ID>CyclomaticComplexMethod:DiaryPage.kt$internal fun DiaryActivity.summaryBox(p: DiaryPg): View</ID>
+    <ID>CyclomaticComplexMethod:DiarySlide.kt$internal fun DiaryActivity.beginSlide(dir: Int): Boolean</ID>
     <ID>CyclomaticComplexMethod:DocArchiveList.kt$private fun list7zFile(f: File): String?</ID>
     <ID>CyclomaticComplexMethod:DocArchiveList.kt$private fun listRarFile(f: File): String?</ID>
     <ID>CyclomaticComplexMethod:DocArchiveList.kt$private fun listTarFile(f: File): String?</ID>
@@ -125,11 +125,8 @@
     <ID>CyclomaticComplexMethod:GenTools.kt$GenTools$fun genImage(context: Context, arg: String): String</ID>
     <ID>CyclomaticComplexMethod:GenTools.kt$GenTools$fun testConnection(entry: GenConfig.Entry, key: String): String</ID>
     <ID>CyclomaticComplexMethod:GuideDialogs.kt$internal fun GuideActivity.showAgreementDialog(title: String, body: String, onAgree: () -&gt; Unit, onRefuse: (() -&gt; Unit)? = null)</ID>
-    <ID>CyclomaticComplexMethod:GuidePerms.kt$internal fun GuideActivity.buildPermRow(item: PermSpec): LinearLayout</ID>
-    <ID>CyclomaticComplexMethod:GuidePerms.kt$internal fun GuideActivity.refreshPerms()</ID>
     <ID>CyclomaticComplexMethod:GuideStep0.kt$internal fun GuideActivity.buildStep0(c: LinearLayout, bottom: LinearLayout)</ID>
     <ID>CyclomaticComplexMethod:GuideStep2.kt$internal fun GuideActivity.buildStep2(c: LinearLayout, bottom: LinearLayout)</ID>
-    <ID>CyclomaticComplexMethod:GuideWidgets.kt$internal fun GuideActivity.modeCard( iconRes: Int, title: String, desc: String, points: List&lt;Triple&lt;Int, String, String&gt;&gt;, checked: Boolean = false, onPick: (() -&gt; Unit)? = null ): LinearLayout</ID>
     <ID>CyclomaticComplexMethod:KnowledgeBaseActivity.kt$KnowledgeBaseActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:KnowledgeSinker.kt$KnowledgeSinker$private fun sinkOnce(context: Context, sessionId: Long, sessionBaseSeq: Int, messages: List&lt;MemoryDb.SessionMsg&gt;, toolTrace: List&lt;Pair&lt;String, String&gt;&gt;)</ID>
     <ID>CyclomaticComplexMethod:LocalEngineChat.kt$internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEngine.Callback, attachments: List&lt;LocalEngine.Attachment&gt; = emptyList(), silentMode: Boolean = false, allowTools: Set&lt;String&gt; = emptySet(), taskId: Long = 0L)</ID>
@@ -233,8 +230,8 @@
     <ID>CyclomaticComplexMethod:UserProfileActivity.kt$UserProfileActivity$override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?)</ID>
     <ID>CyclomaticComplexMethod:VoiceSpeaker.kt$VoiceSpeaker$private fun startEngine(idx: Int)</ID>
     <ID>CyclomaticComplexMethod:VoiceUi.kt$internal fun SettingsActivity.buildVoiceCard(): View</ID>
-    <ID>CyclomaticComplexMethod:WebDownload.kt$internal fun download(url: String, ua: String = WebTools.UA, extraHeaders: Map&lt;String, String&gt; = emptyMap()): String?</ID>
     <ID>CyclomaticComplexMethod:WebDownload.kt$internal fun webSave(context: Context, arg: String): String</ID>
+    <ID>CyclomaticComplexMethod:WebDownloadFetch.kt$internal fun download(url: String, ua: String = WebTools.UA, extraHeaders: Map&lt;String, String&gt; = emptyMap()): String?</ID>
     <ID>CyclomaticComplexMethod:WebFetch.kt$internal fun webSiteAuth(context: Context, arg: String): String</ID>
     <ID>CyclomaticComplexMethod:WebSearch.kt$private fun tavilySearch(query: String, maxResults: Int): List&lt;SearchHit&gt;</ID>
     <ID>CyclomaticComplexMethod:WorkTools.kt$WorkTools$fun grep(context: Context, arg: String): String</ID>
@@ -301,9 +298,10 @@
     <ID>FunctionOnlyReturningConstant:WorkDir.kt$WorkDir$@Suppress("unused") fun legacyFile(context: Context): File?</ID>
     <ID>ImplicitDefaultLocale:BigFileStreamTest.kt$BigFileStreamTest$String.format("%011o", data.size)</ID>
     <ID>ImplicitDefaultLocale:DeepSeekTts.kt$DeepSeekTts$String.format("%02x", it)</ID>
-    <ID>ImplicitDefaultLocale:DiaryActivity.kt$DiaryActivity$String.format("%.1f万", n / 10_000.0)</ID>
-    <ID>ImplicitDefaultLocale:DiaryActivity.kt$DiaryActivity$String.format("%.1f亿", n / 100_000_000.0)</ID>
-    <ID>ImplicitDefaultLocale:DiaryActivity.kt$DiaryActivity$String.format("%02d", i + 1)</ID>
+    <ID>ImplicitDefaultLocale:DiaryMenu.kt$String.format("%.1f万", n / 10_000.0)</ID>
+    <ID>ImplicitDefaultLocale:DiaryMenu.kt$String.format("%.1f亿", n / 100_000_000.0)</ID>
+    <ID>ImplicitDefaultLocale:DiaryMenu.kt$String.format("%02d", i + 1)</ID>
+    <ID>ImplicitDefaultLocale:DiaryPage.kt$String.format("%02d", i + 1)</ID>
     <ID>ImplicitDefaultLocale:TimerTaskEditActivity.kt$TimerTaskEditActivity$String.format("%02d:%02d", hh, mm)</ID>
     <ID>ImplicitDefaultLocale:TimerTaskEditActivity.kt$TimerTaskEditActivity$String.format("%02d:%02d", minutes / 60, minutes % 60)</ID>
     <ID>ImplicitDefaultLocale:UiKit.kt$String.format("%.1f", v / 1000.0)</ID>
@@ -317,7 +315,6 @@
     <ID>ImplicitDefaultLocale:WorkTools.kt$WorkTools$String.format("%.1fMB", totalBytes / 1024.0 / 1024.0)</ID>
     <ID>InstanceOfCheckForException:LocalEngine.kt$LocalEngine$e is java.net.SocketTimeoutException</ID>
     <ID>InstanceOfCheckForException:SshExec.kt$e !is NotStartedException</ID>
-    <ID>LargeClass:DiaryActivity.kt$DiaryActivity : Activity</ID>
     <ID>LargeClass:LocalEngine.kt$LocalEngine</ID>
     <ID>LargeClass:ToolExecutor.kt$ToolExecutor</ID>
     <ID>LongMethod:AboutActivity.kt$AboutActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
@@ -344,22 +341,18 @@
     <ID>LongMethod:DebugInput.kt$internal fun DebugServer.touch(out: OutputStream, body: String)</ID>
     <ID>LongMethod:DebugState.kt$internal fun DebugServer.stateJson(c: Context): JSONObject</ID>
     <ID>LongMethod:DiaryActivity.kt$DiaryActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
-    <ID>LongMethod:DiaryActivity.kt$DiaryActivity$private fun buildClosedBook(slot: FrameLayout)</ID>
-    <ID>LongMethod:DiaryActivity.kt$DiaryActivity$private fun buildOpenBook(slot: FrameLayout)</ID>
-    <ID>LongMethod:DiaryActivity.kt$DiaryActivity$private fun pageHeader(i: Int, p: Pg): View</ID>
-    <ID>LongMethod:DiaryActivity.kt$DiaryActivity$private fun summaryBox(p: Pg): View</ID>
+    <ID>LongMethod:DiaryCover.kt$internal fun DiaryActivity.buildClosedBook(slot: FrameLayout)</ID>
+    <ID>LongMethod:DiaryPage.kt$internal fun DiaryActivity.buildOpenBook(slot: FrameLayout)</ID>
+    <ID>LongMethod:DiaryPage.kt$internal fun DiaryActivity.pageHeader(i: Int, p: DiaryPg): View</ID>
+    <ID>LongMethod:DiaryPage.kt$internal fun DiaryActivity.summaryBox(p: DiaryPg): View</ID>
     <ID>LongMethod:FileListActivity.kt$FileListActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:FileListCards.kt$internal fun FileListActivity.fileCard(f: File): LinearLayout</ID>
     <ID>LongMethod:GenConfigActivity.kt$GenConfigActivity$private fun buildEntryCard(e: GenConfig.Entry): View</ID>
     <ID>LongMethod:GenConfigEditActivity.kt$GenConfigEditActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:GuideDialogs.kt$internal fun GuideActivity.showAgreementDialog(title: String, body: String, onAgree: () -&gt; Unit, onRefuse: (() -&gt; Unit)? = null)</ID>
-    <ID>LongMethod:GuidePerms.kt$internal fun GuideActivity.buildPermRow(item: PermSpec): LinearLayout</ID>
-    <ID>LongMethod:GuidePerms.kt$internal fun GuideActivity.refreshPerms()</ID>
     <ID>LongMethod:GuideStep0.kt$internal fun GuideActivity.buildStep0(c: LinearLayout, bottom: LinearLayout)</ID>
     <ID>LongMethod:GuideStep1.kt$internal fun GuideActivity.buildStep1(c: LinearLayout, bottom: LinearLayout)</ID>
     <ID>LongMethod:GuideStep2.kt$internal fun GuideActivity.buildStep2(c: LinearLayout, bottom: LinearLayout)</ID>
-    <ID>LongMethod:GuideStep3.kt$internal fun GuideActivity.buildStep3(c: LinearLayout, bottom: LinearLayout)</ID>
-    <ID>LongMethod:GuideWidgets.kt$internal fun GuideActivity.modeCard( iconRes: Int, title: String, desc: String, points: List&lt;Triple&lt;Int, String, String&gt;&gt;, checked: Boolean = false, onPick: (() -&gt; Unit)? = null ): LinearLayout</ID>
     <ID>LongMethod:KnowledgeBaseActivity.kt$KnowledgeBaseActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:KnowledgeSinker.kt$KnowledgeSinker$private fun sinkOnce(context: Context, sessionId: Long, sessionBaseSeq: Int, messages: List&lt;MemoryDb.SessionMsg&gt;, toolTrace: List&lt;Pair&lt;String, String&gt;&gt;)</ID>
     <ID>LongMethod:LocalEngineChat.kt$internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEngine.Callback, attachments: List&lt;LocalEngine.Attachment&gt; = emptyList(), silentMode: Boolean = false, allowTools: Set&lt;String&gt; = emptySet(), taskId: Long = 0L)</ID>
@@ -432,16 +425,14 @@
     <ID>LongParameterList:BgProcs.kt$BgProcs.Entry$( var id: String, var pid: Int, var channel: String, var root: Boolean, var label: String, var startedAt: Long, var leaseUntil: Long, var longCompute: Boolean, var logPath: String, var escalated: Boolean, var startTicks: Long = -1, var lastCpuTicks: Long = -1, var lastSampleAt: Long = 0, var lastLogBytes: Long = 0, var lastGrowthAt: Long = 0 )</ID>
     <ID>LongParameterList:BgProcs.kt$BgProcs.Suspect$( var pid: Int, var channel: String, var taskId: String, var comm: String, var startTicks: Long, var firstSeen: Long, var lastCpuTicks: Long = -1, var lastSampleAt: Long = 0 )</ID>
     <ID>LongParameterList:BrowserScanRules.kt$BrowserScanRules$(x: Int, y: Int, w: Int, h: Int, viewportW: Int, viewportH: Int)</ID>
-    <ID>LongParameterList:DiaryActivity.kt$DiaryActivity.Slide$(val dir: Int, val from: Int, val target: Int, val under: ImageView, val top: ImageView, val shade: View, val edge: View)</ID>
+    <ID>LongParameterList:DiarySlide.kt$DiarySlide$(val dir: Int, val from: Int, val target: Int, val under: ImageView, val top: ImageView, val shade: View, val edge: View)</ID>
     <ID>LongParameterList:DocArchiveList.kt$( kind: String, f: File, total: Int, names: List&lt;String&gt;, large: List&lt;Pair&lt;String, Long&gt;&gt;, inner: StringBuilder )</ID>
     <ID>LongParameterList:DownloadWatch.kt$DownloadWatch$(elapsedMs: Long, speedBps: Double?, remainingBytes: Long, altEtaSec: Double?, hasAlternative: Boolean, patient: Boolean = false)</ID>
-    <ID>LongParameterList:GuideWidgets.kt$( iconRes: Int, title: String, desc: String, points: List&lt;Triple&lt;Int, String, String&gt;&gt;, checked: Boolean = false, onPick: (() -&gt; Unit)? = null )</ID>
     <ID>LongParameterList:LocalEngineChat.kt$(context: Context, history: String, cb: LocalEngine.Callback, attachments: List&lt;LocalEngine.Attachment&gt; = emptyList(), silentMode: Boolean = false, allowTools: Set&lt;String&gt; = emptySet(), taskId: Long = 0L)</ID>
     <ID>LongParameterList:LocalEngineProbe.kt$( elapsedTotalMs: Long, idleMs: Long, gotProgress: Boolean, firstContentMs: Long = FIRST_CONTENT_TIMEOUT_MS, stallMs: Long = STALL_TIMEOUT_MS, maxStreamMs: Long = MAX_STREAM_DURATION_MS )</ID>
     <ID>LongParameterList:MainActivityRichBubble.kt$(container: LinearLayout, thinking: String, content: String, toolsJson: String, timelineJson: String, rowSeq: Long = -1L)</ID>
     <ID>LongParameterList:McpTools.kt$McpTools$( c: Context, name: String, url: String, hasToken: Boolean, tools: List&lt;String&gt;, existed: Boolean )</ID>
     <ID>LongParameterList:MemoryDbMem.kt$( memId: Long, title: String?, status: Int?, ts: Long, anchor: String? = null, triggers: String? = null )</ID>
-    <ID>LongParameterList:PermCatalog.kt$PermSpec$( val iconRes: Int, val name: String, val desc: String, /** 展示分组: 基础 / 定时任务保障 / 高级与扩展 */ val group: Int, /** 当前系统是否需要该权限(false 表示本机无需, 展示 perm_17) */ val required: () -&gt; Boolean, /** 是否已授权 */ val granted: () -&gt; Boolean, /** 发起授权(运行时弹窗或跳系统设置页) */ val request: (Activity) -&gt; Unit, /** 是否为 Root 权限项(特殊三态渲染 + 后台探测, 不跳转任何授权软件) */ val isRoot: Boolean = false, /** 厂商私有开关(自启动 / 后台运行 / 锁屏 / 弹窗): 无任何标准 API 能读到真实状态, * 故不计入"已授权"统计, 只作为可点击的跳转入口, 状态固定显示"手动确认" */ val manual: Boolean = false, /** 引导页不展示(2026-12-21): 折腾党才用得上的项别在首次启动砸普通使用者脸上, * 只在权限管理页留一行入口。默认 false, 老行为不变。 */ val hideInGuide: Boolean = false )</ID>
     <ID>LongParameterList:PersonaUi.kt$(title: String, current: String, onSave: (String) -&gt; Unit, hint: String = getString(R.string.persona_hint_edit, title), multiline: Boolean = false, maxLength: Int = 0)</ID>
     <ID>LongParameterList:ProcGuard.kt$ProcGuard.Rec$( var id: String, var pid: Int, var root: Boolean, var ts: Long, var script: String, var out: String, var rc: String )</ID>
     <ID>LongParameterList:ScanDeduperGapTest.kt$ScanDeduperGapTest$( id: Int, x: Int, y: Int, w: Int, h: Int, txt: String, interactive: Boolean = false, descendants: Set&lt;Int&gt; = emptySet() )</ID>
@@ -475,7 +466,6 @@
     <ID>LoopWithTooManyJumpStatements:DebugChat.kt$while</ID>
     <ID>LoopWithTooManyJumpStatements:DebugHttp.kt$while</ID>
     <ID>LoopWithTooManyJumpStatements:DocArchiveList.kt$while</ID>
-    <ID>LoopWithTooManyJumpStatements:InlineInfoSpan.kt$InlineInfoSpan$for</ID>
     <ID>LoopWithTooManyJumpStatements:LocalEngine.kt$LocalEngine$while</ID>
     <ID>LoopWithTooManyJumpStatements:LocalEngineChat.kt$while</ID>
     <ID>LoopWithTooManyJumpStatements:LocalEngineProbe.kt$for</ID>
@@ -509,6 +499,7 @@
     <ID>LoopWithTooManyJumpStatements:UpdateChecker.kt$UpdateChecker$while</ID>
     <ID>LoopWithTooManyJumpStatements:WebDownload.kt$for</ID>
     <ID>LoopWithTooManyJumpStatements:WebDownload.kt$while</ID>
+    <ID>LoopWithTooManyJumpStatements:WebDownloadFetch.kt$while</ID>
     <ID>LoopWithTooManyJumpStatements:WebFetch.kt$while</ID>
     <ID>LoopWithTooManyJumpStatements:WebSearch.kt$for</ID>
     <ID>LoopWithTooManyJumpStatements:WorkDirQuery.kt$while</ID>
@@ -667,12 +658,14 @@
     <ID>MaxLineLength:DebugState.kt$perms.put("record_audio", c.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)</ID>
     <ID>MaxLineLength:DebugState.kt$try { snap = act.uiLayoutSnapshot() } catch (e: Exception) { err = e.message } finally { latch.countDown() }</ID>
     <ID>MaxLineLength:DiaryActivity.kt$DiaryActivity$FrameLayout.LayoutParams.WRAP_CONTENT</ID>
-    <ID>MaxLineLength:DiaryActivity.kt$DiaryActivity$cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, dp(3).toFloat(), dp(3).toFloat(), dp(3).toFloat(), dp(3).toFloat())</ID>
-    <ID>MaxLineLength:DiaryActivity.kt$DiaryActivity$cornerRadii = floatArrayOf(0f, 0f, dp(5).toFloat(), dp(5).toFloat(), dp(5).toFloat(), dp(5).toFloat(), 0f, 0f)</ID>
-    <ID>MaxLineLength:DiaryActivity.kt$DiaryActivity$cornerRadii = floatArrayOf(dp(6).toFloat(), dp(6).toFloat(), 0f, 0f, 0f, 0f, dp(6).toFloat(), dp(6).toFloat())</ID>
-    <ID>MaxLineLength:DiaryActivity.kt$DiaryActivity$private</ID>
-    <ID>MaxLineLength:DiaryActivity.kt$DiaryActivity$private val pageRadii by lazy { floatArrayOf(dp(4).toFloat(), dp(4).toFloat(), dp(10).toFloat(), dp(10).toFloat(), dp(10).toFloat(), dp(10).toFloat(), dp(4).toFloat(), dp(4).toFloat()) }</ID>
+    <ID>MaxLineLength:DiaryActivity.kt$DiaryActivity$internal</ID>
+    <ID>MaxLineLength:DiaryActivity.kt$DiaryActivity$internal val pageRadii by lazy { floatArrayOf(dp(4).toFloat(), dp(4).toFloat(), dp(10).toFloat(), dp(10).toFloat(), dp(10).toFloat(), dp(10).toFloat(), dp(4).toFloat(), dp(4).toFloat()) }</ID>
     <ID>MaxLineLength:DiaryActivity.kt$DiaryActivity$}</ID>
+    <ID>MaxLineLength:DiaryCover.kt$cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, dp(3).toFloat(), dp(3).toFloat(), dp(3).toFloat(), dp(3).toFloat())</ID>
+    <ID>MaxLineLength:DiaryCover.kt$cornerRadii = floatArrayOf(dp(6).toFloat(), dp(6).toFloat(), 0f, 0f, 0f, 0f, dp(6).toFloat(), dp(6).toFloat())</ID>
+    <ID>MaxLineLength:DiaryMenu.kt$text = "${f.md} · ${getString(if (p.kind == "diary") R.string.diary_kind_diary else R.string.diary_kind_summary_short)}"</ID>
+    <ID>MaxLineLength:DiaryMenu.kt$text = p.title.ifEmpty { getString(if (p.kind == "diary") R.string.diary_kind_diary else R.string.diary_kind_summary) }</ID>
+    <ID>MaxLineLength:DiaryPage.kt$cornerRadii = floatArrayOf(0f, 0f, dp(5).toFloat(), dp(5).toFloat(), dp(5).toFloat(), dp(5).toFloat(), 0f, 0f)</ID>
     <ID>MaxLineLength:DocArchiveList.kt$if</ID>
     <ID>MaxLineLength:DocArchiveList.kt$val probe = iext in DocTextExtractor.TEXT_EXTS || (iext.isEmpty() || iext == "pb" || iext == "cert") &amp;&amp; size in 1..PROBE_MAX</ID>
     <ID>MaxLineLength:DocArchiveList.kt$val probe = iext in DocTextExtractor.TEXT_EXTS || (iext.isEmpty() || iext == "pb" || iext == "cert") &amp;&amp; sz in 1..PROBE_MAX</ID>
@@ -713,23 +706,7 @@
     <ID>MaxLineLength:GuideKeys.kt$box</ID>
     <ID>MaxLineLength:GuideKeys.kt$if (listOf("pro", "max", "plus", "ultra", "premium", "reasoner", "thinking", "think", "r1", "o1").any { s.contains(it) }) sc += 3</ID>
     <ID>MaxLineLength:GuideKeys.kt$layoutParams</ID>
-    <ID>MaxLineLength:GuidePerms.kt$internal fun GuideActivity.items(): List&lt;PermSpec&gt;</ID>
-    <ID>MaxLineLength:GuideStep0.kt$Toast.makeText(this@buildStep0, getString(R.string.guide_agree_unread, unread), Toast.LENGTH_SHORT).show()</ID>
-    <ID>MaxLineLength:GuideStep0.kt$Triple(R.drawable.ic_guide_chat, getString(R.string.guide_f1_t), getString(R.string.guide_point_chat_d))</ID>
-    <ID>MaxLineLength:GuideStep0.kt$Triple(R.drawable.ic_guide_folder, getString(R.string.guide_f3_t), getString(R.string.guide_point_file_d))</ID>
-    <ID>MaxLineLength:GuideStep0.kt$layoutParams</ID>
-    <ID>MaxLineLength:GuideStep0.kt$showAgreementDialog(getString(R.string.guide_disclaimer), Agreements.disclaimerText(this), onAgree = { markRead(true) })</ID>
-    <ID>MaxLineLength:GuideStep0.kt$showAgreementDialog(getString(R.string.guide_privacy), Agreements.privacyText(this), onAgree = { markRead(false) })</ID>
-    <ID>MaxLineLength:GuideStep0.kt$val unread = if (!disclaimerRead) getString(R.string.guide_disclaimer) else getString(R.string.guide_privacy)</ID>
-    <ID>MaxLineLength:GuideStep1.kt$box</ID>
     <ID>MaxLineLength:GuideStep1.kt$layoutParams</ID>
-    <ID>MaxLineLength:GuideStep1.kt$}</ID>
-    <ID>MaxLineLength:GuideStep3.kt$layoutParams</ID>
-    <ID>MaxLineLength:GuideStep3.kt$text = if (ModeConfig.chatMode()) getString(R.string.guide_mode_chat_t) else getString(R.string.guide_mode_agent_t)</ID>
-    <ID>MaxLineLength:GuideWidgets.kt$contentDescription = if (checked) getString(R.string.guide_selected, title) else getString(R.string.guide_select, title)</ID>
-    <ID>MaxLineLength:GuideWidgets.kt$layoutParams</ID>
-    <ID>MaxLineLength:GuideWidgets.kt$layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)</ID>
-    <ID>MaxLineLength:InlineInfoSpan.kt$InfoChipSpan$override</ID>
     <ID>MaxLineLength:KbRender.kt$meta = getString(R.string.kb_entry_meta_short, hit.entry.version, KnowledgeUi.rel(this, hit.entry.updatedTs))</ID>
     <ID>MaxLineLength:KnowledgeBaseDb.kt$KnowledgeBaseDb$"SELECT COUNT(*) FROM kb_entries e JOIN kb_chapters c ON e.chapter_id=c.id WHERE c.book_id=? AND e.deleted=0 AND c.deleted=0"</ID>
     <ID>MaxLineLength:KnowledgeBaseDb.kt$KnowledgeBaseDb$"SELECT e.id,e.chapter_id,e.title,e.content,e.img_refs,e.source_session_id,e.source_msg_ids,e.version,e.deleted,e.created_ts,e.updated_ts,c.title,b.title "</ID>
@@ -877,7 +854,6 @@
     <ID>MaxLineLength:McpConfigActivity.kt$McpConfigActivity$}</ID>
     <ID>MaxLineLength:MdSpannable.kt$MdSpannable$sb.setSpan(LevelBulletSpan((12f * density).toInt(), level, Ui.SUB), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)</ID>
     <ID>MaxLineLength:MdSpannable.kt$MdSpannable$sb.setSpan(QuoteBarSpan(quoteBarColor, (4f * density).toInt(), (12f * density).toInt()), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)</ID>
-    <ID>MaxLineLength:MdSpannable.kt$MdSpannable$sb.setSpan(RoundedCodeSpan(inlineCodeBg, (4f * density).toInt()), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)</ID>
     <ID>MaxLineLength:MdSpans.kt$MdSpanType$enum</ID>
     <ID>MaxLineLength:MdSpans.kt$MdToSpans$while (c != null) { walk(c, sb, spans, listPrefix = "$idx. ", indentLevel = indentLevel); c = c.next; idx++ }</ID>
     <ID>MaxLineLength:MediaFileUtils.kt$MediaFileUtils$Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt(), (bmp.height * scale).toInt(), true).also { if (it != bmp) bmp.recycle() }</ID>
@@ -904,10 +880,10 @@
     <ID>MaxLineLength:MediaPreviews.kt$catch (e: Exception) { Toast.makeText(act, act.getString(R.string.mp_save_fail) + " " + (e.message ?: ""), Toast.LENGTH_SHORT).show() }</ID>
     <ID>MaxLineLength:MemModelConfigActivity.kt$MemModelConfigActivity$Toast.makeText(this@MemModelConfigActivity, getString(R.string.mmcfg_27, res.message), Toast.LENGTH_LONG).show()</ID>
     <ID>MaxLineLength:MemModelConfigActivity.kt$MemModelConfigActivity$lower.contains("balance")</ID>
-    <ID>MaxLineLength:MemModelConfigActivity.kt$MemModelConfigActivity$models == null -&gt; Toast.makeText(this@MemModelConfigActivity, getString(R.string.mmcfg_22), Toast.LENGTH_SHORT).show()</ID>
-    <ID>MaxLineLength:MemModelConfigActivity.kt$MemModelConfigActivity$models.isEmpty() -&gt; Toast.makeText(this@MemModelConfigActivity, getString(R.string.mmcfg_23), Toast.LENGTH_SHORT).show()</ID>
     <ID>MaxLineLength:MemModelConfigActivity.kt$MemModelConfigActivity$val tip = if (res.message.isNotEmpty()) getString(R.string.mmcfg_28, res.message) else getString(R.string.mmcfg_19)</ID>
     <ID>MaxLineLength:MemModelConfigActivity.kt$MemModelConfigActivity$}</ID>
+    <ID>MaxLineLength:MemModelFetch.kt$models == null -&gt; Toast.makeText(this@fetchModels, getString(R.string.mmcfg_22), Toast.LENGTH_SHORT).show()</ID>
+    <ID>MaxLineLength:MemModelFetch.kt$models.isEmpty() -&gt; Toast.makeText(this@fetchModels, getString(R.string.mmcfg_23), Toast.LENGTH_SHORT).show()</ID>
     <ID>MaxLineLength:MemoryDb.kt$MemoryDb$DiaryPage</ID>
     <ID>MaxLineLength:MemoryDb.kt$MemoryDb$Mem</ID>
     <ID>MaxLineLength:MemoryDb.kt$MemoryDb$Pending</ID>
@@ -1056,9 +1032,7 @@
     <ID>MaxLineLength:StreamUiBridge.kt$StreamUiBridge.&lt;no name provided&gt;$val layoutChanged = activity.rebuildChatRowsIfLayoutChanged(holder.widthAtCreate, holder.skinChatAtCreate)</ID>
     <ID>MaxLineLength:StreamUiBridge.kt$StreamUiBridge.&lt;no name provided&gt;$val snap = Triple(holder.thinkingSnapshot(), holder.toolsSnapshot(), holder.timelineSnapshot())</ID>
     <ID>MaxLineLength:TableSegmentView.kt$TableSegmentView$fun</ID>
-    <ID>MaxLineLength:TaskFgs.kt$val alert = NotificationChannel(TaskService.CHANNEL_ALERT_ID, "定时任务失败告警", NotificationManager.IMPORTANCE_DEFAULT)</ID>
     <ID>MaxLineLength:TaskFgs.kt$val channel = NotificationChannel(TaskService.CHANNEL_ID, getString(R.string.ts_channel_name), NotificationManager.IMPORTANCE_LOW)</ID>
-    <ID>MaxLineLength:TaskFgs.kt$val reminder = NotificationChannel(TaskService.CHANNEL_REMINDER_ID, "一次性提醒", NotificationManager.IMPORTANCE_DEFAULT)</ID>
     <ID>MaxLineLength:TaskNotify.kt$.</ID>
     <ID>MaxLineLength:TaskNotify.kt$internal</ID>
     <ID>MaxLineLength:TaskNotify.kt$val</ID>
@@ -1066,7 +1040,7 @@
     <ID>MaxLineLength:TaskRun.kt$LocalEngine.chat(this@runTimerTask, history, cb, silentMode = true, allowTools = allowTools, taskId = taskId)</ID>
     <ID>MaxLineLength:TaskRun.kt$java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(runSlotTs))</ID>
     <ID>MaxLineLength:TaskRun.kt$val allowTools = task.allowTools.split(',').map { SecurityConfig.normalizeAllowKey(it) }.filter { it.isNotEmpty() }.toSet()</ID>
-    <ID>MaxLineLength:TermuxMirror.kt$TermuxMirror$return "cat '$backupPath' &gt; \"\${PREFIX:-/data/data/com.termux/files/usr}/etc/apt/sources.list\" &amp;&amp; echo NYRAL_ROLLED_BACK"</ID>
+    <ID>MaxLineLength:TermuxMirrorScripts.kt$return "cat '$backupPath' &gt; \"\${PREFIX:-/data/data/com.termux/files/usr}/etc/apt/sources.list\" &amp;&amp; echo NYRAL_ROLLED_BACK"</ID>
     <ID>MaxLineLength:TermuxRoot.kt$TermuxRoot$"cp '${dir.absolutePath}/watch.stage' $stage/watch.sh &amp;&amp; cp '${dir.absolutePath}/alive' $stage/alive &amp;&amp; "</ID>
     <ID>MaxLineLength:TermuxRoot.kt$TermuxRoot$if</ID>
     <ID>MaxLineLength:TermuxRoot.kt$TermuxRoot$try { File(dir, "watch.stage").writeText(TermuxShell.watchScript(id, File(stage), envPrefix(), script)) } catch (_: Exception) {}</ID>
@@ -1086,7 +1060,6 @@
     <ID>MaxLineLength:TermuxShellTest.kt$TermuxSetupTest$assertTrue(TermuxSetup.APK_SOURCES.all { it.second.startsWith("https://") &amp;&amp; it.second.endsWith("com.termux_1002.apk") })</ID>
     <ID>MaxLineLength:TermuxWatch.kt$TermuxWatch$"1. 换条路再来: 开代理、换个网络, 或者给这个工具指定更近的镜像(proot-distro、pip 这类都有自己的镜像选项, 你可以提议, 但别自作主张改人家的全局配置)。网络一变, 原样重跑往往就快了。\n"</ID>
     <ID>MaxLineLength:TermuxWatch.kt$TermuxWatch$"2. 慢也接着跑: 他明确点头了, 你把同一条 script 原样再调一次并加 \"continue_slow\":true, 看门狗这次闭嘴, 只剩总超时; timeout_ms 记得报够(上限 600 秒)。"</ID>
-    <ID>MaxLineLength:TextSegmentView.kt$TextSegmentView$InlineInfoSpan.apply(it, (Ui.SUB and 0x00FFFFFF) or 0x1A000000, BUBBLE_AI_TEXT, Dimens.dp(context, 4).toFloat())</ID>
     <ID>MaxLineLength:TextSegmentView.kt$TextSegmentView$fun</ID>
     <ID>MaxLineLength:TimerBootJobService.kt$TimerBootJobService.Companion$.</ID>
     <ID>MaxLineLength:TimerHealthActivity.kt$TimerHealthActivity$private</ID>
@@ -1156,7 +1129,6 @@
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$val pdfBytes = readAttBytes(f) ?: return@run "[pdf_page] $rawName 体积 ${fmtMb(f.length())} 超过解析上限 ${fmtMb(MAX_DOC_BYTES)}，本次不解析。可先用 file_export 导出后在外部处理"</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$val termuxIn = try { context.packageManager.getPackageInfo(TermuxShell.PKG, 0); true } catch (_: Exception) { false }</ID>
     <ID>MaxLineLength:ToolExecutor.kt$ToolExecutor$val textExts = setOf("txt", "md", "markdown", "log", "csv", "json", "xml", "html", "htm", "css", "js", "mjs", "ts", "java", "kt", "kts", "c", "cpp", "cc", "h", "hpp", "sh", "bash", "zsh", "py", "rb", "php", "go", "rs", "sql", "yml", "yaml", "toml", "ini", "cfg", "conf", "env", "properties", "bat", "cmd", "ps1", "gradle", "lock")</ID>
-    <ID>MaxLineLength:ToolInteractive.kt$else</ID>
     <ID>MaxLineLength:ToolInteractive.kt$return "参数错误: allow_tools key \"$k\" 不在授权目录 ALLOW_CATALOG 中, 请改用以下合法 key 之一: ${SecurityConfig.ALLOW_CATALOG.keys.joinToString(", ")}。请修正参数后重新调用 timer_task_create。"</ID>
     <ID>MaxLineLength:ToolInteractive.kt$val j = try { JSONObject(argRaw.trim()) } catch (e: Exception) { return "参数格式错误(需 JSON: name/goal/cron/allow_tools)" }</ID>
     <ID>MaxLineLength:ToolInteractive.kt$val j = try { JSONObject(argRaw.trim()) } catch (e: Exception) { return "参数格式错误(需 JSON: question/options/allow_custom)" }</ID>
@@ -1281,7 +1253,7 @@
     <ID>NestedBlockDepth:UiVideo.kt$internal fun videoFrameMc(f: File, timeMs: Long): Bitmap?</ID>
     <ID>NestedBlockDepth:UpdateChecker.kt$UpdateChecker$private fun fetchReleases(src: Source): List&lt;Release&gt;?</ID>
     <ID>NestedBlockDepth:VoiceSpeaker.kt$VoiceSpeaker$private fun ensureEngine(): TextToSpeech?</ID>
-    <ID>NestedBlockDepth:WebDownload.kt$internal fun download(url: String, ua: String = WebTools.UA, extraHeaders: Map&lt;String, String&gt; = emptyMap()): String?</ID>
+    <ID>NestedBlockDepth:WebDownloadFetch.kt$internal fun download(url: String, ua: String = WebTools.UA, extraHeaders: Map&lt;String, String&gt; = emptyMap()): String?</ID>
     <ID>NestedBlockDepth:WorkDirExport.kt$internal fun workDirExport(context: Context, name: String, bytes: ByteArray): String?</ID>
     <ID>NestedBlockDepth:WorkDirExport.kt$internal fun workDirRead(context: Context, name: String, subDir: String = ""): ByteArray?</ID>
     <ID>NestedBlockDepth:WorkDirQuery.kt$internal fun workDirEntries(context: Context, subDir: String = ""): List&lt;WorkDir.Entry&gt;</ID>
@@ -1355,12 +1327,12 @@
     <ID>ReturnCount:DebugTools.kt$internal fun DebugServer.toolExec(out: OutputStream, body: String)</ID>
     <ID>ReturnCount:DeepSeekTts.kt$DeepSeekTts$private fun ensureTrack(): AudioTrack?</ID>
     <ID>ReturnCount:DeepSeekTts.kt$DeepSeekTts$private fun run(ctx: Context, key: String, voice: String, text: String)</ID>
-    <ID>ReturnCount:DiaryActivity.kt$DiaryActivity$fun walk(v: View): ScrollView?</ID>
-    <ID>ReturnCount:DiaryActivity.kt$DiaryActivity$private fun beginSlide(dir: Int): Boolean</ID>
-    <ID>ReturnCount:DiaryActivity.kt$DiaryActivity$private fun endDrag(velocityX: Float, cancelled: Boolean = false)</ID>
-    <ID>ReturnCount:DiaryActivity.kt$DiaryActivity$private fun fmtDate(ymd: String): Fmt</ID>
-    <ID>ReturnCount:DiaryActivity.kt$DiaryActivity$private fun snapshotPage(i: Int): Bitmap?</ID>
-    <ID>ReturnCount:DiaryActivity.kt$DiaryActivity.BookFrame$override fun onInterceptTouchEvent(ev: MotionEvent): Boolean</ID>
+    <ID>ReturnCount:DiaryActivity.kt$DiaryActivity$internal fun fmtDate(ymd: String): DiaryFmt</ID>
+    <ID>ReturnCount:DiaryCover.kt$internal fun DiaryActivity.snapshotPage(i: Int): Bitmap?</ID>
+    <ID>ReturnCount:DiarySlide.kt$DiaryBookFrame$override fun onInterceptTouchEvent(ev: MotionEvent): Boolean</ID>
+    <ID>ReturnCount:DiarySlide.kt$fun walk(v: View): ScrollView?</ID>
+    <ID>ReturnCount:DiarySlide.kt$internal fun DiaryActivity.beginSlide(dir: Int): Boolean</ID>
+    <ID>ReturnCount:DiarySlide.kt$internal fun DiaryActivity.endDrag(velocityX: Float, cancelled: Boolean = false)</ID>
     <ID>ReturnCount:DocArchiveList.kt$private fun headOfGzip(f: File): String?</ID>
     <ID>ReturnCount:DocArchiveList.kt$private fun headOfText(f: File): String?</ID>
     <ID>ReturnCount:DocArchiveList.kt$private fun looksLikeText(b: ByteArray): Boolean</ID>
@@ -1540,8 +1512,8 @@
     <ID>ReturnCount:VoiceSpeaker.kt$VoiceSpeaker$private fun ensureEngine(): TextToSpeech?</ID>
     <ID>ReturnCount:VoiceSpeaker.kt$VoiceSpeaker$private fun pickChineseVoice(engine: TextToSpeech?): Boolean</ID>
     <ID>ReturnCount:VoiceSpeaker.kt$VoiceSpeaker$private fun speakText(raw: String, rowId: Long = 0L)</ID>
-    <ID>ReturnCount:WebDownload.kt$internal fun download(url: String, ua: String = WebTools.UA, extraHeaders: Map&lt;String, String&gt; = emptyMap()): String?</ID>
     <ID>ReturnCount:WebDownload.kt$internal fun webSave(context: Context, arg: String): String</ID>
+    <ID>ReturnCount:WebDownloadFetch.kt$internal fun download(url: String, ua: String = WebTools.UA, extraHeaders: Map&lt;String, String&gt; = emptyMap()): String?</ID>
     <ID>ReturnCount:WebFetch.kt$internal fun dropCookieIfCrossDomain(prev: String, next: String, headers: Map&lt;String, String&gt;): Map&lt;String, String&gt;</ID>
     <ID>ReturnCount:WebFetch.kt$internal fun mergeHeaders(context: Context, url: String, extra: Map&lt;String, String&gt;): Map&lt;String, String&gt;</ID>
     <ID>ReturnCount:WebFetch.kt$internal fun webFetch(context: Context, arg: String): String</ID>
@@ -1740,7 +1712,7 @@
     <ID>TooGenericExceptionCaught:DebugState.kt$e: Exception</ID>
     <ID>TooGenericExceptionCaught:DebugTools.kt$e: Exception</ID>
     <ID>TooGenericExceptionCaught:DeepSeekTts.kt$DeepSeekTts$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:DiaryActivity.kt$DiaryActivity$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:DiaryMenu.kt$e: Exception</ID>
     <ID>TooGenericExceptionCaught:DiaryWriter.kt$DiaryWriter$e: Exception</ID>
     <ID>TooGenericExceptionCaught:DocArchiveList.kt$e: Exception</ID>
     <ID>TooGenericExceptionCaught:DocArchiveList.kt$e: Throwable</ID>
@@ -1821,6 +1793,7 @@
     <ID>TooGenericExceptionCaught:SshConn.kt$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SshExec.kt$e2: Exception</ID>
     <ID>TooGenericExceptionCaught:SshExec.kt$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SshExecFmt.kt$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SshFiles.kt$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SshKeyField.kt$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SshKeyImport.kt$SshKeyImport$e: Exception</ID>
@@ -1905,6 +1878,8 @@
     <ID>TooManyFunctions:DebugServer.kt$DebugServer</ID>
     <ID>TooManyFunctions:DeepSeekTts.kt$DeepSeekTts</ID>
     <ID>TooManyFunctions:DiaryActivity.kt$DiaryActivity : Activity</ID>
+    <ID>TooManyFunctions:DiaryMenu.kt$io.github.aixtin.nyral.DiaryMenu.kt</ID>
+    <ID>TooManyFunctions:DiarySlide.kt$io.github.aixtin.nyral.DiarySlide.kt</ID>
     <ID>TooManyFunctions:DocArchiveList.kt$io.github.aixtin.nyral.DocArchiveList.kt</ID>
     <ID>TooManyFunctions:DocTextExtract.kt$io.github.aixtin.nyral.DocTextExtract.kt</ID>
     <ID>TooManyFunctions:DynamicNoiseBg.kt$NoiseGradientView : View</ID>
@@ -1992,7 +1967,6 @@
     <ID>VariableNaming:MainActivity.kt$MainActivity$internal val REQ_CAMERA_PERM = 1011 // 拍照前申请 CAMERA 权限(声明后不持有会被系统拒绝启动相机)</ID>
     <ID>VariableNaming:MainActivity.kt$MainActivity$internal val REQ_GUIDE_PERMS = 1007 // 首启权限引导: 一次申请运行时权限</ID>
     <ID>VariableNaming:MainActivity.kt$MainActivity$internal val REQ_MEDIA = 1009 // 相册(图片+视频混合): 系统 Photo Picker, 低版本降级 DocumentsUI</ID>
-    <ID>VariableNaming:MainActivity.kt$MainActivity$internal val REQ_NOTIF = 1006 // Android 13+ 通知权限(前台服务通知展示用)</ID>
     <ID>VariableNaming:MainActivity.kt$MainActivity$internal val REQ_RECORD = 1005</ID>
     <ID>VariableNaming:MainActivity.kt$MainActivity$internal val SYS_TEXT = Ui.SUB</ID>
     <ID>VariableNaming:MainActivity.kt$MainActivity$internal val TAG = "Nyral"</ID>

@@ -22,7 +22,7 @@ internal object TextSegmentView {
             attachCards(text)
             visibility = visibilityOf(text, streaming)
         }
-        tv.markInfoSpans()
+        tv.cleanInlineCode()
         return tv
     }
 
@@ -35,7 +35,7 @@ internal object TextSegmentView {
         view.applyBodyStyle(text)
         synchronized(renderLock) { markwon.setMarkdown(view, CjkEmphasisFix.fix(text)) }
         view.attachCards(text)
-        view.markInfoSpans()
+        view.cleanInlineCode()
     }
 
     /** 正文段样式单一口径: create/update 共用, 防流式与历史恢复行距漂移 */
@@ -64,11 +64,9 @@ internal object TextSegmentView {
         return t.length in 2..32 && HEADING_LINE.matches(t)
     }
 
-    /** 信息型内联高亮(包名/路径/版本号等), 见 InlineInfoSpan; 底色取 SUB 的 10%, 圆角 4dp */
-    private fun TextView.markInfoSpans() {
-        (text as? android.text.Spannable)?.let {
-            InlineInfoSpan.apply(it, (Ui.SUB and 0x00FFFFFF) or 0x1A000000, BUBBLE_AI_TEXT, Dimens.dp(context, 4).toFloat())
-        }
+    /** 行内代码清理: 灰字无底色(2026-12-23), 只删 span 首尾空格, 见 InlineCodeCleanup */
+    private fun TextView.cleanInlineCode() {
+        (text as? android.text.Spannable)?.let { InlineCodeCleanup.cleanInlineCode(it) }
     }
 
     /** 产物卡描边(第四批): 含"📦 产物"标签的段在渲染后挂描边/图标/呼吸空间,

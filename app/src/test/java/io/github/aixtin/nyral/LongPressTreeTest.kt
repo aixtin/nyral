@@ -11,7 +11,6 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TableLayout
 import android.widget.TextView
-import androidx.test.core.app.ApplicationProvider
 import io.github.aixtin.nyral.render.MarkdownContentRenderer
 import io.github.aixtin.nyral.render.SegmentStreamApplier
 import io.noties.markwon.Markwon
