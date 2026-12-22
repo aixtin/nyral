@@ -34,8 +34,7 @@ object NotifPerm {
             .getBoolean(PREF_ASKED, false)
 
     /** 非阻塞版：保活开关处调用，弹抽屉不挡手头操作 */
-    @Suppress("TooGenericExceptionCaught")
-    @Suppress("ComplexCondition") // 已开/问过/禁止/界面没了, 任一成立都不弹
+    @Suppress("TooGenericExceptionCaught", "ComplexCondition") // 已开/问过/界面没了, 任一成立都不弹
     fun maybeAsk(act: Activity) {
         if (granted(act) || asked(act) || act.isFinishing || act.isDestroyed) return
         if (PermGate.isForbidden(act, "notification")) return
