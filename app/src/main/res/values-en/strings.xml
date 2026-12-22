@@ -313,7 +313,7 @@
     <string name="perm_40">Check manually</string>
     <string name="perm_41">Open settings</string>
     <string name="perm_42">Search "autostart" at the top of Settings and turn Nyral on.</string>
-    <string name="perm_44">Search "background running" at the top of Settings and turn Nyral on.</string>
+    <string name="perm_44">Background running is a vendor switch: allow it under &quot;Battery usage&quot; on the app details page.</string>
     <string name="mcp_01">MCP Services</string>
     <string name="mcp_02">Add MCP Service</string>
     <string name="mcp_03">MCP (Model Context Protocol) services dynamically attach external tools to the assistant.\n</string>
@@ -759,8 +759,8 @@
     <string name="theme_oled">OLED Dark</string>
     <string name="theme_white">White Realm</string>
 
-    <string name="perm_45">Search "lock screen display" at the top of Settings and turn Nyral on.</string>
-    <string name="perm_46">Search "background pop-ups" at the top of Settings and turn Nyral on.</string>
+    <string name="perm_45">Turn on &quot;Lock screen notifications&quot; on the page that just opened.</string>
+    <string name="perm_46">Turn on &quot;Banner notifications&quot; on the page that just opened.</string>
     <string name="perm_47">Basic permissions</string>
     <string name="perm_48">Scheduled task support</string>
     <string name="perm_49">Advanced &amp; extensions</string>

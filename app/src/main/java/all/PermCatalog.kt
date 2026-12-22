@@ -251,27 +251,39 @@ object PermActions {
         openAppDetail(act)
     }
 
-    /** 手动项(自启动/后台运行/锁屏显示/后台弹窗)统一跳系统设置首页:
-     *  厂商开关无标准入口, 一加自启动不在应用详情里; 设置首页顶部有搜索框,
-     *  用户搜开关名字就能找到。Toast 先说清搜什么。 */
+    /** 只有自启动跳系统设置首页: 一加自启动不在应用详情里, 设置首页顶部有搜索框,
+     *  搜「自启动」就能找到。其他手动项照旧走各自原入口, 不跟着改。 */
     fun openSettingsHome(act: Activity) {
         if (runCatching { act.startActivity(Intent(Settings.ACTION_SETTINGS)) }.isSuccess) return
         openAppDetail(act)
     }
 
+    /** 后台运行(厂商"允许后台活动/耗电管理"开关)。
+     *  与"电池优化"不是一回事: 那是 Doze 白名单, 有 isIgnoringBatteryOptimizations 可读;
+     *  这个纯属厂商私有策略, 无 API、无独立入口, 只能落到应用详情页让用户自己点。 */
     fun openBackground(act: Activity) {
         Toast.makeText(act, act.getString(R.string.perm_44), Toast.LENGTH_LONG).show()
-        openSettingsHome(act)
+        openAppDetail(act)
     }
 
+    /** 锁屏显示 / 后台弹窗都落在本应用的通知设置页 */
+    fun openNotifSettings(act: Activity) {
+        val i = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, act.packageName)
+        if (runCatching { act.startActivity(i) }.isSuccess) return
+        openAppDetail(act)
+    }
+
+    /** 锁屏显示: 与「后台弹窗」不是一回事(锁屏面 vs 横幅/浮层), 同一设置页但要点不同开关 */
     fun openLockScreen(act: Activity) {
         Toast.makeText(act, act.getString(R.string.perm_45), Toast.LENGTH_LONG).show()
-        openSettingsHome(act)
+        openNotifSettings(act)
     }
 
+    /** 后台弹窗: 通知横幅/浮层显示, 仍在通知设置页, 但指引的是「横幅通知」开关 */
     fun openPopup(act: Activity) {
         Toast.makeText(act, act.getString(R.string.perm_46), Toast.LENGTH_LONG).show()
-        openSettingsHome(act)
+        openNotifSettings(act)
     }
 
     fun openAutoStart(act: Activity) {
