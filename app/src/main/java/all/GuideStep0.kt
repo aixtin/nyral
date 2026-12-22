@@ -125,8 +125,7 @@ internal fun GuideActivity.buildStep0(c: LinearLayout, bottom: LinearLayout) {
 
     // ===== 协议勾选：一个复选框 + 合订本一个书名（隐私与免责合订，一次读完一次同意） =====
     // 勾选行进底部固定区，跟「开始」绑在一起，矮屏上不会一个在屏内一个在屏外。
-    var agreed = prefs().getBoolean("privacy_accepted", false)
-    val boxChecked = booleanArrayOf(agreed)
+    val boxChecked = booleanArrayOf(prefs().getBoolean("privacy_accepted", false))
     var cb: ImageView? = null
     fun refreshBox() {
         val v = cb ?: return
@@ -145,7 +144,6 @@ internal fun GuideActivity.buildStep0(c: LinearLayout, bottom: LinearLayout) {
         contentDescription = getString(R.string.guide_agree_pre) + getString(R.string.guide_agreement_book)
         setOnClickListener {
             boxChecked[0] = !boxChecked[0]
-            agreed = boxChecked[0]
             refreshBox()
         }
     }
@@ -176,7 +174,6 @@ internal fun GuideActivity.buildStep0(c: LinearLayout, bottom: LinearLayout) {
                 Agreements.upgradeText(this@buildStep0),
                 onAgree = {
                     boxChecked[0] = true
-                    agreed = true
                     prefs().edit()
                         .putBoolean("disclaimer_read", true)
                         .putBoolean("privacy_read", true)
