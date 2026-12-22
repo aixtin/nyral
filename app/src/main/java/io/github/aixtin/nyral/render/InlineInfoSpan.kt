@@ -12,6 +12,7 @@ import android.text.style.ReplacementSpan
 import android.text.style.URLSpan
 import io.github.aixtin.nyral.AttLinkSpan
 import io.github.aixtin.nyral.RoundedCodeSpan
+import io.github.aixtin.nyral.lineSegmentX
 
 /**
  * 信息型内联高亮(2026-12-13): 包名 / 绝对路径 / URL / 多点版本号 / 文件名 / 带单位数字
@@ -93,13 +94,14 @@ internal class InfoChipSpan(
         canvas: Canvas, paint: Paint, left: Int, right: Int, top: Int,
         baseline: Int, bottom: Int, text: CharSequence, start: Int, end: Int, lnum: Int
     ) {
-        if (right <= left) return
+        // left/right 是整行范围而非本 span 范围, 直接画会涂满整行、多个小高亮连成一条。
+        val (segLeft, segRight) = lineSegmentX(paint, left, text, start, end) ?: return
         val size = paint.textSize
         val padH = size * 0.18f
         bgPaint.color = bgColor
         canvas.drawRoundRect(
-            left - padH, baseline - size * 0.92f,
-            right + padH, baseline + size * 0.26f,
+            segLeft - padH, baseline - size * 0.92f,
+            segRight + padH, baseline + size * 0.26f,
             radiusPx, radiusPx, bgPaint
         )
     }
