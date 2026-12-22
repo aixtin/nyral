@@ -121,12 +121,36 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
         val col = LinearLayout(this@fillAiRich).apply {
             orientation = LinearLayout.VERTICAL
             background = null
-            // D31c: 与流式一致, 对齐量挂 paddingTop(文本段 10dp/产物卡段 8dp); topMargin 只影响行距
-            setPadding(0, dp(if (renderContent.contains("\uD83D\uDCE6 产物")) 6 else 10), 0, dp(Ui.SP2))
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(if (renderContent.contains("\uD83D\uDCE6 产物")) 10 else 8)
-                bottomMargin = dp(Ui.SP1)
+            // 与流式段容器(ensureSegContainer/attachContentView)同口径分模式(2026-12-22):
+            // 此前历史侧恒用聊天模式内边距(顶10+margin8), 宽屏模式现场是顶2+margin2,
+            // 多正文段(工具交错)时历史块间距比现场多 10dp, 看着像行距变了。
+            // D31c: 聊天模式对齐量挂 paddingTop(文本段 10dp/产物卡段 6dp)
+            when {
+                !ModeConfig.chatMode() -> {
+                    setPadding(0, dp(2), 0, dp(Ui.SP2))
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        topMargin = dp(2)
+                        bottomMargin = dp(Ui.SP2)
+                    }
+                }
+                ModeConfig.actionTrack() -> {
+                    setPadding(dp(Ui.SP1), dp(2), dp(Ui.SP1), dp(Ui.SP2))
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        marginStart = dp(Ui.SP6)
+                        topMargin = dp(2)
+                        bottomMargin = dp(Ui.SP2)
+                    }
+                }
+                else -> {
+                    setPadding(0, dp(if (renderContent.contains("\uD83D\uDCE6 产物")) 6 else 10), 0, dp(Ui.SP2))
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        topMargin = dp(if (renderContent.contains("\uD83D\uDCE6 产物")) 10 else 8)
+                        bottomMargin = dp(Ui.SP1)
+                    }
+                }
             }
         }
         val core = renderCore()
