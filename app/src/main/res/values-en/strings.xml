@@ -312,9 +312,8 @@
     <string name="perm_39">Task reminders appear as banners or pop-ups, not just in the shade</string>
     <string name="perm_40">Check manually</string>
     <string name="perm_41">Open settings</string>
-    <string name="perm_42">App details opened: tap &quot;Battery usage&quot; and allow background running. For autostart, search &quot;autostart&quot; in system settings.</string>
-    <string name="perm_43">This device does not expose an autostart page; app details opened instead.</string>
-    <string name="perm_44">Background running is a vendor switch: allow it under &quot;Battery usage&quot; on the app details page.</string>
+    <string name="perm_42">Search "autostart" at the top of Settings and turn Nyral on.</string>
+    <string name="perm_44">Search "background running" at the top of Settings and turn Nyral on.</string>
     <string name="mcp_01">MCP Services</string>
     <string name="mcp_02">Add MCP Service</string>
     <string name="mcp_03">MCP (Model Context Protocol) services dynamically attach external tools to the assistant.\n</string>
@@ -760,8 +759,8 @@
     <string name="theme_oled">OLED Dark</string>
     <string name="theme_white">White Realm</string>
 
-    <string name="perm_45">Turn on "Lock screen notifications" on the page that just opened.</string>
-    <string name="perm_46">Turn on "Banner notifications" on the page that just opened.</string>
+    <string name="perm_45">Search "lock screen display" at the top of Settings and turn Nyral on.</string>
+    <string name="perm_46">Search "background pop-ups" at the top of Settings and turn Nyral on.</string>
     <string name="perm_47">Basic permissions</string>
     <string name="perm_48">Scheduled task support</string>
     <string name="perm_49">Advanced &amp; extensions</string>
@@ -1293,4 +1292,7 @@
     <string name="perm_drawer_cancel_task">Cancel task</string>
     <string name="perm_drawer_skip">Skip</string>
     <string name="perm_drawer_cancel">Cancel</string>
+    <string name="perm_drawer_manual_done_q">Is \"%1$s\" turned on?</string>
+    <string name="perm_drawer_manual_done">Done</string>
+    <string name="perm_drawer_manual_not_yet">Not yet</string>
 </resources>

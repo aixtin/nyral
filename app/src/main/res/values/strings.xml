@@ -392,9 +392,8 @@
     <string name="perm_39">任务提醒以横幅或弹窗出现，而不是只躺在通知栏</string>
     <string name="perm_40">手动确认</string>
     <string name="perm_41">去设置</string>
-    <string name="perm_42">已打开应用详情页：先点「耗电管理」允许后台运行；自启动需到系统设置里搜索「自启动」开启。</string>
-    <string name="perm_43">该机型未开放自启动设置页，已为你打开应用详情页。</string>
-    <string name="perm_44">后台运行属厂商开关：请在应用详情页的「耗电管理」里允许后台运行。</string>
+    <string name="perm_42">在设置顶部搜索「自启动」，把 Nyral 打开。</string>
+    <string name="perm_44">在设置顶部搜索「后台运行」，把 Nyral 打开。</string>
     <string name="mcp_01">MCP 服务</string>
     <string name="mcp_02">添加 MCP 服务</string>
     <string name="mcp_03">MCP(Model Context Protocol)服务把外部工具动态挂入助手。\n</string>
@@ -760,8 +759,8 @@
     <string name="guide_replace_model">替换</string>
     <string name="guide_pick_one_model">选择模型</string>
     <!-- 定时岗位保活指引(2026-11-12) -->
-    <string name="perm_45">在弹出的通知设置页里，把「锁屏通知」开关打开。</string>
-    <string name="perm_46">在弹出的通知设置页里，把「横幅通知」开关打开。</string>
+    <string name="perm_45">在设置顶部搜索「锁屏显示」，把 Nyral 打开。</string>
+    <string name="perm_46">在设置顶部搜索「后台弹窗」，把 Nyral 打开。</string>
     <string name="perm_47">基础权限</string>
     <string name="perm_48">定时任务保障</string>
     <string name="perm_49">高级与扩展</string>
@@ -1291,4 +1290,7 @@
     <string name="perm_drawer_cancel_task">取消任务</string>
     <string name="perm_drawer_skip">跳过</string>
     <string name="perm_drawer_cancel">取消</string>
+    <string name="perm_drawer_manual_done_q">「%1$s」开好了吗？</string>
+    <string name="perm_drawer_manual_done">完成</string>
+    <string name="perm_drawer_manual_not_yet">没有</string>
 </resources>

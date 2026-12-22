@@ -23,6 +23,7 @@ import java.util.concurrent.atomic.AtomicReference
  * - 干活时才要，按任务内容算缺项；格子里只摆官方名字 +「去授权」，不编说明、不摆图标、不摆已开启；
  * - 按数量自动排版：1 个说明式卡，2-4 个一行 2 个，5-8 个一行 3 个；
  * - 抽屉挂任务状态：点格子去系统设置，回来抽屉还在，代码现查，开好的格子消失；
+ *   手动项无 API 读状态，回来先问「开好了吗」，点完成格子才消失，不自动算确认；
  *   全开完自动关、任务自动继续，没有「完成」按钮；
  * - 跳过只在缺的全是保障项时出现；取消 = 任务不要了；
  * - 拒绝打禁止标记：不再弹，模型同步知情；用户在设置里打开后现查自动解除。
@@ -159,7 +160,7 @@ object PermGate {
      * @param skipLabel 跳过按钮文案；null = 不给跳过（功能项缺着时调用方传 null 也行，
      *   抽屉内部还会再判：剩余有功能项就藏跳过）
      */
-    @Suppress("LongMethod", "CyclomaticComplexMethod", "LongParameterList")
+    @Suppress("LongMethod", "CyclomaticComplexMethod", "LongParameterList", "ReturnCount")
     fun show(
         act: Activity,
         specs: List<PermSpec>,
@@ -178,9 +179,11 @@ object PermGate {
             return
         }
         val visitedManual = mutableSetOf<String>()
-        var pendingManual: String? = null
+        var pendingManual: PermSpec? = null
+        var confirmingManual: PermSpec? = null
         var sawUnfocused = false
         var finished = false
+        var lastLeftIds = specs.map { it.id }
 
         val dlg = Dialog(act)
         dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
@@ -242,7 +245,7 @@ object PermGate {
         fun requestSpec(spec: PermSpec) {
             if (spec.id == "notification") NotifPerm.markAsked(act)
             if (spec.manual) {
-                pendingManual = spec.id
+                pendingManual = spec
                 sawUnfocused = false
             }
             runCatching { spec.request(act) }
@@ -267,6 +270,37 @@ object PermGate {
                 return
             }
             content.removeAllViews()
+            // 手动项从设置回来先问是否完成：点「完成」格子才消失，点「没有」格子还在
+            confirmingManual?.let { spec ->
+                content.addView(TextView(act).apply {
+                    text = act.getString(R.string.perm_drawer_manual_done_q, spec.name)
+                    textSize = 17f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(Ui.TEXT)
+                })
+                content.addView(
+                    Ui.primaryBtn(act, act.getString(R.string.perm_drawer_manual_done)) {
+                        visitedManual += spec.id
+                        markManualDone(act, spec.id)
+                        confirmingManual = null
+                        lastLeftIds = remaining().map { it.id }
+                        render()
+                    },
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = Ui.dp(act, 16) }
+                )
+                content.addView(
+                    Ui.dialogCancelBtn(act, act.getString(R.string.perm_drawer_manual_not_yet)) {
+                        confirmingManual = null
+                        render()
+                    },
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = Ui.dp(act, 8) }
+                )
+                return
+            }
             if (left.size == 1 && specs.size == 1) {
                 // 单个权限说明式卡：名字 + 来自这台设备，允许 / 以后再说，按钮贴内容
                 val spec = left[0]
@@ -348,21 +382,20 @@ object PermGate {
             )
         }
 
-        var lastLeftIds = specs.map { it.id }
         poll = Runnable {
             if (finished) return@Runnable
-            // 手动项无 API 读状态：点了格子、离开过、又回来了，算确认过
+            // 手动项无 API 读状态：点了格子、离开过、又回来了，先问用户是否完成，不自动算确认
             val pm = pendingManual
             if (pm != null) {
                 if (!act.hasWindowFocus()) sawUnfocused = true
                 else if (sawUnfocused) {
-                    visitedManual += pm
-                    markManualDone(act, pm)
+                    confirmingManual = pm
                     pendingManual = null
+                    render()
                 }
             }
             val leftIds = remaining().map { it.id }
-            if (leftIds != lastLeftIds) {
+            if (confirmingManual == null && leftIds != lastLeftIds) {
                 lastLeftIds = leftIds
                 render()
             }
