@@ -29,7 +29,14 @@ internal fun GuideActivity.showAgreementDialog(title: String, body: String, onAg
         typeface = Typeface.DEFAULT_BOLD
         setTextColor(Ui.TEXT)
         gravity = Gravity.CENTER
-        setPadding(dpf(20), dpf(20), dpf(20), dpf(12))
+        setPadding(dpf(20), dpf(20), dpf(20), dpf(4))
+    })
+    panel.addView(TextView(this).apply {
+        text = getString(R.string.guide_agreement_sub)
+        textSize = 13f
+        setTextColor(Ui.SUB)
+        gravity = Gravity.CENTER
+        setPadding(dpf(20), 0, dpf(20), dpf(12))
     })
     val sv = ScrollView(this).apply { isFillViewport = true }
     sv.addView(TextView(this).apply {
@@ -59,8 +66,8 @@ internal fun GuideActivity.showAgreementDialog(title: String, body: String, onAg
         text = getString(R.string.guide_dlg_read_go)
         textSize = 14f
         gravity = Gravity.CENTER
-        setTextColor(0xFFFFFFFF.toInt())
-        background = Ui.rounded(Ui.PRIMARY, 18, this@showAgreementDialog)
+        setTextColor(GuidePalette.onPrimary())
+        background = Ui.rounded(GuidePalette.primary(), 18, this@showAgreementDialog)
         setPadding(dpf(6), dpf(13), dpf(6), dpf(13))
         isEnabled = false
         alpha = 0.5f
