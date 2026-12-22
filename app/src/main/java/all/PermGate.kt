@@ -1,12 +1,14 @@
 package io.github.aixtin.nyral
 
 import android.app.Activity
+import android.app.Application
 import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -181,8 +183,9 @@ object PermGate {
         val visitedManual = mutableSetOf<String>()
         var pendingManual: PermSpec? = null
         var confirmingManual: PermSpec? = null
-        var sawUnfocused = false
+        var leftForManual = false
         var finished = false
+        lateinit var lifecycle: Application.ActivityLifecycleCallbacks
         var lastLeftIds = specs.map { it.id }
 
         val dlg = Dialog(act)
@@ -230,6 +233,9 @@ object PermGate {
             if (finished) return
             finished = true
             handler.removeCallbacks(poll)
+            if (::lifecycle.isInitialized) {
+                runCatching { act.application.unregisterActivityLifecycleCallbacks(lifecycle) }
+            }
             val left = remaining()
             if (kind == Kind.CANCELLED) {
                 // 拒绝打禁止标记：功能项与单项记仇，保障项不记（跳过/取消任务不等于禁权限）
@@ -246,7 +252,7 @@ object PermGate {
             if (spec.id == "notification") NotifPerm.markAsked(act)
             if (spec.manual) {
                 pendingManual = spec
-                sawUnfocused = false
+                leftForManual = false
             }
             runCatching { spec.request(act) }
         }
@@ -382,18 +388,32 @@ object PermGate {
             )
         }
 
-        poll = Runnable {
-            if (finished) return@Runnable
-            // 手动项无 API 读状态：点了格子、离开过、又回来了，先问用户是否完成，不自动算确认
-            val pm = pendingManual
-            if (pm != null) {
-                if (!act.hasWindowFocus()) sawUnfocused = true
-                else if (sawUnfocused) {
+        // 手动项离开/返回检测走 Activity 生命周期：抽屉是 Dialog，Activity 本来就没有
+        // 窗口焦点，hasWindowFocus 回来也永远是 false（2026-12-22 真机实锤询问不弹）。
+        // 跳设置 -> onActivityPaused，返回 -> onActivityResumed，这时才问是否完成。
+        lifecycle = object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityPaused(a: Activity) {
+                if (a === act && pendingManual != null) leftForManual = true
+            }
+
+            override fun onActivityResumed(a: Activity) {
+                val pm = pendingManual
+                if (a === act && pm != null && leftForManual && !finished) {
                     confirmingManual = pm
                     pendingManual = null
+                    leftForManual = false
                     render()
                 }
             }
+
+            override fun onActivityCreated(a: Activity, b: Bundle?) = Unit
+            override fun onActivityStarted(a: Activity) = Unit
+            override fun onActivityStopped(a: Activity) = Unit
+            override fun onActivitySaveInstanceState(a: Activity, b: Bundle) = Unit
+            override fun onActivityDestroyed(a: Activity) = Unit
+        }
+        poll = Runnable {
+            if (finished) return@Runnable
             val leftIds = remaining().map { it.id }
             if (confirmingManual == null && leftIds != lastLeftIds) {
                 lastLeftIds = leftIds
@@ -404,6 +424,7 @@ object PermGate {
         dlg.setOnCancelListener { finish(Kind.CANCELLED) }
         render()
         if (!finished) {
+            act.application.registerActivityLifecycleCallbacks(lifecycle)
             dlg.show()
             handler.postDelayed(poll, 600L)
         }
