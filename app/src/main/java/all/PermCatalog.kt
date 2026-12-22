@@ -40,7 +40,13 @@ class PermSpec(
     val manual: Boolean = false,
     /** 引导页不展示(2026-12-21): 折腾党才用得上的项别在首次启动砸普通用户脸上,
      *  只在权限管理页留一行入口。默认 false, 老行为不变。 */
-    val hideInGuide: Boolean = false
+    val hideInGuide: Boolean = false,
+    /** 稳定标识: 禁止标记/按任务算缺项都认它, 不认展示名(展示名随语言变) */
+    val id: String = "",
+    /** 功能项: 缺了任务根本跑不了(抽屉不给跳过); 保障项缺了只是可能迟到/被清, 可跳过 */
+    val functional: Boolean = false,
+    /** 权限管理页不列(悬浮窗只服务调试慢放球, 只在那个开关处引导) */
+    val hideInList: Boolean = false
 ) {
     companion object {
         const val GROUP_BASE = 0
@@ -53,7 +59,7 @@ class PermSpec(
  * 全量权限清单(12 项) —— 引导页与权限管理页共用。
  *
  * 分组原则:
- *   基础权限   —— 任何功能都要用(通知 / 麦克风 / 悬浮窗)
+ *   基础权限   —— 任何功能都要用(通知 / 麦克风)
  *   定时任务保障 —— 真正决定定时任务能否按时跑起来(精确闹钟 / 电池优化 / 自启动 / 后台运行 / 锁屏显示 / 后台弹窗)
  *   高级与扩展 —— 按需开启(所有文件访问 / 安装未知应用 / Root)
  */
@@ -74,21 +80,26 @@ object PermCatalog {
             PermSpec.GROUP_BASE,
             { Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU },
             { act.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED },
-            { a -> a.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_RUNTIME) }
+            { a -> a.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_RUNTIME) },
+            id = "notification"
         ),
         PermSpec(
             R.drawable.ic_perm_mic, act.getString(R.string.perm_07), act.getString(R.string.perm_08),
             PermSpec.GROUP_BASE,
             { true },
             { act.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED },
-            { a -> a.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_RUNTIME) }
+            { a -> a.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_RUNTIME) },
+            id = "mic"
         ),
         PermSpec(
             R.drawable.ic_perm_overlay, act.getString(R.string.perm_09), act.getString(R.string.perm_10),
-            PermSpec.GROUP_BASE,
+            PermSpec.GROUP_ADV,
             { true },
             { Settings.canDrawOverlays(act) },
-            { a -> PermActions.openOverlay(a) }
+            { a -> PermActions.openOverlay(a) },
+            id = "overlay",
+            hideInGuide = true,
+            hideInList = true
         ),
         // ===================== 定时任务运行保障 =====================
         PermSpec(
@@ -96,14 +107,16 @@ object PermCatalog {
             PermSpec.GROUP_TIMER,
             { true },
             { PermActions.exactAlarmOk(act) },
-            { a -> PermActions.openExactAlarm(a) }
+            { a -> PermActions.openExactAlarm(a) },
+            id = "exact_alarm"
         ),
         PermSpec(
             R.drawable.ic_perm_battery, act.getString(R.string.perm_28), act.getString(R.string.perm_29),
             PermSpec.GROUP_TIMER,
             { true },
             { PermActions.batteryOk(act) },
-            { a -> PermActions.openBattery(a) }
+            { a -> PermActions.openBattery(a) },
+            id = "battery"
         ),
         PermSpec(
             R.drawable.ic_perm_package, act.getString(R.string.perm_32), act.getString(R.string.perm_33),
@@ -111,7 +124,8 @@ object PermCatalog {
             { true },
             { false },
             { a -> PermActions.openAutoStart(a) },
-            manual = true
+            manual = true,
+            id = "autostart"
         ),
         PermSpec(
             R.drawable.ic_perm_background, act.getString(R.string.perm_34), act.getString(R.string.perm_35),
@@ -119,7 +133,8 @@ object PermCatalog {
             { true },
             { false },
             { a -> PermActions.openBackground(a) },
-            manual = true
+            manual = true,
+            id = "background"
         ),
         PermSpec(
             R.drawable.ic_perm_lock, act.getString(R.string.perm_36), act.getString(R.string.perm_37),
@@ -127,7 +142,8 @@ object PermCatalog {
             { true },
             { false },
             { a -> PermActions.openLockScreen(a) },
-            manual = true
+            manual = true,
+            id = "lockscreen"
         ),
         PermSpec(
             R.drawable.ic_perm_popup, act.getString(R.string.perm_38), act.getString(R.string.perm_39),
@@ -135,7 +151,8 @@ object PermCatalog {
             { true },
             { false },
             { a -> PermActions.openPopup(a) },
-            manual = true
+            manual = true,
+            id = "popup"
         ),
         // ===================== 高级与扩展 =====================
         PermSpec(
@@ -143,14 +160,18 @@ object PermCatalog {
             PermSpec.GROUP_ADV,
             { true },
             { Environment.isExternalStorageManager() },
-            { a -> PermActions.openAllFiles(a) }
+            { a -> PermActions.openAllFiles(a) },
+            id = "all_files",
+            functional = true
         ),
         PermSpec(
             R.drawable.ic_perm_package, act.getString(R.string.perm_13), act.getString(R.string.perm_14),
             PermSpec.GROUP_ADV,
             { true },
             { act.packageManager.canRequestPackageInstalls() },
-            { a -> PermActions.openUnknownSources(a) }
+            { a -> PermActions.openUnknownSources(a) },
+            id = "install_unknown",
+            functional = true
         ),
         PermSpec(
             R.drawable.ic_perm_root, act.getString(R.string.perm_24), act.getString(R.string.perm_25),
@@ -158,6 +179,7 @@ object PermCatalog {
             { rooted },
             { rootGranted == 1 },
             { a -> PermActions.rootHint(a) },
+            id = "root",
             isRoot = true
         ),
         // Termux 命令(2026-12-21): 只为弹系统授权窗留一行, 引导页不展示;
@@ -168,6 +190,8 @@ object PermCatalog {
             { try { act.packageManager.getPackageInfo(TermuxShell.PKG, 0); true } catch (e: Exception) { false } },
             { act.checkSelfPermission(TermuxShell.PERMISSION) == PackageManager.PERMISSION_GRANTED },
             { a -> a.requestPermissions(arrayOf(TermuxShell.PERMISSION), REQ_RUNTIME) },
+            id = "termux",
+            functional = true,
             hideInGuide = true
         )
     )

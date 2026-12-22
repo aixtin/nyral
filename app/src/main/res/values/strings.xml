@@ -1281,4 +1281,14 @@
     <string name="notif_perm_body_island">她开始干活了。打开通知，提醒到点会响，后台任务完成或失败也会告诉你；这台系统支持的话，长任务进度还能上灵动岛（需在系统里开启）。不开也能用，只是人不在屏幕前时容易错过。之后随时能在「设置 → 权限管理」里补。</string>
     <string name="notif_perm_go">打开通知</string>
     <string name="notif_perm_later">先不用</string>
+    <string name="perm_drawer_from_device">来自这台设备</string>
+    <string name="perm_drawer_allow">允许</string>
+    <string name="perm_drawer_later">以后再说</string>
+    <string name="perm_drawer_go">去授权</string>
+    <string name="perm_drawer_task_title">这个任务还差 %1$d 项</string>
+    <string name="perm_drawer_reminder_title">这个提醒还差 %1$d 项</string>
+    <string name="perm_drawer_skip_create">跳过，继续创建</string>
+    <string name="perm_drawer_cancel_task">取消任务</string>
+    <string name="perm_drawer_skip">跳过</string>
+    <string name="perm_drawer_cancel">取消</string>
 </resources>

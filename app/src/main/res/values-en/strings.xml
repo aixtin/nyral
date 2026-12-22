@@ -1283,4 +1283,14 @@
     <string name="notif_perm_body_island">She is getting to work. With notifications on, reminders will sound on time and background tasks will report when they finish or fail. On systems that support it, long-task progress can also appear in the live island (it may need enabling in system settings). It still works without them; you may just miss things while away from the screen. You can add this anytime in Settings → Permissions.</string>
     <string name="notif_perm_go">Turn on notifications</string>
     <string name="notif_perm_later">Not now</string>
+    <string name="perm_drawer_from_device">From this device</string>
+    <string name="perm_drawer_allow">Allow</string>
+    <string name="perm_drawer_later">Not now</string>
+    <string name="perm_drawer_go">Grant</string>
+    <string name="perm_drawer_task_title">This task still needs %1$d</string>
+    <string name="perm_drawer_reminder_title">This reminder still needs %1$d</string>
+    <string name="perm_drawer_skip_create">Skip and create</string>
+    <string name="perm_drawer_cancel_task">Cancel task</string>
+    <string name="perm_drawer_skip">Skip</string>
+    <string name="perm_drawer_cancel">Cancel</string>
 </resources>

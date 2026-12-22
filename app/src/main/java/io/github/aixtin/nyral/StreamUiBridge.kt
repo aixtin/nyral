@@ -151,8 +151,7 @@ internal class StreamUiBridge(
                     activity.updateJumpFab()
                     activity.setAiTitleStage(activity.getString(R.string.ai_stage_tool))   // 阶段标题: 调用工具中
                     TaskService.updateStage(activity, activity.getString(R.string.ts_stage_tool))
-                    // 干活了才问通知权限(只问一次): 长任务切后台靠灵动岛看进度
-                    NotifPerm.maybeAsk(activity)
+                    // 通知权限改到工具执行前阻塞问(ToolExecutor), 这里不再弹, 免得和抽屉撞车
                     holder.showTool(name, arg)
                     // 进入工具调用即表示本段思考已结束: 折叠思考区, 避免一直停在"思考中"
                     holder.collapseThinking()
@@ -415,7 +414,7 @@ internal class StreamUiBridge(
                         // 零输出: 流式行让位给错误卡
                         activity.chatAdapter.remove(errRow)
                     }
-                    activity.appendError(human, msg)
+                    activity.appendError(human, if (ErrorText.hasDetail(msg, human)) ErrorText.detailText(msg, human) else "")
                     LocalEngine.cancelRequested = false
                     LocalEngine.cancelReason = LocalEngine.CancelReason.NONE
                     session.endRequest()

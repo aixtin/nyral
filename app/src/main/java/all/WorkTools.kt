@@ -15,7 +15,12 @@ object WorkTools {
     /** 列工作目录文件; subdir 目前只开放 diary(AI 自己的日记本), 不开放任意路径 */
     fun list(context: Context, arg: String = ""): String {
         val sub = parseSubDir(arg) ?: return SUBDIR_ERR
-        return WorkDir.list(context, sub)
+        val r = WorkDir.list(context, sub)
+        // 没所有文件访问时分不清真空和看不见, 不许报空糊弄
+        return if (!WorkDir.hasBroadFileAccess() && WorkDir.entries(context, sub).isEmpty())
+            r + "\n注意：当前没有「所有文件访问」权限，别的应用放进来的文件对 Nyral 不可见，" +
+                "所以不能断定文件夹是空的。缺的权限是「所有文件访问」，用户打开后重新列。"
+        else r
     }
 
     /**
@@ -123,7 +128,7 @@ object WorkTools {
         val caseSensitive = p.optBoolean("case", false)
         if (kw.isEmpty()) return "错误: 缺少 kw(搜索关键词), 如 {\"kw\":\"TODO\"} 或 {\"kw\":\"fun main\",\"ext\":\".kt\"}"
         val files = WorkDir.entries(context, sub)
-        if (files.isEmpty()) return "(工作目录为空)"
+        if (files.isEmpty()) return emptyNote()
         val sb = StringBuilder()
         var scanned = 0
         var hitFiles = 0
@@ -195,7 +200,7 @@ object WorkTools {
      */
     fun stats(context: Context): String {
         val files = WorkDir.entries(context)
-        if (files.isEmpty()) return "(工作目录为空)"
+        if (files.isEmpty()) return emptyNote()
         val totalBytes = files.sumOf { it.size }
         val byExt = LinkedHashMap<String, Int>()
         for (f in files) {
@@ -208,6 +213,12 @@ object WorkTools {
         val dist = byExt.entries.joinToString(", ") { "${it.key}×${it.value}" }
         return "工作目录共 ${files.size} 个文件, 总大小 $sizeStr\n按类型: $dist"
     }
+
+    private fun emptyNote(): String =
+        if (!WorkDir.hasBroadFileAccess())
+            "(看不到工作目录文件：当前没有「所有文件访问」权限，分不清真空还是不可见，" +
+                "不要断定文件夹是空的。缺的权限是「所有文件访问」，用户打开后重试。)"
+        else "(工作目录为空)"
 
     private fun parseName(arg: String): String {
         val t = arg.trim()

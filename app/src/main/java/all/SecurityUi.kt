@@ -84,6 +84,10 @@ object SecurityUi {
     @JvmStatic
     fun hasForeground(): Boolean = activity != null
 
+    /** 前台 Activity（权限抽屉等共用底座借它展示）；无前台返回 null */
+    @JvmStatic
+    fun foregroundActivity(): Activity? = activity
+
     fun snapshot(): List<PendingRequest> = queue.toList()
 
     /**
