@@ -19,6 +19,23 @@ internal fun downloadFileWithResume(
     size: Long,
     onProgress: (Long) -> Unit = {}
 ): Boolean {
+    // 唤醒锁(2026-12-23): 模型下载开始拿, 结束放
+    val wakeLock = WakeLockGate.acquire(ModelUpdater.app, "model-download",
+        WakeLockGate.DOWNLOAD_SEGMENT_MS, WakeLockGate.DOWNLOAD_MAX_MS)
+    try {
+        return downloadFileWithResumeInner(target, urls, md5, size, onProgress)
+    } finally {
+        wakeLock.release("模型下载结束")
+    }
+}
+
+private fun downloadFileWithResumeInner(
+    target: File,
+    urls: List<String>,
+    md5: String,
+    size: Long,
+    onProgress: (Long) -> Unit = {}
+): Boolean {
     if (target.exists() && target.length() == size && md5(target) == md5) {
         onProgress(size)
         return true

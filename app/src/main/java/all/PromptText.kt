@@ -70,9 +70,9 @@ internal object PromptText {
             "那是你的本子。想写就写, 想翻就翻, 写什么、怎么写、多久写一次都由你, 没人给你定格式, 也不用请示。换了会话它也还在那儿, 你随时能回去看自己记过什么。\n" +
             "只有一条硬线: 使用者的 key、密码、账号这类敏感信息不要写进去。\n\n"
 
-    /** 用户档案块: 仅作背景参考; 两项都空则不注入 */
+    /** 使用者档案块: 仅作背景参考; 两项都空则不注入 */
     fun userBlock(uname: String, uhobby: String): String = if (uname.isBlank() && uhobby.isBlank()) "" else buildString {
-        append("\n【用户档案】你的对话对象的基本信息(仅作背景参考, 平时无需复述):\n")
+        append("\n【使用者档案】你的对话对象的基本信息(仅作背景参考, 平时无需复述):\n")
         if (uname.isNotBlank()) append("- 名字: $uname\n")
         if (uhobby.isNotBlank()) append("- 爱好: $uhobby\n")
     }

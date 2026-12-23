@@ -29,7 +29,7 @@ internal fun LocalEngine.buildRouteMessages(context: Context, cfg: ModelSnapshot
     UserConfig.init(context)
     // 人设块: 独立成段置于 system 最前部, 强约束措辞; 留空使用内置默认人设
     val personaBlock = PromptText.personaBlock(personaName, persona)
-    // 用户档案块: 对话对象基本信息, 仅作背景参考; 两项都空则不注入
+    // 使用者档案块: 对话对象基本信息, 仅作背景参考; 两项都空则不注入
     val uname = UserConfig.userName()
     val uhobby = UserConfig.userHobby()
     val userBlock = PromptText.userBlock(uname, uhobby)

@@ -16,6 +16,8 @@ internal class TimerRunTerminalGate {
  */
 internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, manual: Boolean = false) {
     TimerTrace.write(this, "runTimerTask 进入 task=" + taskId + " catchUp=" + catchUp + " manual=" + manual)
+    // 唤醒锁(2026-12-23): 闹钟响就拿, 模型跑完/失败/超时终态放; 待机期间不拿
+    val wakeLock = WakeLockGate.acquire(this, "timer", WakeLockGate.TIMER_SEGMENT_MS, WakeLockGate.TIMER_MAX_MS)
     val db = TimerTaskDb(this)
     val runStartTs = System.currentTimeMillis()
     // fix(2026-11-18): 收尾对账挂载。对账此前只在冷启动(cold_start)跑,
@@ -29,8 +31,8 @@ internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, ma
         }
     }
 
-    val task = db.get(taskId) ?: run { TaskService.stop(this); return }
-    if (!task.enabled) { TaskService.stop(this); return }
+    val task = db.get(taskId) ?: run { wakeLock.release("任务不存在"); TaskService.stop(this); return }
+    if (!task.enabled) { wakeLock.release("任务已停用"); TaskService.stop(this); return }
     // fix(2026-11-15): 台账占位前移到"真正开跑之前"。
     // 原先只有 onDone/onError 才写 timer_runs, 执行途中被系统杀掉(Doze 回收/厂商清理/FGS 配额到期)
     // 就彻底无痕: slot 已被认领 + 无台账 + last_run 不变, 事后完全看不出"跑过但没跑完",
@@ -114,6 +116,7 @@ internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, ma
                 "${task.name} 超过 30 分钟未返回, 已强制停止前台服务", "timer_task", "timer_task")
         } catch (_: Exception) {
         }
+        wakeLock.release("任务超时")
         TaskService.stop(this)
     }
     TaskService.mainHandler.postDelayed(watchdog, TaskService.TIMER_TASK_WATCHDOG_MS)
@@ -126,6 +129,7 @@ internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, ma
         override fun onDelta(text: String) {}
         override fun onDone(reply: String) {
             if (!terminalGate.tryFinish()) return
+            wakeLock.release("任务完成")
             TaskService.mainHandler.removeCallbacks(watchdog)
             TimerTrace.write(this@runTimerTask, "onDone task=" + taskId + " len=" + reply.length)
             // fix(2026-11-30): 空回复按失败收口。上游卡死(StallTimeout/读超时)经 chatImpl 走 onDone 而非 onError,
@@ -163,6 +167,7 @@ internal fun TaskService.runTimerTask(taskId: Long, catchUp: Boolean = false, ma
         }
         override fun onError(msg: String) {
             if (!terminalGate.tryFinish()) return
+            wakeLock.release("任务失败")
             TaskService.mainHandler.removeCallbacks(watchdog)
             TimerTrace.write(this@runTimerTask, "onError task=" + taskId + ": " + msg)
             db.setLastRun(taskId, System.currentTimeMillis(), "失败: $msg")

@@ -416,7 +416,13 @@ object TermuxShell {
                 "现装 Termux 要使用者在场确认(下载量、安装那一下、后面的权限都得他知道), 任务勾了 sh_run 也替不了这一下。" +
                 "这活儿先用默认后端能做多少做多少, 做不了就直说; 等使用者在聊天里点头了, 再带 setup=install 正式走。" +
                 "也别绕开正式流程自己去下载 APK 凑。"
-            return TermuxSetup.install(context, patient)
+            val installLock = WakeLockGate.acquire(context, "termux-install",
+                WakeLockGate.DOWNLOAD_SEGMENT_MS, WakeLockGate.DOWNLOAD_MAX_MS)
+            try {
+                return TermuxSetup.install(context, patient)
+            } finally {
+                installLock.release("Termux 现装结束")
+            }
         }
         if (LocalEngine.cancelRequested) return "[Termux] 已停止: 收到停止指令, 脚本未执行"
         val info = try { context.packageManager.getPackageInfo(PKG, PackageManager.GET_PERMISSIONS) }
@@ -455,7 +461,14 @@ object TermuxShell {
         }
         if (script.isBlank())
             return bridgeNote + mirrorNote.ifBlank { "[下载源] 检查完了, 没有需要动的。\n" }
-        val result = bridgeNote + mirrorNote + exec(script, timeoutMsRaw)
+        // 唤醒锁(2026-12-23): Termux 长命令拿, 命令结束放; 上限对齐命令 600 秒上限
+        val cmdLock = WakeLockGate.acquire(context, "termux",
+            timeoutMsRaw.coerceIn(60_000L, WakeLockGate.TERMUX_MAX_MS), WakeLockGate.TERMUX_MAX_MS)
+        val result = try {
+            bridgeNote + mirrorNote + exec(script, timeoutMsRaw)
+        } finally {
+            cmdLock.release("Termux 命令结束")
+        }
         if (internal) return result
         // 像会留后台的命令之后排一轮巡逻扫描(清场砍不到的 setsid 逃逸者靠标记认);
         // 登记册有账就缀一句摘要, 她下次用 Termux 能看见自己还有什么在跑

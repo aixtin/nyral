@@ -18,6 +18,16 @@ import okhttp3.Request
  */
 
 internal fun webSave(context: Context, arg: String): String {
+    // 唤醒锁(2026-12-23): 下载开始拿, 完成/失败/取消都放
+    val wakeLock = WakeLockGate.acquire(context, "download", WakeLockGate.DOWNLOAD_SEGMENT_MS, WakeLockGate.DOWNLOAD_MAX_MS)
+    try {
+        return webSaveInner(context, arg)
+    } finally {
+        wakeLock.release("下载结束")
+    }
+}
+
+private fun webSaveInner(context: Context, arg: String): String {
     val json = try { JSONObject(arg) } catch (e: Exception) { null }
     val url = json?.optString("url")?.takeIf { it.isNotBlank() } ?: arg.trim()
     val givenName = json?.optString("name").orEmpty().trim()

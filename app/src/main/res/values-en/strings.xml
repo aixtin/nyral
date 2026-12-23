@@ -1332,6 +1332,7 @@
     <string name="perm_drawer_reminder_title">This reminder still needs %1$d</string>
     <string name="perm_drawer_skip_create">Skip and create</string>
     <string name="perm_drawer_cancel_task">Cancel task</string>
+    <string name="session_group_tasks">Tasks</string>
     <string name="perm_drawer_skip">Skip</string>
     <string name="perm_drawer_cancel">Cancel</string>
     <string name="perm_drawer_manual_done_q">Is \"%1$s\" turned on?</string>
