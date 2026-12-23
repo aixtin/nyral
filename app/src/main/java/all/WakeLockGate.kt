@@ -15,6 +15,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * 长任务在上限内自动续锁, 超过上限不再续, 超时释放并记日志。
  * 释放幂等: 终态竞争(看门狗/onDone/onError)谁先到谁放, 后到的是空操作。
  */
+@Suppress("TooGenericExceptionCaught") // 锁拿不到/续不上/放不掉都不能挡任务, 记日志照跑
 internal object WakeLockGate {
 
     /** 定时任务: 单段 10 分钟, 续到任务看门狗上限 30 分钟为止 */

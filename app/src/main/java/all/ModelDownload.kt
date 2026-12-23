@@ -29,6 +29,7 @@ internal fun downloadFileWithResume(
     }
 }
 
+@Suppress("ReturnCount") // 存量续传主链原样搬进 Inner 套唤醒锁, 出口没变
 private fun downloadFileWithResumeInner(
     target: File,
     urls: List<String>,
