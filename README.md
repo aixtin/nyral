@@ -1,8 +1,19 @@
+<div align="center">
+
 # Nyral
 
 **住在安卓手机里的个人 AI Agent——有记忆，会写日记，能干活。**
 
+[![Release](https://img.shields.io/github/v/release/aixtin/nyral)](https://github.com/aixtin/nyral/releases)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Android](https://img.shields.io/badge/Android-12%2B-green.svg)
+[![CI](https://github.com/aixtin/nyral/actions/workflows/android.yml/badge.svg)](https://github.com/aixtin/nyral/actions)
+
 [English](README.en.md) · [官网下载](https://atin.asia/nyral/) · [Releases](https://github.com/aixtin/nyral/releases)
+
+<img src="docs/demo-chat.gif" width="720" alt="Nyral 日记本翻页">
+
+</div>
 
 Nyral 不是又一个聊天框。它记得聊过的话，把每一天归档成一本能翻的日记；能在手机上跑工具、借 Termux 干正经活；碰敏感操作前先问你，拒绝就停。数据存在本机，不注册账号，模型 Key 自己填，任意 OpenAI 兼容接口都能接。
 
@@ -13,6 +24,16 @@ Nyral 不是又一个聊天框。它记得聊过的话，把每一天归档成�
   &nbsp;&nbsp;
   <img src="docs/screen-agent.jpg" width="230" alt="Agent 模式">
 </p>
+
+## 和普通聊天 AI 有什么不一样
+
+| | 普通聊天 AI | Nyral |
+|---|---|---|
+| 记忆 | 关掉就忘，或云端黑箱 | 本机长期记忆，按意思回忆 |
+| 日记 | 没有 | 史官每日归档成一本书 |
+| 干活 | 只会说话 | 工具、浏览器、SSH、Termux、定时任务 |
+| 权限 | 要么全给要么全不给 | 干活时才问，拒绝即停 |
+| 数据 | 在厂商服务器 | 在你的手机里，Key 自己填 |
 
 ## 为什么是 Nyral
 

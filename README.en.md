@@ -1,10 +1,31 @@
+<div align="center">
+
 # Nyral
 
 **A personal AI agent that lives on your Android phone — with memory, a diary, and hands.**
 
+[![Release](https://img.shields.io/github/v/release/aixtin/nyral)](https://github.com/aixtin/nyral/releases)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Android](https://img.shields.io/badge/Android-12%2B-green.svg)
+[![CI](https://github.com/aixtin/nyral/actions/workflows/android.yml/badge.svg)](https://github.com/aixtin/nyral/actions)
+
 [简体中文](README.md) · [Download](https://atin.asia/nyral/) · [Releases](https://github.com/aixtin/nyral/releases)
 
+<img src="docs/demo-chat.gif" width="720" alt="Nyral diary book flipping">
+
+</div>
+
 Nyral is not another chat box. It remembers what you talked about, archives each day into a diary book you can flip through, runs tools on your phone, borrows your Termux when real work needs a toolchain, and asks before it touches anything sensitive. Your data stays on your device. Bring your own model key — any OpenAI-compatible endpoint works.
+
+## How is it different?
+
+| | Chat AI apps | Nyral |
+|---|---|---|
+| Memory | Forgets, or cloud black box | On-device long-term memory |
+| Diary | None | A book, archived daily |
+| Doing work | Talks only | Tools, browser, SSH, Termux, schedules |
+| Permissions | All or nothing | Asked at the moment of work |
+| Data | Vendor servers | Your phone, your key |
 
 ## Why Nyral
 
