@@ -1,6 +1,10 @@
 # Nyral
 
-Android 端个人 AI Agent。数据存在本机，推理走使用者自填的 OpenAI 兼容接口。
+**住在安卓手机里的个人 AI Agent——有记忆，会写日记，能干活。**
+
+[English](README.en.md) · [官网下载](https://atin.asia/nyral/) · [Releases](https://github.com/aixtin/nyral/releases)
+
+Nyral 不是又一个聊天框。它记得聊过的话，把每一天归档成一本能翻的日记；能在手机上跑工具、借 Termux 干正经活；碰敏感操作前先问你，拒绝就停。数据存在本机，不注册账号，模型 Key 自己填，任意 OpenAI 兼容接口都能接。
 
 <p align="center">
   <img src="docs/screen-welcome.jpg" width="230" alt="欢迎页">
@@ -10,10 +14,27 @@ Android 端个人 AI Agent。数据存在本机，推理走使用者自填的 Op
   <img src="docs/screen-agent.jpg" width="230" alt="Agent 模式">
 </p>
 
+## 为什么是 Nyral
+
+- **记忆长久**：会话、长期记忆、知识库存在本机 SQLite，按意思回忆，不只靠关键词。
+- **她有日记本**：后台「史官」模型把每一天写进一本书——封面、书签带、一天一页，翻着看。不是列表，是一本书。
+- **有手，但有门禁**：25+ 内置工具，网页、浏览器、文件、SSH、shell、MCP、定时任务。权限干活时才要，不在首启一股脑索取；拒绝即停，不绕路。
+- **Termux 原样借用**：不内置 Linux，不背许可证债。有 root 走 root 桥并降回 Termux 自身身份；没 root 走官方 RUN_COMMAND 通道。
+- **本地优先**：不注册账号。出网范围逐条列在 [PRIVACY.md](PRIVACY.md)。
+
+## 快速开始
+
+1. 从[官网](https://atin.asia/nyral/)或 [Releases](https://github.com/aixtin/nyral/releases) 下载 APK。最低 Android 12，仅 `arm64-v8a`。
+2. 选服务商（内置 DeepSeek / 智谱 GLM / 小米 MiMo，或任意 OpenAI 兼容接口），填 Key。
+3. 开口说话。权限只在任务需要时才弹。
+
 - 包名：`io.github.aixtin.nyral`
 - 版本：2.22.3（versionCode 180）
-- 平台：最低 Android 12（minSdk 31，targetSdk 36；Android 11 及以下装不上），仅 `arm64-v8a`
 - 许可：Nyral 自身代码 MIT；APK 含闭源与非自由成分，边界见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+
+---
+
+以下为技术文档。
 
 ## 边界
 
@@ -24,14 +45,7 @@ Android 端个人 AI Agent。数据存在本机，推理走使用者自填的 Op
 
 ## 首次启动
 
-`GuideActivity` 是 launcher，四步：
-
-1. 介绍 + 聊天 / Agent 模式二选一；
-2. 选服务商（内置 DeepSeek / 智谱 GLM / 小米 MiMo；自定义需到设置添加）；
-3. 填 API Key，可“测试连接”；
-4. 权限清单 12 项，分基础 / 定时任务保障 / 高级与扩展，带就绪进度；有 root（KernelSU / Magisk / APatch）时用 `pm grant`、`appops` 静默补齐。厂商私有开关（自启动 / 后台运行 / 锁屏显示 / 后台弹窗）无标准读取 API，只做跳转，固定显示“手动确认”，不计入已授权。
-
-隐私政策与免责声明为可滚动弹窗，滑到底才能同意，两份共用一个协议版本号（当前 v4）。`guide_done` 为 true 时直接进主界面，协议升版后老使用者先看到两份拼成一份的合订本，一次读完、一次同意。
+三步引导：欢迎与协议合订本（滑到底解锁）、选服务商、填 Key。权限不在首启索取，干活时按任务需要逐项弹抽屉授权；拒绝即停，不再打扰，直到使用者自己重新授权。隐私政策与免责声明共用协议版本号（当前 v4）。
 
 ## 对话与模型
 
