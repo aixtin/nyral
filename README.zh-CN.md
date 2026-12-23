@@ -11,7 +11,7 @@
 
 [English](README.md) · [官网下载](https://atin.asia/nyral/) · [Releases](https://github.com/aixtin/nyral/releases)
 
-<img src="docs/demo-chat.gif" width="720" alt="Nyral 日记本翻页">
+<img src="docs/hero.gif" width="720" alt="Nyral 日记本翻页">
 
 </div>
 

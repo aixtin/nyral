@@ -11,7 +11,7 @@
 
 [简体中文](README.zh-CN.md) · [Download](https://atin.asia/nyral/) · [Releases](https://github.com/aixtin/nyral/releases)
 
-<img src="docs/demo-chat.gif" width="720" alt="Nyral diary book flipping">
+<img src="docs/hero.gif" width="720" alt="Nyral diary book flipping">
 
 </div>
 
