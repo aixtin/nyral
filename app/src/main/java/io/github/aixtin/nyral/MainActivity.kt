@@ -595,6 +595,9 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
 
     override fun onResume() {
         super.onResume()
+        // 前台注册自愈(2026-12-25): Activity 重建时旧实例 onDestroy 可能晚于新实例注册,
+        // 把 activity 清成 null, 门禁误判后台走通知、抽屉不弹; 回前台重注册兜底
+        SecurityUi.register(this)
         // 门禁抽屉回前台重同步(2026-12-22): 后台期间新门禁/动画竞态可能让抽屉缺席,
         // 岛上却显示待确认; 回来按队列快照重弹, 保证有待确认必有抽屉
         if (::chatRec.isInitialized) {
@@ -904,7 +907,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         gateModeListener = null
         if (instance == this) instance = null
         // 安全确认桥持有的 Activity 静态引用必须清理, 否则 Activity 销毁后仍被单例强引用导致泄漏
-        SecurityUi.unregister()
+        SecurityUi.unregister(this)
         // 2026-11-06: uiScope.cancel 会连打字机帧回调一起废掉, 正文再也写不回来; 取消前先落草稿
         flushStreamingDraft(activeAiHolder)
         uiScope.cancel()

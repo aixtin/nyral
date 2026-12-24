@@ -78,7 +78,7 @@ object SecurityUi {
     fun register(act: Activity) { activity = act }
 
     @JvmStatic
-    fun unregister() { activity = null }
+    fun unregister(act: Activity? = null) { if (act == null || activity === act) activity = null }
 
     /** question 壳前置判断: 前台有界面才走底部面板, 否则调用方降级为文本回注 */
     @JvmStatic
