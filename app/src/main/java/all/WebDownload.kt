@@ -236,6 +236,18 @@ private fun saveOnce(context: Context, url: String, givenName: String, headers: 
                     ?: current.substringAfterLast('/').substringBefore('?').ifEmpty { "download" }
             }
             name = WorkDir.sanitize(name).ifEmpty { "download" }
+            // 推断名无扩展名时按 Content-Type 补(2026-12-25): example.com/ 下成 download 看着别扭
+            if (givenName.isEmpty() && !name.contains('.')) {
+                val mime = resp.header("Content-Type").orEmpty().substringBefore(';').trim().lowercase()
+                val ext = when {
+                    mime.contains("html") -> "html"; mime.contains("json") -> "json"
+                    mime.startsWith("text/") -> "txt"; mime.contains("png") -> "png"
+                    mime.contains("jpeg") || mime.contains("jpg") -> "jpg"
+                    mime.contains("pdf") -> "pdf"; mime.contains("zip") -> "zip"
+                    mime.contains("android.package") -> "apk"; else -> "bin"
+                }
+                name = "$name.$ext"
+            }
             val contentLenRaw = resp.header("Content-Length")?.toLongOrNull() ?: -1L
             // 206: Content-Length 只是剩余段, 总长要加上已下载部分
             val total = if (code == HTTP_CODE_PARTIAL && contentLenRaw > 0) resume + contentLenRaw else contentLenRaw

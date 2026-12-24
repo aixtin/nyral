@@ -7,7 +7,30 @@ import kotlin.math.roundToInt
  *  防错位+生效确认闭环: 先 data-scan 实时重定位+身份校验+覆盖层检测(elementFromPoint 命中点须属于目标, 被遮挡直接拒点);
  *  点击后以页面指纹(URL/标题/正文长度)轮询确认状态真实变化, 无变化如实回报"可能未生效", 杜绝"报成功≠生效";
  *  目标在视口外/标记丢失则走事件驱动(滚动进入视口→MutationObserver+rAF 确认稳定→实时重定位→elementFromPoint+身份校验→再 fire) */
+/** 按文字点击(2026-12-25): 先重扫, label 精确匹配优先, 其次包含匹配取第一个; 多个精确匹配报出来不乱点 */
+internal fun BrowserPage.clickText(text: String): String {
+    scanSync(4000)
+    val exact = elements.withIndex().filter { it.value.label.trim() == text.trim() }
+    if (exact.size > 1) return "文字「$text」匹配到 ${exact.size} 个元素(index=${exact.joinToString(",") { it.index.toString() }}), 请改用 index 指定"
+    val hit = exact.firstOrNull()
+        ?: elements.withIndex().firstOrNull { it.value.label.contains(text.trim()) }
+        ?: return "页面上没有文字含「$text」的元素(共 ${elements.size} 个), 先 scan 看看"
+    return clickIndex(hit.index)
+}
+
+/** 点击入口: 只有小变化(失焦吃掉点击)时自动补点一次(2026-12-25); 补点前重扫按 label 对位, 对不上就不补 */
 internal fun BrowserPage.clickIndex(i: Int): String {
+    val label = elements.getOrNull(i)?.label.orEmpty()
+    val first = clickIndexOnce(i)
+    if (!first.contains("只有小变化")) return first
+    scanSync(4000)
+    val j = matchLabel(label)
+    if (j < 0) return first + "; 自动补点未执行(重扫后找不到同名元素)"
+    val second = clickIndexOnce(j)
+    return first + "; 已自动补点一次 -> " + second
+}
+
+internal fun BrowserPage.clickIndexOnce(i: Int): String {
     val e = elements.getOrNull(i) ?: return "索引越界(共 ${elements.size} 个)"
     paintStatus("点击「${e.label}」")
     // 快速路径: data-scan 实时重定位 + 身份校验 + 覆盖层检测
@@ -119,6 +142,7 @@ internal fun BrowserPage.locateByScan(i: Int, e: Element): ClickTarget? {
             "try{h=location.href.slice(0,120).replace(/\\|/g,'%7C');}catch(e){}" +
             "try{t=(document.title||'').slice(0,40).replace(/\\|/g,'%7C');}catch(e){}" +
             "try{l=document.body?document.body.innerText.length:0;}catch(e){}" +
+            "try{window.__nyralLines={};document.body.innerText.split('\\n').forEach(function(s){s=s.trim();if(s.length>3)window.__nyralLines[s]=1;});}catch(e){}" +
             "daBridge.onActionResult(vx+','+vy+'|'+nowTxt.slice(0,120)+'|'+occ+'|'+h+'|'+t+'|'+l);})();", null)
     }
     try { latch.await(800, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (e: InterruptedException) {}
@@ -147,6 +171,7 @@ internal fun BrowserPage.captureFingerprint(): Array<String> {
             "try{h=location.href.slice(0,120).replace(/\\|/g,'%7C');}catch(e){}" +
             "try{t=(document.title||'').slice(0,40).replace(/\\|/g,'%7C');}catch(e){}" +
             "try{l=document.body?document.body.innerText.length:0;}catch(e){}" +
+            "try{window.__nyralLines={};document.body.innerText.split('\\n').forEach(function(s){s=s.trim();if(s.length>3)window.__nyralLines[s]=1;});}catch(e){}" +
             "daBridge.onActionResult('FP:'+h+'|'+t+'|'+l);})();", null)
     }
     try { latch.await(600, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (e: InterruptedException) {}
@@ -167,17 +192,30 @@ internal fun BrowserPage.waitClickEffect(fp: Array<String>): String {
         web.evaluateJavascript(
             "(function(){var hu=\"$hu\",ti=\"$ti\",L=" + fp[2] + ",t0=Date.now();" +
             "function fp(){try{return location.href.slice(0,120).replace(/\\|/g,'%7C')+'|'+(document.title||'').slice(0,40).replace(/\\|/g,'%7C')+'|'+(document.body?document.body.innerText.length:0);}catch(e){return 'E';}}" +
-            "var f0=hu+'|'+ti+'|'+L;" +
+            "var minor=false;" +
+            // 生效判定收紧(2026-12-25): URL/标题变了才算跳转; 正文长度大变(>200字且>20%)算内容变化;
+            // 失焦收起联想这类小抖动只记 minor, 继续等满 3 秒, 不许乐观报已变化
             "(function ck(){var c=fp();" +
-            "if(c!=='E'&&c!==f0){daBridge.onActionResult('EFF:CHANGED');return;}" +
-            "if(Date.now()-t0>=1500){daBridge.onActionResult('EFF:NO');return;}" +
+            "if(c!=='E'){var q=c.split('|');" +
+            "if(q[0]!==hu||q[1]!==ti){daBridge.onActionResult('EFF:NAV');return;}" +
+            "var d=Math.abs((parseInt(q[2])||0)-L);" +
+            "if(d>200&&d>L*0.2){daBridge.onActionResult('EFF:CONTENT');return;}" +
+            // 标签页切换(2026-12-25): URL/标题/长度都不变但正文行换了一批, 新增行占比过线算内容变化
+            "try{var base=window.__nyralLines||{},tot=0,nw=0;" +
+            "document.body.innerText.split('\\n').forEach(function(s){s=s.trim();if(s.length>3){tot++;if(!base[s])nw++;}});" +
+            "if(nw>=6&&tot>0&&nw/tot>0.12){daBridge.onActionResult('EFF:CONTENT');return;}" +
+            "if(nw>0)minor=true;}catch(e){}" +
+            "if(d>0)minor=true;}" +
+            "if(Date.now()-t0>=3000){daBridge.onActionResult(minor?'EFF:MINOR':'EFF:NO');return;}" +
             "setTimeout(ck,150);})();})();", null)
     }
-    try { latch.await(2, java.util.concurrent.TimeUnit.SECONDS) } catch (e: InterruptedException) {}
+    try { latch.await(4, java.util.concurrent.TimeUnit.SECONDS) } catch (e: InterruptedException) {}
     actionLatch = null
     val raw = actionResult.trim()
-    if (raw == "EFF:CHANGED") return "; 生效确认: 页面状态已变化"
-    if (raw == "EFF:NO") return "; 生效确认: 1.5秒内未检测到页面变化(URL/标题/正文均未变), 点击可能未生效或被悬浮层截获, 建议重扫核实"
+    if (raw == "EFF:NAV") return "; 生效确认: 页面已跳转"
+    if (raw == "EFF:CONTENT") return "; 生效确认: 页面内容已变化"
+    if (raw == "EFF:MINOR") return "; 生效确认: 只有小变化(可能是失焦/联想收起), 未确认跳转, 先重扫核实再决定点不点"
+    if (raw == "EFF:NO") return "; 生效确认: 未确认(3秒内URL/标题/正文未变), 可能已生效只是页面慢, 先重扫核实再决定点不点"
     // 回调丢失(多为页面跳转杀掉待执行的 JS): 以当前 URL 对比兜底
     val nowUrl = getUrlSync()
     return if (nowUrl.isNotBlank() && fp[0].isNotBlank() && nowUrl.take(120) != fp[0]) "; 生效确认: 页面已跳转"

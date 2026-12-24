@@ -327,6 +327,12 @@
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
+            android:name=".TerminalActivity"
+            android:exported="false"
+            android:label="终端"
+            android:theme="@style/Theme.Nyral.NoActionBar" />
+
+        <activity
             android:name=".AboutActivity"
             android:exported="false"
             android:label="@string/about_01"

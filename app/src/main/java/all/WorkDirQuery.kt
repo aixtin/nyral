@@ -14,6 +14,10 @@ internal fun workDirCollection() = MediaStore.Downloads.getContentUri(MediaStore
 
 /** 列工作目录文件: 名称 | 大小 | 修改时间 */
 internal fun workDirList(context: Context, subDir: String = ""): String {
+    // 有所有文件访问就 File 直读(2026-12-24): MediaStore 索引删文件后不更新, list 返回幽灵条目
+    workDirFileListText(subDir)?.let {
+        return it.replace(" 文件(File直读):", " 文件:")
+    }
     // MediaStore 索引缺失自愈: adb push 等非 MediaStore 落盘的文件默认不在索引里,
     // 第一次查询为空时触发系统媒体扫描补索引后再查一次
     var result = workDirQueryList(context, subDir)
@@ -68,7 +72,7 @@ internal fun workDirQueryList(context: Context, subDir: String = ""): String {
                 val size = c.getLong(1)
                 val mod = c.getLong(2)
                 val modStr = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US)
-                    .format(java.util.Date(mod))
+                    .format(java.util.Date(mod * 1000))
                 val sizeStr = if (size >= 1024 * 1024) String.format(java.util.Locale.US, "%.1fMB", size / 1024.0 / 1024.0)
                     else if (size >= 1024) String.format(java.util.Locale.US, "%.1fKB", size / 1024.0)
                     else "${size}B"
@@ -83,6 +87,12 @@ internal fun workDirQueryList(context: Context, subDir: String = ""): String {
 
 /** 枚举工作目录全部文件(名称+大小), 供 grep/stats 等批量工具复用 */
 internal fun workDirEntries(context: Context, subDir: String = ""): List<WorkDir.Entry> {
+    // 有所有文件访问就 File 直读(2026-12-24): 与 list 同口径, 防 stats 数幽灵条目
+    if (workDirFileReadable()) {
+        val dir = java.io.File(WorkDir.displaySubPath(subDir))
+        val files = dir.listFiles()?.filter { it.isFile }
+        if (files != null) return files.map { WorkDir.Entry(it.name, it.length()) }
+    }
     val rel = WorkDir.relPath(subDir)
     val resolver = context.contentResolver
     val out = ArrayList<WorkDir.Entry>()

@@ -58,7 +58,12 @@ object TermuxRoot {
     """.trimIndent() + "\n"
 
     /** 降身份的命令形态。Magisk/KernelSU 的 su 都认 `su <uid> -c`, 单独抽出来方便单测和以后换。 */
-    internal fun dropCmd(uid: Int, inner: String): String = "su $uid -c '$inner'"
+    // 2026-12-24: su drop loses supplementary groups; shared storage needs them
+    internal fun dropCmd(uid: Int, inner: String): String {
+        val appId = uid % 100000
+        val g = listOf(3003, 9997, 20000 + appId, 50000 + appId).joinToString(" ") { "-G $it" }
+        return "su $uid -g $uid $g -c '$inner'"
+    }
 
     /** 预检输出解析: 每行 key=value, 认不出的行丢掉。 */
     internal fun parseProbe(out: String): Map<String, String> =
@@ -203,7 +208,7 @@ object TermuxRoot {
             if (!dir.deleteRecursively() && dir.exists()) rootExec("rm -rf '${dir.absolutePath}'", 5000)
             val t = text + launchNote + if (staged)
                 "\n[这次 Termux 的身份够不着共享目录 Download/Nyral_work, 脚本是中转进它的 tmp 跑的, 工作目录在它的 HOME; " +
-                    "要往共享目录写文件的话, 先请使用者打开一次 Termux 再来]" else ""
+                    "要往共享目录写文件的话, 请使用者打开 Termux, 在里面敲 termux-setup-storage 并点允许存储权限, 之后共享目录就通了; 只打开不授权没用]" else ""
             return Outcome(if (timeoutMsRaw > TermuxShell.MAX_TIMEOUT_MS)
                 t + "\n[timeout_ms 请求 ${timeoutMsRaw}ms, 已按 600s 上限执行]" else t)
         }

@@ -266,7 +266,7 @@ internal class StreamUiBridge(
                                 gradTs = System.currentTimeMillis()
                                 activity.messages.add(MemoryDb.SessionMsg("assistant", body,
                                     holder.thinkingSnapshot(), holder.toolsSnapshot(), holder.timelineSnapshot(),
-                                    gradTs))
+                                    gradTs, model = ApiConfig.currentModelOf(ApiConfig.providerId())))
                                 MemoryKeeper.push("assistant", body, activity.replySessionId, activity.messages.size - 1)
                                 activity.currentSaved = false
                                 // 与正常完成同路径: 立即落库, 防进程被杀丢失停止现场
@@ -301,7 +301,7 @@ internal class StreamUiBridge(
                             val nowTs = System.currentTimeMillis()
                             gradBody = replyText
                             gradTs = nowTs
-                            activity.messages.add(MemoryDb.SessionMsg("assistant", replyText, snap.first, snap.second, snap.third, nowTs))
+                            activity.messages.add(MemoryDb.SessionMsg("assistant", replyText, snap.first, snap.second, snap.third, nowTs, model = ApiConfig.currentModelOf(ApiConfig.providerId())))
                             MemoryKeeper.push("assistant", replyText, activity.replySessionId, activity.messages.size - 1)
                             activity.currentSaved = false
                             // 回复完成即时落库, 防止进程被杀丢失最后一条回复

@@ -50,22 +50,33 @@ object GenTools {
             return "错误: 厂商 [${entry.displayName}] 未填 API Key。请到 设置 → AI 生成 补填。"
         }
 
+        // 已实测这家一次一张: n>1 拦下, 防模型以为一次出多张(2026-12-24)
+        if (n > 1 && GenConfig.nSupport(context, entry.id) == 1) {
+            return "错误: 厂商 ${entry.displayName} 已实测一次只返回 1 张, n=$n 不生效。要多张请分多次调用, 每次扣 1 张额度。"
+        }
         return try {
-            val imgUrl = when (entry.contract.mode) {
+            val imgUrls = when (entry.contract.mode) {
                 "async" -> asyncGenerate(entry, key, prompt, size, n)
                 else -> syncGenerate(entry, key, prompt, size, n)
-            } ?: return "错误: 生图请求失败(厂商 ${entry.displayName})。本次未计费, 请检查配置或稍后重试。"
-            val bytes = download(imgUrl)
-                ?: return "错误: 图片下载失败(厂商 ${entry.displayName})。本次未计费。"
-            val fn = persistGenImage(context, bytes)
-                ?: return "错误: 生图产物落盘失败(原图过大且压缩失败)。本次未计费。"
-            if (fn.startsWith("错误:")) return fn
-            // 成本门禁第二道: 落盘成功才计数
-            GenConfig.consume(context)
+            }
+            if (imgUrls.isEmpty()) return "错误: 生图请求失败(厂商 ${entry.displayName})。本次未计费, 请检查配置或稍后重试。"
+            if (n > 1) GenConfig.recordNSupport(context, entry.id, imgUrls.size)
+            val fns = mutableListOf<String>()
+            var totalKb = 0
+            for (u in imgUrls) {
+                val bytes = download(u) ?: continue
+                val fn = persistGenImage(context, bytes) ?: continue
+                if (fn.startsWith("错误:")) continue
+                fns.add(fn); totalKb += bytes.size / 1024
+            }
+            if (fns.isEmpty()) return "错误: 图片下载或落盘失败(厂商 ${entry.displayName})。本次未计费。"
+            // 成本门禁第二道: 落盘成功才计数, 按实际张数扣
+            repeat(fns.size) { GenConfig.consume(context) }
             SecurityConfig.audit(context, "gen_image", "provider=${entry.displayName} prompt=${prompt.take(40)} size=$size n=$n", "ai", "bubble")
             val used = GenConfig.monthUsed(context)
             val max = GenConfig.quotaMax(context)
-            "生图成功(${bytes.size / 1024}KB, ${entry.displayName}, 本月第 $used/$max 张)。请立即在回复正文中单独一行原样输出 [产物:AI生成图片.png](att://$fn) 向使用者展示图片卡片。若使用者想要更多图或调整画面, 可直接再次调用。"
+            val links = fns.joinToString("\n") { "[产物:AI生成图片.png](att://$it)" }
+            "生图成功(${fns.size} 张, 共 ${totalKb}KB, ${entry.displayName}, 本月已用 $used/$max 张)。请立即在回复正文中逐行原样输出下面每行向使用者展示图片卡片:\n$links\n若使用者想要更多图或调整画面, 可直接再次调用。"
         } catch (e: Exception) {
             Diag.e(TAG, "genImage fail", e)
             "错误: 生图失败: ${e.message ?: e.javaClass.simpleName}"
@@ -105,35 +116,35 @@ object GenTools {
     }
 
     // ---------- 同步协议 ----------
-    private fun syncGenerate(entry: GenConfig.Entry, key: String, prompt: String, size: String, n: Int): String? =
+    private fun syncGenerate(entry: GenConfig.Entry, key: String, prompt: String, size: String, n: Int): List<String> =
         syncGenerateRaw(entry.contract, key, prompt, size, n)
 
-    private fun syncGenerateRaw(c: GenConfig.GenContract, key: String, prompt: String, size: String, n: Int): String? {
+    private fun syncGenerateRaw(c: GenConfig.GenContract, key: String, prompt: String, size: String, n: Int): List<String> {
         val body = buildBody(c, prompt, size, n)
         val resp = request("POST", c.endpoint, c, key, body.toString())
         if (resp == null || resp.first !in 200..299) {
             Diag.w(TAG, "sync ${resp?.first} : ${resp?.second?.take(300)}")
-            return null
+            return emptyList()
         }
-        return extractPath(JSONObject(resp.second), c.imageUrlPath)
+        return extractPaths(JSONObject(resp.second), c.imageUrlPath, n)
     }
 
     // ---------- 异步协议(提交 + 轮询) ----------
-    private fun asyncGenerate(entry: GenConfig.Entry, key: String, prompt: String, size: String, n: Int): String? {
+    private fun asyncGenerate(entry: GenConfig.Entry, key: String, prompt: String, size: String, n: Int): List<String> {
         val c = entry.contract
-        val taskId = submit(c, key, prompt, size, n) ?: return null
+        val taskId = submit(c, key, prompt, size, n) ?: return emptyList()
         val deadline = System.currentTimeMillis() + MAX_POLL_MS
         while (System.currentTimeMillis() < deadline) {
             val status = pollStatus(c, key, taskId)
-            if (status == null) return null
+            if (status == null) return emptyList()
             val (state, bodyText) = status
             if (state == c.successValue) {
-                return extractPath(JSONObject(bodyText), c.imageUrlPath)
+                return extractPaths(JSONObject(bodyText), c.imageUrlPath, n)
             }
-            if (state in listOf("FAILED", "CANCELED", "UNKNOWN", "error", "Error")) return null
+            if (state in listOf("FAILED", "CANCELED", "UNKNOWN", "error", "Error")) return emptyList()
             Thread.sleep(1500)
         }
-        return null
+        return emptyList()
     }
 
     private fun submit(c: GenConfig.GenContract, key: String, prompt: String, size: String, n: Int): String? {
@@ -220,6 +231,17 @@ object GenTools {
     }
 
     /** 按点路径取 JSON 字段, 支持数组索引: data[0].url / choices[0].delta.image.url / output.results[0].url */
+    /** 取全部图(2026-12-24): 路径含 [0] 时展开同数组其余下标, n 张全拿 */
+    fun extractPaths(root: JSONObject, path: String, n: Int): List<String> {
+        val out = mutableListOf<String>()
+        for (i in 0 until n) {
+            val p = path.replace("[0]", "[$i]")
+            val v = extractPath(root, p)
+            if (v.isNotBlank()) out.add(v)
+        }
+        return out
+    }
+
     fun extractPath(root: JSONObject, path: String): String {
         if (path.isBlank()) return ""
         var cur: Any = root
@@ -239,7 +261,13 @@ object GenTools {
 
     /** 生图产物落盘: 原样直存上限 4MB(高清图不再被 512KB 卡死), 超限则 Bitmap 转 JPEG 逐级降质量压缩兜底。返回产物名或 null */
     private fun persistGenImage(context: Context, bytes: ByteArray): String? {
-        val name = "gen_image_${System.currentTimeMillis()}.png"
+        val ext = when {
+            bytes.size > 3 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte() -> "jpg"
+            bytes.size > 4 && bytes[1] == 'P'.code.toByte() && bytes[2] == 'N'.code.toByte() -> "png"
+            bytes.size > 4 && bytes[0] == 'R'.code.toByte() && bytes[1] == 'I'.code.toByte() -> "webp"
+            else -> "png"
+        }
+        val name = "gen_image_${System.currentTimeMillis()}.$ext"
         val direct = ArtifactStore.saveBytes(context, name, bytes, GEN_IMAGE_MAX)
         if (!direct.startsWith("错误:")) return direct
         try {

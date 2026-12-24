@@ -49,7 +49,7 @@ internal fun MemoryDb.createAll(db: SQLiteDatabase) {
             "thinking TEXT, " +
             "timeline TEXT, " +
             "rendered TEXT, " +
-            "rendered_version INTEGER DEFAULT 0)"
+            "rendered_version INTEGER DEFAULT 0, model TEXT)"
     )
     db.execSQL("CREATE INDEX idx_sms_sid ON session_msgs(session_id)")
     db.execSQL("CREATE INDEX IF NOT EXISTS idx_sessions_kind ON sessions(kind, mode, updated_at)")
@@ -79,6 +79,7 @@ internal fun MemoryDb.openInit(db: SQLiteDatabase) {
     var hasDate = false
     var hasRendered = false
     var hasRenderedVersion = false
+    var hasModel = false
     while (cols.moveToNext()) {
         when (cols.getString(1)) {
             "thinking" -> hasThinking = true
@@ -88,6 +89,7 @@ internal fun MemoryDb.openInit(db: SQLiteDatabase) {
             "date" -> hasDate = true
             "rendered" -> hasRendered = true
             "rendered_version" -> hasRenderedVersion = true
+            "model" -> hasModel = true
         }
     }
     cols.close()
@@ -116,6 +118,10 @@ internal fun MemoryDb.openInit(db: SQLiteDatabase) {
     }
     if (!hasRenderedVersion) {
         db.execSQL("ALTER TABLE session_msgs ADD COLUMN rendered_version INTEGER DEFAULT 0")
+    }
+    // model 列: 这条回复哪个模型说的(2026-12-24 切换接力盖章)
+    if (!hasModel) {
+        db.execSQL("ALTER TABLE session_msgs ADD COLUMN model TEXT")
     }
     // 幂等兜底：pending 缺 session_id/msg_no 列则补齐(v10+ 新增，防止 onCreate 旧库/坏库崩溃)
     val pcols = db.rawQuery("PRAGMA table_info(pending)", null)

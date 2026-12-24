@@ -26,6 +26,9 @@ internal fun BrowserPage.injectScanner() {
               var actEl=tag==='A'||tag==='BUTTON'||tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||el.isContentEditable||/^(button|link|tab|menuitem)$/.test(el.getAttribute('role')||'');
               var minS=actEl?16:24;
               if(r.width<minS||r.height<minS) return;
+              // 视口外元素不采(2026-12-24): x 负数那种点了也白点
+              if(r.left+ox<-10||r.left+ox>innerWidth+50) return;
+              if(r.top+oy<-10||r.top+oy>innerHeight*2) return;
               var st=el.ownerDocument.defaultView.getComputedStyle(el);
               if(st.visibility==='hidden'||st.display==='none'||st.opacity==='0') return;
               var txt='';
@@ -137,13 +140,13 @@ internal fun BrowserPage.injectScanner() {
               for(var j=0;j<cands.length&&!drop;j++){
                 if(i===j) continue;
                 var b=cands[j];
-                if(norm(a.txt)!==norm(b.txt)) continue;
+                var na=norm(a.txt), nb=norm(b.txt); var sh=na.length<nb.length?na:nb; if(na!==nb && na.indexOf(nb)<0 && nb.indexOf(na)<0 && na.indexOf(sh.slice(0,12))<0) continue;
                 var x1=Math.max(a.x,b.x), y1=Math.max(a.y,b.y);
                 var x2=Math.min(a.x+a.w,b.x+b.w), y2=Math.min(a.y+a.h,b.y+b.h);
                 if(x2<=x1||y2<=y1) continue;
                 var ov=(x2-x1)*(y2-y1);
                 var smaller=Math.min(a.w*a.h,b.w*b.h);
-                if(ov/smaller>=0.8){
+                if(ov/smaller>=0.5){
                   if(b.w*b.h<a.w*a.h) drop=true;
                   else if(b.w*b.h===a.w*a.h&&j<i) drop=true;
                 }

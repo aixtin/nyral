@@ -37,6 +37,7 @@ internal fun MemoryDb.appendSessionMsgs(id: Long, msgs: List<MemoryDb.SessionMsg
                         put("timeline", m.timeline.take(MemoryDb.MAX_FIELD_LEN).ifBlank { null })
                         put("rendered", m.rendered.take(MemoryDb.MAX_FIELD_LEN).ifBlank { null })
                         put("rendered_version", m.renderedVersion)
+                        put("model", m.model.ifBlank { null })
                         put("seq", base + i)
                     })
                 if (r >= 0) written++
@@ -72,6 +73,7 @@ internal fun MemoryDb.updateSession(id: Long, title: String, msgs: List<MemoryDb
                         put("timeline", m.timeline.take(MemoryDb.MAX_FIELD_LEN).ifBlank { null })
                         put("rendered", m.rendered.take(MemoryDb.MAX_FIELD_LEN).ifBlank { null })
                         put("rendered_version", m.renderedVersion)
+                        put("model", m.model.ifBlank { null })
                         put("seq", baseSeq + i)
                     })
             }
@@ -87,7 +89,7 @@ internal fun MemoryDb.loadSessionMessages(id: Long): List<MemoryDb.SessionMsg> {
     lock.withLock {
         val out = mutableListOf<MemoryDb.SessionMsg>()
         readableDatabase.rawQuery(
-            "SELECT role, content, thinking, tools, timeline, COALESCE(ts, 0), COALESCE(rendered, ''), COALESCE(rendered_version, 0), COALESCE(date, '') FROM session_msgs WHERE session_id = ? ORDER BY seq ASC",
+            "SELECT role, content, thinking, tools, timeline, COALESCE(ts, 0), COALESCE(rendered, ''), COALESCE(rendered_version, 0), COALESCE(date, ''), COALESCE(model, '') FROM session_msgs WHERE session_id = ? ORDER BY seq ASC",
             arrayOf(id.toString())
         ).use { c ->
             while (c.moveToNext()) {
@@ -101,7 +103,8 @@ internal fun MemoryDb.loadSessionMessages(id: Long): List<MemoryDb.SessionMsg> {
                     -1,
                     c.getString(6),
                     c.getInt(7),
-                    if (c.isNull(8)) "" else c.getString(8)
+                    if (c.isNull(8)) "" else c.getString(8),
+                    if (c.isNull(9)) "" else c.getString(9)
                 ))
             }
         }
@@ -131,7 +134,7 @@ internal fun MemoryDb.loadSessionMessagesTail(id: Long, tail: Int): List<MemoryD
     lock.withLock {
         val out = mutableListOf<MemoryDb.SessionMsg>()
         readableDatabase.rawQuery(
-            "SELECT role, content, thinking, tools, timeline, COALESCE(ts, 0), COALESCE(rendered, ''), COALESCE(rendered_version, 0), seq, COALESCE(date, '') FROM session_msgs " +
+            "SELECT role, content, thinking, tools, timeline, COALESCE(ts, 0), COALESCE(rendered, ''), COALESCE(rendered_version, 0), seq, COALESCE(date, ''), COALESCE(model, '') FROM session_msgs " +
                 "WHERE session_id = ? ORDER BY seq DESC LIMIT ?",
             arrayOf(id.toString(), tail.toString())
         ).use { c ->
@@ -146,7 +149,8 @@ internal fun MemoryDb.loadSessionMessagesTail(id: Long, tail: Int): List<MemoryD
                     c.getInt(8),
                     c.getString(6),
                     c.getInt(7),
-                    if (c.isNull(9)) "" else c.getString(9)
+                    if (c.isNull(9)) "" else c.getString(9),
+                    if (c.isNull(10)) "" else c.getString(10)
                 ))
             }
         }

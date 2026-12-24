@@ -106,7 +106,7 @@ object ProcGuard {
             while (true) {
                 if (LocalEngine.cancelRequested) { killedReason = "cancel"; break }
                 if (rcFile.exists() && rcFile.length() > 0L) break
-                if (!File("/proc/$pid").exists()) {
+                if (!root && !File("/proc/$pid").exists()) {
                     // 进程已退出(可能被外部杀掉): 给退出码落盘留 800ms 窗口
                     var waited = 0
                     while (waited < 800 && !(rcFile.exists() && rcFile.length() > 0L)) {

@@ -42,8 +42,14 @@ internal fun ToolExecutor.browserScan(): String {
 
 /** browser_click 工具: 点击第 index 个元素 */
 internal fun ToolExecutor.browserClick(argRaw: String): String {
-    val idx = try { JSONObject(argRaw.trim()).optInt("index", -1) } catch (e: Exception) { -1 }
-    if (idx < 0) return "请指定 index(来自 browser(action=scan) 结果)"
+    val j = try { JSONObject(argRaw.trim()) } catch (e: Exception) { null }
+    val idx = j?.optInt("index", -1) ?: -1
+    if (idx < 0) {
+        val text = j?.optString("text", "").orEmpty().trim()
+        if (text.isEmpty()) return "请指定 index(来自 browser(action=scan) 结果)或 text(按文字匹配点击)"
+        val cb = LocalEngine.onBrowserClickText ?: return "浏览器桥接未初始化"
+        return cb(text)
+    }
     val cb = LocalEngine.onBrowserClick ?: return "浏览器桥接未初始化"
     return cb(idx)
 }

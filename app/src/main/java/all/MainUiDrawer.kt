@@ -96,20 +96,27 @@ internal fun MainActivity.buildDrawer() {
         addView(LinearLayout(this@buildDrawer).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(20), dp(6), dp(20), dp(6))
-            isClickable = true
-            setOnClickListener { startNewSession() }
-            Ui.press(this)
-            addView(ImageView(this@buildDrawer).apply {
+            setPadding(dp(20), dp(6), dp(12), dp(6))
+            // 新会话只占左半, 点间隙不误触(2026-12-24)
+            addView(LinearLayout(this@buildDrawer).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                isClickable = true
+                setOnClickListener { startNewSession() }
+                Ui.press(this)
+                setPadding(0, dp(6), dp(12), dp(6))
+            }.also { row ->
+                row.addView(ImageView(this@buildDrawer).apply {
                 setImageResource(R.drawable.ic_fab_add)
                 setColorFilter(Ui.TEXT)
                 layoutParams = LinearLayout.LayoutParams(dp(18), dp(18))
             })
-            addView(TextView(this@buildDrawer).apply {
+                row.addView(TextView(this@buildDrawer).apply {
                 text = getString(R.string.mui_new_chat)
                 textSize = 14f
                 setTextColor(Ui.TEXT)
                 setPadding(dp(Ui.SP2), 0, 0, 0)
+                })
             })
             addView(View(this@buildDrawer).apply {
                 layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
@@ -125,8 +132,25 @@ internal fun MainActivity.buildDrawer() {
                     )
                 }
                 Ui.press(this)
-                layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply {
-                    marginEnd = dp(Ui.SP3)
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+                layoutParams = LinearLayout.LayoutParams(dp(36), dp(36)).apply {
+                    marginStart = dp(4); marginEnd = dp(4)
+                }
+            })
+            // 右: 终端(2026-12-24): 与 AI 共用同一终端, 嫌 AI 慢可以自己干
+            addView(ImageView(this@buildDrawer).apply {
+                setImageResource(R.drawable.ic_appr_terminal)
+                setColorFilter(Ui.SUB)
+                isClickable = true
+                setOnClickListener {
+                    this@buildDrawer.startActivity(
+                        android.content.Intent(this@buildDrawer, TerminalActivity::class.java)
+                    )
+                }
+                Ui.press(this)
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+                layoutParams = LinearLayout.LayoutParams(dp(36), dp(36)).apply {
+                    marginStart = dp(4); marginEnd = dp(4)
                 }
             })
             // 右: 知识库(默认隐藏; 外观快捷开关开启后 openDrawer 显示)
@@ -141,7 +165,10 @@ internal fun MainActivity.buildDrawer() {
                     )
                 }
                 Ui.press(this)
-                layoutParams = LinearLayout.LayoutParams(dp(20), dp(20))
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+                layoutParams = LinearLayout.LayoutParams(dp(36), dp(36)).apply {
+                    marginStart = dp(4); marginEnd = dp(4)
+                }
             }.also { this@buildDrawer.kbEntryBtn = it })
         })
         // 设备面板入口(2026-10-30 决定): 只读设备面板 —— CPU/温度/内存/电池实时读数 + 曲线,

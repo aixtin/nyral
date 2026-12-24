@@ -51,17 +51,19 @@ object MemoryTools {
         return SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.CHINA).format(Date())
     }
 
-    private val NUMERIC_ONLY = Regex("[0-9+\\-*/().\\s]+")
+    private val NUMERIC_ONLY = Regex("[0-9+\\-*/().^\\s]+")
     private val WHITESPACE = Regex("\\s+")
     private const val MAX_EXPR_CHARS = 1500
     fun calc(expr: String): String {
         // 简化求值, 仅支持数字和四则运算
-        val cleaned = expr.replace("×", "*").replace("÷", "/").replace("x", "*")
+        var cleaned = expr.replace("×", "*").replace("÷", "/").replace("x", "*")
+        // 2026-12-24: 模型顺手写 ** 幂运算, Rhino 老 JS 不认, 翻译成 Math.pow
+        cleaned = Regex("""([0-9.]+|\([^()]*\))\s*(?:\*\*|\^)\s*([0-9.]+|\([^()]*\))""").replace(cleaned) { "Math.pow(${it.groupValues[1]},${it.groupValues[2]})" }
         // 2026-11-07 缺陷3: Rhino IRFactory 对超长表达式递归建树会爆栈(6000 项加法实测把进程打崩),
         // 按"压缩空白后的有效字符数"设上限: 空白无语义也不增递归深度, 不该占额度
         val compact = cleaned.replace(WHITESPACE, "")
         return when {
-            !cleaned.matches(NUMERIC_ONLY) -> "仅支持数字和四则运算"
+            !cleaned.replace(Regex("Math\\.pow|,"),"").matches(NUMERIC_ONLY) -> "仅支持数字和四则运算"
             compact.length > MAX_EXPR_CHARS -> "表达式过长(上限 $MAX_EXPR_CHARS 字符)，请拆成多步计算"
             else -> evaluate(cleaned)
         }

@@ -32,7 +32,17 @@ internal fun BrowserPage.fetchTextSync(timeoutMs: Long): String {
         web.evaluateJavascript("(function(){var t=document.body?document.body.innerText:'';daBridge.onPageText((t||'').slice(0,3000));})();", null)
     }
     try { latch.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (e: InterruptedException) {}
-    return textResult.ifBlank { "页面暂无可见文本" }
+    // 正文为空多半页面还没渲染完, 等一小会儿重读一次(2026-12-24)
+    if (textResult.isBlank()) {
+        Thread.sleep(800)
+        val latch2 = CountDownLatch(1)
+        act.runOnUiThread {
+            textLatch = latch2
+            web.evaluateJavascript("(function(){var t=document.body?document.body.innerText:'';daBridge.onPageText((t||'').slice(0,3000));})();", null)
+        }
+        try { latch2.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (e: InterruptedException) {}
+    }
+    return textResult.ifBlank { "页面暂无可见文本(已等渲染重读仍为空, 可用 scan 看元素)" }
 }
 
 /** 滚动浏览器页(正数向下, 负数向上), 供 browser_scroll 工具

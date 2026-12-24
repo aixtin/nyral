@@ -203,6 +203,13 @@ object GenConfig {
 
     fun canConsume(c: Context): Boolean = monthUsed(c) < quotaMax(c)
 
+    // n 支持实测记账(2026-12-24): 不预判厂商, 第一次 n>1 返回几张记几张
+    // -1 未知, 1 一次一张, >1 支持多张
+    fun nSupport(c: Context, entryId: String): Int = prefs(c).getInt("n_support_$entryId", -1)
+    fun recordNSupport(c: Context, entryId: String, returned: Int) {
+        prefs(c).edit().putInt("n_support_$entryId", returned).apply()
+    }
+
     fun consume(c: Context) {
         val p = prefs(c)
         val m = currentMonth()

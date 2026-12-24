@@ -41,7 +41,9 @@ internal fun MainActivity.buildHistory(): String {
             else -> stripped
         }
         val t = MemoryDb.fmtTs(m.ts)
-        if (t.isEmpty()) "${m.role}: $c" else "${m.role}[$t]: $c"
+        // 模型盖章(2026-12-24): assistant 带作者模型名, 切换接力分清谁说的
+        val who = if (m.role == "assistant" && m.model.isNotBlank()) "assistant·${m.model}" else m.role
+        if (t.isEmpty()) "$who: $c" else "$who[$t]: $c"
     })
     // 注意: 不再原地截断 messages —— 否则 onStop 保存时会把被截断的列表写回数据库, 造成旧消息永久丢失。
     // 历史裁剪交给 buildHistory 的 takeLast 窗口即可, 完整历史始终保留在 messages/数据库里。

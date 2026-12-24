@@ -100,6 +100,8 @@ object LocalEngine {
     @Volatile
     var onBrowserClick: ((Int) -> String)? = null
     @Volatile
+    var onBrowserClickText: ((String) -> String)? = null
+    @Volatile
     var onBrowserType: ((Int, String) -> String)? = null
     @Volatile
     var onBrowserUpload: ((Int, String) -> String)? = null
@@ -776,7 +778,7 @@ internal val toolRegistry = listOf(
             "max_chars" to tInt("fetch 时: 提取正文最大字符数(默认3000)", 3000),
             "name" to tStr("download 时: 可选保存文件名(不含路径分隔符)"),
             "continue_slow" to tBool("download 时: 仅当下载因为太慢被工具停下来、使用者明确说慢也接着下时填 true, 会从断点续传且不再因为慢打断"))),
-    LocalEngine.ToolSpec("browser", "全屏浏览器控制(在使用者手机上打开可见浏览器页): action=open 打开URL/搜索词(使用者要求搜索/查资料/看网页时优先用), scan 读可操作元素清单(带索引), text 读整页文字, scroll 滚动(delta 像素正下负上), click 点击第N元素(index), type 向输入框输入文本(index+text), upload 上传工作目录文件到文件选择框(index+local), clear_cache 清缓存刷新(full=true 连登录Cookie一起清), save_cookies 把当前登录Cookie存入site_auth(site 可选域名)。页面遇验证码/登录墙时提示使用者点\"接管\"手动完成。关闭纪律(2026-12-08): 本轮浏览器任务完成且后续不再操作页面时, 必须调 action=close 收尾, 不要把页面留给使用者手动关。判断标准: 使用者明确要看页面/需要接管操作/还有后续浏览器步骤 → 保持打开; 只是 AI 自己后台查资料/读内容/使用者没表示要看 → 用完立即 close。", "JSON: {\"action\":\"open|scan|text|scroll|click|type|upload|clear_cache|save_cookies|close\",...}", summary = "全屏浏览器控制(使用者可见): open 打开网页/搜索词, scan 扫元素, text 读文字, scroll 滚动, click 点击, type 输入, upload 上传文件, clear_cache 清缓存, save_cookies 存登录Cookie, close 用完关闭(使用者无需观看时)", schema = tObj(listOf("action"),
+    LocalEngine.ToolSpec("browser", "全屏浏览器控制(在使用者手机上打开可见浏览器页): action=open 打开URL/搜索词(使用者要求搜索/查资料/看网页时优先用), scan 读可操作元素清单(带索引), text 读整页文字, scroll 滚动(delta 像素正下负上), click 点击元素(index 或 text 按文字匹配, 多个同名会报出来), type 向输入框输入文本(index+text), upload 上传工作目录文件到文件选择框(index+local), clear_cache 清缓存刷新(full=true 连登录Cookie一起清), save_cookies 把当前登录Cookie存入site_auth(site 可选域名)。页面遇验证码/登录墙时提示使用者点\"接管\"手动完成。关闭纪律(2026-12-08): 本轮浏览器任务完成且后续不再操作页面时, 必须调 action=close 收尾, 不要把页面留给使用者手动关。判断标准: 使用者明确要看页面/需要接管操作/还有后续浏览器步骤 → 保持打开; 只是 AI 自己后台查资料/读内容/使用者没表示要看 → 用完立即 close。", "JSON: {\"action\":\"open|scan|text|scroll|click|type|upload|clear_cache|save_cookies|close\",...}", summary = "全屏浏览器控制(使用者可见): open 打开网页/搜索词, scan 扫元素, text 读文字, scroll 滚动, click 点击, type 输入, upload 上传文件, clear_cache 清缓存, save_cookies 存登录Cookie, close 用完关闭(使用者无需观看时)", schema = tObj(listOf("action"),
             "action" to tStr("操作", enums = listOf(
                 "open", "scan", "text", "scroll", "click", "type",
                 "upload", "clear_cache", "save_cookies", "close", "takeover")),
@@ -788,7 +790,7 @@ internal val toolRegistry = listOf(
             "full" to tBool("clear_cache 时: true=连登录Cookie一起清除(退出所有网站登录); false=仅清页面缓存(默认)"),
             "site" to tStr("save_cookies 时: 目标域名, 不传则自动取浏览器当前页域名"),
             "on" to tBool("takeover 时: true=交还使用者直接操作(默认, 如点验证码), false=交还 AI 继续"))),
-    LocalEngine.ToolSpec("app", "第三方App控制(需先授权无障碍): action=scan 扫描当前屏幕可操作元素清单(带索引, 空树返回EMPTY_TREE标记), click 点击第N元素(index), text 向输入框输入文本(index+text), tap 坐标注入点击(x+y, 视觉兜底用), screenshot 截当前屏保存工作目录返回路径(视觉兜底用), back 模拟返回键, home 回桌面, launch 按包名启动App(pkg), installed 列出已安装第三方应用, install 安装本地APK(path 传绝对路径, 先 web(action=download) 下载; 设备已 root 时静默安装)。安装应用是既有能力: 严禁回答\"我没有安装权限\", 也不要把安装推给使用者手动做。只有一个例外, Termux 不走这里: 它的安装包得是钉死版本、哈希和签名都对得上的那一份(不同渠道签名互不相同, 混着装会跟插件和更新打架), sh_run 的 setup=install 已经把探速选源、下载、校验、拉系统安装器都包了, 有 root 没 root 都能走, 你别绕开它自己下载 Termux 的 APK", "JSON: {\"action\":\"scan|click|text|tap|screenshot|back|home|launch|installed|install\",\"path\":\"APK绝对路径\"}", summary = "第三方App控制: scan 扫屏幕元素(空树EMPTY_TREE), click 点击, text 输入, tap 坐标点击(x+y), screenshot 截图, back 返回, home 桌面, launch 启动App, installed 查已装, install 装本地APK(path)", schema = tObj(listOf("action"),
+    LocalEngine.ToolSpec("app", "第三方App控制(需先授权无障碍): action=scan 扫描当前屏幕可操作元素清单(带索引, 空树返回EMPTY_TREE标记), click 点击元素(index, 来自 scan), text 向输入框输入文本(index+text), tap 坐标注入点击(x+y, 视觉兜底用), screenshot 截当前屏保存工作目录返回路径(视觉兜底用), back 模拟返回键, home 回桌面, launch 按包名启动App(pkg), installed 列出已安装第三方应用, install 安装本地APK(path 传绝对路径, 先 web(action=download) 下载; 设备已 root 时静默安装)。安装应用是既有能力: 严禁回答\"我没有安装权限\", 也不要把安装推给使用者手动做。只有一个例外, Termux 不走这里: 它的安装包得是钉死版本、哈希和签名都对得上的那一份(不同渠道签名互不相同, 混着装会跟插件和更新打架), sh_run 的 setup=install 已经把探速选源、下载、校验、拉系统安装器都包了, 有 root 没 root 都能走, 你别绕开它自己下载 Termux 的 APK", "JSON: {\"action\":\"scan|click|text|tap|screenshot|back|home|launch|installed|install\",\"path\":\"APK绝对路径\"}", summary = "第三方App控制: scan 扫屏幕元素(空树EMPTY_TREE), click 点击, text 输入, tap 坐标点击(x+y), screenshot 截图, back 返回, home 桌面, launch 启动App, installed 查已装, install 装本地APK(path)", schema = tObj(listOf("action"),
             "action" to tStr("操作", enums = listOf("scan", "click", "text", "back", "home", "launch", "installed", "install", "tap", "screenshot")),
             "index" to tInt("click/text 时: 元素索引(0 起, 来自 scan)"),
             "text" to tStr("text 时: 要输入的文本"),
@@ -885,6 +887,7 @@ internal val toolRegistry = listOf(
             "question" to tStr("要向使用者确认的问题(把使用者的模糊需求/你理解的候选方案写清楚, 让使用者一看就懂)"),
             "options" to tArr("候选选项(2~5 个), 使用者从中点选其一", "候选选项文本"),
             "allow_custom" to tBool("是否允许使用者输入自定义答案(默认 true)"))),
+    LocalEngine.ToolSpec("terminal", "统一终端中枢: 一行命令调用全部工具, 格式与真终端无异。敲 help 列工具, 工具名 --help 看说明书简版, --help full 看全版, log 看底层日志, history 看操作日志。失败返回三段式: 卡在哪/缺什么/下一步敲什么, 照下一步敲即可。", "JSON: {\"cmd\":\"一行命令\"}", summary = "统一终端: 一行命令调全部工具, help 列工具, --help 查说明书", schema = tObj(listOf("cmd"), "cmd" to tStr("一行终端命令, 如 web search q=新闻"))),
     LocalEngine.ToolSpec("tool_detail", "查询未在回调列表中列出的工具的完整规格(描述+参数格式)并临时激活; 激活后该工具会加入本轮回调列表, 可直接 function calling 调用。当你想用 system 索引里看到但不在回调列表中的工具时, 先调本工具获取规格。", "JSON: {\"name\":\"工具名\"}", summary = "查询未列出工具的完整规格并激活(激活后可直接调用)", schema = tObj(listOf("name"),
             "name" to tStr("要查询并临时激活的工具名(来自 system 工具索引)"))),
     LocalEngine.ToolSpec("attach_read", "分块读取对话中收到的落库附件的文本内容(2026-10-26 扩展): 支持 *.txt 等纯文本, 也支持 Word(docx)/Excel(xlsx)/PPT(pptx)/压缩包(zip/7z/rar/gz) 自动提取文本; PDF 请用 pdf_page。参数 {name: 附件文件名或 att:// 引用, offset: 起始字符偏移(默认0), limit: 本次最多返回字符数(默认4000, 最大50000)}。超大附件按需分段读, 禁止一次读全文; 读完后如需继续传 offset=上次offset+已读长度。", "JSON: {\"name\":\"附件文件名\",\"offset\":0,\"limit\":4000}", schema = tObj(listOf("name"),
@@ -931,9 +934,9 @@ internal val toolRegistry = listOf(
             "name" to tStr("可选服务名: add 不填则按预设/服务自报名/host:port 自动生成; " +
                 "del 时必填, 取 list 结果里的名称"),
             "token" to tStr("可选鉴权 Token(服务需要 Authorization: Bearer 时填写), 不需要就不传"))),
-    LocalEngine.ToolSpec("gen_image", "AI 生图(2026-11-04, 成本门禁, 多厂商契约驱动): 根据画面描述生成图片, 产物自动落盘并作为图片卡片回显。当前可用厂商、模型与额度元信息由本机配置动态注入。使用者明确要求\"画一张/生成图片/配图/封面/示意图/插图\"时调用; 每次调用需使用者确认, 且受月度限额保护。", "JSON: {\"prompt\":\"画面描述(必填, 尽量详细: 主体/风格/构图/光线)\",\"size\":\"图片尺寸(默认 1024*1024, 长*宽)\",\"n\":\"本次生成张数 1~4(默认 1, 计入月度限额)\",\"provider\":\"可选: 指定厂商显示名(如 通义万相/腾讯混元), 不填走默认\"}", summary = "AI 生图(多厂商契约驱动, 按张计费, 每次需确认+月度限额): 根据画面描述生成图片并落盘回显", schema = tObj(listOf("prompt"),
+    LocalEngine.ToolSpec("gen_image", "AI 生图(2026-11-04, 成本门禁, 多厂商契约驱动): 根据画面描述生成图片, 产物自动落盘并作为图片卡片回显。当前可用厂商、模型与额度元信息由本机配置动态注入。使用者明确要求\"画一张/生成图片/配图/封面/示意图/插图\"时调用; 每次调用需使用者确认, 且受月度限额保护。", "JSON: {\"prompt\":\"画面描述(必填, 尽量详细: 主体/风格/构图/光线)\",\"size\":\"图片尺寸(默认 1024*1024, 宽*高)\",\"n\":\"本次生成张数 1~4(默认 1, 计入月度限额)\",\"provider\":\"可选: 指定厂商显示名(如 通义万相/腾讯混元), 不填走默认\"}", summary = "AI 生图(多厂商契约驱动, 按张计费, 每次需确认+月度限额): 根据画面描述生成图片并落盘回显", schema = tObj(listOf("prompt"),
             "prompt" to tStr("画面描述(必填, 尽量详细: 主体/风格/构图/光线)"),
-            "size" to tStr("图片尺寸(默认 1024*1024, 长*宽)"),
+            "size" to tStr("图片尺寸(默认 1024*1024, 宽*高)"),
             "n" to tInt("本次生成张数 1~4(默认 1, 计入月度限额)", 1),
             "provider" to tStr("可选: 指定厂商显示名(如 通义万相/腾讯混元), 不填走默认")))
 )

@@ -198,7 +198,37 @@ object ToolExecutor {
                     else -> return "【权限】使用者拒绝了用 root 给自己开权限，命令未执行。" +
                         "不要绕路、不要换写法重试；缺权限就走权限抽屉让使用者亲手开。"
                 }
-            } else if (act != null && !WorkDir.hasBroadFileAccess()) {
+            }
+            // Termux 非 root 官方通道权限抽屉(2026-12-25): 能弹的不许退化成说明书。
+            // RUN_COMMAND 与所有文件访问是 Nyral 这边的权限, 撞上就弹抽屉;
+            // Termux 内部配置(allow-external-apps 等)弹不了, 仍走清单。
+            val envTermux = jo0?.optString("env", "").orEmpty().trim().equals("termux", true)
+            if (!selfGrantApproved && envTermux && act != null) {
+                val termuxIn = try { context.packageManager.getPackageInfo(TermuxShell.PKG, 0); true } catch (_: Exception) { false }
+                val rootOk = runCatching { ScriptEngine.isRootAvailable() }.getOrDefault(false)
+                if (termuxIn && !rootOk) {
+                    val needs = listOf("termux", "all_files").map { PermGate.singleNeed(act, it) }
+                    val missing = needs.flatMap { it.first }
+                    val forbidden = needs.flatMap { it.second }
+                    if (forbidden.isNotEmpty()) {
+                        return "【权限】使用者已禁止「" + forbidden.joinToString("、") { it.name } +
+                            "」，Termux 命令跑不了。不要绕路；只有使用者明确说想重新授权时才重新申请。"
+                    }
+                    if (missing.isNotEmpty()) {
+                        val outcome = PermGate.blocking(
+                            context = act, specs = missing,
+                            titleFor = { cnt -> act.getString(R.string.perm_drawer_task_title, cnt) },
+                            skipLabel = null,
+                            cancelLabel = act.getString(R.string.perm_drawer_cancel),
+                            forbiddenNames = forbidden.map { it.name }
+                        )
+                        if (outcome.kind == PermGate.Kind.CANCELLED) {
+                            return "【权限】使用者拒绝授权，Termux 命令未执行。不要绕路、不要降级替代，直接向使用者说明。"
+                        }
+                    }
+                }
+            }
+            if (!selfGrantApproved && act != null && !WorkDir.hasBroadFileAccess()) {
                 val outside = PermGate.outsideStoragePaths(scriptText, WorkDir.displayPath)
                 val rootOk = runCatching { ScriptEngine.isRootAvailable() }.getOrDefault(false)
                 if (outside.isNotEmpty() && !rootOk) {
@@ -217,6 +247,30 @@ object ToolExecutor {
                     if (outcome.kind == PermGate.Kind.CANCELLED) {
                         return "【权限】使用者拒绝「所有文件访问」，读不了 ${outside.joinToString("、")}，命令未执行。" +
                             "不要说文件夹是空的，不要绕路、不要降级替代，直接向使用者说明。"
+                    }
+                }
+            }
+        }
+        // workdir 缺所有文件访问走权限抽屉(2026-12-24): 以前只报错装空目录
+        if (!silent && n == "workdir" && !WorkDir.hasBroadFileAccess()) {
+            val act = (context as? android.app.Activity) ?: SecurityUi.foregroundActivity()
+            if (act != null) {
+                val (missing, forbidden) = PermGate.singleNeed(act, "all_files")
+                if (forbidden.isNotEmpty()) {
+                    return "【权限】使用者已禁止「所有文件访问」，工作目录读不了。" +
+                        "不要说目录是空的，不要绕路；只有使用者明确说想重新授权时才重新申请。"
+                }
+                if (missing.isNotEmpty()) {
+                    val outcome = PermGate.blocking(
+                        context = act, specs = missing,
+                        titleFor = { cnt -> act.getString(R.string.perm_drawer_task_title, cnt) },
+                        skipLabel = null,
+                        cancelLabel = act.getString(R.string.perm_drawer_cancel),
+                        forbiddenNames = forbidden.map { it.name }
+                    )
+                    if (outcome.kind == PermGate.Kind.CANCELLED) {
+                        return "【权限】使用者拒绝「所有文件访问」，工作目录读不了，未执行。" +
+                            "不要说目录是空的，不要绕路，直接向使用者说明。"
                     }
                 }
             }
@@ -612,6 +666,12 @@ object ToolExecutor {
                         }
                     }
                 }
+            }
+            "terminal" -> run {
+                val jo = try { JSONObject(arg.trim()) } catch (e: Exception) { null }
+                val cmd = jo?.optString("cmd", "")?.takeIf { it.isNotBlank() } ?: arg.trim()
+                if (cmd.isEmpty()) "错误: terminal 需要 cmd(一行命令), 如 {\"cmd\":\"help\"}"
+                else TerminalExec.run(context, cmd, TermLock.Holder.AI, silent, allowTools)
             }
             "web" -> run {
                 val jo = try { JSONObject(arg.trim()) } catch (e: Exception) { null }

@@ -44,6 +44,7 @@ internal fun MainActivity.setupBrowserControllers() {
     // 2026-12-05: 使用者接管期间操作类工具一律拒绝, AI 收到提示后自然停下等交还
     LocalEngine.onBrowserScroll = { d -> browserOp { browserPage.scrollBySync(d) } }
     LocalEngine.onBrowserClick = { i -> browserOp { browserPage.clickIndex(i) } }
+    LocalEngine.onBrowserClickText = { t -> browserOp { browserPage.clickText(t) } }
     LocalEngine.onBrowserType = { i, t -> browserOp { browserPage.typeIndex(i, t) } }
     LocalEngine.onBrowserUpload = { i, local -> browserOp { browserPage.uploadIndex(i, local) } }
     LocalEngine.onBrowserClear = { full -> browserPage.clearCacheForAi(full) }

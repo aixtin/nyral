@@ -149,14 +149,14 @@ object ScriptEngine {
         "format/", "wipe", "reboot", "poweroff", "shutdown", "halt",
         ":{(", "chmodr777/", "chownr/", "kill91", "kill90",
         "fdisk", "blkdiscard", "parted", "mkswap", "cryptsetup", "pvcreate", "vgremove",
-        // 仍属纯 shell 构造面且不会误伤正常脚本语法的两个模式
-        "$(", "/dev/fd"
+        // 2026-12-24: $(...) 是日常 shell 语法, 拦它只逼模型藏脚本; 门禁确认才是防线
+        "/dev/fd"
     )
 
     /** 命令位构造面(2026-12-14): 只在"段首命令名"位置命中才拦。
      *  这样 python 代码里的 import base64 / print(f"") / eval(x) 等不会触发,
      *  而 shell 中真正把 base64/printf/xargs 当命令跑仍会被拦。 */
-    private val CMD_POS_BLOCKED = setOf("eval", "xargs", "busybox", "base64", "xxd", "printf")
+    private val CMD_POS_BLOCKED = setOf("eval") // 2026-12-24: printf/xargs/base64/xxd/busybox 日常命令, 同 Termux 口径放宽
 
     /**
      * Termux 后端放宽的构造面(2026-12-21): 那边跑的是正经 Linux 工具链,

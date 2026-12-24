@@ -57,7 +57,7 @@ class MemoryDb(context: Context) : SQLiteOpenHelper(context, "memory.db", null, 
     data class SessionInfo(val id: Long, val title: String, val updatedAt: Long, val pinned: Boolean, val kind: Int = 0)
 
     /** 会话消息: role / content(正文) / thinking(AI 思考) / tools(工具调用序列 JSON) / timeline(思考+工具交错时间线 JSON, v8) / ts(消息时间戳 v10) / seq(会话内序号, 窗口化加载时用于定位) / date(消息日期 yyyy-MM-dd) */
-    data class SessionMsg(val role: String, val content: String, val thinking: String = "", val tools: String = "", val timeline: String = "", val ts: Long = 0L, val seq: Int = -1, val rendered: String = "", val renderedVersion: Int = 0, val date: String = "")
+    data class SessionMsg(val role: String, val content: String, val thinking: String = "", val tools: String = "", val timeline: String = "", val ts: Long = 0L, val seq: Int = -1, val rendered: String = "", val renderedVersion: Int = 0, val date: String = "", val model: String = "")
 
     /** 归档落库单元: 原文块 + 向量 + 来源指针(会话id + 消息序号) */
     data class PendingChunk(

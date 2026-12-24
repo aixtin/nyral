@@ -53,7 +53,11 @@ internal fun LocalEngine.buildToolsArray(context: Context, hotLoaded: Set<String
     val arr = JSONArray()
     val hot = ToolHotStore.load(context)
     // 能力域过滤(2026-10-30 P3): 体检会话只读 → 只下发只读工具; 特权工具任何域都不下发
-    val visibleRegistry = toolRegistry.filter { CapabilityScope.allows(it.name, it.zone) }
+    // 削藩(2026-12-24): 模型只看见 terminal 一个入口, 旧工具退为终端命令;
+    // 注册表保留给 terminal 查说明书/执行, 代码不删, 出大乱子改回这一行
+    val visibleRegistry = toolRegistry.filter {
+        it.name == "terminal" && CapabilityScope.allows(it.name, it.zone)
+    }
     for (spec in visibleRegistry) {
         arr.put(JSONObject()
             .put("type", "function")
