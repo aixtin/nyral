@@ -199,7 +199,7 @@ object PermCatalog {
             R.drawable.ic_perm_notification, act.getString(R.string.perm_island), act.getString(R.string.perm_island_desc),
             PermSpec.GROUP_ADV,
             { Build.VERSION.SDK_INT >= 36 },
-            { runCatching {
+            { if (Build.VERSION.SDK_INT < 36) true else runCatching {
                 (act.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager)
                     .canPostPromotedNotifications()
             }.getOrDefault(true) },
