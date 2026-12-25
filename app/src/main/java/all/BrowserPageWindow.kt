@@ -70,10 +70,13 @@ internal fun BrowserPage.slideIn() {
     onPreOpen?.invoke()
     root.post {
         root.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
-        root.animate().translationX(0f).alpha(1f).setDuration(280).setInterpolator(DecelerateInterpolator(1.2f))
+        // 终点跟抽屉进度走(2026-12-25): 从终端打开时抽屉还开着, 写死 0 会钉在原地不跟主界面共进退
+        val endX = act.DRAWER_WIDTH * act.drawerP.coerceIn(0f, 1f)
+        root.animate().translationX(endX).alpha(1f).setDuration(280).setInterpolator(DecelerateInterpolator(1.2f))
             .withEndAction {
                 root.setLayerType(android.view.View.LAYER_TYPE_NONE, null)
                 slideAnimating = false
+                act.renderDrawer()
                 onOpenChange?.invoke(true)
             }.start()
     }

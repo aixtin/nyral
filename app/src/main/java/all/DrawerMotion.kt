@@ -105,6 +105,12 @@ internal fun MainActivity.renderDrawer() {
         browserPage.root.scaleY = sy
     }
 
+    // 字幕条挂在 root 层(2026-12-25): 跟浏览器同变换, 不然侧栏滑动时它钉在原地压住抽屉
+    browserCaption?.apply {
+        pivotX = 0f; pivotY = 0f
+        translationX = dx; translationY = dy; scaleX = s; scaleY = sy
+    }
+
     // 抽屉内容: 滞后 + 轻微缩小 + 淡入, 才像"沉在下层"而不是贴在同层面板上
     drawerBody?.apply {
         translationX = -w * PARALLAX * (1f - p)
