@@ -788,6 +788,8 @@
     <string name="perm_56">已就绪 %1$d/%2$d · %3$d 项需手动确认</string>
     <string name="perm_57">已就绪 %1$d/%2$d</string>
     <string name="perm_58">Termux 命令</string>
+    <string name="perm_island">灵动岛</string>
+    <string name="perm_island_desc">后台干长活时，进度显示在灵动岛上；不开也不影响使用</string>
     <string name="perm_59">装了 Termux 才用得上：允许 Nyral 借它的 Linux 环境跑 git、Python 这类工具，每条命令仍会先经你确认。</string>
     <string name="guide_key_inline_hint">粘贴 API Key</string>
     <string name="guide_mode_pick_tip">点卡片选择使用模式，进入主界面后可随时在设置里切换</string>

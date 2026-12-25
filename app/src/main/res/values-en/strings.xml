@@ -788,6 +788,8 @@
     <string name="perm_56">%1$d/%2$d ready · %3$d to confirm manually</string>
     <string name="perm_57">%1$d/%2$d ready</string>
     <string name="perm_58">Termux commands</string>
+    <string name="perm_island">Live island</string>
+    <string name="perm_island_desc">Task progress on the island while working in the background; optional</string>
     <string name="perm_59">Only useful if you have Termux: lets Nyral borrow its Linux environment for git, Python and the like. Every command still asks you first.</string>
     <string name="guide_key_inline_hint">Paste your API key, press Enter to fetch models</string>
     <string name="guide_mode_pick_tip">Tap a card to pick a mode; you can switch it later in Settings</string>

@@ -193,6 +193,25 @@ object PermCatalog {
             id = "termux",
             functional = true,
             hideInGuide = true
+        ),
+        // 灵动岛(2026-12-25): 不主动弹, 使用者主动来权限页才给入口; 安卓16以下无需开启
+        PermSpec(
+            R.drawable.ic_perm_notification, act.getString(R.string.perm_island), act.getString(R.string.perm_island_desc),
+            PermSpec.GROUP_ADV,
+            { Build.VERSION.SDK_INT >= 36 },
+            { runCatching {
+                (act.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager)
+                    .canPostPromotedNotifications()
+            }.getOrDefault(true) },
+            { a -> runCatching {
+                a.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, a.packageName))
+            }.onFailure { runCatching {
+                a.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, a.packageName))
+            } } },
+            id = "island",
+            hideInGuide = true
         )
     )
 

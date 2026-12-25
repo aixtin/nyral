@@ -84,9 +84,31 @@ internal fun BrowserPage.open(url: String? = null) {
     if (url != null) {
         lastUrl = url; loaded = true; paintStatus(act.getString(R.string.br_opening, url))
         loadDoneLatch = CountDownLatch(1)
-        act.runOnUiThread { web.loadUrl(toLoadableUrl(url)) }
+        // 本地 HTML(2026-12-25): AI 生成的页面在工作目录, allowFileAccess 关着 file:// 打不开;
+        // 读内容灌进去, 不开文件访问权限, 网页仍碰不到本地文件
+        val local = localHtml(url)
+        if (local != null) act.runOnUiThread {
+            web.loadDataWithBaseURL("file:///android_asset/", local, "text/html", "utf-8", null)
+        } else act.runOnUiThread { web.loadUrl(toLoadableUrl(url)) }
     } else ensureLoad()
     slideIn()
+}
+
+/** 本地 HTML 内容: file:// 路径 / 绝对路径 / 工作目录相对名, 不是本地 html 返回 null */
+internal fun BrowserPage.localHtml(u: String): String? {
+    val t = u.trim()
+    val path = when {
+        t.startsWith("file://") -> android.net.Uri.parse(t).path ?: return null
+        t.startsWith("/") -> t
+        t.endsWith(".html", true) || t.endsWith(".htm", true) -> {
+            val name = t.substringAfterLast("/")
+            val sub = t.substringBeforeLast("/", "")
+            return WorkDir.read(act, name, sub)?.toString(Charsets.UTF_8)
+        }
+        else -> return null
+    }
+    if (!path.endsWith(".html", true) && !path.endsWith(".htm", true)) return null
+    return try { java.io.File(path).readText() } catch (e: Exception) { null }
 }
 
 /**
