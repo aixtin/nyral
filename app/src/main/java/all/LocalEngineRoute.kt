@@ -47,6 +47,7 @@ internal fun LocalEngine.buildRouteMessages(context: Context, cfg: ModelSnapshot
         // 本提示仅对未下发的 MCP 工具生效: 先 tool_detail(name) 激活。
         PromptText.MODEL_STAMP_RULE +
         PromptText.TOOL_ACTIVATE_HINT +
+        SkillCatalog.promptBlock() +
         buildMcpIndex() +
         "\n可用SSH连接:$sshHint\n" +
         sshBinHint +
