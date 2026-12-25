@@ -72,7 +72,7 @@ class TerminalActivity : Activity() {
         append("敲 help 列工具, 工具名 --help 看说明书")
         // 历史回放 + AI 同步(2026-12-24): 共用屏幕历史, 退出再进不丢
         TerminalExec.screenTail().forEach { append(it) }
-        TerminalExec.screenListener = { entry -> runOnUiThread { append(entry) } }
+        TerminalExec.screenListener = { entry -> runOnUiThread { if (entry == "\u0000CLEAR") termView.clear() else append(entry) } }
         input.addTextChangedListener(object : android.text.TextWatcher {
             override fun afterTextChanged(e: android.text.Editable?) { termView.inputText = e?.toString() ?: "" }
             override fun beforeTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {}

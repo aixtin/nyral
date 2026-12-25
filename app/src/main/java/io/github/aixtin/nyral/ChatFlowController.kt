@@ -23,6 +23,7 @@ internal class ChatFlowController(
         val text = activity.input.text.toString().trim()
         Diag.i("Nyral", "onSend textLen=${text.length} aiBusy=${session.aiBusy} attachments=${attachments.size} (M6 脱敏)")
         MemoryTools.beginRound() // RECALLSRC_V1
+        TerminalExec.newRound() // 终端只留本轮(2026-12-25)
         if (text.isEmpty() && attachments.isEmpty()) return
         VoiceSpeaker.newTurn()
         if (session.aiBusy) {

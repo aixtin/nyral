@@ -18,6 +18,8 @@ internal object TerminalExec {
         screenListener?.invoke(entry)
     }
     @Synchronized fun screenTail(): List<String> = screen.toList()
+    /** 新一轮清屏(2026-12-25): 终端只留本轮流水, 上一轮归 history/log, 打开不再重头滚旧账 */
+    @Synchronized fun newRound() { screen.clear(); screenListener?.invoke("\u0000CLEAR") }
     private val FAIL_MARKERS = listOf("失败:", "失败：", "计算失败", "错误:", "错误：", "未成功执行", "已拦截", "拒绝执行", "syntax error", "Exception", "没有这个工具", "仅支持", "不支持", "无法", "不能", "执行超时", "已停止", "exit=?")
     private fun isFail(out: String) = exitOf(out) != 0
     private fun exitOf(out: String): Int {
