@@ -6,7 +6,7 @@ import android.provider.MediaStore
 
 // WorkDir 拆出: 工作目录写入域
 /** 已知文本类扩展名(2026-11-15): 用于纠正模型误叠的重复后缀 a.md.txt -> a.md */
-private val KNOWN_TEXT_EXTS = setOf(
+internal val KNOWN_TEXT_EXTS = setOf(
     "txt", "md", "markdown", "log", "csv", "json", "xml", "html", "htm",
     "css", "js", "mjs", "ts", "java", "kt", "kts", "c", "cpp", "cc", "h",
     "hpp", "sh", "bash", "zsh", "py", "rb", "php", "go", "rs", "sql",

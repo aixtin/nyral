@@ -37,9 +37,11 @@ internal object TerminalExec {
     fun run(context: Context, line: String, who: TermLock.Holder, silent: Boolean = false, allowTools: Set<String> = emptySet()): String {
         screenAdd("$ $line")
         val out = runInner(context, line, who, silent, allowTools)
-        // 结果摘要: 只记头几行, 长输出不刷屏
-        val lines = out.split("\n")
-        val summary = if (lines.size > 6) lines.take(6).joinToString("\n") + "\n...(共 ${lines.size} 行)" else out
+        // 结果摘要: 只记头几行, 长输出不刷屏; 媒体标记 payload 是整段 base64,
+        // 流水里折叠成一句话, 不然终端屏被一整行乱码糊满(2026-12-25)
+        val stripped = stripMediaMarkers(out)
+        val lines = stripped.split("\n")
+        val summary = if (lines.size > 6) lines.take(6).joinToString("\n") + "\n...(共 ${lines.size} 行)" else stripped
         screenAdd(summary)
         return out
     }
@@ -53,7 +55,8 @@ internal object TerminalExec {
         val t0 = System.currentTimeMillis()
         try {
             // 串联: && 前条成功才跑后条; ; 不管成败都跑(2026-12-24 她自己问的)
-            val segments = splitChain(line)
+            // 切分走 splitTermChain(2026-12-26): payload 正文与 heredoc 里的 ; && 不切
+            val segments = splitTermChain(line)
             if (segments.size > 1) {
                 val outs = mutableListOf<String>()
                 var lastOk = true
@@ -61,7 +64,7 @@ internal object TerminalExec {
                     if (needOk && !lastOk) { outs.add("(跳过: 前一条失败) $seg"); continue }
                     val c = parseTermCmd(seg) ?: continue
                     try {
-                        val r = dispatch(context, c, silent, allowTools); outs.add(r)
+                        val r = dispatch(context, seg, silent, allowTools); outs.add(r)
                         // 工具失败多以字符串返回不抛异常, 认标记判成败, && 才能真短路
                         lastOk = !isFail(r)
                     }
@@ -71,7 +74,7 @@ internal object TerminalExec {
                 log.op("$line -> chain ${dur}ms")
                 return outs.joinToString("\n---\n") + "\nexit=${if (lastOk) 0 else 1}  ${dur}ms"
             }
-            val out = dispatch(context, cmd, silent, allowTools)
+            val out = dispatch(context, segments.firstOrNull()?.first ?: line, silent, allowTools)
             val dur = System.currentTimeMillis() - t0
             val ok = exitOf(out)
             log.op("${cmd.raw} -> exit=$ok  ${dur}ms")
@@ -90,26 +93,9 @@ internal object TerminalExec {
         }
     }
 
-    /** 切串联命令, 引号内不切; 返回 (命令, 是否需前条成功) */
-    private fun splitChain(line: String): List<Pair<String, Boolean>> {
-        val out = mutableListOf<Pair<String, Boolean>>()
-        var cur = StringBuilder(); var quote: Char? = null; var needOk = false; var i = 0
-        while (i < line.length) {
-            val ch = line[i]
-            when {
-                quote != null -> { cur.append(ch); if (ch == quote) quote = null }
-                ch == '"' || ch == '\'' -> { quote = ch; cur.append(ch) }
-                ch == '&' && line.getOrNull(i + 1) == '&' -> { out.add(cur.toString().trim() to needOk); cur = StringBuilder(); needOk = true; i++ }
-                ch == ';' -> { out.add(cur.toString().trim() to needOk); cur = StringBuilder(); needOk = false }
-                else -> cur.append(ch)
-            }
-            i++
-        }
-        out.add(cur.toString().trim() to needOk)
-        return out.filter { it.first.isNotEmpty() }
-    }
-
-    private fun dispatch(context: Context, cmd: TermCmd, silent: Boolean, allowTools: Set<String>): String {
+    private fun dispatch(context: Context, segment: String, silent: Boolean, allowTools: Set<String>): String {
+        val cmd = parseTermCmd(segment)
+            ?: return termError("空命令", "没有输入", "敲 help 列可用工具")
         val tools = tools()
         when (cmd.tool) {
             "help" -> return termHelpList(tools)
@@ -121,12 +107,22 @@ internal object TerminalExec {
             }
             "history" -> return log.opsTail().joinToString("\n").ifEmpty { "(操作日志为空)" }
         }
+        val spec = LocalEngine.toolRegistry.firstOrNull { it.name == cmd.tool }
+            ?: return termError("没有这个工具: ${cmd.tool}", "工具名写错了", "敲 help 列可用工具")
+        // payload 原样通道(2026-12-26): script/code/content 后整段正文不分词不剥引号,
+        // heredoc 与带转义的源码才能完整落盘; 正文里的 --help 也不再误触发说明书
+        val rawPayload = parseRawPayload(spec.name, segment, knownKeysOf(spec))
+        if (rawPayload != null) {
+            val json = JSONObject()
+            for ((k, v) in rawPayload.params) putParam(json, k, v)
+            json.put(rawPayload.payloadKey, rawPayload.payload)
+            if (json.has("path") && !json.has("name")) json.put("name", json.getString("path"))
+            return ToolExecutor.execute(context, spec.name, json.toString(), mutableSetOf(), silent, allowTools)
+        }
         // --help 出现在任何位置都出说明书, 不当文件名(2026-12-24)
         if ("--help" in cmd.args) {
             return termHelp(tools, cmd.tool, cmd.args.lastOrNull() == "full")
         }
-        val spec = LocalEngine.toolRegistry.firstOrNull { it.name == cmd.tool }
-            ?: return termError("没有这个工具: ${cmd.tool}", "工具名写错了", "敲 help 列可用工具")
         // 参数翻译: 第一个参数是 action, 其余 key=value 或裸文本
         val json = JSONObject()
         val rest = cmd.args.toMutableList()
@@ -136,35 +132,24 @@ internal object TerminalExec {
             json.put("action", rest.removeAt(0))
         }
         val bare = mutableListOf<String>()
-        // key=value 只认已知参数名, 脚本里的 = 不误判(2026-12-24 她抓的)
-        // 已知参数名根治(2026-12-25): 从工具 schema 自动提取 + 兜底表, 不再手维护漏字段
-        val knownKeys = mutableSetOf("script","command","cmd","expr","code","query","q","action","name","content","subdir","url","path","env","timeout_ms","setup","background","lease_minutes","kw","ext","case","lines","chars","offset","limit","max_results","max_chars","index","text","pkg","local","full","delta","question","options","allow_custom","continue_slow","termux_opened","background_list","background_stop","long_compute","prompt","size","n","style","model","provider","voice","lang","speed","pitch","format","quality","count","seed","negative","goal","cron","at","allow_tools","title","desc","description","when","repeat","enabled","silent","notify")
-        runCatching {
-            val props = spec.schema.optJSONObject("properties")
-            if (props != null) { val it = props.keys(); while (it.hasNext()) knownKeys.add(it.next()) }
-        }
-        // 说明书 params 文本里的 "key" 也提取
-        Regex("\"([a-z_][a-z0-9_]*)\"\\s*:").findAll(spec.params).forEach { knownKeys.add(it.groupValues[1]) }
+        val knownKeys = knownKeysOf(spec)
         for (a in rest) {
             val i = a.indexOf('=')
             if (i > 0 && a.substring(0, i) in knownKeys) {
                 val k = a.substring(0, i)
+                // 非 payload 的 key=value 仍展开反斜杠 n/t(旧习惯: 一行里写多行文本);
+                // payload 正文不走这里, 里面的反斜杠 n 是字面量, 展开会把源码写坏
                 val v = a.substring(i + 1).replace(92.toChar()+"n", 10.toChar().toString()).replace(92.toChar()+"t", 9.toChar().toString())
-                // 数组参数(2026-12-24 ask_user options): options=a|b 或 options=["a","b"] 都转 JSON 数组
-                if (k == "options" || k == "allow_tools") {
-                    val arr = org.json.JSONArray()
-                    if (v.trim().startsWith("[")) {
-                        runCatching { val ja = org.json.JSONArray(v); for (x in 0 until ja.length()) arr.put(ja.optString(x)) }
-                    } else v.split("|").map { it.trim() }.filter { it.isNotEmpty() }.forEach { arr.put(it) }
-                    json.put(k, arr)
-                } else json.put(k, v)
+                putParam(json, k, v)
             } else bare.add(a)
         }
         if (bare.isNotEmpty()) {
             // 单参数工具允许位置传参: calc 1+1 / sh_run echo hi
             val key = when (spec.name) {
                 "calc" -> "expr"; "sh_run", "ssh_run" -> "script"; "js_run" -> "code"
-                "memory_search" -> "query"; "web" -> "q"; "workdir", "file" -> "name"; "gen_image" -> "prompt"; else -> "text"
+                "memory_search" -> "query"; "web" -> "q"; "workdir", "file" -> "name"; "gen_image" -> "prompt"
+                // 附件类单参数工具位置传参就是文件名/路径: image_view 下载/x.jpg 直接能敲(2026-12-25)
+                "image_view", "pdf_page", "audio_read", "attach_read", "file_export" -> "name"; else -> "text"
             }
             // workdir/file: 第一个裸词是 name, 其余裸词拼 content(2026-12-24)
             if (spec.name in setOf("workdir", "file")) {
@@ -179,5 +164,27 @@ internal object TerminalExec {
         if (json.has("path") && !json.has("name")) json.put("name", json.getString("path"))
         val argRaw = if (json.length() == 0 && bare.isEmpty()) "" else json.toString()
         return ToolExecutor.execute(context, spec.name, argRaw, mutableSetOf(), silent, allowTools)
+    }
+
+    /** 已知参数名: 工具 schema 自动提取 + 兜底表(2026-12-25 根治, 不再手维护漏字段) */
+    private fun knownKeysOf(spec: LocalEngine.ToolSpec): Set<String> {
+        val keys = mutableSetOf("script","command","cmd","expr","code","query","q","action","name","content","subdir","url","path","env","timeout_ms","setup","background","lease_minutes","kw","ext","case","lines","chars","offset","limit","max_results","max_chars","index","text","pkg","local","full","delta","question","options","allow_custom","continue_slow","termux_opened","background_list","background_stop","long_compute","prompt","size","n","style","model","provider","voice","lang","speed","pitch","format","quality","count","seed","negative","goal","cron","at","allow_tools","title","desc","description","when","repeat","enabled","silent","notify")
+        runCatching {
+            val props = spec.schema.optJSONObject("properties")
+            if (props != null) { val it = props.keys(); while (it.hasNext()) keys.add(it.next()) }
+        }
+        Regex("\"([a-z_][a-z0-9_]*)\"\\s*:").findAll(spec.params).forEach { keys.add(it.groupValues[1]) }
+        return keys
+    }
+
+    /** 放一个参数进 JSON: 数组参数 options/allow_tools 转 JSON 数组, 其余原样字符串 */
+    private fun putParam(json: JSONObject, k: String, v: String) {
+        if (k == "options" || k == "allow_tools") {
+            val arr = org.json.JSONArray()
+            if (v.trim().startsWith("[")) {
+                runCatching { val ja = org.json.JSONArray(v); for (x in 0 until ja.length()) arr.put(ja.optString(x)) }
+            } else v.split("|").map { it.trim() }.filter { it.isNotEmpty() }.forEach { arr.put(it) }
+            json.put(k, arr)
+        } else json.put(k, v)
     }
 }

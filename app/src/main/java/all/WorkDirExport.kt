@@ -18,7 +18,8 @@ private const val WORKDIR_MAX_BYTES = 64L * 1024 * 1024
 internal fun workDirExport(context: Context, name: String, bytes: ByteArray): String? {
     val safeName = workDirSanitize(name)
     if (safeName.isEmpty()) return null
-    val mime = AttachmentStore.mimeOf(safeName)
+    // 与工作目录写入同一套 MIME(2026-12-26): text/plain 落 html 会被系统叠成 .html.txt
+    val mime = workDirMimeFor(safeName)
     val rel = if (mime.startsWith("image/")) WorkDir.EXPORT_IMG_REL else WorkDir.EXPORT_FILE_REL
     val disp = "/storage/emulated/0/$rel/"
     return try {

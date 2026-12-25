@@ -27,22 +27,22 @@ internal data class TermCmd(
 internal fun termError(where: String, missing: String, next: String): String =
     "失败: $where\n缺: $missing\n下一步: $next"
 
-/** 一行命令解析: 工具名 参数 后台标记，引号包裹的参数整体保留 */
+/**
+ * 一行命令解析: 工具名 参数 后台标记。
+ * 分词按 shell 语义走 readTermToken(2026-12-26): 反斜杠转义认账, \" 不再把引号
+ * 状态打乱、\$ 还原成字面 $; 空引号参数也保留。旧实现不认转义, 带 \" 的参数必被切碎。
+ * script/content 这类正文不走这里, 走 TerminalRaw 原样通道。
+ */
 internal fun parseTermCmd(line: String): TermCmd? {
     val raw = line.trim()
     if (raw.isEmpty()) return null
     val parts = mutableListOf<String>()
-    val sb = StringBuilder()
-    var quote: Char? = null
-    for (ch in raw) {
-        when {
-            quote != null -> if (ch == quote) quote = null else sb.append(ch)
-            ch == '"' || ch == '\'' -> quote = ch
-            ch == ' ' || ch == '\t' -> if (sb.isNotEmpty()) { parts.add(sb.toString()); sb.clear() }
-            else -> sb.append(ch)
-        }
+    var pos = 0
+    while (true) {
+        val (tok, end) = readTermToken(raw, pos) ?: break
+        parts.add(tok)
+        pos = end
     }
-    if (sb.isNotEmpty()) parts.add(sb.toString())
     if (parts.isEmpty()) return null
     val bg = parts.last() == "&"
     val toks = if (bg) parts.dropLast(1) else parts

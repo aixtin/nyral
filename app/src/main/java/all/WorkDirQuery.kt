@@ -144,19 +144,34 @@ internal fun workDirFindUri(context: Context, name: String, subDir: String = "")
 }
 
 /**
- * 落盘 MIME(2026-11-15): 必须与 DISPLAY_NAME 的后缀一致, 否则 MediaProvider 会按 MIME 补扩展名
- * (md 若按 text/plain 落盘会被改名成 xxx.md.txt)。仅对"后缀语义明确"的类型做精确映射。
+ * 落盘 MIME(2026-11-15, 2026-12-26 补全): 必须与 DISPLAY_NAME 的后缀一致,
+ * 否则 MediaProvider 会按 MIME 的规范扩展名补后缀——html 按 text/plain 落盘
+ * 就被改名成 cat.html.txt, 改名校正也救不回来(校正时带的还是错 MIME)。
+ * 旧映射只覆盖 md/json 等几个, html/css/js/java 全漏, 落到 AttachmentStore
+ * 的 text/plain 兜底上。规矩: 规范扩展名对得上的给精确 MIME; 对不上的文本
+ * 扩展名(ts/toml/gradle 等)给 application/octet-stream, 它没有规范扩展名,
+ * 系统不会乱补后缀, 文件名原样落盘; 图片/音视频等走系统 MimeTypeMap。
  */
-internal fun workDirMimeFor(name: String): String = when (name.substringAfterLast(".", "").lowercase()) {
-    "md", "markdown" -> "text/markdown"
-    "json" -> "application/json"
-    "csv" -> "text/csv"
-    "xml" -> "text/xml"
-    "yml", "yaml" -> "text/yaml"
-    "py" -> "text/x-python"
-    "kt", "kts" -> "text/x-kotlin"
-    "sh" -> "text/x-sh"
-    else -> AttachmentStore.mimeOf(name)
+internal fun workDirMimeFor(name: String): String {
+    val ext = name.substringAfterLast(".", "").lowercase()
+    return when (ext) {
+        "md", "markdown" -> "text/markdown"
+        "html", "htm" -> "text/html"
+        "css" -> "text/css"
+        "js" -> "text/javascript"
+        "json" -> "application/json"
+        "csv" -> "text/csv"
+        "xml" -> "text/xml"
+        "yml", "yaml" -> "text/yaml"
+        "py" -> "text/x-python"
+        "kt" -> "text/x-kotlin"
+        "sh" -> "text/x-sh"
+        "java" -> "text/x-java-source"
+        "txt" -> "text/plain"
+        in KNOWN_TEXT_EXTS -> "application/octet-stream"
+        else -> android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+            ?: "application/octet-stream"
+    }
 }
 
 /**

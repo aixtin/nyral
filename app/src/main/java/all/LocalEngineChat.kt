@@ -163,9 +163,9 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
                     messages.put(JSONObject().put("role", "assistant").put("content",
                         PromptText.toolCallSummary(toolCalls.joinToString(", ") { it.first })))
                     for ((name, result) in execResults) {
-                        val clean = if (name == "pdf_page" || name == "image_view") result.substringBefore(" FRAME:data:image/jpeg;base64,")
-                        else if (name == "audio_read") result.substringBefore(" AUDIO:data:")
-                        else result
+                        // 媒体标记剥离认标记不认工具名(2026-12-25): 削藩后经 terminal 敲 image_view,
+                        // 工具名是 terminal, 按名剥会把整段 base64 回填进上下文还被 capOut 截坏
+                        val clean = stripMediaMarkers(result)
                         messages.put(JSONObject().put("role", "user").put("content",
                             PromptText.toolResultHeader(name) + capOut(wrapToolResult(name, clean))))
                     }
@@ -174,10 +174,9 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
                     for ((i, er) in execResults.withIndex()) {
                         // 按 toolCalls 序号取对应 id: 并行同名工具各自独立, 防回填重复 tool_call_id
                         val toolCallId = res.idAt(i) ?: "call_${er.first}_$toolCount"
-                        // video_frame 帧图剥离: tool 消息只回填文本摘要, 帧图由下方 user 消息注入(防 capOut 截断)
-                        val clean = if (er.first == "pdf_page" || er.first == "image_view") er.second.substringBefore(" FRAME:data:image/jpeg;base64,")
-                        else if (er.first == "audio_read") er.second.substringBefore(" AUDIO:data:")
-                        else er.second
+                        // 媒体标记剥离: tool 消息只回填文本摘要, 图/音频由下方 user 消息注入(防 capOut 截断);
+                        // 认标记不认工具名, terminal 转手的结果同样剥(2026-12-25)
+                        val clean = stripMediaMarkers(er.second)
                         messages.put(JSONObject().put("role", "tool")
                             .put("tool_call_id", toolCallId)
                             .put("content", capOut(wrapToolResult(er.first, clean))))
@@ -188,22 +187,27 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
                 val canSeeImage = cfg.hasCap(ApiConfig.CAP_IMAGE)
                 val canHearAudio = cfg.hasCap(ApiConfig.CAP_AUDIO)
                 for ((vName, vResult) in execResults) {
-                    if ((vName == "pdf_page" || vName == "image_view") && vResult.contains(" FRAME:data:image/jpeg;base64,")) {
+                    // 注入认标记不认工具名(2026-12-25): terminal 结果尾巴带 exit 行,
+                    // base64 只取标记后连续一段, 串联多条命令可带多张图, 上限 4 防一轮灌爆
+                    val frameB64s = FRAME_MARKER.findAll(vResult).map { it.groupValues[1] }.take(4).toList()
+                    if (frameB64s.isNotEmpty()) {
                         if (canSeeImage) {
-                            val b64 = vResult.substringAfter(" FRAME:data:image/jpeg;base64,").trim()
-                            val imgArr = JSONArray()
-                                .put(JSONObject().put("type", "image_url")
-                                    .put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$b64")))
-                                .put(JSONObject().put("type", "text").put("text", PromptText.IMAGE_FRAME_RECEIVED))
-                            messages.put(JSONObject().put("role", "user").put("content", imgArr))
+                            for (b64 in frameB64s) {
+                                val imgArr = JSONArray()
+                                    .put(JSONObject().put("type", "image_url")
+                                        .put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$b64")))
+                                    .put(JSONObject().put("type", "text").put("text", PromptText.IMAGE_FRAME_RECEIVED))
+                                messages.put(JSONObject().put("role", "user").put("content", imgArr))
+                            }
                         } else {
                             messages.put(JSONObject().put("role", "user").put("content",
-                                PromptText.imageUnsupported(vName, curModel)))
+                                PromptText.imageUnsupported(if (vName == "terminal") "image_view" else vName, curModel)))
                         }
-                    } else if (vName == "audio_read" && vResult.contains(" AUDIO:data:")) {
+                    }
+                    val audioUris = AUDIO_MARKER.findAll(vResult).map { it.groupValues[1] }.take(2).toList()
+                    for (dataUri in audioUris) {
                         if (canHearAudio) {
                             // data uri 形如 data:{mime};base64,{b64}, format 从 mime 归一化
-                            val dataUri = vResult.substringAfter(" AUDIO:data:").trim()
                             val mime = dataUri.substringBefore(";base64,").removePrefix("data:")
                             val b64 = dataUri.substringAfter(";base64,")
                             val norm: Pair<String, String> = when {
@@ -222,6 +226,7 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
                         } else {
                             messages.put(JSONObject().put("role", "user").put("content",
                                 PromptText.audioUnsupported(curModel)))
+                            break
                         }
                     }
                 }

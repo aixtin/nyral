@@ -538,10 +538,17 @@ object ToolExecutor {
             }
             "image_view" -> run {
                 val jo = try { JSONObject(arg.trim()) } catch (e: Exception) { null }
-                val rawName = (jo?.optString("name") ?: arg.trim()).removePrefix("att://")
-                if (rawName.isBlank()) return@run "错误: 缺少 name(附件图片文件名)"
-                val f = AttachmentStore.fileOf(context, rawName) ?: return@run "错误: 附件未落盘(图片统一落库后才可读取): $rawName"
-                val bytes = readAttBytes(f) ?: return@run "错误: 读取失败或文件过大(${fmtMb(f.length())})，超过 ${fmtMb(MAX_DOC_BYTES)} 上限: $rawName"
+                // name 也认 path/text: 终端位置传参和路径直觉写法别卡在参数名上
+                val rawName = (jo?.optString("name")?.takeIf { it.isNotBlank() }
+                    ?: jo?.optString("path")?.takeIf { it.isNotBlank() }
+                    ?: jo?.optString("text")?.takeIf { it.isNotBlank() }
+                    ?: arg.trim())
+                if (rawName.isBlank()) return@run "错误: 缺少 name(附件文件名或工作目录图片路径)"
+                // 来源解析在 ImageViewResolve: 附件库原路保留, 新增工作目录相对/绝对路径(守围栏),
+                // 她自己截图/下载/生成的图才能喂给自己看(2026-12-25)
+                val src = resolveImageSource(context, rawName)
+                if (src is ImageSource.Err) return@run src.msg
+                val bytes = (src as ImageSource.Ok).bytes
                 val bmp = try {
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                 } catch (e: Exception) { null } ?: return@run "错误: 图片解码失败(非图片或已损坏): $rawName"
