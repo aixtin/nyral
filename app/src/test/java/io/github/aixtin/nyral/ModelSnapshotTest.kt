@@ -55,6 +55,13 @@ class ModelSnapshotTest {
     }
 
     @Test
+    fun `视频直发只有小米MiMo厂商标记`() {
+        assertTrue(ModelSnapshot.fromProvider("mimo", provider(id = "mimo")).videoDirectVendor)
+        assertTrue(ModelSnapshot.fromProvider("custom_1", provider(model = "MiMo-VL")).videoDirectVendor)
+        assertFalse(main.videoDirectVendor)
+    }
+
+    @Test
     fun `选中的子模型优先于默认模型`() {
         val cfg = ModelSnapshot.fromProvider(
             "custom_1",

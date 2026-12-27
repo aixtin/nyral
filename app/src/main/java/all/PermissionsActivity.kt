@@ -59,8 +59,8 @@ class PermissionsActivity : Activity() {
         super.onCreate(savedInstanceState)
         Ui.statusBar(this)
 
-        val root = Ui.pageRoot(this)
-        root.addView(Ui.titleBar(this, getString(R.string.perm_01)))
+        val root = Ui.settingsPageRoot(this)
+        root.addView(Ui.settingsTitleBar(this, getString(R.string.perm_01)))
 
         listBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -113,7 +113,7 @@ class PermissionsActivity : Activity() {
         val manualCount = list.count { it.manual }
 
         // ===== 汇总卡 =====
-        box.addView(Ui.card(this).apply {
+        box.addView(Ui.settingsCard(this).apply {
             setPadding(dp(16), dp(16), dp(16), dp(16))
             addView(TextView(this@PermissionsActivity).apply {
                 text = if (total == 0) getString(R.string.perm_15)
@@ -155,7 +155,7 @@ class PermissionsActivity : Activity() {
                 append(PermCatalog.groupTitle(this@PermissionsActivity, g))
                 if (gt > 0) append(" · $gg/$gt")
             }))
-            box.addView(Ui.card(this).apply {
+            box.addView(Ui.settingsCard(this).apply {
                 group.forEachIndexed { i, item ->
                     addView(buildRow(item))
                 }

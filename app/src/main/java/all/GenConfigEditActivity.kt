@@ -42,8 +42,8 @@ class GenConfigEditActivity : Activity() {
         super.onCreate(savedInstanceState)
         Ui.statusBar(this)
         editingId = intent.getStringExtra("entry_id") ?: ""
-        val root = Ui.pageRoot(this)
-        root.addView(Ui.titleBar(this, if (editingId.isEmpty()) getString(R.string.gen_edit_add) else getString(R.string.gen_edit_edit)))
+        val root = Ui.settingsPageRoot(this)
+        root.addView(Ui.settingsTitleBar(this, if (editingId.isEmpty()) getString(R.string.gen_edit_add) else getString(R.string.gen_edit_edit)))
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -52,7 +52,7 @@ class GenConfigEditActivity : Activity() {
 
         // 粘贴示例
         content.addView(Ui.groupLabel(this, getString(R.string.gen_edit_paste_title)))
-        content.addView(Ui.card(this).apply {
+        content.addView(Ui.settingsCard(this).apply {
             addView(EditText(this@GenConfigEditActivity).apply {
                 etExample = this
                 hint = getString(R.string.gen_edit_example_hint)
@@ -73,7 +73,7 @@ class GenConfigEditActivity : Activity() {
 
         // 配置字段
         content.addView(Ui.groupLabel(this, getString(R.string.gen_edit_proto_title)))
-        content.addView(Ui.card(this).apply {
+        content.addView(Ui.settingsCard(this).apply {
             val col = LinearLayout(this@GenConfigEditActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(12), dp(10), dp(12), dp(10))
@@ -121,7 +121,7 @@ class GenConfigEditActivity : Activity() {
 
         // Key
         content.addView(Ui.groupLabel(this, "API Key"))
-        content.addView(Ui.card(this).apply {
+        content.addView(Ui.settingsCard(this).apply {
             addView(EditText(this@GenConfigEditActivity).apply {
                 etKey = this
                 hint = getString(R.string.gen_key_hint)
@@ -136,7 +136,7 @@ class GenConfigEditActivity : Activity() {
 
         // 开关行: 启用 / 设为默认(卡片化 + 主题化开关)
         content.addView(Ui.groupLabel(this, getString(R.string.gen_options)))
-        content.addView(Ui.card(this).apply {
+        content.addView(Ui.settingsCard(this).apply {
             fun rowOf(label: String, bind: (SwitchView) -> Unit): View {
                 val row = LinearLayout(this@GenConfigEditActivity).apply {
                     orientation = LinearLayout.HORIZONTAL

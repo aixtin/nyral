@@ -86,9 +86,10 @@ internal class DrawerDragController(private val act: MainActivity) {
         startP = act.drawerP
         startOpen = act.drawerOpen
         mode = when {
-            // Token 面板 / 浏览器占用时抽屉手势整体休眠, 避免多层抢手势
+            // Token 面板 / 浏览器全屏层占用时左抽屉手势休眠, 避免多层抢手势;
+            // 胶囊态不挡: 使用者翻历史时左抽屉照常可用
             act.tokenMask.visibility == View.VISIBLE -> MODE_NONE
-            act.browserPage.open -> MODE_NONE
+            act.browserPage.open && !act.browserPage.capsuled -> MODE_NONE
             act.drawerOpen -> MODE_CLOSE
             downX <= act.dp(EDGE_DP) -> MODE_OPEN
             else -> MODE_NONE

@@ -54,7 +54,7 @@ internal fun BrowserPage.createWeb(): WebView {
             override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
                 super.onPageStarted(view, url, favicon)
                 // 实时回显当前访问地址(欢迎页/本地页不刷)
-                if (url != null && !url.startsWith("file:///android_asset/home.html")) refreshDrawerUrl(url)
+                if (url != null && !url.startsWith("file:///android_asset/home.html")) refreshAddressBar(url)
             }
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
@@ -76,7 +76,10 @@ internal fun BrowserPage.createWeb(): WebView {
                 loadDoneLatch?.countDown(); loadDoneLatch = null
                 tryAutoSaveCookie(url)
                 injectScanner()
-                refreshDrawerUrl(url)
+                // WebMCP/WebGPU 探针跟扫描同批注入: 探到页面工具 scan 时列给她, 探不到静默
+                webProbeJson = ""
+                injectWebProbe()
+                refreshAddressBar(url)
             }
         }
         webChromeClient = object : WebChromeClient() {
@@ -102,9 +105,12 @@ internal fun BrowserPage.createWeb(): WebView {
             }
 
     }
-    // 插到 root 最底层, highlight/takeover/汉堡等浮层仍在其上方(若 root 尚未构建则为空操作)
+    // 插到 root 最底层(顶栏/橙框/状态行在其上方), 顶栏高度之下起排,
+    // 页面首行不被顶栏盖住; 高亮层同偏移(见 initRootUi)
     runCatching {
-        root.addView(w, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        root.addView(w, 0, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ).apply { topMargin = act.dp(BROWSER_TOOLBAR_DP) })
     }
     return w
 }

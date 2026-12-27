@@ -33,16 +33,9 @@ internal fun LocalEngine.buildRouteMessages(context: Context, cfg: ModelSnapshot
     val uname = UserConfig.userName()
     val uhobby = UserConfig.userHobby()
     val userBlock = PromptText.userBlock(uname, uhobby)
-    // video_frame 工具已整体切除(2026-11-29), 视觉多帧规则改为通用视频描述规则。
-    // 按需注入(2026-11-30): 仅当本轮确有直发视频(模型具 CAP_VIDEO 且未禁直发)才注入;
-    // 存量视频只发索引卡、不吃视频的模型更用不上, 常驻四行只添提示词负担与思考诱因
-    val hasDirectVideo = attachments.any { it.mime.startsWith("video/") && !it.stored } &&
-        cfg.hasCap(ApiConfig.CAP_VIDEO) &&
-        videoDirectDisabledKey != cfg.combo
-    val visionBlock = if (!hasDirectVideo) "" else PromptText.VISION_RULE
     messages.put(JSONObject().put("role", "system").put("content",
         // 语言块常开紧跟人设(2026-12-20): 越靠前越不容易被后面大段中文规矩带跑; 界面语言只作冷启动兜底
-        personaBlock + PromptText.languageBlock(PromptText.uiLocaleTag(context)) + PromptText.NOTEBOOK + userBlock +
+        personaBlock + PromptText.languageBlock(PromptText.uiLocaleTag(context)) + PromptText.WORKS_SHELF + userBlock +
         // 工具发现入口(2026-12-14): 内置工具已全量进函数清单(含完整描述), 索引行删除;
         // 本提示仅对未下发的 MCP 工具生效: 先 tool_detail(name) 激活。
         PromptText.MODEL_STAMP_RULE +
@@ -57,7 +50,7 @@ internal fun LocalEngine.buildRouteMessages(context: Context, cfg: ModelSnapshot
         (if (memInject.isNullOrBlank()) "" else memInject + "\n") +
         (if (patHint.isNullOrBlank()) "" else patHint + "\n") +
         (if (interruptHint.isNullOrBlank()) "" else "\n" + interruptHint + "\n") +
-        fmtRules + PromptText.DEFAULT_RULES_SCOPE + PromptText.FORMAT + PromptText.ACTION + PromptText.AFTER_TOOLS + visionBlock))
+        fmtRules + PromptText.DEFAULT_RULES_SCOPE + PromptText.FORMAT + PromptText.ACTION + PromptText.AFTER_TOOLS))
     if (attachments.isEmpty()) {
         messages.put(JSONObject().put("role", "user").put("content", history))
     } else {
@@ -116,35 +109,50 @@ internal fun LocalEngine.buildRouteMessages(context: Context, cfg: ModelSnapshot
                     }
                 }
                 a.mime.startsWith("video/") -> {
-                    if (a.stored) {
-                        // 视频统一落私有附件库(2026-10-18): 不发 base64, 只放索引卡, AI 按需 file_export 导出
-                        val meta = try { AttachmentStore.metaOf(context, a.name)?.let { JSONObject(it) } } catch (e: Exception) { null }
-                        val durS = meta?.optLong("durationSec", 0L) ?: 0L
-                        val sizeB = meta?.optLong("size", 0L) ?: 0L
-                        val sizeStr = if (sizeB >= 1024 * 1024) String.format(java.util.Locale.US, "%.1fMB", sizeB / 1024.0 / 1024.0)
-                            else if (sizeB >= 1024) String.format(java.util.Locale.US, "%.1fKB", sizeB / 1024.0)
-                            else "${sizeB}B"
-                        val disp = meta?.optString("name")?.takeIf { it.isNotBlank() } ?: a.name
+                    // 发送时按当前模型重新判定直发(2026-12-27): 附件选入时若不是 MiMo 只落了库,
+                    // 使用者切到 MiMo 再发, 这里从附件库读回字节直发, 不再被选文件那一刻的模型卡死
+                    val meta = try { AttachmentStore.metaOf(context, a.name)?.let { JSONObject(it) } } catch (e: Exception) { null }
+                    val durS = meta?.optLong("durationSec", 0L) ?: 0L
+                    val sizeB = (meta?.optLong("size", 0L) ?: 0L).takeIf { it > 0 }
+                        ?: (AttachmentStore.fileOf(context, a.name)?.length() ?: 0L)
+                    val sizeStr = if (sizeB >= 1024 * 1024) String.format(java.util.Locale.US, "%.1fMB", sizeB / 1024.0 / 1024.0)
+                        else if (sizeB >= 1024) String.format(java.util.Locale.US, "%.1fKB", sizeB / 1024.0)
+                        else "${sizeB}B"
+                    val disp = meta?.optString("name")?.takeIf { it.isNotBlank() } ?: a.name
+                    val canVideo = cfg.videoDirectVendor
+                    val directOff = videoDirectDisabledKey == cfg.combo
+                    val within = sizeB in 1..(35L * 1024 * 1024) && durS <= 300L
+                    val directB64: String? = when {
+                        !canVideo || directOff -> null
+                        !a.stored && a.base64.isNotBlank() -> a.base64
+                        a.stored && within -> try {
+                            AttachmentStore.fileOf(context, a.name)?.readBytes()
+                                ?.takeIf { it.size in 1..(35 * 1024 * 1024) }
+                                ?.let { android.util.Base64.encodeToString(it, android.util.Base64.NO_WRAP) }
+                        } catch (e: Exception) { null }
+                        else -> null
+                    }
+                    if (directB64 != null) {
+                        // 先放文字索引, 万一服务端拒绝直发(400)降级后这行仍在, 可指引 file_export 导出;
+                        // 后续工具轮次 stripVideoParts 剥离 video_url 并改写本卡(DIRECT_VIDEO_MARK 标记)
                         parts.put(JSONObject().put("type", "text")
-                            .put("text", "[视频附件 $disp | ${a.mime} | $sizeStr | 时长约${durS}s | 已落私有附件库 att://${a.name} | 视频字节未发送, 需处理时调 file_export(name=\"att://${a.name}\") 导出到公共工作目录]"))
+                            .put("text", "[视频附件 $disp | ${a.mime} | $sizeStr | 时长约${durS}s | 已落私有附件库 att://${a.name} | $DIRECT_VIDEO_MARK, 描述视频直接基于你看到的画面即可, 禁止多余工具调用(仅当使用者明确要求特定时间点特写画面时才调 file_export(name=\"att://${a.name}\") 导出]"))
+                        // 官方限制: base64 后 ≤50MB(原始 ≤35MB 留余量), 容器仅 MP4/MOV/AVI/WMV;
+                        // 3gpp 容器按 mp4 标发(服务端按容器嗅探, 拒了走 400 降级); 长视频降 fps 控 token
+                        val dmime = if (a.mime == "video/3gpp") "video/mp4" else a.mime
+                        val vurl = JSONObject().put("url", "data:$dmime;base64,$directB64")
+                        parts.put(JSONObject().put("type", "video_url")
+                            .put("video_url", vurl)
+                            .put("fps", if (durS > 60L) 1 else 2)
+                            .put("media_resolution", "default"))
                     } else {
-                        // 先放文字索引, 万一服务端拒绝直发(400)降级后这行仍在, 可指引 file_export 导出
-                        val canVideo = cfg.hasCap(ApiConfig.CAP_VIDEO)
-                        val directOff = videoDirectDisabledKey == cfg.combo
-                        if (!canVideo || directOff) {
-                            parts.put(JSONObject().put("type", "text")
-                                .put("text", "[视频附件 ${a.name} | 已落私有附件库 att://${a.name} | 视频字节未直发, 需处理时调 file_export(name=\"att://${a.name}\") 导出]"))
-                        } else {
-                            // 后续工具轮次 stripVideoParts 剥离 video_url 并改写本卡为 file_export 指引(DIRECT_VIDEO_MARK 标记)
-                            parts.put(JSONObject().put("type", "text")
-                                .put("text", "[视频附件 ${a.name} | 已落私有附件库 att://${a.name} | $DIRECT_VIDEO_MARK, 描述视频直接基于你看到的画面即可, 禁止多余工具调用(仅当使用者明确要求特定时间点特写画面时才调 file_export(name=\"att://${a.name}\") 导出]"))
-                            // 官方限制: base64 后 ≤50MB(原始约 ≤37MB), 支持 MP4/MOV/AVI/WMV
-                            val vurl = JSONObject().put("url", "data:${a.mime};base64,${a.base64}")
-                            parts.put(JSONObject().put("type", "video_url")
-                                .put("video_url", vurl)
-                                .put("fps", 2)
-                                .put("media_resolution", "default"))
+                        val why = when {
+                            !canVideo -> "当前模型不是小米 MiMo, 视频未直发你看不到画面, 请如实告知使用者换 MiMo 模型才能直接看视频, 不要假装看过"
+                            directOff -> "视频直发刚被服务端拒绝, 本轮未直发你看不到画面, 不要假装看过"
+                            else -> "视频超过直发上限(35MB/5分钟), 未直发你看不到画面, 请如实告知使用者, 不要假装看过"
                         }
+                        parts.put(JSONObject().put("type", "text")
+                            .put("text", "[视频附件 $disp | ${a.mime} | $sizeStr | 时长约${durS}s | 已落私有附件库 att://${a.name} | $why; 需处理时调 file_export(name=\"att://${a.name}\") 导出到公共工作目录]"))
                     }
                 }
                 else -> {

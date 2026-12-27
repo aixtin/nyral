@@ -33,13 +33,37 @@ object WorkDir {
     /** AI 自己的日记本: 提示词常开块只给目录, 写法不规定 */
     const val SUB_DIR_DIARY = "diary"
 
-    /** 子目录相对路径: "" -> Download/Nyral_work; "下载" -> Download/Nyral_work/下载 */
-    fun relPath(subDir: String = ""): String =
-        if (subDir.isBlank()) RELATIVE else "$RELATIVE/${subDir.trim('/')}"
+    /**
+     * 子目录围栏(2026-12-27): 放开工作目录内任意子目录(diary/works/下载/日志/主日志…),
+     * 但只认相对路径——穿越(..)、绝对路径、反斜杠、空段、隐藏段(.开头)、过深过长一律拒绝。
+     * 返回归一后的相对子目录(""=根), 不合法返回 null。为什么围栏下沉到 WorkDir:
+     * 工具层 parseSubDir 与各公开入口共用同一把尺, 别的调用方拼错路径也出不了工作目录。
+     */
+    fun normalizeSubDir(raw: String): String? {
+        val v = raw.trim().trim('/')
+        if (v.isEmpty()) return ""
+        if (v.length > 120 || v.contains('\\') || v.contains(':')) return null
+        if (v.any { it.code < 0x20 || it.code == 0x7f }) return null
+        val segs = v.split('/')
+        if (segs.size > 4) return null
+        for (seg in segs) {
+            if (seg.isEmpty() || seg.length > 60) return null
+            if (seg == "." || seg == ".." || seg.startsWith(".")) return null
+            if (seg != seg.trim()) return null
+        }
+        return segs.joinToString("/")
+    }
+
+    /** 子目录相对路径: "" -> Download/Nyral_work; "下载" -> Download/Nyral_work/下载。不合法子目录退回根(入口已先行拦截) */
+    fun relPath(subDir: String = ""): String {
+        val sub = normalizeSubDir(subDir) ?: return RELATIVE
+        return if (sub.isEmpty()) RELATIVE else "$RELATIVE/$sub"
+    }
 
     /** 子目录显示路径: "" -> /storage/emulated/0/Download/Nyral_work/ ; "下载" -> .../下载/ */
     fun displaySubPath(subDir: String = ""): String =
-        if (subDir.isBlank()) displayPath else "/storage/emulated/0/${relPath(subDir)}/"
+        if (normalizeSubDir(subDir).isNullOrEmpty()) displayPath
+        else "/storage/emulated/0/${relPath(subDir)}/"
 
     /**
      * 是否有"所有文件访问"授权。作用域存储下无此授权时:
@@ -83,32 +107,35 @@ object WorkDir {
 
     // ---- 公开 API 薄壳: 实现在 WorkDirQuery / WorkDirWrite / WorkDirExport ----
     /** 列工作目录文件: 名称 | 大小 | 修改时间 */
-    fun list(context: Context, subDir: String = ""): String = workDirList(context, subDir)
+    fun list(context: Context, subDir: String = ""): String =
+        normalizeSubDir(subDir)?.let { workDirList(context, it) } ?: "(子目录不合法: 只认工作目录内的相对子目录)"
 
     /** 枚举工作目录全部文件(名称+大小), 供 grep/stats 等批量工具复用 */
-    fun entries(context: Context, subDir: String = ""): List<Entry> = workDirEntries(context, subDir)
+    fun entries(context: Context, subDir: String = ""): List<Entry> =
+        normalizeSubDir(subDir)?.let { workDirEntries(context, it) } ?: emptyList()
 
     /** 文件名规范化: 去 MediaStore 冲突尾巴/纠正重复文本后缀 */
     fun normalizeName(raw: String): String = workDirNormalizeName(raw)
 
     /** 写文件(同名覆盖, 可指定子目录): 返回 true 成功 */
     fun write(context: Context, name: String, bytes: ByteArray, subDir: String = ""): Boolean =
-        workDirWrite(context, name, bytes, subDir)
+        normalizeSubDir(subDir)?.let { workDirWrite(context, name, bytes, it) } ?: false
 
     /** 写文件并返回真实落盘名; 失败返回 null */
     fun writeNamed(context: Context, name: String, bytes: ByteArray, subDir: String = ""): String? =
-        workDirWriteNamed(context, name, bytes, subDir)
+        normalizeSubDir(subDir)?.let { workDirWriteNamed(context, name, bytes, it) }
 
     /** 回读某个文件在 MediaStore 里的真实 DISPLAY_NAME */
     fun actualName(context: Context, name: String, subDir: String = ""): String? =
-        workDirActualName(context, name, subDir)
+        normalizeSubDir(subDir)?.let { workDirActualName(context, name, it) }
 
     /** 产物导出: 图片写 Pictures/Nyral, 其余写 Download/Nyral; 返回展示路径 */
     fun export(context: Context, name: String, bytes: ByteArray): String? =
         workDirExport(context, name, bytes)
 
     /** 读文件内容; 不存在返回 null */
-    fun read(context: Context, name: String, subDir: String = ""): ByteArray? = workDirRead(context, name, subDir)
+    fun read(context: Context, name: String, subDir: String = ""): ByteArray? =
+        normalizeSubDir(subDir)?.let { workDirRead(context, name, it) }
 
     /** 是否存在 */
     fun exists(context: Context, name: String): Boolean = workDirExists(context, name)

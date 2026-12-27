@@ -68,12 +68,14 @@ internal fun apiConfigModelHasCap(id: String, model: String, cap: String): Boole
 internal fun apiConfigGuessModelCaps(model: String): Set<String> {
     val m = model.lowercase()
     return when {
-        m.contains("mimo") || m.contains("omni") ->
+        m.contains("mimo") ->
             setOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_IMAGE, ApiConfig.CAP_VIDEO, ApiConfig.CAP_AUDIO, ApiConfig.CAP_TOOL)
+        m.contains("omni") ->
+            setOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_IMAGE, ApiConfig.CAP_AUDIO, ApiConfig.CAP_TOOL)
         m.contains("cogview") || m.contains("glm-image") ->
             setOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_IMAGE, ApiConfig.CAP_TOOL)
         m.contains("vision") || m.contains("-vl") || m.contains("_vl") ->
-            setOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_IMAGE, ApiConfig.CAP_VIDEO, ApiConfig.CAP_TOOL)
+            setOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_IMAGE, ApiConfig.CAP_TOOL)
         m.contains("audio") || m.contains("voice") || m.contains("speech") ->
             setOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_AUDIO, ApiConfig.CAP_TOOL)
         m.contains("deepseek") && m.contains("flash") ->

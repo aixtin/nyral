@@ -75,7 +75,7 @@ object GenTools {
             SecurityConfig.audit(context, "gen_image", "provider=${entry.displayName} prompt=${prompt.take(40)} size=$size n=$n", "ai", "bubble")
             val used = GenConfig.monthUsed(context)
             val max = GenConfig.quotaMax(context)
-            val links = fns.joinToString("\n") { "[产物:AI生成图片.png](att://$it)" }
+            val links = fns.joinToString("\n") { "```nyral-web works/$it\n```" }
             "生图成功(${fns.size} 张, 共 ${totalKb}KB, ${entry.displayName}, 本月已用 $used/$max 张)。请立即在回复正文中逐行原样输出下面每行向使用者展示图片卡片:\n$links\n若使用者想要更多图或调整画面, 可直接再次调用。"
         } catch (e: Exception) {
             Diag.e(TAG, "genImage fail", e)
@@ -259,7 +259,8 @@ object GenTools {
         return cur?.toString() ?: ""
     }
 
-    /** 生图产物落盘: 原样直存上限 4MB(高清图不再被 512KB 卡死), 超限则 Bitmap 转 JPEG 逐级降质量压缩兜底。返回产物名或 null */
+    /** 生图落盘 works/(2026-12-27 统一暗号通道, 不再走产物登记):
+     *  原样直存上限 4MB, 超限 Bitmap 转 JPEG 逐级降质量。返回文件名或 null */
     private fun persistGenImage(context: Context, bytes: ByteArray): String? {
         val ext = when {
             bytes.size > 3 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte() -> "jpg"
@@ -268,8 +269,9 @@ object GenTools {
             else -> "png"
         }
         val name = "gen_image_${System.currentTimeMillis()}.$ext"
-        val direct = ArtifactStore.saveBytes(context, name, bytes, GEN_IMAGE_MAX)
-        if (!direct.startsWith("错误:")) return direct
+        if (bytes.size <= GEN_IMAGE_MAX) {
+            WorkDir.writeNamed(context, name, bytes, "works")?.let { return it }
+        }
         try {
             val bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
             for (quality in intArrayOf(90, 80, 70, 60)) {
@@ -277,8 +279,8 @@ object GenTools {
                 bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, quality, bos)
                 val out = bos.toByteArray()
                 if (out.size <= GEN_IMAGE_MAX) {
-                    val fn = ArtifactStore.saveBytes(context, name.replace(".png", "_q$quality.jpg"), out, GEN_IMAGE_MAX)
-                    if (!fn.startsWith("错误:")) return fn
+                    WorkDir.writeNamed(context, name.replace(".png", "_q$quality.jpg"), out, "works")
+                        ?.let { return it }
                 }
             }
         } catch (e: Exception) {

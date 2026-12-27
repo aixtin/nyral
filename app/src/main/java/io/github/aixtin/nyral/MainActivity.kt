@@ -66,7 +66,15 @@ class MainActivity : Activity() {
         internal const val KEY_RENDER_MD = 0x4E594D44  // "NYMD"
         /** 历史原文 token 预算(估算 字符数/3), 从最新往回累加, 同时受 KEEP 条数限制 */
         internal const val DEFAULT_KEEP_TOKENS = 6000
+        // 系统深浅切换重建时跨实例保草稿/滚动(2026-12-27 跟随系统)
+        internal var pendingDraft: String? = null
+        internal var pendingDraftSel: Int = 0
+        internal var pendingScroll: android.os.Parcelable? = null
     }
+    /** 本实例实际应用的主题 id, 系统深浅切换时比对是否要重建 */
+    internal var appliedThemeId: Int = -1
+    /** 流式中切深浅先记账, 忙完再重建, 不掐回复 */
+    internal var pendingThemeRecreate: Boolean = false
 
     internal val TAG = "Nyral"
     /** 流式会话状态机(2026-10-03 MainActivity 拆分试点): 代际/阶段/跟随/流式行/表情掩码/AI忙 集中管理 */
@@ -112,6 +120,8 @@ class MainActivity : Activity() {
                     // 标题: 显式设置字号倍率+加粗, 避免默认倍率缺失导致标题不放大
                     builder.headingTextSizeMultipliers(floatArrayOf(1.5f, 1.35f, 1.2f, 1.1f, 1.05f, 1.0f))
                     builder.headingTypeface(android.graphics.Typeface.DEFAULT_BOLD)
+                    // 段间距拉开(2026-12-28 观感): 段与段之间 10dp
+                    builder.blockMargin((10f * resources.displayMetrics.density).toInt())
                 }
                 override fun configureSpansFactory(builder: MarkwonSpansFactory.Builder) {
                     // 代码块圆角背景 + 选中时淡化背景让系统高亮可见 (替换 markwon 默认直角整行背景)
@@ -213,8 +223,6 @@ class MainActivity : Activity() {
     private var backCallback: OnBackInvokedCallback? = null
     // 独立固定全屏背景层: 壁纸/渐变背景挂此层(不随键盘压缩上移), root 为透明壳
     internal lateinit var bgLayer: FrameLayout
-    /** 动态噪声渐变层: 挂在 bgLayer 内, 预设渐变/纯色底上叠加低强度流动噪声(自定义壁纸不叠加) */
-    internal var noiseOverlay: NoiseGradientView? = null
     internal lateinit var bodyWrap: LinearLayout
     // 层级: bodyWrap = 消息区(chatArea)+输入框整体(dockContent)+表情抽屉(占位, 展开顶起输入框)
     /** 输入框整体(attachPreviewWrap+inputBar), 基础层, 只被键盘 insets 顶起/回落 */
@@ -318,7 +326,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
      *  残留为 true; 回前台点输入框键盘瞬时弹出(无动画逐帧), insets 监听又被残留标记挡住
      *  不压缩 bodyWrap -> 消息不跟着上移、被键盘挡住。回前台主动对账自愈。 */
     internal var imeReconcile: (() -> Unit)? = null
-    // 消息区独立 FrameLayout: browserBar 悬浮 overlay 不占位, 聊天区高度恒定防气泡抖动
+    // 消息区独立 FrameLayout: 浮层 overlay 不占位, 聊天区高度恒定防气泡抖动
     internal lateinit var chatArea: FrameLayout
     /** 浮层容器(10-30 第二批): 消息区 + 悬浮输入栏同层叠放 */
     internal lateinit var overlayHost: FrameLayout
@@ -338,10 +346,9 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     lateinit var inputBar: LinearLayout
     // D5-4: 底栏纵向化后的内层输入行(按钮垂直对齐的基准)
     lateinit var inputRowBar: LinearLayout
-    // 浏览器入口(2026-10-30): 面板/接管两个胶囊挂在输入框上方状态带右侧, 常态隐藏, 浏览器打开才露出
-    lateinit var browserBarSeg: LinearLayout
-    internal lateinit var browserBarTakeover: TextView
-    internal lateinit var browserBarPanel: TextView
+    // 前台浏览器胶囊(2026-12-27 新做, 见 BrowserCapsule): 应用内悬浮层, 非系统悬浮窗
+    internal var browserCapsule: LinearLayout? = null
+    internal var browserCapsuleLabel: TextView? = null
     lateinit var input: EditText
     internal lateinit var actionWrap: FrameLayout
     /** 输入行左侧 + 白圆钮: 打开附件/门禁/思考强度/模型抽屉 */
@@ -410,11 +417,8 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal var drawerOpen = false
     internal var imeShown = false  // 键盘弹起状态(提升为成员, 供抽屉联动冻结判断)
     // 抽屉联动: 主界面下沉进度(0=全尺寸 1=完全下沉), 由跟手/动画统一驱动
-    internal var mainSinkP = 0f
     /** 左抽屉进度: 0=贴合 1=全让位。唯一状态量, 只由 DrawerMotion / DrawerDragController 写 */
     internal var drawerP = 0f
-    internal var hamburgerSinkBase = 0f
-    internal var hamburgerSinkAnimator: android.animation.ValueAnimator? = null
     // 顶栏/底栏对侧圆角背景(常驻内侧两角圆角, 抽屉联动时外侧两角随进度圆角化)
     lateinit var titleBarBg: GradientDrawable
     /** 状态带胶囊背景: 跟随标题栏透明(外观设置滑条 alpha) */
@@ -462,8 +466,6 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
 
     /** 浏览器是否处于打开状态(供扩展文件判断浏览器控制条显隐) */
     internal fun browserOpen(): Boolean = browserPageReady() && browserPage.open
-    /** 浏览器页右侧跟手滑入控制器(镜像抽屉): 右缘左滑整页推入, 左缘右滑/✕/返回键推回 */
-    internal lateinit var browserSlide: BrowserSlideController
     internal var summary: String? = null
     internal lateinit var db: MemoryDb
     // AI 忙标记已抽离至 ChatSessionState
@@ -484,22 +486,6 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     /** Token 面板展开时覆盖全屏的透明点击遮罩: 点空白处收起面板 */
     internal lateinit var tokenMask: View
     lateinit var titleBar: LinearLayout
-    /** 浏览器字幕条(2026-12-05): 浏览器打开时在窗口底缘与状态带之间独立显示 AI 最新输出 */
-    internal var browserCaption: LinearLayout? = null
-    internal var captionText: TextView? = null
-    internal var captionDot: View? = null
-    internal var captionArrow: TextView? = null
-    internal var captionMask: View? = null
-    internal var captionPanel: LinearLayout? = null
-    internal var captionPanelText: TextView? = null
-    /** 字幕正文缓冲: 只保留尾部, 字幕条与展开浮层共用 */
-    internal val captionBuf = StringBuilder()
-    /** 字幕激活态(浏览器打开); 非激活时流式增量不入缓冲 */
-    internal var captionActive = false
-    /** 状态带左侧"现在在干什么"短句(浏览器模式) */
-    internal var browserActionText: TextView? = null
-    /** 状态带弹性占位: 浏览器模式下让位给动作短句 */
-    internal var statusSpacer: View? = null
     // 状态带(10-30 主页改造): 标题栏下常显"模型 · 上下文", 免开 ∑ 面板才知当前用量
     internal lateinit var statusModel: TextView
     internal lateinit var statusCtx: TextView
@@ -512,8 +498,6 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     internal var titleAvatarFace: TextView? = null
     internal lateinit var drawerTitleText: TextView
     internal lateinit var drawerNoteText: TextView
-    /** 汉堡页知识库入口按钮(2026-10-19): 默认隐藏, 外观快捷开关开启知识库后 openDrawer 显示 */
-    internal var kbEntryBtn: View? = null
     internal lateinit var tokenPanelCtx: TextView
     internal lateinit var tokenPanelSess: TextView
     // 抽屉头部右上角搜索迷你框: 初始仅图标, 点击向左展开成可输入态
@@ -578,10 +562,9 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         setupRootLayout()
         setupChatList()
         setupBodyAndInputArea()
-        setupBrowserBar()
         setupAttachPanelAndSideDrawer()
         setupBrowserLayerAndCallbacks()
-        setupTokenAndHamburgerPanels()
+        setupTokenPanel()
         setupSystemGestures()
         setupKeyboardInsets()
         // 2026-10-30 修复: DebugServer.init 全工程无调用点, 导致 debug 构建下调试服务始终无法启动
@@ -591,10 +574,15 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     }
 
 
-    internal var hamburgerExclusionActive = false
 
     override fun onResume() {
         super.onResume()
+        // 流式中记账的深浅切换: 回前台且空闲了就补重建
+        if (pendingThemeRecreate && !session.aiBusy) {
+            pendingThemeRecreate = false
+            recreateForTheme()
+            return
+        }
         // 前台注册自愈(2026-12-25): Activity 重建时旧实例 onDestroy 可能晚于新实例注册,
         // 把 activity 清成 null, 门禁误判后台走通知、抽屉不弹; 回前台重注册兜底
         SecurityUi.register(this)
@@ -757,11 +745,8 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
      */
     @Suppress("ReturnCount") // 面板/弹窗/浏览器/退出确认 逐级判断, 早退即优先级
     private fun handleBackPress(): Boolean {
-        if (browserPage.hamburgerOpen) {
-            browserPage.collapseHamburger()
-            return true
-        }
-        if (browserPage.open) {
+        // 胶囊态浏览器在屏外挂着: 返回键归聊天(退出确认), 不许隔空关掉胶囊里的页
+        if (browserPage.open && !browserPage.capsuled) {
             if (!browserPage.goBack()) browserPage.close()
             return true
         }
@@ -876,11 +861,22 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     // 下一条消息就永远停在"正在连接中…"。宽高变化自己处理, 请求不断。
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
-        // 聊天区/输入栏是 match_parent 自己会跟; 需要手动重算的是按像素定位的浮层
-        if (::browserPage.isInitialized) {
-            browserPage.relayoutForRotation()
-            if (browserPage.open) adjustBrowserWindow()
+        // 跟随系统深浅(2026-12-27): uiMode 已进 configChanges, 不走默认重建。
+        // 解析出的主题变了才动: 流式中先记账(回调指向旧实例, 重建会断回复),
+        // 空闲时保草稿+滚动位置重建, 聊天状态从 DB 恢复不丢。
+        if (ThemeManager.followSystem(this)) {
+            val t = ThemeManager.current(this)
+            if (t.id != appliedThemeId) {
+                if (session.aiBusy) {
+                    pendingThemeRecreate = true
+                } else {
+                    recreateForTheme()
+                    return
+                }
+            }
         }
+        // 聊天区/输入栏是 match_parent 自己会跟; 需要手动重算的是按像素定位的浮层
+        // 浏览器全屏层是 match_parent 自跟随, 胶囊/关闭态由根容器布局监听重贴屏外
         updateJumpFab()
         // 旋转后逐帧补底(2026-12-12 使用者复现: 输出/思考中旋转再转回, 之后不再自动滚)。
         // 旋转不重建 Activity, 视口宽高与 IME 全变了, 但思考静默期没有打字机 tick,
@@ -895,6 +891,18 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
         // 等一帧布局后按新宽度整表重建(Markdown 换行/表格/代码块才会跟着重排)。
         if (::chatRec.isInitialized) chatRec.post { applyChatLayoutIfChanged() }
         rotationFollowBottom()
+    }
+
+    /** 深浅切换重建: 先存草稿/光标/滚动, recreate 后 finishCreate 恢复 */
+    internal fun recreateForTheme() {
+        if (::input.isInitialized) {
+            pendingDraft = input.text?.toString()
+            pendingDraftSel = input.selectionStart.coerceAtLeast(0)
+        }
+        if (::chatRec.isInitialized) {
+            pendingScroll = chatRec.layoutManager?.onSaveInstanceState()
+        }
+        recreate()
     }
 
     override fun onDestroy() {

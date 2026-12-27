@@ -42,7 +42,6 @@ private val PAYLOAD_CFGS: Map<String, PayloadCfg> = mapOf(
     "js_run" to PayloadCfg(mapOf("code" to "code"), bare = true, trailingKeys = setOf("timeout_ms", "timeoutMs")),
     "workdir" to PayloadCfg(mapOf("content" to "content"), bare = true, action = "write", bareNameKey = "name"),
     "file" to PayloadCfg(mapOf("content" to "content"), bare = false, action = "write"),
-    "artifact" to PayloadCfg(mapOf("content" to "content"), bare = false),
     "gen_image" to PayloadCfg(
         mapOf("prompt" to "prompt"), bare = true,
         trailingKeys = setOf("size", "n", "style", "model", "provider"),
@@ -59,7 +58,6 @@ internal fun termBuiltinKeys(tool: String): Set<String> = when (tool) {
     "js_run" -> setOf("timeout_ms", "timeoutMs")
     "workdir" -> setOf("action", "name", "subdir")
     "file" -> setOf("action", "conn", "path", "append")
-    "artifact" -> setOf("name", "kind", "path", "data")
     "gen_image" -> setOf("size", "n", "style", "model", "provider", "negative", "seed", "quality", "format", "count")
     "ask_user" -> setOf("options", "allow_custom")
     else -> emptySet()

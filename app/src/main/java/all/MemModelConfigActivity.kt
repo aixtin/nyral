@@ -60,10 +60,10 @@ class MemModelConfigActivity : Activity() {
         enabled = cfg.enabled
         selectedAuthType = ModelSnapshot.normalizeAuthType(cfg.authType)
 
-        val root = Ui.pageRoot(this)
+        val root = Ui.settingsPageRoot(this)
 
         // ---- 自绘标题栏 + 右上角getString(R.string.mmcfg_02) ----
-        root.addView(Ui.titleBar(this, getString(R.string.mmcfg_01), right = { bar ->
+        root.addView(Ui.settingsTitleBar(this, getString(R.string.mmcfg_01), right = { bar ->
             bar.addView(TextView(this).apply {
                 text = getString(R.string.mmcfg_02)
                 textSize = 15f
@@ -78,7 +78,7 @@ class MemModelConfigActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), dp(16))
         }
-        val card = Ui.card(this).apply {
+        val card = Ui.settingsCard(this).apply {
             setPadding(dp(16), dp(8), dp(16), dp(16))
         }
 
@@ -166,7 +166,7 @@ class MemModelConfigActivity : Activity() {
         content.addView(card)
 
         // ---- 语义模型文件(热更)状态卡 ----
-        val cardModelFile = Ui.card(this).apply { setPadding(dp(16), dp(8), dp(16), dp(16)) }
+        val cardModelFile = Ui.settingsCard(this).apply { setPadding(dp(16), dp(8), dp(16), dp(16)) }
         cardModelFile.addView(Ui.fieldLabel(this, getString(R.string.mem_model_file)))
         modelFileStatus = TextView(this).apply {
             textSize = 13f

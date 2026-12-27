@@ -23,6 +23,7 @@ internal object TextSegmentView {
             visibility = visibilityOf(text, streaming)
         }
         tv.cleanInlineCode()
+        InlineMath.apply(tv)
         return tv
     }
 
@@ -36,6 +37,7 @@ internal object TextSegmentView {
         synchronized(renderLock) { markwon.setMarkdown(view, CjkEmphasisFix.fix(text)) }
         view.attachCards(text)
         view.cleanInlineCode()
+        InlineMath.apply(view)
     }
 
     /** 正文段样式单一口径: create/update 共用, 防流式与历史恢复行距漂移 */
@@ -46,10 +48,16 @@ internal object TextSegmentView {
         if (heading) {
             setTypeface(typeface, Typeface.BOLD)
         } else {
-            // setTypeface(tf, NORMAL) 不会摘掉已加粗的 tf, 必须显式换回常规字重并清 fakeBold
+            // 正文字重提一档 medium(看着小是观感问题); 清 fakeBold 防标题回落残留
             paint.isFakeBoldText = false
-            setTypeface(Typeface.create(typeface, Typeface.NORMAL))
+            setTypeface(Ui.bodyTypeface(typeface))
         }
+        // 段间距单一来源: markwon blockMargin(段内段间); 此前另加段底 6dp,
+        // 流式单段与历史多段组装时段距叠加不一致(2026-12-28 atin: 历史/实时行距不一样)
+        setPadding(paddingLeft, paddingTop, paddingRight, 0)
+        // 与气泡路径(attachContentView/MainActivityBubbles)同口径关字体留白,
+        // 否则首末行行高多一截, 同消息流式与重进历史疏密不一
+        includeFontPadding = false
         // 行距(2026-12-13): 原来这里是 mult=1f + 3dp, 等于几乎默认行高(实测行距 66px≈22dp),
         // 长段落读起来发挤; 统一走 Ui 里的正文行距取值
         setLineSpacing(Dimens.dp(context, Ui.AI_BODY_LINE_EXTRA_DP).toFloat(), Ui.AI_BODY_LINE_MULT)

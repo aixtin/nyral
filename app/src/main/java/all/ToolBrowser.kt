@@ -3,13 +3,23 @@ package io.github.aixtin.nyral
 import android.content.Context
 import org.json.JSONObject
 
-/** open_browser 工具: 解析 url/搜索词参数并回调 MainActivity 打开全屏浏览器页 */
+/** open_browser 工具: 默认只把活页面挂成胶囊不盖聊天; show=true 才展开全屏层给使用者接管 */
 internal fun ToolExecutor.openBrowser(argRaw: String): String {
     var url: String? = null
+    // 默认不展开全屏(2026-12-27 atin 真机: 提示词说了她仍走老路, 靠自觉靠不住):
+    // open 只把页面装进胶囊后台活着, 正文丢暗号卡给使用者看; 只有登录/验证码/
+    // 要使用者亲手点输入时才 show=true 展开全屏层交接管。takeover/visible 同义兜底。
+    var show = false
+    var showReason = ""
     val t = argRaw.trim()
     if (t.startsWith("{")) {
         val json = try { org.json.JSONObject(t) } catch (e: Exception) { null }
         url = json?.optString("url")?.takeIf { it.isNotBlank() }
+        show = json?.optBoolean("show", false) == true ||
+            json?.optBoolean("takeover", false) == true ||
+            json?.optBoolean("visible", false) == true
+        showReason = json?.optString("show_reason")?.takeIf { it.isNotBlank() }
+            ?: json?.optString("reason").orEmpty()
     } else if (t.isNotEmpty()) {
         url = t
     }
@@ -17,7 +27,24 @@ internal fun ToolExecutor.openBrowser(argRaw: String): String {
     if (url == null) return "请指定要打开的 URL 或搜索词"
     val cb = LocalEngine.onOpenBrowser
     if (cb == null) return "浏览器桥接未初始化"
-    return cb(url)
+    // 硬规矩(2026-12-27 atin 真机: 让她调用浏览器直接全屏拉起): show=true
+    // 必须带合格理由(登录/验证码/扫码/接管/使用者明确要看), 无理由或
+    // 理由不合格(截图/展示/看看页面都不算)一律降级胶囊, 回执明说。
+    // 默认 open 只挂胶囊+正文丢暗号卡, 绝不直接全屏盖聊天。
+    if (show && !browserShowAllowed(showReason)) {
+        return "【已降级胶囊】show=true 没给合格理由(须 show_reason 写明登录/验证码/扫码/接管/使用者明确要看; 截图请用 offscreen, 给使用者看网页请丢暗号卡), 本次只挂胶囊不展开全屏。" + '\n' +
+            cb(url, false, "")
+    }
+    return cb(url, show, showReason)
+}
+
+/** show=true 理由是否合格(纯函数, 单测钉死): 只认登录/验证码/扫码/接管/使用者明确要看 */
+internal fun browserShowAllowed(reason: String): Boolean {
+    val r = reason.trim().lowercase()
+    if (r.isEmpty()) return false
+    return listOf("登录", "验证码", "扫码", "接管", "亲手", "手动完成", "输入密码",
+        "使用者要看", "使用者想看", "使用者明确", "使用者要求看", "用户要看", "用户想看",
+        "login", "captcha", "takeover", "qr code").any { r.contains(it) }
 }
 
 /** browser_text 工具: 读取整页可见文字 */
@@ -101,7 +128,7 @@ internal fun ToolExecutor.browserSaveCookies(context: Context, argRaw: String): 
     val site = runCatching { JSONObject(argRaw.trim()).optString("site").trim().ifBlank { null } }.getOrNull()
     val cb = LocalEngine.onBrowserSaveCookies ?: return "浏览器桥接未初始化"
     val raw = cb(site)
-    if (raw.isBlank()) return "浏览器页未打开或该站点无登录态 Cookie 可取；请先用 open_browser 打开并登录目标站点后再调用"
+    if (raw.isBlank()) return "浏览器页未打开或该站点无登录态 Cookie 可取；请先用 browser(action=open,show=true,show_reason=登录) 展开登录目标站点后再调用"
     val esc = { s: String -> s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "").replace("\r", "") }
     return if (site != null) {
         WebTools.siteAuth(context, "{\"action\":\"set\",\"site\":\"${esc(site)}\",\"cookie\":\"${esc(raw)}\"}")
@@ -116,3 +143,96 @@ internal fun ToolExecutor.browserSaveCookies(context: Context, argRaw: String): 
 }
 
 /** ask_user 工具: 解析 question/options/allow_custom, 经 LocalEngine.onAskUser 桥接弹原生选择框, 返回使用者选择(或降级说明) */
+
+/** browser(action=shot): 截当前浏览器页, 图片经 FRAME 通道注入本轮喂给她自己看(造/看/改闭环) */
+internal fun ToolExecutor.browserShot(): String {
+    val cb = LocalEngine.onBrowserShot ?: return "浏览器桥接未初始化"
+    return cb()
+}
+
+/** browser(action=probe): 探本页 WebMCP 工具 + WebGPU adapter, 只读不打扰 */
+internal fun ToolExecutor.browserProbe(): String {
+    val cb = LocalEngine.onBrowserProbe ?: return "浏览器桥接未初始化"
+    return cb()
+}
+
+/** browser(action=webmcp_call): 调页面工具; 已在危险名单过门禁(用使用者登录态执行) */
+internal fun ToolExecutor.browserWebMcpCall(argRaw: String): String {
+    val j = try { JSONObject(argRaw.trim()) } catch (e: Exception) { null }
+    val name = j?.optString("name", "")?.trim().orEmpty()
+    if (name.isEmpty()) return "请指定 name(来自 scan/probe 列出的 WebMCP 工具名)"
+    val args = j?.optJSONObject("args")?.toString() ?: j?.optString("args", "{}")?.ifBlank { "{}" } ?: "{}"
+    val cb = LocalEngine.onBrowserWebMcpCall ?: return "浏览器桥接未初始化"
+    return cb(name, args)
+}
+
+/**
+ * browser(action=offscreen): 离屏渲染取文本+截图(不露面)。
+ * 何时用: web(action=fetch) 抓不到的 JS 渲染页、使用者没要求看页面时;
+ * 何时不用: 验证码/登录墙/要点击输入——改 open 交使用者接管。
+ */
+internal fun ToolExecutor.browserOffscreenTool(argRaw: String): String {
+    val j = try { JSONObject(argRaw.trim()) } catch (e: Exception) { null }
+    val url = normalizeOffscreenUrl(j?.optString("url", "").orEmpty())
+        ?: return "请指定 url(网址 http(s)/域名, 或工作目录本地页面如 works/index.html、office3d/index.html、" +
+            "Download/Nyral_work/works/index.html); 搜索词请先 web(action=search) 拿到链接"
+    val shot = if (j?.has("shot") == true) j.optBoolean("shot", true) else true
+    val timeout = (j?.optLong("timeout_ms", 20_000L) ?: 20_000L).coerceIn(3_000L, 30_000L)
+    // 等待(2026-12-27): 页面 finished 不等于画完, Three.js/canvas 首帧常晚于 finished,
+    // 默认多等 2.5 秒再取文本/截图; 3D/动画页可调大 wait_ms(上限 10 秒)
+    val wait = (j?.optLong("wait_ms", 2_500L) ?: 2_500L).coerceIn(0L, 10_000L)
+    val cb = LocalEngine.onBrowserOffscreen ?: return "浏览器桥接未初始化"
+    return cb(url, shot, timeout, wait)
+}
+
+/**
+ * offscreen 网址归一(纯函数, 单测钉死):
+ * - http(s) 网址与裸域名照旧;
+ * - 本地页面(2026-12-27 放开): works/index.html、office3d/index.html、裸 xxx.html、
+ *   Download/Nyral_work/...、/storage/emulated/0/Download/Nyral_work/...、file:// 同路径,
+ *   一律映射到内部拦截域名 works.local / workdir.local, 由离屏 WebView 从工作目录读,
+ *   不开 file 访问、不必起临时 HTTP 服务。围栏: 只认工作目录内相对路径,
+ *   穿越(..)/隐藏段/工作目录外绝对路径一律拒绝。
+ */
+internal fun normalizeOffscreenUrl(raw: String): String? {
+    val t = raw.trim()
+    if (t.isEmpty() || t.any { it.isWhitespace() }) return null
+    val lower = t.lowercase()
+    if (lower.startsWith("https://works.local/") || lower.startsWith("https://workdir.local/")) {
+        val path = t.substringAfter(".local/").substringBefore('?').substringBefore('#')
+        return if (localRelPath(path) != null) t else null
+    }
+    if (lower.startsWith("http://") || lower.startsWith("https://")) return t
+    // 本地路径: 剥掉 file:// 与公共目录前缀, 剩工作目录内相对路径
+    var p = t.removePrefix("file://").removePrefix("file:")
+    for (pre in listOf("/storage/emulated/0/Download/Nyral_work/", "/storage/emulated/0/Download/Nyral_work_dbg/",
+        "Download/Nyral_work/", "Download/Nyral_work_dbg/", "Nyral_work/", "Nyral_work_dbg/", "./")) {
+        if (p.startsWith(pre)) { p = p.removePrefix(pre); break }
+    }
+    if (p.startsWith("/")) return null // 工作目录外绝对路径不借离屏 WebView 读(前缀已在上面剥掉)
+    val rel = localRelPath(p.substringBefore('?').substringBefore('#'))
+    // 只认 .html/.htm 结尾的本地页面: 裸域名 example.com/a 不能被当本地路径吞掉
+    if (rel != null && (rel.endsWith(".html", true) || rel.endsWith(".htm", true))) {
+        return if (rel.startsWith("works/")) "https://works.local/" + rel.removePrefix("works/")
+        else "https://workdir.local/$rel"
+    }
+    // 其它 scheme(javascript:/intent:…)不许借离屏 WebView 执行
+    val colon = t.indexOf(':')
+    val slash = t.indexOf('/')
+    if (colon >= 0 && (slash < 0 || colon < slash)) return null
+    val host = t.substringBefore('/').substringBefore('?').substringBefore('#')
+    if (!host.contains('.') || host.startsWith(".") || host.endsWith(".")) return null
+    return "https://$t"
+}
+
+/** 工作目录内相对路径校验: 目录段走 WorkDir 围栏, 文件名不许穿越/隐藏/分隔符; 合法返回原样 */
+internal fun localRelPath(p: String): String? {
+    val v = p.trim().trim('/')
+    if (v.isEmpty() || v.contains('\\') || v.contains(':')) return null
+    if (v.any { it.code < 0x20 || it.code == 0x7f }) return null
+    val dir = v.substringBeforeLast('/', "")
+    val name = v.substringAfterLast('/')
+    if (name.isEmpty() || name == "." || name == ".." || name.startsWith(".")) return null
+    if (WorkDir.normalizeSubDir(dir) == null) return null
+    return v
+}

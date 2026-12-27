@@ -25,10 +25,10 @@ class ModelConfigActivity : Activity() {
         ApiConfig.init(this)
         Ui.statusBar(this)
 
-        val root = Ui.pageRoot(this)
+        val root = Ui.settingsPageRoot(this)
 
         // ---- 自绘标题栏 + 右上角getString(R.string.mcfg_02) ----
-        root.addView(Ui.titleBar(this, getString(R.string.mcfg_01), right = { bar ->
+        root.addView(Ui.settingsTitleBar(this, getString(R.string.mcfg_01), right = { bar ->
             bar.addView(TextView(this).apply {
                 text = getString(R.string.mcfg_02)
                 textSize = 15f
@@ -89,7 +89,7 @@ class ModelConfigActivity : Activity() {
     }
 
     private fun cardGroup(items: List<ApiConfig.Provider>): LinearLayout {
-        val card = Ui.card(this)
+        val card = Ui.settingsCard(this)
         val currentId = ApiConfig.providerId()
         items.forEachIndexed { i, p ->
             card.addView(providerItem(p, p.id == currentId))

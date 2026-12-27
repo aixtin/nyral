@@ -59,7 +59,9 @@ internal fun Ui.titleBar(a: Activity, title: String, onBack: () -> Unit = { a.fi
         addView(ImageView(a).apply {
             setImageResource(R.drawable.lucide_arrow_left)
             setColorFilter(TEXT)
-            setPadding(dp(a, 12), dp(a, 0), dp(a, 14), dp(a, 0))
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            setPadding(dp(a, 10), dp(a, 10), dp(a, 10), dp(a, 10))
+            layoutParams = LinearLayout.LayoutParams(dp(a, 48), dp(a, 48))
             setOnClickListener { onBack() }
         })
         addView(TextView(a).apply {
@@ -109,6 +111,29 @@ internal fun Ui.card(a: Activity, radiusDp: Int = 16): LinearLayout = LinearLayo
     background = rounded(Ui.SURFACE, radiusDp, a)
 }
 
+/**
+ * 设置系页面专用配色（2026-12-28 atin 定范围）：只用于设置页、外观设置页及其子页面，
+ * 学参考图浅灰底 + 白卡。浅色主题固定 #F5F6F8 / #FFFFFF；暗色主题保持主题原 bg/surface，
+ * 不动聊天页、图标、文字色与主题名。
+ */
+internal fun Ui.settingsBgColor(): Int =
+    if ((0.2126 * Color.red(BG) + 0.7152 * Color.green(BG) + 0.0722 * Color.blue(BG)) / 255.0 >= 0.5)
+        Color.parseColor("#F5F6F8") else BG
+
+internal fun Ui.settingsCardColor(): Int =
+    if ((0.2126 * Color.red(BG) + 0.7152 * Color.green(BG) + 0.0722 * Color.blue(BG)) / 255.0 >= 0.5)
+        Color.parseColor("#FFFFFF") else SURFACE
+
+internal fun Ui.settingsPageRoot(a: Activity): LinearLayout =
+    pageRoot(a).apply { setBackgroundColor(settingsBgColor()) }
+
+internal fun Ui.settingsTitleBar(a: Activity, title: String, onBack: () -> Unit = { a.finish() },
+             right: ((LinearLayout) -> Unit)? = null): LinearLayout =
+    titleBar(a, title, onBack, right).apply { setBackgroundColor(settingsBgColor()) }
+
+internal fun Ui.settingsCard(a: Activity, radiusDp: Int = 16): LinearLayout =
+    card(a, radiusDp).apply { background = rounded(settingsCardColor(), radiusDp, a) }
+
 /** 列表项左侧图标：纯字母（无底） */
 internal fun Ui.iconBadge(a: Activity, ch: String): TextView =
     TextView(a).apply {
@@ -126,7 +151,7 @@ internal fun Ui.iconBadgeRes(a: Activity, iconRes: Int): ImageView =
         setImageResource(iconRes)
         scaleType = ImageView.ScaleType.CENTER_INSIDE
         setColorFilter(Ui.TEXT)
-        layoutParams = LinearLayout.LayoutParams(dp(a, 22), dp(a, 22))
+        layoutParams = LinearLayout.LayoutParams(dp(a, 26), dp(a, 26))
     }
 /** 列表项标题文字 */
 internal fun Ui.itemTitle(a: Activity, text: String): TextView = TextView(a).apply {
@@ -139,8 +164,9 @@ internal fun Ui.itemTitle(a: Activity, text: String): TextView = TextView(a).app
 internal fun Ui.itemSub(a: Activity, text: String): TextView = TextView(a).apply {
     this.text = text
     textSize = 13f
+    typeface = bodyTypeface(typeface)
     setTextColor(SUB)
-    setPadding(0, dp(a, 3), 0, 0)
+    setPadding(0, dp(a, 4), 0, 0)
     maxLines = 1
     ellipsize = android.text.TextUtils.TruncateAt.END
 }

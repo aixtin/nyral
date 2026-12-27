@@ -61,13 +61,15 @@ internal fun MainActivity.bubble(content: String, isUser: Boolean): View {
             applyArtifactCardPadding(this)
         }
         textSize = 15f
+        typeface = Ui.bodyTypeface(typeface)
         val edgeImage = pureImage || pureVideo
         setLineSpacing(if (edgeImage) 0f else dp(Ui.AI_BODY_LINE_EXTRA_DP).toFloat(), Ui.AI_BODY_LINE_MULT)   // 与正文视图统一, 避免同一段文字不同路径行距跳变
-        // 纯图片/纯视频气泡关掉系统字体上下留白, 行高紧贴内容, 消除残余细边
-        includeFontPadding = !edgeImage
+        // 关系统字体上下留白与正文段路径同口径(2026-12-28 行距统一):
+        // 此前气泡路径 true、段路径/占位路径 false, 同文字不同路径行高不一
+        includeFontPadding = false
         setTextColor(if (isUser) BUBBLE_USER_TEXT else BUBBLE_AI_TEXT)
-        val padH = if (pureAudio) dp(Ui.SP5) else if (edgeImage) dp(0) else dp(Ui.SP4)
-        val padV = if (pureAudio) dp(Ui.SP3) else if (edgeImage) dp(0) else dp(Ui.SP3)
+        val padH = if (pureAudio) dp(Ui.SP5) else if (edgeImage) dp(0) else dp(18)
+        val padV = if (pureAudio) dp(Ui.SP3) else if (edgeImage) dp(0) else dp(14)
         setPadding(padH, padV, padH, padV)
         if (pureAudio) minWidth = dp(132)
         // 纯语音气泡: 整块点击 播放/暂停 切换; 注册到列表, 状态变化时统一刷新图标

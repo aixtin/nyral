@@ -34,9 +34,11 @@ internal fun DebugServer.browserJson(): JSONObject {
 internal fun DebugServer.browserOpen(out: OutputStream, body: String) {
     val act = main ?: run { writeJson(out, 503, JSONObject().put("error", "MainActivity not alive")); return }
     val url = try { JSONObject(body).optString("url", "") } catch (e: Exception) { "" }
+    // show_reason 调试入口(2026-12-27): 真机验接管横幅不用真等她撞验证码
+    val reason = try { JSONObject(body).optString("show_reason", "") } catch (e: Exception) { "" }
     val latch = CountDownLatch(1)
     android.os.Handler(android.os.Looper.getMainLooper()).post {
-        if (act.browserPageReady()) act.browserPage.open(url.ifBlank { null })
+        if (act.browserPageReady()) act.browserPage.open(url.ifBlank { null }, show = true, showReason = reason)
         latch.countDown()
     }
     try { latch.await(1, TimeUnit.SECONDS) } catch (e: Exception) {}

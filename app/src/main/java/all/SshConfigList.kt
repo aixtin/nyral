@@ -19,7 +19,7 @@ internal fun SshConfigActivity.refreshList() {
         })
         return
     }
-    val card = Ui.card(this)
+    val card = Ui.settingsCard(this)
     configs.forEachIndexed { i, cfg ->
         val item = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL

@@ -28,6 +28,9 @@ internal object TerminalExec {
         return if (FAIL_MARKERS.any { it in head }) 1 else 0
     }
     val lock = TermLock()
+    // 终端当前目录(2026-12-27): cd 不再报"没有这个工具"——她按 shell 习惯敲 cd 是老问题。
+    // cd 只在工作目录内移动(围栏同 WorkDir), 之后 sh_run 自动在该目录执行; pwd 显示。
+    @Volatile var cwd: String = ""
 
     private fun tools(): List<TermTool> = LocalEngine.toolRegistry.map {
         TermTool(it.name, it.summary, it.summary + "\n参数: " + it.params, it.desc)
@@ -106,6 +109,14 @@ internal object TerminalExec {
                 return (tail + own).joinToString("\n").ifEmpty { "(底层日志为空)" }
             }
             "history" -> return log.opsTail().joinToString("\n").ifEmpty { "(操作日志为空)" }
+            "cd" -> {
+                val target = resolveCd(cwd, cmd.args.joinToString(" ").trim())
+                    ?: return termError("cd 目标不合法: ${cmd.args.joinToString(" ")}",
+                        "终端 cd 只在工作目录内移动", "敲 cd works 进子目录, cd .. 回上一级, cd 回根目录")
+                cwd = target
+                return "已切换到 " + if (cwd.isEmpty()) "工作目录根 (${WorkDir.RELATIVE}/)" else "${WorkDir.RELATIVE}/$cwd/"
+            }
+            "pwd" -> return WorkDir.displaySubPath(cwd)
         }
         val spec = LocalEngine.toolRegistry.firstOrNull { it.name == cmd.tool }
             ?: return termError("没有这个工具: ${cmd.tool}", "工具名写错了", "敲 help 列可用工具")
@@ -117,17 +128,24 @@ internal object TerminalExec {
             for ((k, v) in rawPayload.params) putParam(json, k, v)
             json.put(rawPayload.payloadKey, rawPayload.payload)
             if (json.has("path") && !json.has("name")) json.put("name", json.getString("path"))
+            applyCwd(spec.name, json)
             return ToolExecutor.execute(context, spec.name, json.toString(), mutableSetOf(), silent, allowTools)
         }
         // --help 出现在任何位置都出说明书, 不当文件名(2026-12-24)
         if ("--help" in cmd.args) {
+            // browser 说明书分层(2026-12-27): 简版一屏, 细节 browser --help <动作>,
+            // 不再把工具描述整堵墙当全版吐出来
+            if (cmd.tool == "browser") {
+                val i = cmd.args.indexOf("--help")
+                return browserHelp(cmd.args.getOrNull(i + 1))
+            }
             return termHelp(tools, cmd.tool, cmd.args.lastOrNull() == "full")
         }
         // 参数翻译: 第一个参数是 action, 其余 key=value 或裸文本
         val json = JSONObject()
         val rest = cmd.args.toMutableList()
         // 只有带 action 的工具才吃第一个词; 单参数工具第一个词就是值
-        val actionTools = setOf("web", "browser", "app", "workdir", "file", "artifact", "mcp_config", "site_auth", "security_set")
+        val actionTools = setOf("web", "browser", "app", "workdir", "file", "mcp_config", "site_auth", "security_set")
         if (spec.name in actionTools && rest.isNotEmpty() && !rest[0].contains('=')) {
             json.put("action", rest.removeAt(0))
         }
@@ -149,7 +167,10 @@ internal object TerminalExec {
                 "calc" -> "expr"; "sh_run", "ssh_run" -> "script"; "js_run" -> "code"
                 "memory_search" -> "query"; "web" -> "q"; "workdir", "file" -> "name"; "gen_image" -> "prompt"
                 // 附件类单参数工具位置传参就是文件名/路径: image_view 下载/x.jpg 直接能敲(2026-12-25)
-                "image_view", "pdf_page", "audio_read", "attach_read", "file_export" -> "name"; else -> "text"
+                "image_view", "pdf_page", "audio_read", "attach_read", "file_export" -> "name"
+                // browser 裸参数就是地址: browser offscreen works/index.html 不能把地址塞进 text,
+                // 否则 offscreen 报缺 url, 她转头改 open 把可见浏览器拉到使用者脸上(2026-12-27)
+                "browser" -> "url"; else -> "text"
             }
             // workdir/file: 第一个裸词是 name, 其余裸词拼 content(2026-12-24)
             if (spec.name in setOf("workdir", "file")) {
@@ -162,13 +183,22 @@ internal object TerminalExec {
             } else if (!json.has(key)) json.put(key, bare.joinToString(" "))
         }
         if (json.has("path") && !json.has("name")) json.put("name", json.getString("path"))
+        applyCwd(spec.name, json)
         val argRaw = if (json.length() == 0 && bare.isEmpty()) "" else json.toString()
         return ToolExecutor.execute(context, spec.name, argRaw, mutableSetOf(), silent, allowTools)
     }
 
+    /** sh_run 继承终端 cd 目录(没 cd 过就是工作目录根): 拼接规矩见 shScriptWithCwd */
+    private fun applyCwd(tool: String, json: JSONObject) {
+        if (tool != "sh_run") return
+        val script = json.optString("script", "")
+        if (script.isBlank()) return
+        json.put("script", shScriptWithCwd(cwd, script, WorkDir.displayPath.trimEnd('/')))
+    }
+
     /** 已知参数名: 工具 schema 自动提取 + 兜底表(2026-12-25 根治, 不再手维护漏字段) */
     private fun knownKeysOf(spec: LocalEngine.ToolSpec): Set<String> {
-        val keys = mutableSetOf("script","command","cmd","expr","code","query","q","action","name","content","subdir","url","path","env","timeout_ms","setup","background","lease_minutes","kw","ext","case","lines","chars","offset","limit","max_results","max_chars","index","text","pkg","local","full","delta","question","options","allow_custom","continue_slow","termux_opened","background_list","background_stop","long_compute","prompt","size","n","style","model","provider","voice","lang","speed","pitch","format","quality","count","seed","negative","goal","cron","at","allow_tools","title","desc","description","when","repeat","enabled","silent","notify")
+        val keys = mutableSetOf("script","command","cmd","expr","code","query","q","action","name","content","subdir","url","path","env","timeout_ms","wait_ms","shot","show","show_reason","setup","background","lease_minutes","kw","ext","case","lines","chars","offset","limit","max_results","max_chars","index","text","pkg","local","full","delta","question","options","allow_custom","continue_slow","termux_opened","background_list","background_stop","long_compute","prompt","size","n","style","model","provider","voice","lang","speed","pitch","format","quality","count","seed","negative","goal","cron","at","allow_tools","title","desc","description","when","repeat","enabled","silent","notify")
         runCatching {
             val props = spec.schema.optJSONObject("properties")
             if (props != null) { val it = props.keys(); while (it.hasNext()) keys.add(it.next()) }
@@ -187,4 +217,71 @@ internal object TerminalExec {
             json.put(k, arr)
         } else json.put(k, v)
     }
+}
+
+/**
+ * cd 目标解析(纯函数, 单测钉死): 空/斜杠回根, .. 回上一级(不越根),
+ * 相对路径在当前目录下拼, Download/Nyral_work 前缀剥掉; 出工作目录返回 null。
+ */
+internal fun resolveCd(current: String, arg: String): String? {
+    var a = arg.trim().trim('\'', '"')
+    if (a.isEmpty() || a == "/" || a == "~") return ""
+    // 工作目录根的各种写法(带不带尾斜杠/子路径)都认根, 不能跟当前目录再拼一遍:
+    // cd works 后再 cd Download/Nyral_work(无尾斜杠)曾拼成 works/Download/Nyral_work,
+    // 之后 sh_run 自动 cd 过去必失败、脚本一行跑不成(2026-12-27 真机报告)
+    for (pre in listOf("/storage/emulated/0/", "/sdcard/", "~/", "./")) {
+        if (a.startsWith(pre)) { a = a.removePrefix(pre); break }
+    }
+    workRootRel(a)?.let { return it }
+    if (a.startsWith("/")) return null
+    val segs = (if (current.isEmpty()) mutableListOf() else current.split('/').toMutableList())
+    for (seg in a.trim('/').split('/')) {
+        when {
+            seg.isEmpty() || seg == "." -> {}
+            seg == ".." -> if (segs.isNotEmpty()) segs.removeAt(segs.lastIndex)
+            else -> segs.add(seg)
+        }
+    }
+    return WorkDir.normalizeSubDir(segs.joinToString("/"))
+}
+
+/**
+ * 工作目录根写法识别: Download/Nyral_work、Nyral_work/works、./Download/Nyral_work 等
+ * 返回根下相对子目录(""=根); 不是根写法返回 null。带不带尾斜杠都认——
+ * 只认带斜杠前缀正是 works/Download/Nyral_work 重复拼接的根因(2026-12-27)。
+ */
+private fun workRootRel(target: String): String? {
+    var a = target.trim().trimEnd('/')
+    if (a.startsWith("./")) a = a.removePrefix("./")
+    if (a.startsWith("~/")) a = a.removePrefix("~/")
+    for (base in listOf("Download/Nyral_work", "Download/Nyral_work_dbg", "Nyral_work", "Nyral_work_dbg")) {
+        if (a == base) return ""
+        if (a.startsWith("$base/")) return WorkDir.normalizeSubDir(a.removePrefix("$base/"))
+    }
+    return null
+}
+
+/**
+ * sh_run 脚本拼终端当前目录(纯函数, 单测钉死):
+ * shell 进程起始目录不在工作目录, 不拼的话相对路径全靠她自己 cd 补;
+ * 脚本开头自己 cd 到工作目录根的相对写法(Download/Nyral_work…)改写成绝对路径,
+ * 不能在已 cd 进 works 后再相对拼一遍变成 works/Download/Nyral_work;
+ * 开头 cd 绝对路径听她的原样; 其余情况(含开头 cd 相对子目录)先 cd 到终端当前目录再跑。
+ */
+internal fun shScriptWithCwd(cwd: String, script: String, rootAbs: String = "/storage/emulated/0/Download/Nyral_work"): String {
+    if (script.isBlank()) return script
+    val root = rootAbs.trimEnd('/')
+    val sub = WorkDir.normalizeSubDir(cwd) ?: ""
+    val here = if (sub.isEmpty()) root else "$root/$sub"
+    val m = Regex("""^(\s*cd\s+)(['"]?)([^\s'";&|]+)\2""").find(script)
+    if (m != null) {
+        val target = m.groupValues[3]
+        if (target.startsWith("/")) return script
+        val rel = workRootRel(target)
+        if (rel != null) {
+            val dest = if (rel.isEmpty()) root else "$root/$rel"
+            return script.replaceRange(m.range, m.groupValues[1] + "'" + dest + "'")
+        }
+    }
+    return "cd '$here' && " + script
 }

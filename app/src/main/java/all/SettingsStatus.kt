@@ -52,14 +52,14 @@ internal fun SettingsActivity.settingsItem(title: String, subtitle: String, icon
     return LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(12), dp(12), dp(12), dp(12))
+        setPadding(dp(14), dp(14), dp(14), dp(14))
         isClickable = true
         setOnClickListener { onClick() }
         Ui.press(this)
         addView(ImageView(this@settingsItem).apply {
             setImageResource(iconRes)
             setColorFilter(Ui.TEXT)
-            layoutParams = LinearLayout.LayoutParams(dp(22), dp(22))
+            layoutParams = LinearLayout.LayoutParams(dp(26), dp(26))
         })
         addView(LinearLayout(this@settingsItem).apply {
             orientation = LinearLayout.VERTICAL
@@ -69,9 +69,10 @@ internal fun SettingsActivity.settingsItem(title: String, subtitle: String, icon
             addView(Ui.itemTitle(this@settingsItem, title))
             if (subtitle.isNotEmpty()) addView(TextView(this@settingsItem).apply {
                 text = subtitle
-                textSize = 12f
+                textSize = 13f
+                typeface = Ui.bodyTypeface(typeface)
                 setTextColor(Ui.SUB)
-                setPadding(0, dp(3), 0, 0)
+                setPadding(0, dp(4), 0, 0)
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 subRef?.invoke(this)

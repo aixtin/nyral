@@ -110,8 +110,8 @@ class ChatBackgroundActivity : Activity() {
             if (currentBlur > 48) currentBlur = 48
         }
 
-        val root = Ui.pageRoot(this)
-        root.addView(Ui.titleBar(this, getString(R.string.cb_title)))
+        val root = Ui.settingsPageRoot(this)
+        root.addView(Ui.settingsTitleBar(this, getString(R.string.cb_title)))
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -123,7 +123,7 @@ class ChatBackgroundActivity : Activity() {
         val presetWrap = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(12), dp(14), dp(12), dp(14))
-            background = Ui.rounded(Ui.SURFACE, 16, this@ChatBackgroundActivity)
+            background = Ui.rounded(Ui.settingsCardColor(), 16, this@ChatBackgroundActivity)
         }
         val grid = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL

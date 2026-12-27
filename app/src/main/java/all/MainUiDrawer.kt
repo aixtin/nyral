@@ -92,7 +92,7 @@ internal fun MainActivity.buildDrawer() {
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
         setPadding(dp(Ui.SP4), dp(Ui.SP3), dp(Ui.SP4), 0)
-        // D8: 按钮区降级为行式入口 — 左「+ 新会话」与列表同语言, 右任务/知识库小图标
+        // D8: 按钮区降级为行式入口 — 左「+ 新会话」与列表同语言, 右任务/终端小图标
         addView(LinearLayout(this@buildDrawer).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -137,6 +137,23 @@ internal fun MainActivity.buildDrawer() {
                     marginStart = dp(4); marginEnd = dp(4)
                 }
             })
+            // 右: 作品架(2026-12-26): 顶替已砍知识库的位置, 她造的东西都收在这里
+            addView(ImageView(this@buildDrawer).apply {
+                setImageResource(R.drawable.ic_appr_works)
+                setColorFilter(Ui.SUB)
+                isClickable = true
+                contentDescription = "她的作品架"
+                setOnClickListener {
+                    this@buildDrawer.startActivity(
+                        android.content.Intent(this@buildDrawer, WorksShelfActivity::class.java)
+                    )
+                }
+                Ui.press(this)
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+                layoutParams = LinearLayout.LayoutParams(dp(36), dp(36)).apply {
+                    marginStart = dp(4); marginEnd = dp(4)
+                }
+            })
             // 右: 终端(2026-12-24): 与 AI 共用同一终端, 嫌 AI 慢可以自己干
             addView(ImageView(this@buildDrawer).apply {
                 setImageResource(R.drawable.ic_appr_terminal)
@@ -153,23 +170,6 @@ internal fun MainActivity.buildDrawer() {
                     marginStart = dp(4); marginEnd = dp(4)
                 }
             })
-            // 右: 知识库(默认隐藏; 外观快捷开关开启后 openDrawer 显示)
-            addView(ImageView(this@buildDrawer).apply {
-                setImageResource(R.drawable.ic_appr_kb)
-                setColorFilter(Ui.SUB)
-                isClickable = true
-                visibility = View.GONE
-                setOnClickListener {
-                    this@buildDrawer.startActivity(
-                        android.content.Intent(this@buildDrawer, KnowledgeBaseActivity::class.java)
-                    )
-                }
-                Ui.press(this)
-                setPadding(dp(8), dp(8), dp(8), dp(8))
-                layoutParams = LinearLayout.LayoutParams(dp(36), dp(36)).apply {
-                    marginStart = dp(4); marginEnd = dp(4)
-                }
-            }.also { this@buildDrawer.kbEntryBtn = it })
         })
         // 设备面板入口(2026-10-30 决定): 只读设备面板 —— CPU/温度/内存/电池实时读数 + 曲线,
         // 不做消费级体检打分。样式用浅底副按钮, 不与"新会话"主 CTA 抢位。
@@ -201,14 +201,14 @@ internal fun MainActivity.buildDrawer() {
                 startActivity(Intent(this@buildDrawer, SecurityCenterActivity::class.java))
             }
             Ui.press(this)
-            layoutParams = LinearLayout.LayoutParams(0, dp(32), 1f)
+            layoutParams = LinearLayout.LayoutParams(0, dp(36), 1f)
             addView(FrameLayout(this@buildDrawer).apply {
                 layoutParams = FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER)
                 addView(ImageView(this@buildDrawer).apply {
                     setImageResource(R.drawable.ic_settings_security)
                     setColorFilter(Ui.TEXT)
-                    layoutParams = FrameLayout.LayoutParams(dp(20), dp(20))
+                    layoutParams = FrameLayout.LayoutParams(dp(24), dp(24))
                 })
                 addView(View(this@buildDrawer).apply {
                     background = GradientDrawable().apply {
@@ -227,11 +227,11 @@ internal fun MainActivity.buildDrawer() {
                 startActivity(Intent(this@buildDrawer, DocPlaceholderActivity::class.java))
             }
             Ui.press(this)
-            layoutParams = LinearLayout.LayoutParams(0, dp(32), 1f)
+            layoutParams = LinearLayout.LayoutParams(0, dp(36), 1f)
             addView(ImageView(this@buildDrawer).apply {
                 setImageResource(R.drawable.ic_settings_doc)
                 setColorFilter(Ui.TEXT)
-                layoutParams = FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER)
+                layoutParams = FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER)
             })
         })
         // 中: 外观设置(2026-12-13: 顶栏标题点击改去 AI 人设后, 外观设置在这里保留唯一入口)
@@ -242,11 +242,11 @@ internal fun MainActivity.buildDrawer() {
                 startActivity(Intent(this@buildDrawer, AppearanceActivity::class.java))
             }
             Ui.press(this)
-            layoutParams = LinearLayout.LayoutParams(0, dp(32), 1f)
+            layoutParams = LinearLayout.LayoutParams(0, dp(36), 1f)
             addView(ImageView(this@buildDrawer).apply {
                 setImageResource(R.drawable.ic_appr_theme)
                 setColorFilter(Ui.TEXT)
-                layoutParams = FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER)
+                layoutParams = FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER)
             })
         })
         // 右: 设置
@@ -257,11 +257,11 @@ internal fun MainActivity.buildDrawer() {
                 startActivity(Intent(this@buildDrawer, SettingsActivity::class.java))
             }
             Ui.press(this)
-            layoutParams = LinearLayout.LayoutParams(0, dp(32), 1f)
+            layoutParams = LinearLayout.LayoutParams(0, dp(36), 1f)
             addView(ImageView(this@buildDrawer).apply {
                 setImageResource(R.drawable.lucide_settings)
                 imageTintList = android.content.res.ColorStateList.valueOf(Ui.TEXT)
-                layoutParams = FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER)
+                layoutParams = FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER)
             })
         })
     })
@@ -295,8 +295,6 @@ internal fun MainActivity.openDrawer() {
     imm?.hideSoftInputFromWindow(window.decorView.windowToken, 0)
     drawerOpen = true
     refreshSessionList()
-    // 知识库入口显隐随开关联动(2026-10-19 决定): 开启则显示第三个入口, 关闭则隐藏
-    kbEntryBtn?.visibility = if (KnowledgeBaseConfig.isEnabled(this)) View.VISIBLE else View.GONE
     // 面板/遮罩/主界面下沉三路统一动画
     animateDrawerTo(true)
 }

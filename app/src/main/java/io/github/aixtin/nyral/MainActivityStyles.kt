@@ -10,6 +10,32 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.LinearLayoutManager
 import android.widget.TextView
 import java.io.File
+/** 当前主题是否暗色: 按主题底色亮度判, 不写死主题 id(新主题自动跟随) */
+internal fun chatBgIsDarkTheme(): Boolean {
+    val c = Ui.BG
+    val lum = (0.2126 * ((c shr 16) and 0xFF) + 0.7152 * ((c shr 8) and 0xFF) +
+        0.0722 * (c and 0xFF)) / 255.0
+    return lum < 0.5
+}
+
+/** 自定义背景罩层色: 浅色主题罩白提亮(原行为); 暗色主题罩主题底色压暗,
+ *  否则浅字压被提亮的浅图完全看不清(2026-12-27 真机 bug)。强度与原白色罩层一致。 */
+internal fun chatBgWashColor(): Int =
+    if (chatBgIsDarkTheme()) (0xC8 shl 24) or (Ui.BG and 0x00FFFFFF)
+    else 0xC8FFFFFF.toInt()
+
+/** 预设渐变色适配主题: 预设全是浅色, 暗色主题下向主题底色混 82% 只留色调,
+ *  不然与自定义浅图同一个看不清的毛病; 浅色主题原样返回零变化。 */
+internal fun chatBgPresetColor(c: Int): Int {
+    if (!chatBgIsDarkTheme()) return c
+    fun mix(a: Int, b: Int) = (a * 82 + b * 18) / 100
+    val bg = Ui.BG
+    return (0xFF shl 24) or
+        (mix((bg shr 16) and 0xFF, (c shr 16) and 0xFF) shl 16) or
+        (mix((bg shr 8) and 0xFF, (c shr 8) and 0xFF) shl 8) or
+        mix(bg and 0xFF, c and 0xFF)
+}
+
 /** 应用聊天背景: 预设渐变 / 自定义模糊图 / 默认纯色 */
 internal fun MainActivity.applyChatBackground() {
     val type = ChatBackgroundActivity.loadType(this)
@@ -27,30 +53,21 @@ internal fun MainActivity.applyChatBackground() {
         "preset" -> {
             val idx = ChatBackgroundActivity.loadPreset(this).coerceIn(0, presets.size - 1)
             GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(presets[idx][0], presets[idx][1]))
+                intArrayOf(chatBgPresetColor(presets[idx][0]), chatBgPresetColor(presets[idx][1])))
         }
         "custom" -> {
             val f = java.io.File(filesDir, ChatBackgroundActivity.CUSTOM_FILE)
             if (f.exists()) {
                 try {
                     val bmp = android.graphics.BitmapFactory.decodeFile(f.absolutePath)
-                    if (bmp != null) FixedBgDrawable(bmp, ChatBackgroundActivity.loadWash(this)) else null
+                    if (bmp != null) FixedBgDrawable(
+                        bmp, ChatBackgroundActivity.loadWash(this), chatBgWashColor()) else null
                 } catch (e: Exception) { null }
             } else null
         }
         else -> android.graphics.drawable.ColorDrawable(Ui.BG)
     }
-    // 动态噪声层: 预设渐变取预设双色, 纯色底取 Ui.BG 与其微暗变体; 自定义壁纸不叠加(保持原图干净)
-    noiseOverlay?.updateBackground(
-        when (type) {
-            "preset" -> {
-                val idx = ChatBackgroundActivity.loadPreset(this).coerceIn(0, presets.size - 1)
-                presets[idx][0] to presets[idx][1]
-            }
-            "custom" -> null
-            else -> Ui.BG to NoiseGradientView.subtleDarker(Ui.BG)
-        }
-    )
+    // 噪声层已去掉(2026-12-28 atin: 老式电视花屏), 背景保持干净
     // 顶栏/输入框栏透明化(普通透明 / 静态毛玻璃), 消息区不参与
     applyBarStyle()
     // 全局消息气泡透明度: 按聊天背景页滑条换算 alpha 并刷新已渲染气泡(文字类; 图片/视频/文件跳过)
@@ -120,7 +137,8 @@ internal fun MainActivity.applyBarStyle() {
     if (blurBmp != null) {
         val r = dp(22).toFloat()
         val all = floatArrayOf(r, r, r, r, r, r, r, r)
-        titleBar.background = BlurBarDrawable(blurBmp).apply {
+        titleBar.background = BlurBarDrawable(
+            blurBmp, if (chatBgIsDarkTheme()) chatBgWashColor() else 0).apply {
             setCornerRadii(all); this.alpha = alpha
         }
         input.background = inputPillBg(Ui.INPUT_BG)

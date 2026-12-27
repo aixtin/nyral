@@ -58,8 +58,12 @@ object Ui {
     // ===== 正文行距(2026-12-13) =====
     // 15sp 正文配 1.7 倍行距 + 4dp 额外行距, 段间距由 markwon paragraphBreakHeight 另给。
     // 原来各渲染路径各自写死 dp(3)/1.45, 长段落读起来偏挤(实测与主流对话 App 的疏密差一档), 收成一处避免再次漂移。
-    const val AI_BODY_LINE_MULT = 1.35f
-    const val AI_BODY_LINE_EXTRA_DP = 4
+    const val AI_BODY_LINE_MULT = 1.5f
+    const val AI_BODY_LINE_EXTRA_DP = 2
+
+    /** 正文字重提一档: 500 medium(保留使用者第三方字体族, 只加字重不换字体) */
+    fun bodyTypeface(base: android.graphics.Typeface?): android.graphics.Typeface =
+        android.graphics.Typeface.create(base ?: android.graphics.Typeface.DEFAULT, 500, false)
 
     // ===== 圆角令牌（两档：卡片/气泡） =====
     const val R_SM = 8

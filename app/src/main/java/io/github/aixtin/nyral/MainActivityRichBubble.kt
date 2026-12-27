@@ -271,7 +271,7 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
             shell.addView(arrow, LinearLayout.LayoutParams(dp(12), dp(12)).apply {
                 marginStart = dp(3)
             })
-            shell.clickYieldingBrowserEdge(this@fillAiRich) {
+            shell.rowClick {
                 val opened = toggleInlineDrawer(this@fillAiRich, shell, listOf(e), null)
                 arrow.animate()?.rotation(if (opened) 180f else 90f)?.setDuration(200)?.start()
             }
@@ -318,7 +318,7 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 marginStart = dp(8)
             })
-            card.clickYieldingBrowserEdge(this@fillAiRich) {
+            card.rowClick {
                 toggleInlineDrawer(this@fillAiRich, card, listOf(e), null)
             }
             addSegFirst(card)

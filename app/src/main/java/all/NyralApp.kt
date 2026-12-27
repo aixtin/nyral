@@ -81,6 +81,21 @@ class NyralApp : Application() {
         } catch (t: Throwable) {
             Diag.w("NyralApp", "umeng preinit skipped: " + t.javaClass.simpleName)
         }
+        // 跟随系统深浅(2026-12-27): 每个 Activity 创建前先把语义色刷成当前主题,
+        // 系统切深色后子页面默认重建, onCreate 里取色即新主题, 不串旧色
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityPreCreated(a: Activity, b: Bundle?) {
+                runCatching { Ui.applyTheme(ThemeManager.current(a)) }
+            }
+            override fun onActivityCreated(a: Activity, b: Bundle?) {}
+            override fun onActivityStarted(a: Activity) {}
+            override fun onActivityResumed(a: Activity) {}
+            override fun onActivityPaused(a: Activity) {}
+            override fun onActivityStopped(a: Activity) {}
+            override fun onActivitySaveInstanceState(a: Activity, b: Bundle) {}
+            override fun onActivityDestroyed(a: Activity) {}
+        })
+        GateGlobal.install(this)
         LogStore.init(this)
         // 语义模型状态全局初始化(2026-11-05): 此前仅配置页 init, 设置页等入口未经配置页时读到 app==null,
         // statusText() 兜底返回"未就绪", 造成"明明已下载却显示未下载"的误判
@@ -112,6 +127,17 @@ class NyralApp : Application() {
         // 全程异步且只读, 不排闹钟、不补跑、不碰 UI。
         ObsEvent.start(this)
         TimerReconciler.sweepAsync(this, "cold_start")
+    }
+
+    /** 系统深浅切换: 跟随模式下即时刷语义色; 主页自己处理重建(保草稿/不掐流式),
+     *  子页面走默认重建 + onActivityPreCreated 刷色。手动锁定主题时什么都不做。 */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (ThemeManager.followSystem(this)) {
+            val t = ThemeManager.current(this)
+            Ui.applyTheme(t)
+            applyBubbleTheme(t)
+        }
     }
 
     private fun installCrashHandler() {

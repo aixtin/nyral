@@ -25,8 +25,8 @@ class AboutActivity : Activity() {
         super.onCreate(savedInstanceState)
         Ui.statusBar(this)
 
-        val root = Ui.pageRoot(this)
-        root.addView(Ui.titleBar(this, getString(R.string.about_01)))
+        val root = Ui.settingsPageRoot(this)
+        root.addView(Ui.settingsTitleBar(this, getString(R.string.about_01)))
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -62,7 +62,7 @@ class AboutActivity : Activity() {
         content.addView(brand)
 
         // ---- 项目信息卡片 ----
-        val card = Ui.card(this)
+        val card = Ui.settingsCard(this)
         card.addView(infoRow(getString(R.string.about_04), getString(R.string.about_05)))
         val versionName = runCatching {
             packageManager.getPackageInfo(packageName, 0).versionName
@@ -83,7 +83,7 @@ class AboutActivity : Activity() {
 
         // ---- 官方链接（博客 / 代码仓库）----
         content.addView(Ui.groupLabel(this, getString(R.string.about_group_links)))
-        val linkCard = Ui.card(this)
+        val linkCard = Ui.settingsCard(this)
         linkCard.addView(infoRow(getString(R.string.about_13), "atin.asia").apply {
             isClickable = true
             setOnClickListener { openUrl("https://atin.asia") }
@@ -103,7 +103,7 @@ class AboutActivity : Activity() {
 
         // ---- 社区与反馈（腾讯频道 / QQ群 / 意见反馈）----
         content.addView(Ui.groupLabel(this, getString(R.string.about_group_community)))
-        val communityCard = Ui.card(this)
+        val communityCard = Ui.settingsCard(this)
         communityCard.addView(infoRow(getString(R.string.about_qq_channel), getString(R.string.about_qq_channel_sub)).apply {
             isClickable = true
             setOnClickListener { openUrl("https://pd.qq.com/s/qlu7z4xm?b=9") }
@@ -123,7 +123,7 @@ class AboutActivity : Activity() {
 
         // ---- 协议（免责声明 / 隐私政策）----
         content.addView(Ui.groupLabel(this, getString(R.string.about_group_legal)))
-        val legalCard = Ui.card(this)
+        val legalCard = Ui.settingsCard(this)
         legalCard.addView(infoRow(getString(R.string.about_22), getString(R.string.about_23)).apply {
             isClickable = true
             setOnClickListener { Agreements.showReadonly(this@AboutActivity, getString(R.string.about_22), Agreements.disclaimerText(this@AboutActivity)) }

@@ -34,8 +34,8 @@ class McpConfigActivity : Activity() {
 
         servers = McpConfigStore.load(this).toMutableList()
 
-        val root = Ui.pageRoot(this)
-        root.addView(Ui.titleBar(this, getString(R.string.mcp_01)))
+        val root = Ui.settingsPageRoot(this)
+        root.addView(Ui.settingsTitleBar(this, getString(R.string.mcp_01)))
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -57,7 +57,7 @@ class McpConfigActivity : Activity() {
             setTextColor(Ui.SUB)
             setPadding(dp(4), dp(18), dp(4), dp(8))
         })
-        val presetCard = Ui.card(this)
+        val presetCard = Ui.settingsCard(this)
         val presets = McpConfigStore.presets()
         presets.forEachIndexed { i, p ->
             presetCard.addView(LinearLayout(this).apply {
@@ -110,7 +110,7 @@ class McpConfigActivity : Activity() {
             })
             return
         }
-        val card = Ui.card(this)
+        val card = Ui.settingsCard(this)
         servers.forEachIndexed { i, s ->
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL

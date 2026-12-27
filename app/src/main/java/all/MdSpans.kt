@@ -260,11 +260,11 @@ object MdToSpans {
                         sb.append("\uD83D\uDDBC\uFE0F 图片")
                     }
                     dest.startsWith("http://") || dest.startsWith("https://") -> {
-                        // 网络图: MVP 知识库不拉外网图, 降级占位
+                        // 网络图: 不拉外网图, 降级占位
                         sb.append("[图片]")
                     }
                     dest.isNotBlank() -> {
-                        // 本地相对路径(知识库图片池 kb_images/...): 占位符由渲染层 ImageSpan 替换
+                        // 本地相对路径图片: 占位符由渲染层 ImageSpan 替换
                         sb.append("\uFFFC")
                         spans += MdSpan(start, sb.length, MdSpanType.IMAGE, dest)
                     }

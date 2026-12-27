@@ -83,6 +83,9 @@ object LocalEngine {
     /** C1 修复(2026-10-20): 对话单飞锁——同一时刻只允许一个 chat 运行(主对话与定时任务互斥) */
     internal val chatLock = Any()
 
+    /** 对话运行中(作品架小房间状态用): chat 持锁期间为 true */
+    @Volatile var chatRunning = false
+
     @Volatile
     var cancelRequested = false
 
@@ -90,9 +93,9 @@ object LocalEngine {
     @Volatile
     var cancelReason = CancelReason.NONE
 
-    /** 浏览器页桥接: AI 调用 open_browser 时由 MainActivity 注册回调打开全屏浏览器页(需主线程执行) */
+    /** 浏览器页桥接: AI 调用 open_browser 时由 MainActivity 注册回调: 默认挂胶囊, show=true 才展开全屏层(需主线程执行) */
     @Volatile
-    var onOpenBrowser: ((url: String?) -> String)? = null
+    var onOpenBrowser: ((url: String?, show: Boolean, showReason: String) -> String)? = null
 
     /** 浏览器页操作桥接(scan/click/type): MainActivity 注册回调, 内部 post 主线程执行并同步返回文本结果 */
     @Volatile
@@ -121,6 +124,16 @@ object LocalEngine {
     /** 浏览器登录态 Cookie 回灌桥接: AI 调用 browser_save_cookies 时取浏览器当前登录 Cookie(主线程), site 非空按该域、为空取当前页域名 */
     @Volatile
     var onBrowserSaveCookies: ((site: String?) -> String)? = null
+
+    /** 浏览器截图回传(2026-12-26): 截当前页喂给她自己看, 返回带 FRAME 标记的结果 */
+    @Volatile var onBrowserShot: (() -> String)? = null
+
+    /** 离屏渲染(2026-12-27): 不上屏 WebView 真渲染取文本+截图, url/带截图/超时毫秒 -> 结果文本 */
+    @Volatile var onBrowserOffscreen: ((String, Boolean, Long, Long) -> String)? = null
+
+    /** WebMCP/WebGPU 探针桥接(2026-12-26): probe 只读回报, webmcp_call 调页面工具(过门禁) */
+    @Volatile var onBrowserProbe: (() -> String)? = null
+    @Volatile var onBrowserWebMcpCall: ((name: String, argsJson: String) -> String)? = null
 
     /** 澄清询问桥接: AI 调用 ask_user 时由 MainActivity 注册回调, 主线程弹原生选择框等待使用者点选(阻塞 work 线程同步返回使用者选择) */
     @Volatile
@@ -237,6 +250,9 @@ object LocalEngine {
         // 取 0.45 兼顾口语自然度与命令/参数的稳定性。
         body.put("temperature", 0.45)
         body.put("stream", true)
+        // 视频直发轮给够输出额度(2026-12-27 实测): MiMo 思考会吃 completion 额度,
+        // 额度太小正文为空(flash 300 token 全被 reasoning 吃掉); 无视频轮不加, 不动其他厂商
+        if (hasVideoPart(messages)) body.put("max_completion_tokens", 8192)
         // 原生 function calling: 请求携带 tools(模型支持时); probe 失败过则降级纯文本
         val useTools = !toolsDegradedNow(cfg) && !forceNoTools
         val thinkingOff = cfg.thinkingEffort == ApiConfig.THINK_OFF
@@ -770,7 +786,7 @@ internal class VideoDirectRejectedException(msg: String) : RuntimeException(msg)
 internal const val DIRECT_VIDEO_MARK = "已直发原视频可直接观看"
 
 internal val toolRegistry = listOf(
-    LocalEngine.ToolSpec("web", "联网三合一(2026-11-11 合并 web_search/web_fetch/web_download): action=search 后台静默联网搜索(设置里配置了 Tavily key 时优先走 Tavily 接口, 未配置走内置多引擎网页检索), 结果仅供AI参考阅读, 使用者看不到页面(使用者想看搜索结果页/网页请改用 browser(action=open)); action=fetch 抓取网页并提取正文文本, site_auth.json 已配置该域名 Cookie 会自动注入; action=download 下载网页/文件并保存到手机工作目录 下载/ 子目录, 返回\"下载成功\"即表示已落盘, 直接向使用者报告结果, 不要再调 workdir 重复验证; 下载中工具行上会显示进度和速度, 慢到离谱时工具会自己停下来返回中间态(下了多少、什么速度、还要多久, 断点保留), 那时把数字告诉使用者问他怎么办, 他说慢也接着下你再带 continue_slow=true 用同地址续传, 别自己默默重试。三级搜索策略(重要): 1) 一般搜索默认先用 web(action=search) 后台静默快查(不打断使用者界面), 拿到标题+摘要直接汇报, 使用者没要求看页面就不要开浏览器展示页; 2) 仅当使用者明确要「看页面/看结果页/进某站」, 或 web(action=search) 无有效结果、需要登录态、卡验证码/登录墙时, 才升级调用 browser(action=open) 打开全屏浏览器页(使用者可见); 3) 浏览器页内遇到验证码/登录墙: 不要硬点, 停下提示使用者点底部「接管」按钮手动完成(输验证码/登录), 使用者再点「交还 AI」后你可继续 browser 的 scan/click/type 等操作; 使用者登录成功后调用 browser(action=save_cookies) 把该站点登录 Cookie 存入 site_auth.json, 此后 web(action=fetch/download) 静默抓取自动带登录态, 无需再开浏览器", "JSON: {\"action\":\"search|fetch|download\",\"q\":\"搜索关键词(action=search)\",\"url\":\"https://...(action=fetch|download)\",\"max_results\":5,\"max_chars\":3000,\"name\":\"可选文件名(action=download)\"}", summary = "联网三合一: search 后台静默联网检索(配置 Tavily 后优先走 Tavily), fetch 抓网页正文, download 下载文件到工作目录", schema = tObj(listOf("action"),
+    LocalEngine.ToolSpec("web", "联网三合一(2026-11-11 合并 web_search/web_fetch/web_download): action=search 后台静默联网搜索(设置里配置了 Tavily key 时优先走 Tavily 接口, 未配置走内置多引擎网页检索), 结果仅供AI参考阅读, 使用者看不到页面(使用者想看搜索结果页/网页请在正文丢 nyral-web 暗号卡, 不要展开浏览器全屏); action=fetch 抓取网页并提取正文文本, site_auth.json 已配置该域名 Cookie 会自动注入; action=download 下载网页/文件并保存到手机工作目录 下载/ 子目录, 返回\"下载成功\"即表示已落盘, 直接向使用者报告结果, 不要再调 workdir 重复验证; 下载中工具行上会显示进度和速度, 慢到离谱时工具会自己停下来返回中间态(下了多少、什么速度、还要多久, 断点保留), 那时把数字告诉使用者问他怎么办, 他说慢也接着下你再带 continue_slow=true 用同地址续传, 别自己默默重试。三级搜索策略(重要): 1) 一般搜索默认先用 web(action=search) 后台静默快查(不打断使用者界面), 拿到标题+摘要直接汇报, 使用者没要求看页面就不要开浏览器展示页; 2) 使用者要看页面就在正文丢 nyral-web 网址暗号卡(气泡预览双击全屏); 需要活页面操作时 browser(action=open) 默认只挂胶囊不盖聊天, 仅登录/验证码/扫码/接管/使用者明确要看时才带 show=true+show_reason 展开全屏层; 3) 浏览器页内遇到验证码/登录墙: 不要硬点, 用 browser open show=true+show_reason 展开, 系统横幅自动给使用者接管按钮手动完成(输验证码/登录), 全屏盖着聊天不用靠正文喊, 使用者再点「交还」后你可继续 browser 的 scan/click/type 等操作; 使用者登录成功后调用 browser(action=save_cookies) 把该站点登录 Cookie 存入 site_auth.json, 此后 web(action=fetch/download) 静默抓取自动带登录态, 无需再开浏览器", "JSON: {\"action\":\"search|fetch|download\",\"q\":\"搜索关键词(action=search)\",\"url\":\"https://...(action=fetch|download)\",\"max_results\":5,\"max_chars\":3000,\"name\":\"可选文件名(action=download)\"}", summary = "联网三合一: search 后台静默联网检索(配置 Tavily 后优先走 Tavily), fetch 抓网页正文, download 下载文件到工作目录", schema = tObj(listOf("action"),
             "action" to tStr("操作: search 后台静默搜索 / fetch 抓取网页正文 / download 下载到工作目录", enums = listOf("search", "fetch", "download")),
             "q" to tStr("search 时: 搜索关键词"),
             "url" to tStr("fetch/download 时: 目标地址, 以 http:// 或 https:// 开头"),
@@ -778,11 +794,17 @@ internal val toolRegistry = listOf(
             "max_chars" to tInt("fetch 时: 提取正文最大字符数(默认3000)", 3000),
             "name" to tStr("download 时: 可选保存文件名(不含路径分隔符)"),
             "continue_slow" to tBool("download 时: 仅当下载因为太慢被工具停下来、使用者明确说慢也接着下时填 true, 会从断点续传且不再因为慢打断"))),
-    LocalEngine.ToolSpec("browser", "全屏浏览器控制(在使用者手机上打开可见浏览器页): action=open 打开URL/搜索词(使用者要求搜索/查资料/看网页时优先用), scan 读可操作元素清单(带索引), text 读整页文字, scroll 滚动(delta 像素正下负上), click 点击元素(index 或 text 按文字匹配, 多个同名会报出来), type 向输入框输入文本(index+text), upload 上传工作目录文件到文件选择框(index+local), clear_cache 清缓存刷新(full=true 连登录Cookie一起清), save_cookies 把当前登录Cookie存入site_auth(site 可选域名)。页面遇验证码/登录墙时提示使用者点\"接管\"手动完成。关闭纪律(2026-12-08): 本轮浏览器任务完成且后续不再操作页面时, 必须调 action=close 收尾, 不要把页面留给使用者手动关。判断标准: 使用者明确要看页面/需要接管操作/还有后续浏览器步骤 → 保持打开; 只是 AI 自己后台查资料/读内容/使用者没表示要看 → 用完立即 close。", "JSON: {\"action\":\"open|scan|text|scroll|click|type|upload|clear_cache|save_cookies|close\",...}", summary = "全屏浏览器控制(使用者可见): open 打开网页/搜索词, scan 扫元素, text 读文字, scroll 滚动, click 点击, type 输入, upload 上传文件, clear_cache 清缓存, save_cookies 存登录Cookie, close 用完关闭(使用者无需观看时)", schema = tObj(listOf("action"),
+    LocalEngine.ToolSpec("browser", browserHelp(null), "JSON: {\"action\":\"open|scan|text|scroll|click|type|upload|clear_cache|save_cookies|close|takeover|shot|offscreen|probe|webmcp_call\"}", summary = "浏览器控制: open 默认挂胶囊不盖聊天(show=true+show_reason 才展开全屏, 系统横幅给接管按钮), offscreen 离屏取文本+截图, scan/text/scroll/click/type 操作页面, shot 截图, save_cookies 存登录态, close 用完关闭; 细节查 browser --help <动作>", schema = tObj(listOf("action"),
             "action" to tStr("操作", enums = listOf(
                 "open", "scan", "text", "scroll", "click", "type",
-                "upload", "clear_cache", "save_cookies", "close", "takeover")),
-            "url" to tStr("open 时: 要打开的URL(以http开头)或搜索关键词"),
+                "upload", "clear_cache", "save_cookies", "close", "takeover",
+                "shot", "offscreen", "probe", "webmcp_call")),
+            "show" to tBool("open 时: 默认 false 只挂胶囊不盖聊天; 仅登录/验证码/扫码/接管/使用者明确要看时填 true 展开全屏层, 且必须同时填 show_reason"),
+            "show_reason" to tStr("show=true 时必填: 写明登录/验证码/扫码/接管/使用者明确要看哪一种, 系统横幅会原样显示给使用者并附接管按钮; 不填或理由不合格会被降级胶囊"),
+            "url" to tStr("open 时: 要打开的URL(以http开头)或搜索关键词; offscreen 时: 网址(http开头或域名)或工作目录本地页面(works/index.html、office3d/index.html), 本地页不用起 HTTP 服务"),
+            "shot" to tBool("offscreen 时: 是否带截图(默认true; 只要文本填 false 省流量)"),
+            "timeout_ms" to tInt("offscreen 时: 加载超时毫秒(默认20000, 上限30000; 超时回已渲染部分)"),
+            "wait_ms" to tInt("offscreen 时: 页面加载完再等多久才截图(默认2500, 上限10000; 3D/canvas 页截图空白就调大)"),
             "delta" to tInt("scroll 时: 滚动像素(正数向下, 负数向上)"),
             "index" to tInt("click/type/upload 时: 元素索引(0 起, 来自 scan)"),
             "text" to tStr("type 时: 要输入的文本"),
@@ -798,10 +820,10 @@ internal val toolRegistry = listOf(
             "path" to tStr("install 时: 要安装的 APK 绝对路径(先 web(action=download) 下载到工作目录)"),
             "x" to tInt("tap 时: 屏幕横坐标(px, 0 起)"),
             "y" to tInt("tap 时: 屏幕纵坐标(px, 0 起)"))),
-    LocalEngine.ToolSpec("workdir", "手机工作目录(Download/Nyral_work)文件操作: action=list 列文件, read 读文本文件(name), write 写文件(name+content, 同名覆盖, name 必须带真实扩展名如 早报.md, 不要额外再叠加 .txt), grep 全文搜索(kw, 可选ext扩展名过滤/case大小写), head 读前N行或N字符(name+lines或chars), stats 统计概览", "JSON: {\"action\":\"list|read|write|grep|head|stats\",...}", summary = "手机工作目录文件: list 列文件, read 读, write 写, grep 搜索, head 读前N行, stats 统计", schema = tObj(listOf("action"),
+    LocalEngine.ToolSpec("workdir", "手机工作目录(Download/Nyral_work)文件操作: action=list 列文件, read 读文本文件(name), write 写文件(name+content, 同名覆盖, name 必须带真实扩展名如 早报.md, 不要额外再叠加 .txt), grep 全文搜索(kw, 可选ext扩展名过滤/case大小写), head 读前N行或N字符(name+lines或chars), stats 统计概览。各 action 都可带 subdir 操作子目录(如 diary 日记本、works 作品架)", "JSON: {\"action\":\"list|read|write|grep|head|stats\",...}", summary = "手机工作目录文件: list 列文件, read 读, write 写, grep 搜索, head 读前N行, stats 统计", schema = tObj(listOf("action"),
             "action" to tStr("操作", enums = listOf("list", "read", "write", "grep", "head", "stats")),
             "name" to tStr("read/write/head 时: 工作目录下的文件名"),
-            "subdir" to tStr("可选: 填 diary 操作你自己的日记本(Download/Nyral_work/diary), 不填是工作目录根"),
+            "subdir" to tStr("可选: 工作目录内的相对子目录, 如 diary(日记本)/works(作品架)/下载, 可多级如 日志/主日志; 不填是工作目录根, 不许 .. 或绝对路径"),
             "content" to tStr("write 时: 文件内容"),
             "kw" to tStr("grep 时: 要搜索的关键词"),
             "ext" to tStr("grep 时: 可选扩展名过滤, 如 .kt"),
@@ -903,12 +925,6 @@ internal val toolRegistry = listOf(
     LocalEngine.ToolSpec("security_set", "安全管理开关(2026-10-30 收紧): 模型侧仅保留 ssh_trust —— 信任待确认的SSH主机密钥。危险门禁三档(danger_mode)与 root 自动补权(root_auto_grant)已从模型侧收回: 调用这些参数会被直接拒绝, 只能由使用者在 设置 → 安全中心 手动修改; 使用者提出关/改门禁时应引导其自行前往该页面, 不要代为操作", "JSON: {\"ssh_trust\":\"连接名\"}", summary = "信任SSH主机密钥(ssh_trust); 门禁档位/root补权仅使用者UI可改, 模型调用会被拒绝"),
     LocalEngine.ToolSpec("write_clipboard", "把文本写入手机系统剪贴板(零权限, 无自动化特征), 供使用者切换到其他应用后长按粘贴使用。当使用者需要把内容(AI生成的文案/代码/文本)搬到其他App(抖音/B站/微信/网页输入框等)时调用, 调用后明确告知使用者\"内容已复制, 去目标应用长按粘贴\"", "JSON: {\"text\":\"要复制到剪贴板的完整文本\"}", schema = tObj(listOf("text"),
             "text" to tStr("要复制到手机系统剪贴板的完整文本(使用者可粘贴到其他 App)"))),
-    LocalEngine.ToolSpec("artifact", "产物登记通道(2026-11-11 合并 artifact_save/artifact_save_bin; 2026-11-19 增加 kind=file): kind=text 交付纯文本成品(代码/HTML/SVG/Markdown/PDF源码), kind=binary 交付二进制成品(图片/音频/压缩包, data 为 Base64, 上限跟随设置里的上传上限, 默认 20MB), kind=file 直接把设备本地已存在的文件登记为成品(path 传绝对路径, 不占上下文, 视频/大图/PDF/音频优先用这个)。成品全文/字节不要贴在回复里。必须调用场景: 使用者要完整代码文件/可运行的HTML网页/成品文档/SVG, 或连续代码超过30行, 或要求保存/导出/交付文件, 或要你把已下载/已生成到手机里的文件发给他。不要滥用: 简短代码片段/解释性示例/纯思路讨论不登记。content/data/path 三选一(kind=text 用 content, kind=binary 用 data, kind=file 用 path); content 必须是产物文件本身正文, 不要把工具调用指令/JSON包装/解释文字混进 content。同名再登记自动覆盖升版, 历史卡片展示最新版。登记成功后必须立即在回复中单独一行原样输出 [产物:文件名](att://返回的引用) 展示卡片, 不要重复贴全文, 也不要改成让使用者去文件管理器找路径", "JSON: {\"name\":\"产物文件名(带扩展名)\",\"kind\":\"text|binary|file\",\"content\":\"kind=text 的正文\",\"data\":\"kind=binary 的Base64\",\"path\":\"kind=file 的本地绝对路径\"}", summary = "产物登记: kind=text 文本成品 / kind=binary 二进制成品, 以卡片交付使用者", schema = tObj(listOf("name", "kind"),
-            "name" to tStr("产物文件名(带扩展名, 如 demo.html / icon.png / clip.mp4)"),
-            "kind" to tStr("产物类型: text 纯文本 / binary 二进制(Base64) / file 本地文件直挂", enums = listOf("text", "binary", "file")),
-            "content" to tStr("kind=text 时: 完整产物内容(整文件一次给全, 不要截断)"),
-            "data" to tStr("kind=binary 时: 完整文件内容的 Base64(标准字母表, 不要换行前缀), 上限跟随设置里的上传上限(默认 20MB)"),
-            "path" to tStr("kind=file 时: 设备本地文件的绝对路径(如 /sdcard/Download/Nyral_work/下载/clip.mp4), 视频/大图/PDF 优先用这种方式"))),
     LocalEngine.ToolSpec("timer_task_create", "创建定时任务, 需使用者当面确认才生效。两种触发选一种: 某天某时只响一次(提醒/一次性安排)传 at=\"2027-01-01 11:00\"(手机本地时间, 响完自动删除, 关机错过会补响); 每天重复传 cron=\"每天 09:00\"。" + "参数: name 任务名, goal 到点要 AI 做什么(提醒就把要提醒的事写全), allow_tools 危险工具授权清单(数组, 每项 {\"key\":工具key,\"reason\":具体用途}, 纯提醒留空)。" + "硬性要求: 1) 只申请 goal 真正必需的危险工具, 严禁过度打包; 2) 每项 reason 写清具体用途, 禁止空话; 3) 时间已经过去时工具会报错并告诉你现在几点, 跟使用者确认后再调, 不要自己猜一个新时间; 4) 使用者批准后才创建, 拒绝零残留。", "JSON: {\"name\":\"带作业\",\"goal\":\"提醒使用者带上作业\",\"at\":\"2027-01-01 11:00\",\"allow_tools\":[]} 或 {\"name\":\"每日早报\",\"goal\":\"每天早上整理新闻早报\",\"cron\":\"每天 09:00\",\"allow_tools\":[{\"key\":\"workdir:write\",\"reason\":\"把早报写入 Download/Nyral_work/morning_report.txt\"}]}", summary = "创建定时任务(at=某天某时只响一次 / cron=每天重复 + 危险工具授权清单), 需使用者确认, 拒绝零残留", schema = tObj(listOf("name", "goal"),
             "name" to tStr("任务名(通知标题就用它, 写人话)"),
             "goal" to tStr("到点要 AI 做什么; 纯提醒就把要提醒的事写全, 到点通知里会原样带出来"),

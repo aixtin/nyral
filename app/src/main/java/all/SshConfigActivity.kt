@@ -38,10 +38,10 @@ class SshConfigActivity : Activity() {
 
         configs = SshConfigStore.load(this).toMutableList()
 
-        val root = Ui.pageRoot(this)
+        val root = Ui.settingsPageRoot(this)
 
         // ---- 自绘标题栏 ----
-        root.addView(Ui.titleBar(this, getString(R.string.ssh_title)))
+        root.addView(Ui.settingsTitleBar(this, getString(R.string.ssh_title)))
 
         // ---- 内容区 ----
         val content = LinearLayout(this).apply {

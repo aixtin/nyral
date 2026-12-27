@@ -27,7 +27,7 @@ internal fun MainActivity.setupBodyAndInputArea() {
     bodyWrap = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
     }
-    // 消息区独立 FrameLayout: browserBar 悬浮 overlay 不占位, 聊天区高度恒定防气泡抖动
+    // 消息区独立 FrameLayout: 浮层 overlay 不占位, 聊天区高度恒定防气泡抖动
     chatArea = FrameLayout(this)
     chatArea.addView(chatRec, FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -306,3 +306,7 @@ internal fun MainActivity.setupBodyAndInputArea() {
     memDotReady = true
     inputRow.addView(actionWrap)
 }
+
+/** 当前模型是否支持语音输入: 预设=内置能力表, 手动=使用者配置勾选(与附件弹窗能力判断同一来源; 原在已删的浏览器面板文件, 迁到输入区) */
+internal fun MainActivity.currentModelSupportsVoice(): Boolean =
+    ApiConfig.snapshot().hasCap(ApiConfig.CAP_AUDIO)

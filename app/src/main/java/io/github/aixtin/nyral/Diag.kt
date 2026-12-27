@@ -76,7 +76,8 @@ object Diag {
     private const val LOGCAT_FLUSH_LINES = 64
     private const val BUFFER_BYTES = 32 * 1024
 
-    private data class Rec(val msg: String)
+    private data class Rec(val msg: String, val raw: Raw? = null)
+    private data class Raw(val ts: Long, val priority: Int, val tag: String, val thread: String, val body: String)
 
     @Volatile private var app: Application? = null
     @Volatile private var dir: File? = null
@@ -190,29 +191,31 @@ object Diag {
         }
         if (!enabled) return ret
         try {
-            record(priority, tag, if (tr == null) msg else msg + '\n' + SysLog.getStackTraceString(tr))
+            // ANR 修(2026-12-27): 主线程只入队, 格式化/限流/ring/堆栈展开
+            // 全挪写盘线程; 欢迎语等启动期密集日志不再同步堵主线程。
+            val body = if (tr == null) msg else msg + '\n' + SysLog.getStackTraceString(tr)
+            val rec = Rec("", Raw(System.currentTimeMillis(), priority, tag,
+                Thread.currentThread().name, body))
+            if (!queue.offer(rec)) { queue.poll(); queue.offer(rec) }
         } catch (_: Throwable) {
             // 诊断日志自身绝不影响业务
         }
         return ret
     }
 
-    private fun record(priority: Int, tag: String, msg: String) {
-        val now = System.currentTimeMillis()
-        if (!allow(tag, now)) return
+    /** 写盘线程内展开原始记录: 限流/截断/格式化/ring 都不在调用方线程干 */
+    private fun record(raw: Raw): String? {
+        val priority = raw.priority; val tag = raw.tag; val msg = raw.body
+        val now = raw.ts
+        if (!allow(tag, now)) return null
         val body = if (msg.length > MAX_MSG_CHARS) {
             msg.substring(0, MAX_MSG_CHARS) + "…(截断 ${msg.length - MAX_MSG_CHARS} 字)"
         } else {
             msg
         }
-        val line = lineOf(now, levelOf(priority), tag, Thread.currentThread().name, body)
-        // 内存尾部同步更新(不依赖写盘线程), 崩溃报告随时能取到最新几行
+        val line = lineOf(now, levelOf(priority), tag, raw.thread, body)
         keepInRing(line)
-        if (!queue.offer(Rec(line))) {
-            // 队列满(磁盘卡住等极端情况): 丢掉最旧的一条, 但留一个可见痕迹
-            queue.poll()
-            queue.offer(Rec(lineOf(now, 'W', "diag", "diag", "写盘队列已满, 丢弃旧日志")))
-        }
+        return line
     }
 
     private fun allow(tag: String, now: Long): Boolean {
@@ -276,11 +279,11 @@ object Diag {
         val first = queue.take()
         synchronized(writeLock) {
             val s = sink ?: return
-            s.write(first.msg)
+            first.raw?.let { record(it) }?.let { s.write(it) } ?: s.write(first.msg)
             var n = 1
             while (n < WRITE_BATCH) {
                 val next = queue.poll() ?: break
-                s.write(next.msg)
+                next.raw?.let { record(it) }?.let { s.write(it) } ?: s.write(next.msg)
                 n++
             }
             s.flush()
@@ -322,7 +325,7 @@ object Diag {
             var n = 0
             while (n < QUEUE_CAP) {
                 val rec = queue.poll() ?: break
-                s.write(rec.msg)
+                rec.raw?.let { record(it) }?.let { s.write(it) } ?: s.write(rec.msg)
                 n++
             }
             s.flush()

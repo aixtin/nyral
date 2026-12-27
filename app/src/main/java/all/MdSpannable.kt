@@ -63,7 +63,7 @@ object MdSpannable {
 
     /** att:// 链接打开回调(2026-11-02 产物通道): 宿主注入, 点击气泡内附件/产物占位进预览 */
     @Volatile var attLinkOpener: ((String) -> Unit)? = null
-    /** 知识库图片池渲染(2026-10-19 阶段3): 详情页注入, 按相对路径(kb_images/...)加载本地图 */
+    /** 本地相对路径图片渲染: 按相对路径加载本地图 */
     @Volatile var kbImageLoader: ((path: String) -> Bitmap?)? = null
     /** 图片显示最大宽度(px): 渲染前由宿主注入 TextView 可用宽度, 超宽等比缩放 */
     @Volatile var kbImageMaxWidth: Int = 0
@@ -133,7 +133,7 @@ object MdSpannable {
                     sb.setSpan(LevelBulletSpan((12f * density).toInt(), level, Ui.SUB), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
                 MdSpanType.IMAGE -> {
-                    // 知识库图片池: 相对路径 -> 本地 Bitmap -> ImageSpan(等比缩放, 不超可用宽)
+                    // 本地图片池: 相对路径 -> 本地 Bitmap -> ImageSpan(等比缩放, 不超可用宽)
                     val path = sp.extra ?: continue
                     val bmp = kbImageLoader?.invoke(path)
                     if (bmp != null && !bmp.isRecycled) {

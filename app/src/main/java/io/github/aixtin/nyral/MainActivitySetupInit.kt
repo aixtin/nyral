@@ -6,6 +6,7 @@ import android.view.View
 internal fun MainActivity.initThemeAndWindow() {
     // 应用当前主题（默认=现有视觉零变化）：全局语义色 + 气泡色
     val theme = ThemeManager.current(this)
+    appliedThemeId = theme.id
     Ui.applyTheme(theme)
     applyBubbleTheme(theme)
     BUBBLE_USER = theme.bubbleUser
@@ -86,4 +87,18 @@ internal fun MainActivity.finishCreate() {
     // 工作目录 MediaStore 索引自愈: adb push 等非 MediaStore 落盘的文件默认不在索引,
     // 启动时后台触发系统媒体扫描, 让 workdir_list/read 立即可见(修复 site_auth 读取失效)
     Thread { WorkDir.rescan(this) }.start()
+    // 深浅切换重建恢复草稿/光标/滚动(2026-12-27)
+    MainActivity.pendingDraft?.let { d ->
+        if (d.isNotEmpty()) {
+            input.setText(d)
+            input.setSelection(MainActivity.pendingDraftSel.coerceIn(0, d.length))
+        }
+        MainActivity.pendingDraft = null
+    }
+    MainActivity.pendingScroll?.let { st ->
+        chatRec.post {
+            chatRec.layoutManager?.onRestoreInstanceState(st)
+        }
+        MainActivity.pendingScroll = null
+    }
 }

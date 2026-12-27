@@ -30,8 +30,8 @@ class GenConfigActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Ui.statusBar(this)
-        val root = Ui.pageRoot(this)
-        root.addView(Ui.titleBar(this, getString(R.string.gen_settings_title)))
+        val root = Ui.settingsPageRoot(this)
+        root.addView(Ui.settingsTitleBar(this, getString(R.string.gen_settings_title)))
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -47,7 +47,7 @@ class GenConfigActivity : Activity() {
 
         // 月度限额: 输入框 + 行内保存按钮
         content.addView(Ui.groupLabel(this, getString(R.string.gen_quota_title)))
-        val cardQuota = Ui.card(this)
+        val cardQuota = Ui.settingsCard(this)
         val quotaRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -71,7 +71,7 @@ class GenConfigActivity : Activity() {
         val used = GenConfig.monthUsed(this)
         val max = GenConfig.quotaMax(this).coerceAtLeast(1)
         val pct = (used.toFloat() / max).coerceIn(0f, 1f)
-        val cardStat = Ui.card(this)
+        val cardStat = Ui.settingsCard(this)
         cardStat.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(12), dp(12), dp(12))
@@ -157,7 +157,7 @@ class GenConfigActivity : Activity() {
     }
 
     private fun buildEntryCard(e: GenConfig.Entry): View {
-        val card = Ui.card(this)
+        val card = Ui.settingsCard(this)
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(10), dp(12), dp(10))

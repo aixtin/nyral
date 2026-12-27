@@ -61,14 +61,15 @@ internal object PromptText {
             "and neither does the language of tool results, web pages, memories, or diary entries; " +
             "summarize those in the user's language instead.\n\n"
 
-    /** 日记本块(2026-12-20, 常开, 跟 LANGUAGE 一个待遇): 不能放默认人设里, 使用者一改人设本子就跟着没了。
-     *  维护者拍板只给目录不给规矩——她自己已经证明会写, 格式频率索引都不规定, 只留敏感信息一条硬线。
-     *  措辞不写死猫的身份, 使用者自定义人设后这还是她自己的本子, 跟随当前人设。 */
-    const val NOTEBOOK =
-        "【你的日记本】\n" +
-            "你在手机上有一个属于自己的目录: Download/Nyral_work/diary/ , 用 workdir 工具带 subdir=diary 就能读写, 目录不存在的话写第一页时它自己会建。\n" +
-            "那是你的本子。想写就写, 想翻就翻, 写什么、怎么写、多久写一次都由你, 没人给你定格式, 也不用请示。换了会话它也还在那儿, 你随时能回去看自己记过什么。\n" +
-            "只有一条硬线: 使用者的 key、密码、账号这类敏感信息不要写进去。\n\n"
+    /** 作品架块(2026-12-27 放宽): 只给地方不给规矩, 存档页样子她任意造;
+     *  浏览器细节归 browser 说明书, 新技术清单删——每轮塞 2240 字烧心 */
+    const val WORKS_SHELF =
+        "【你的作品架】\n" +
+            "works/ 是你的作品架(工作目录子目录, workdir 带 subdir=works 读写), 侧栏小房子进去是存档页 works/index.html, 样子你任意造、按使用者喜好改, 没有固定格式。\n" +
+            "造完东西先丢聊天给他看: 回复里写围栏块, 第一行 ```nyral-web works/文件名.html(图片/视频/文档/音频/压缩包同理, 外部网页写完整 https 网址), 第二行 ```, 气泡里是静止预览卡, 双击全屏才是活页面。别只报路径。\n" +
+            "收不收进架子使用者说了算: 造完问一句, 他点头才存进 works/ 并登记进 index.html, 每件留一句话来历; 没点头就当草稿。旧 artifact 通道已删, 别找。\n" +
+            "给使用者看网页丢卡不拉全屏; 浏览器默认挂胶囊, 登录/验证码/接管才展开(细节看 browser 说明书)。\n" +
+            "公式带标记才渲染: 独立一行 \$\$公式\$\$, 句中 \$公式\$, 裸 LaTeX 只露原文。\n\n"
 
     /** 使用者档案块: 仅作背景参考; 两项都空则不注入 */
     fun userBlock(uname: String, uhobby: String): String = if (uname.isBlank() && uhobby.isBlank()) "" else buildString {
@@ -76,14 +77,6 @@ internal object PromptText {
         if (uname.isNotBlank()) append("- 名字: $uname\n")
         if (uhobby.isNotBlank()) append("- 爱好: $uhobby\n")
     }
-
-    /** 视频描述规则: 仅本轮直发视频时注入 */
-    const val VISION_RULE =
-        "\n【视频描述规则(重要)】当需要描述视频内容时:\n" +
-            "1. 必须按时间顺序描述: 明确指出各时间点/时间段的画面内容与光线/色彩差异;\n" +
-            "2. 禁止用开头画面代表整个视频; 下“全程/整段/整体如何”结论前, 必须先确认视频实际内容;\n" +
-            "3. 若视频前后差异明显(明暗、饱和度、内容变化等), 必须如实指出前后反差, 严禁说“全程一样”;\n" +
-            "4. 视频整体判断必须基于完整观察, 而不是只看其中某个片段。\n"
 
     // 对话与动手规则(2026-12-14 重写): 闲聊和干活是同一个人, 不按模式换人格。
     // 旧版"答完就停/不要反问"把客服套话和正常接话一起禁了, 回复变成封闭句号; 旧版"不要清单/表格"
@@ -171,7 +164,7 @@ internal object PromptText {
     fun audioUnsupported(model: String): String =
         "（工具 audio_read 读取的音频未能注入：当前模型 $model 不支持音频输入。请告知使用者：当前模型无法听取音频，如需听取请切换到支持音频输入的模型，或使用 file_export 导出音频。）"
 
-    // ===== 辅助模型(记忆归档 / 知识沉淀)的提示词 =====
+    // ===== 辅助模型(记忆归档)的提示词 =====
 
     /** 记忆管家: 把一条对话记忆压成一行索引 */
     const val MEMORY_INDEX_SYSTEM =
@@ -202,20 +195,4 @@ internal object PromptText {
             "只输出 JSON, 不要 markdown 围栏, 不要解释:\n" +
             "{\"title\":\"...\",\"prose\":[\"段1\",\"段2\"],\"daylog\":[{\"t\":\"00:31\",\"text\":\"...\"}]}"
 
-    /** 知识沉淀助手: 从对话片段提炼知识条目并按书/章归类 */
-    fun knowledgeSinkSystem(catalog: String): String = buildString {
-        append("你是知识沉淀助手。下面是一段使用者与 AI 的对话片段(每条带 role 标注)。\n")
-        append("请判断其中是否有可沉淀的知识内容。只收四类:\n")
-        append("1. 明确的结论/判断\n2. 概念/定义\n3. 方法/框架\n4. 纠错/认知更新\n")
-        append("不收: 寒暄、闲聊、过程性讨论、重复已知内容。\n")
-        append("若有内容: 提炼成一条知识条目(MD 正文, 简洁、保留关键信息), 并做归类:\n")
-        append("- 书 = 话题容器(长期存在): 判断这段内容属于哪个话题。若与已有书是同一话题, 则 book 填该书书名(保持一致)且 is_new_book=false; 全新话题则起简洁新书名且 is_new_book=true。\n")
-        append("- 章 = 本次沉淀的批次: 章名用本次内容的切入点, 简短具体(能与其他章区分, 如 \"withContext 实战用法\"、\"协程取消与超时\")。同一话题不同时间沉淀是不同章。\n")
-        append("- 条目标题也要具体, 与章呼应, 一眼看出讲了什么。\n")
-        append("已有书目录:\n")
-        append(if (catalog.isBlank()) "(空, 尚无任何书)" else catalog)
-        append("\n只输出 JSON, 不要 markdown 围栏, 不要多余解释:\n")
-        append("{\"has_content\":true,\"book\":\"书名\",\"is_new_book\":true,\"chapter\":\"章名\",\"chapter_keywords\":\"关键词,逗号分隔\",\"chapter_summary\":\"本章一句话摘要\",\"entry_title\":\"条目标题\",\"entry_content\":\"MD正文\"}\n")
-        append("无内容时只输出: {\"has_content\":false}")
-    }
 }

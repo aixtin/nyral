@@ -79,8 +79,17 @@ internal fun BrowserPage.lastActionResult(): String {
 /** scan 同步等待: DebugServer / AI 工具触发重扫时阻塞等 onElements 回填, 防止异步竞态读到旧/空元素 */
 /** open 页面就绪等待: 记录最近一次 open 触发的加载, onPageFinished 时置完成 */
 
-/** 供 MainActivity/未来 AI 引擎调用的公开能力; url 为关键词时自动转百度搜索 */
-internal fun BrowserPage.open(url: String? = null) {
+/**
+ * 供 MainActivity/AI 引擎调用; url 为关键词时自动转默认引擎搜索。
+ * show=false(AI open 默认): 页面照常加载活着, 但全屏层贴屏外只挂
+ * 胶囊, 不盖聊天。show=true: 展开全屏层交使用者接管(登录/验证码)。
+ * 使用者/调试路径保持默认 true。
+ */
+internal fun BrowserPage.open(url: String? = null, show: Boolean = true, showReason: String = "") {
+    // 横幅理由只跟 show=true 的展开走: 胶囊/手动导航/调试打开一律清掉旧理由,
+    // 防上次登录的横幅串到这次普通打开上
+    bannerReason = if (show) browserBannerReason(showReason) else ""
+    refreshTakeoverBanner()
     if (url != null) {
         lastUrl = url; loaded = true; paintStatus(act.getString(R.string.br_opening, url))
         loadDoneLatch = CountDownLatch(1)
@@ -91,7 +100,7 @@ internal fun BrowserPage.open(url: String? = null) {
             web.loadDataWithBaseURL("file:///android_asset/", local, "text/html", "utf-8", null)
         } else act.runOnUiThread { web.loadUrl(toLoadableUrl(url)) }
     } else ensureLoad()
-    slideIn()
+    if (show) showFullscreen() else openCapsuled()
 }
 
 /** 本地 HTML 内容: file:// 路径 / 绝对路径 / 工作目录相对名, 不是本地 html 返回 null */
@@ -188,9 +197,12 @@ internal fun BrowserPage.toLoadableUrl(u: String): String {
     return e.search.replace("{q}", java.net.URLEncoder.encode(t, "UTF-8"))
 }
 internal fun BrowserPage.close() {
-    // 2026-12-05: 关页同时清 DOM/历史, 否则 WebView 仍活着, text/scan 还能读到"幽灵页面"
-    // 2026-12-09: 清理挪到滑出动画结束后——起跑前清会让 WebView 闪成白板, 滑出的是空卡
-    slideOut { wipeDom() }
+    bannerReason = ""
+    refreshTakeoverBanner()
+    // 关页同时清 DOM/历史, 否则 WebView 仍活着, text/scan 还能读到"幽灵页面";
+    // 清理挪到移出动画结束后——起跑前清会让 WebView 闪成白板。
+    // 只清 DOM 不清 Cookie/缓存: 登录态保留, 下次打开还是登录着的
+    hideFullscreen { wipeDom() }
 }
 /** 网页后退一步; 无历史可退时返回 false(由调用方决定是否收起浏览器页) */
 /** browser_upload 工具: 把工作目录(Download/Nyral_work)文件注入页面第 N 个 file input;
@@ -232,14 +244,9 @@ internal fun BrowserPage.goBack(): Boolean {
 }
 internal fun BrowserPage.setStatus(s: String) { paintStatus(s) }
 internal fun BrowserPage.setThink(s: String) {
-    act.runOnUiThread {
-        thinkBody.text = s
-        thinkBody.setTextColor(Ui.TEXT)
-        thinkLog = if (thinkLog.isEmpty()) s else thinkLog + "\n" + s
-        thinkAll.text = thinkLog
-        thinkAll.visibility = View.VISIBLE
-        thinkScrollBox.visibility = View.VISIBLE
-    }
+    // 思考播报只留痕+状态行一行(旧思考页签随抽屉删除)
+    thinkLog = if (thinkLog.isEmpty()) s else thinkLog + "\n" + s
+    paintStatus(s)
 }
 /** 高亮某元素(视口坐标), 高亮圈随页面滚动平移跟随 */
 internal fun BrowserPage.highlightElement(x: Int, y: Int, w: Int, h: Int, label: String) {

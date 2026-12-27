@@ -26,10 +26,12 @@ import org.json.JSONObject
 internal class AttachmentSender(internal val host: MainActivity) {
 
     internal val MAX_IMAGE_SIDE = 2048
-    internal val SMALL_VIDEO_BYTES = 30 * 1024 * 1024 // 视频直发阈值(2026-11-23 双链路): ≤30MB 且 ≤120s 且 H.264 直发(video_url), 超限落库抽帧
-    internal val SMALL_VIDEO_SEC = 120 * 1000L
-    /** 服务端可解码的直发编码: 仅 H.264(avc); HEVC/AV1/VP9 未实测, 一律走本地抽帧链路 */
-    internal val DIRECT_VIDEO_CODEC = "video/avc"
+    // 视频直发阈值(2026-12-27 按 MiMo 实测放宽): 官方 base64 上限 50MB => 原始 ≤35MB 留余量;
+    // 130s 实测可直发, 时长放宽到 300s(超 60s 路由层降 fps=1 控 token)。超限落库抽帧
+    internal val SMALL_VIDEO_BYTES = 35 * 1024 * 1024
+    internal val SMALL_VIDEO_SEC = 300 * 1000L
+    /** 服务端可解码的直发编码(2026-12-27 实测): H.264/HEVC/AV1 均可直发; 手机拍摄默认 HEVC, 旧闸门只认 avc 是直发不了的主因 */
+    internal val DIRECT_VIDEO_CODECS = setOf("video/avc", "video/hevc", "video/av01")
     internal val MAX_AUDIO_DIRECT_BYTES = 10 * 1024 * 1024 // 音频直发阈值: ≤10MB 且 ≤120s 直发(input_audio)
     internal val MAX_AUDIO_DIRECT_SEC = 120 * 1000L
 

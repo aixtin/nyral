@@ -51,6 +51,7 @@ internal fun AiBubbleHolder.attachContentView(b: AiBubbleHolder.ContentBlock): T
     val tv = TextView(host).apply {
         movementMethod = android.text.method.LinkMovementMethod.getInstance()
         textSize = Ui.FS_BASE
+        typeface = Ui.bodyTypeface(typeface)
         setTextColor(BUBBLE_AI_TEXT)
         setLineSpacing(host.dp(Ui.AI_BODY_LINE_EXTRA_DP).toFloat(), Ui.AI_BODY_LINE_MULT)
         includeFontPadding = false
@@ -105,6 +106,7 @@ internal fun AiBubbleHolder.sealContentPlaceholder(b: AiBubbleHolder.ContentBloc
     if (b.view != null || b.text.isBlank()) return
     val ph = TextView(host).apply {
         textSize = Ui.FS_BASE
+        typeface = Ui.bodyTypeface(typeface)
         setTextColor(BUBBLE_AI_TEXT)
         setLineSpacing(host.dp(Ui.AI_BODY_LINE_EXTRA_DP).toFloat(), Ui.AI_BODY_LINE_MULT)
         includeFontPadding = false

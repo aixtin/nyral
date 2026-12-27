@@ -6,17 +6,19 @@ import android.net.Uri
 import android.webkit.WebView
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ScrollView
+import android.widget.EditText
 import android.widget.TextView
 import java.util.concurrent.CountDownLatch
 import android.os.Looper
 import java.util.concurrent.TimeUnit
 
 /**
- * 右侧整屏浏览器操作页（自研 Agent 浏览器第一版雏形）：
- * - 右缘左滑整页推入 WebView（全屏铺满，非抽屉叠加），左缘右滑/✕/返回键推回主界面
- * - AI 浮层：顶部 AI 状态条（步骤播报 + 可折叠思考摘要）、页面高亮圈（坐标画框 + 滚动跟随）
- * - 接管模式：一键交还使用者直接点验证码，再点"交还 AI"切回 AI
+ * 前台浏览器全屏层(2026-12-27 砍抽屉后唯一形态, 旧抽屉备份在
+ * backups_browser_drawer_20261227/): 气泡暗号卡静止预览双击全屏、
+ * 胶囊挂活页面点开全屏、browser open 默认胶囊、show=true 全屏展开,
+ * 四条路最后都落到这一层。顶栏: 后退/地址栏/刷新/接管/收起/关闭;
+ * 接管橙框只在全屏层出现, 截图前隐藏。Cookie 与离屏/暗号卡共用
+ * 同一本账(WebView 默认 profile), 本层不清缓存不清 Cookie。
  */
 @SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface")
 internal class BrowserPage(internal val act: MainActivity) {
@@ -51,13 +53,22 @@ internal class BrowserPage(internal val act: MainActivity) {
         // 认为"已加载过"什么都不装, WebView 停在 about:blank 上全白(重装进程重启才恢复)
         loaded = false
     }
-    internal lateinit var thinkBody: TextView
-    internal lateinit var thinkAll: TextView
-    internal var thinkLog = ""
-    internal lateinit var thinkWrap: LinearLayout
-    internal lateinit var thinkScrollBox: android.widget.ScrollView
     internal lateinit var highlight: BrowserHighlightView
-    internal lateinit var takeover: TextView
+    internal var thinkLog = ""   // AI 步骤播报留痕(调试 think 接口), 界面只显状态行
+    internal val statusViewInitialized: Boolean get() = ::statusView.isInitialized
+    internal val addressBarInitialized: Boolean get() = ::addressBar.isInitialized
+    internal lateinit var toolbar: LinearLayout
+    internal lateinit var addressBar: EditText
+    internal lateinit var statusView: TextView
+    internal lateinit var takeoverBtn: TextView
+    internal lateinit var takeoverFrame: View
+    // 接管横幅(2026-12-27 atin: 全屏盖着聊天, 她在正文喊点接管使用者看不见,
+    // 靠意念传输): show=true 展开时系统自动横幅显示 show_reason + 接管/交还钮
+    internal lateinit var bannerView: LinearLayout
+    internal lateinit var bannerText: TextView
+    internal lateinit var bannerBtn: TextView
+    internal val bannerViewInitialized: Boolean get() = ::bannerView.isInitialized
+    @Volatile internal var bannerReason = ""  // 非空才显横幅; 交还/关页清空
     @Volatile internal var taken = false      // 使用者是否接管中(AI 工具线程会读, 见 TAKEN_HINT)
     internal var loaded = false     // 网页是否已加载(首个页面)
     internal var lastUrl = ""       // 最近一次 open 指定的地址(WebView.getUrl 加载完成前为空, 用于调试状态回显)
@@ -76,37 +87,17 @@ internal class BrowserPage(internal val act: MainActivity) {
 
     /** 旧数据中文名 -> 预设 key 迁移 */
 
-    /* ===== 底部抽屉(状态条+设置面板) / 引擎管理 ===== */
-    internal lateinit var urlView: TextView
-    internal lateinit var drawerStatus: TextView
-    internal lateinit var drawerEngineTag: TextView
-    internal lateinit var hamburgerMask: View
-    internal lateinit var hamburgerPanel: LinearLayout
-    internal var hamburgerOpen = false
-    internal lateinit var tabEngine: TextView
-    internal lateinit var tabData: TextView
-    internal lateinit var thinkTab: TextView
-    internal lateinit var addTab: TextView
-    internal lateinit var tabSpacer: View
-    internal lateinit var engineScroll: ScrollView
-    internal lateinit var engineList: LinearLayout
-    internal lateinit var dataScroll: ScrollView
-    internal lateinit var dataBox: LinearLayout
     internal val engines = mutableListOf<Engine>()
     internal var engineIdx = 0
     @Volatile internal var lastKeyword = ""   // 最近一次搜索关键词, 供聚合引擎复用
     internal val ENGINE_PREFS = "browser_engines"
-    internal val blue = Ui.PRIMARY
-    internal val gray = Ui.SUB
 
     internal var open = false
-    // 滑入/滑出动画进行中: 期间布局变化不重贴屏外位移, 防止动画被跳变(2026-12-09)
-    @Volatile internal var slideAnimating = false
-    internal val engineListInitialized: Boolean get() = ::engineList.isInitialized
-    internal val dataBoxInitialized: Boolean get() = ::dataBox.isInitialized
-    internal val drawerStatusInitialized: Boolean get() = ::drawerStatus.isInitialized
-    internal val urlViewInitialized: Boolean get() = ::urlView.isInitialized
-    internal val drawerEngineTagInitialized: Boolean get() = ::drawerEngineTag.isInitialized
+    // 胶囊态(见 BrowserCapsule): open 仍为 true(页面活着、AI 工具照常),
+    // 只是全屏层移到屏外、界面上挂一枚胶囊; 真关页走 close()
+    internal var capsuled = false
+    // 全屏层展开/收起动画进行中: 期间布局变化不重贴屏外位移, 防跳变
+    @Volatile internal var layerAnimating = false
 
     // ===== 供 DebugServer(/v1/browser) 调试接口读取的内部状态 =====
     /** 当前 WebView 地址(未初始化/无页面时返回空串); 加载完成前回显 lastUrl */
@@ -123,25 +114,31 @@ internal class BrowserPage(internal val act: MainActivity) {
 
     @Volatile internal var scanLatch: CountDownLatch? = null
 
+    // WebMCP/WebGPU 探针结果(2026-12-26): 页面加载完自动探, scan 时把工具列给她;
+    // 探不到保持空串, 不报错不打扰。见 BrowserWebProbe.kt
+    @Volatile internal var webProbeJson: String = ""
+    @Volatile internal var webProbeLatch: CountDownLatch? = null
+
     @Volatile internal var loadDoneLatch: CountDownLatch? = null
 
     /** 自动落盘回调: 页面加载后检测到当前域 Cookie 变化时回调宿主写入 site_auth.json */
     var autoSaveCookie: ((host: String, cookie: String) -> Unit)? = null
 
-    /** 浏览器即将打开(窗口化收缩前回调): 宿主在此先锁定窗口尺寸, 避免动画期间"全屏->中间"跳变 */
+    /** 全屏层即将展开回调: 宿主在此收起聊天层相关浮层 */
     var onPreOpen: (() -> Unit)? = null
 
-    /** 浏览器即将关闭(滑出动画起跑前回调): 宿主在此淡入消息列表, 与滑出交叉, 消除结尾内容突跳 */
+    /** 全屏层即将关闭回调: 宿主在此恢复聊天层 */
     var onPreClose: (() -> Unit)? = null
 
-    /** 浏览器打开/关闭回调(悬浮聊天模式切换): true=已打开 slideIn, false=已关闭 slideOut */
+    /** 全屏层展开/关闭回调: true=已全屏展开, false=已关闭(胶囊态不走这里) */
     var onOpenChange: ((Boolean) -> Unit)? = null
 
     /** 接管状态变化回调: true=使用者接管(taken), false=交还 AI */
     var onTakeoverChange: ((Boolean) -> Unit)? = null
 
-    /** 汉堡面板展开/收起回调: true=展开(聊天层让位), false=收起 */
-    var onHamburgerChange: ((Boolean) -> Unit)? = null
+    /** 胶囊态变化回调: true=收起成胶囊(恢复聊天+挂胶囊), false=胶囊消失(展开/关页) */
+    var onCapsuleChange: ((Boolean) -> Unit)? = null
+
     internal val hostCookieCache = HashMap<String, String>()
 
     internal fun destroy() {
@@ -154,10 +151,6 @@ internal class BrowserPage(internal val act: MainActivity) {
         initRootUi()
         loadEngines()
     }
-
-    /** 窗口化模式: 浏览器窗口收缩到聊天内容区(titleBar 下 ~ inputBar 上), 接管/悬浮均保持该尺寸 */
-
-
 
 }
 

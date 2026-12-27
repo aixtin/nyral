@@ -13,7 +13,7 @@ import kotlin.math.abs
  * 三条契约, 破一条就会重新长回补丁:
  *  1. [MainActivity.drawerP] ∈ [0,1] 是唯一状态量: 手指只改它, 动画也只改它;
  *  2. 所有视觉属性都是 drawerP 的纯函数, 只在 [renderDrawer] 里算; 别处不准直接写
- *     main / bgLayer / browserPage.root 的 translation 与 scale, 也不准自己算圆角;
+ *     main / bgLayer 的 translation 与 scale, 也不准自己算圆角;
  *  3. 吸附用临界阻尼弹簧(ω=18rad/s ≈ 220ms), 不用固定时长插值, 中途可被手指再抓。
  *
  * 分层感由四层叠加而来, 缺一层就显平:
@@ -95,21 +95,6 @@ internal fun MainActivity.renderDrawer() {
     bgLayer.scaleY = sy
     bgLayer.invalidateOutline()
 
-    // 浏览器窗口挂在 root 层, 跟着主界面走; 它自己的滑入滑出期间不抢变换
-    if (browserPageIsInit() && browserPage.open && !browserPage.slideAnimating) {
-        browserPage.root.pivotX = 0f
-        browserPage.root.pivotY = 0f
-        browserPage.root.translationX = dx
-        browserPage.root.translationY = dy
-        browserPage.root.scaleX = s
-        browserPage.root.scaleY = sy
-    }
-
-    // 字幕条挂在 root 层(2026-12-25): 跟浏览器同变换, 不然侧栏滑动时它钉在原地压住抽屉
-    browserCaption?.apply {
-        pivotX = 0f; pivotY = 0f
-        translationX = dx; translationY = dy; scaleX = s; scaleY = sy
-    }
 
     // 抽屉内容: 滞后 + 轻微缩小 + 淡入, 才像"沉在下层"而不是贴在同层面板上
     drawerBody?.apply {

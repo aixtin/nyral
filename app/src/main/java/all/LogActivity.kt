@@ -43,13 +43,13 @@ class LogActivity : Activity() {
         LogStore.init(this)
         Ui.statusBar(this)
 
-        val root = Ui.pageRoot(this)
+        val root = Ui.settingsPageRoot(this)
         val dlBtn = android.widget.ImageView(this).apply {
             setImageDrawable(Ui.lucideDownload(this@LogActivity, Ui.PRIMARY, 16))
             scaleType = android.widget.ImageView.ScaleType.CENTER
             setOnClickListener { exportLogs() }
         }
-        root.addView(Ui.titleBar(this, getString(R.string.log_01), right = { bar ->
+        root.addView(Ui.settingsTitleBar(this, getString(R.string.log_01), right = { bar ->
             bar.addView(dlBtn, LinearLayout.LayoutParams(dp(48), dp(48)))
         }))
 
@@ -87,7 +87,7 @@ class LogActivity : Activity() {
         }
         val logMaxH = (resources.displayMetrics.heightPixels * 0.8f).toInt()
         scroll = Ui.MaxHeightScrollView(this, logMaxH).apply {
-            background = Ui.rounded(Ui.SURFACE, 12, this@LogActivity)
+            background = Ui.rounded(Ui.settingsCardColor(), 12, this@LogActivity)
             isVerticalScrollBarEnabled = true
         }
         logText = TextView(this).apply {

@@ -25,12 +25,10 @@ import android.widget.TextView
 internal fun MainActivity.setupRootLayout() {
     root = object : FrameLayout(this) {
         override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
-            if (browserSlide.onIntercept(ev)) return true
             if (drawerDrag.onIntercept(ev)) return true
             return super.onInterceptTouchEvent(ev)
         }
         override fun onTouchEvent(ev: MotionEvent): Boolean {
-            if (browserSlide.onTouch(ev)) return true
             if (drawerDrag.onTouch(ev)) return true
             return super.onTouchEvent(ev)
         }
@@ -78,9 +76,6 @@ internal fun MainActivity.setupRootLayout() {
     }
     root.addView(bgLayer, 0, FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-    // 动态噪声渐变层: 与 bgLayer 同尺寸, 画在背景之上、内容层之下(抽屉圆角裁剪一并生效)
-    noiseOverlay = NoiseGradientView(this)
-    bgLayer.addView(noiseOverlay, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
     main = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         // 透明: 让挂在 bgLayer 的聊天背景(预设渐变/自定义图)透出来, 否则不透明底色会盖住背景
@@ -99,7 +94,7 @@ internal fun MainActivity.setupRootLayout() {
     main.outlineProvider = object : ViewOutlineProvider() {
         override fun getOutline(view: View, outline: Outline) {
             outline.setRoundRect(0, 0, view.width, view.height,
-                maxOf(drawerRadiusPx(), mainSinkP * dp(20)))
+                drawerRadiusPx())
         }
     }
 
@@ -214,10 +209,10 @@ internal fun MainActivity.setupRootLayout() {
     statusWrap = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        // 2026-11-10: 右侧不留内边距, 右侧"面板/接管"胶囊右缘与状态带底色右缘齐平
+        // 右侧不留内边距, 与状态带底色右缘齐平
         setPadding(dp(Ui.SP3), 0, 0, 0)
         // D5-4: 状态带收进底栏(输入行上方), 融入底栏底色, 不再是独立浮动胶囊
-        // D5-5: 模型名移附件行按钮/上下文看Σ, 状态带默认隐藏, 仅浏览器打开时随面板/接管显示
+        // D5-5: 模型名移附件行按钮/上下文看Σ, 状态带默认隐藏
         visibility = View.GONE
     }
     statusDot = View(this).apply {
@@ -256,17 +251,6 @@ internal fun MainActivity.setupRootLayout() {
         Ui.press(this)
     }
     statusWrap.addView(statusCtx)
-    // 浏览器模式动作短句(2026-12-05): 状态带左半显示"现在在干什么", 非浏览器模式隐藏
-    val actionTv = TextView(this).apply {
-        textSize = 11f
-        setTextColor(Ui.SUB)
-        isSingleLine = true
-        ellipsize = TextUtils.TruncateAt.END
-        visibility = View.GONE
-        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-    }
-    browserActionText = actionTv
-    statusWrap.addView(actionTv)
     statusStripReady = true
 }
 internal fun MainActivity.setupChatList() {
@@ -398,11 +382,3 @@ internal fun MainActivity.setupChatList() {
 }
 
 
-/** 状态带左侧动作短句(浏览器模式显示"现在在干什么") */
-private const val BROWSER_ACTION_MAX = 24
-
-internal fun MainActivity.setBrowserAction(s: String) {
-    val tv = browserActionText ?: return
-    val one = s.replace('\n', ' ').trim()
-    tv.text = if (one.length > BROWSER_ACTION_MAX) one.take(BROWSER_ACTION_MAX) + "…" else one
-}

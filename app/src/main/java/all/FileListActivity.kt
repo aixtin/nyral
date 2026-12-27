@@ -47,7 +47,7 @@ class FileListActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Ui.statusBar(this)
-        val root = Ui.pageRoot(this)
+        val root = Ui.settingsPageRoot(this)
 
         val logBtn = TextView(this).apply {
             text = getString(R.string.files_log)
@@ -65,7 +65,7 @@ class FileListActivity : Activity() {
                 startActivity(Intent(this@FileListActivity, FileAuditActivity::class.java))
             }
         }
-        root.addView(Ui.titleBar(this, getString(R.string.settings_files), right = { bar ->
+        root.addView(Ui.settingsTitleBar(this, getString(R.string.settings_files), right = { bar ->
             bar.addView(logBtn)
         }))
 

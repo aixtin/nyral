@@ -33,14 +33,8 @@ internal fun MainActivity.closeAllInlineDrawers(): Boolean {
 // 行样式对齐青春版(2026-12-01 二次调整): 扁平通栏行(无胶囊壳), 文字占满一行,
 // 字数右对齐(minWidth 40dp 稳宽), 箭头 12dp 图标(收起指右/展开指下)
 
-/**
- * 右缘 32dp 让位双击开浏览器: 点击落在双击触发区时不响应(2026-12-09 修 7bf6fd7 回归——
- * 思考行/工具行点击改弹底部「查看过程」面板后, 面板属 BrowserSlideController 双击让位判断里的弹层,
- * 第一击开面板、第二击让位, 右缘双击永远开不出浏览器; 按使用者 2026-12-07 提出的方案, 触发区留给双击手势)
- */
-internal fun View.clickYieldingBrowserEdge(host: MainActivity, onClick: () -> Unit) {
-    val edgePx = host.dp(BrowserSlideController.EDGE_DP)
-    setOnTouchListener { v, ev -> v.width > 0 && ev.x > v.width - edgePx }
+/** 行点击(旧右缘双击开浏览器已随抽屉删除, 整行可点) */
+internal fun View.rowClick(onClick: () -> Unit) {
     setOnClickListener { onClick() }
 }
 
@@ -229,7 +223,7 @@ internal fun AiBubbleHolder.ensureThinkRow(b: AiBubbleHolder.ThinkingBlock) {
     b.arrow = views[3] as ImageView
     b.lastSnippet = null
     b.lastSnippetNs = 0L
-    b.rowShell?.let { row -> row.clickYieldingBrowserEdge(host) { row.tapFeel(); toggleThinkDrawer(b) } }
+    b.rowShell?.let { row -> row.rowClick { row.tapFeel(); toggleThinkDrawer(b) } }
     val row = b.rowShell ?: return
     intoProgressSlot(row)   // 12-05: 统一进固定动作槽(高度恒定), 三点行换装退役
     // 挂载前先填充首帧内容(setCurrentText 无动画): 避免空壳先上屏、内容随后淡入
@@ -303,7 +297,7 @@ internal fun AiBubbleHolder.ensureToolRow(b: AiBubbleHolder.ToolBlock) {
     b.rowShell = views[0] as LinearLayout
     b.label = views[1] as TextView
     b.statusView = views[2] as TextView
-    b.rowShell?.let { row -> row.clickYieldingBrowserEdge(host) { row.tapFeel(); toggleToolDrawer(b) } }
+    b.rowShell?.let { row -> row.rowClick { row.tapFeel(); toggleToolDrawer(b) } }
     val row = b.rowShell ?: return
     intoProgressSlot(row)   // 12-05: 统一进固定动作槽(高度恒定), 三点行换装退役
     b.label?.text = host.getString(R.string.tool_title, b.name)

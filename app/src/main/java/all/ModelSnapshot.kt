@@ -40,6 +40,9 @@ internal data class ModelSnapshot(
 
     fun hasCap(cap: String): Boolean = cap in capabilities
 
+    /** 视频直发厂商标记(2026-12-27 atin 拍板): 只有小米 MiMo 能吃 video_url 直发, 其他模型一律不直发走落库索引卡, 不再给使用者开关 */
+    val videoDirectVendor: Boolean get() = providerId == "mimo" || model.contains("mimo", ignoreCase = true)
+
     /** 按快照里的鉴权方式造请求头, 不再有调用点自己写死 Bearer */
     fun authHeaders(): Map<String, String> = authHeadersFor(authType, authHeader, apiKey)
 

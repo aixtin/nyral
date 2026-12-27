@@ -113,7 +113,7 @@ private fun loginExpiredHint(context: Context, url: String, headers: Map<String,
     if (injected.isNullOrBlank()) return null
     val low = body.lowercase()
     if (!WebTools.LOGIN_EXPIRED_HINTS.any { low.contains(it.lowercase()) }) return null
-    return "抓取结果疑似登录失效页(该站点在 site_auth 中配置了登录态): 登录态可能已过期, 建议用 open_browser 打开重新登录后 browser_save_cookies 更新"
+    return "抓取结果疑似登录失效页(该站点在 site_auth 中配置了登录态): 登录态可能已过期, 建议用 browser(action=open,show=true,show_reason=登录) 展开重新登录后 browser_save_cookies 更新"
 }
 
 /** 站点凭据私有文件(注: site_auth.json 属敏感登录态, 必须存 app 私有目录, 不可落公共区) */

@@ -54,6 +54,17 @@ internal class BrowserPageJsBridge(private val page: BrowserPage) {
         }
     }
 
+    /** WebMCP/WebGPU 探针回执: 存结果+记日志; 探到工具才在状态条提一句, 没探到不打扰 */
+    @android.webkit.JavascriptInterface
+    fun onWebProbe(json: String) {
+        if (!sourceOk()) return
+        page.webProbeJson = json
+        page.webProbeLatch?.countDown()
+        val n = WebProbeFormat.toolCount(json)
+        android.util.Log.i("NyralWebProbe", WebProbeFormat.full(json).replace("\n", " | "))
+        if (n > 0) page.act.runOnUiThread { page.paintStatus("本页提供 $n 个 WebMCP 工具") }
+    }
+
     /** 本地欢迎页专用: 仅允许 file:///android_asset/ 本地页调用跳转能力, 阻断任意网页经桥强制跳转 */
     private fun localPageOnly(): Boolean {
         val holder = java.util.concurrent.atomic.AtomicReference<Boolean?>(null)

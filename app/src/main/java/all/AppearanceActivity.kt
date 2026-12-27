@@ -20,7 +20,7 @@ import android.widget.Toast
  * 外观设置（设置 → 外观 → 外观设置）— Discord 行式列表。
  * - 标题设置分组（置顶，避免键盘遮挡输入框）：主页标题 / 侧栏标题 / 侧栏便签 扁平化输入框，唯一保存按钮
  * - 聊天分组：聊天模式（开关）/ 聊天背景（值+箭头）/ 主题（值+箭头）
- * - 功能分组：视频直发 / 知识库 / 输入澄清 / 行动轨道 / 崩溃上报（开关）
+ * - 功能分组：输入澄清 / 行动轨道 / 崩溃上报（开关）
  */
 class AppearanceActivity : Activity() {
 
@@ -33,8 +33,8 @@ class AppearanceActivity : Activity() {
         ModeConfig.init(this)
         Ui.statusBar(this)
 
-        val root = Ui.pageRoot(this)
-        root.addView(Ui.titleBar(this, getString(R.string.appr_01)))
+        val root = Ui.settingsPageRoot(this)
+        root.addView(Ui.settingsTitleBar(this, getString(R.string.appr_01)))
 
         val scroll = ScrollView(this).apply {
             setBackgroundColor(Color.TRANSPARENT)
@@ -51,7 +51,7 @@ class AppearanceActivity : Activity() {
 
         // ---- 分组：标题设置 ----
         content.addView(Ui.groupLabel(this, getString(R.string.appr_02)))
-        val cardTitle = Ui.card(this)
+        val cardTitle = Ui.settingsCard(this)
         // 主页标题已移除(2026-12-13): 顶栏标题改由 AI 人设名(PersonaConfig.aiName)驱动, 该项已无消费者
         // 侧栏标题
         cardTitle.addView(sectionTitle(getString(R.string.appr_06)))
@@ -79,7 +79,7 @@ class AppearanceActivity : Activity() {
 
         // ---- 分组：聊天 ----
         content.addView(Ui.groupLabel(this, getString(R.string.appr_grp_chat)))
-        val cardChat = Ui.card(this)
+        val cardChat = Ui.settingsCard(this)
         cardChat.addView(switchRow(R.drawable.ic_appr_chat_mode, getString(R.string.appr_15), {
             ModeConfig.chatMode()
         }) { ModeConfig.setChatMode(it) })
@@ -91,24 +91,14 @@ class AppearanceActivity : Activity() {
             }
         }) { startActivity(Intent(this, ChatBackgroundActivity::class.java)) })
         cardChat.addView(actionRow(R.drawable.ic_appr_theme, getString(R.string.appr_29), {
-            getString(ThemeManager.current(this).nameRes)
+            if (ThemeManager.followSystem(this)) getString(R.string.appr_follow_system)
+            else getString(ThemeManager.current(this).nameRes)
         }) { showThemePicker() })
         content.addView(cardChat)
 
         // ---- 分组：功能 ----
         content.addView(Ui.groupLabel(this, getString(R.string.appr_grp_func)))
-        val cardFunc = Ui.card(this)
-        cardFunc.addView(switchRow(R.drawable.ic_appr_video, getString(R.string.settings_video_direct), {
-            UploadConfig.videoDirectAlways()
-        }) { on ->
-            UploadConfig.setVideoDirectAlways(on)
-            Toast.makeText(this, getString(if (on) R.string.settings_video_direct_on else R.string.settings_video_direct_off), Toast.LENGTH_SHORT).show()
-        })
-        cardFunc.addView(switchRow(R.drawable.ic_appr_kb, getString(R.string.appr_kb), {
-            KnowledgeBaseConfig.isEnabled(this)
-        }) { on ->
-            if (on) toggleKnowledgeBase() else KnowledgeBaseConfig.setEnabled(this, false)
-        })
+        val cardFunc = Ui.settingsCard(this)
         cardFunc.addView(switchRow(R.drawable.ic_appr_ask, getString(R.string.settings_ask_user), {
             AskUserConfig.enabled(this)
         }) { on -> AskUserConfig.setEnabled(this, on) })
@@ -132,30 +122,6 @@ class AppearanceActivity : Activity() {
         setContentView(root)
     }
 
-    /** 知识库开关: 关闭→直接关; 开启→弹实验性确认, 确定后才开启 */
-    private fun toggleKnowledgeBase() {
-        if (KnowledgeBaseConfig.isEnabled(this)) {
-            KnowledgeBaseConfig.setEnabled(this, false)
-            rowRefreshers.forEach { it() }
-            return
-        }
-        val (dlg, box) = Ui.dialog(this, getString(R.string.appr_kb_dialog_title))
-        box.addView(Ui.dialogText(this, getString(R.string.appr_kb_dialog_msg)))
-        val btnRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_HORIZONTAL
-        }
-        btnRow.addView(Ui.dialogCancelBtn(this, getString(R.string.dialog_cancel)) { dlg.dismiss() },
-            LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(8) })
-        btnRow.addView(Ui.primaryBtn(this, getString(R.string.dialog_ok)) {
-            KnowledgeBaseConfig.setEnabled(this, true)
-            rowRefreshers.forEach { it() }
-            dlg.dismiss()
-        }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(8) })
-        box.addView(btnRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(14) })
-        dlg.show()
-    }
-
     /** 行状态刷新器（开关翻转/弹窗取消/onResume 统一刷新） */
     private val rowRefreshers = mutableListOf<() -> Unit>()
 
@@ -173,7 +139,7 @@ class AppearanceActivity : Activity() {
         addView(ImageView(this@AppearanceActivity).apply {
             setImageResource(iconRes)
             setColorFilter(Ui.TEXT)
-            layoutParams = LinearLayout.LayoutParams(dp(22), dp(22))
+            layoutParams = LinearLayout.LayoutParams(dp(26), dp(26))
         })
         addView(TextView(this@AppearanceActivity).apply {
             text = title
@@ -336,8 +302,36 @@ class AppearanceActivity : Activity() {
     private fun showThemePicker() {
         val (dlg, box) = Ui.dialog(this, getString(R.string.appr_31))
         val cur = ThemeManager.current(this).id
+        // 跟随系统置顶: 选它恢复跟随, 选下面任意一套即锁定手动
+        box.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(15), dp(14), dp(15))
+            isClickable = true
+            Ui.press(this)
+            setOnClickListener {
+                ThemeManager.setFollowSystem(this@AppearanceActivity, true)
+                val t = ThemeManager.current(this@AppearanceActivity)
+                Ui.applyTheme(t)
+                applyBubbleTheme(t)
+                dlg.dismiss()
+                MainActivity.instance?.recreate()
+                recreate()
+            }
+            addView(TextView(this@AppearanceActivity).apply {
+                text = if (ThemeManager.followSystem(this@AppearanceActivity)) "\u25cf" else "\u25cb"
+                textSize = 18f
+                setTextColor(if (ThemeManager.followSystem(this@AppearanceActivity)) Ui.PRIMARY else Ui.SUB)
+            })
+            addView(TextView(this@AppearanceActivity).apply {
+                text = getString(R.string.appr_follow_system)
+                textSize = 15f
+                setTextColor(Ui.TEXT)
+                setPadding(dp(10), 0, 0, 0)
+            })
+        })
         ThemeManager.themes.forEachIndexed { idx, t ->
-            val selected = t.id == cur
+            val selected = !ThemeManager.followSystem(this) && t.id == cur
             box.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL

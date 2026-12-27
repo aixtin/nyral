@@ -59,6 +59,7 @@ object SecurityConfig {
         "ssh_run", "ssh_run:add_config", "sh_run", "js_run", "browser_eval", "web:download",
         "file:write", "file:upload", "workdir:write",
         "browser:click", "browser:type", "browser:upload", "browser:clear_cache", "browser:save_cookies",
+        "browser:webmcp_call", // 页面工具用登录态执行, 与点击同级 HIGH(2026-12-26)
         "app:click", "app:text", "app:tap", "app:launch",
         "gen_image"
     )
@@ -79,6 +80,7 @@ object SecurityConfig {
         "browser:upload" to "浏览器上传",
         "browser:clear_cache" to "浏览器清缓存",
         "browser:save_cookies" to "浏览器存Cookie",
+        "browser:webmcp_call" to "浏览器调页面工具(WebMCP)",
         "app:click" to "App 点击",
         "app:text" to "App 输入",
         "app:tap" to "App 轻点",

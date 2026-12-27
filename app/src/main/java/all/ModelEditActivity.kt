@@ -84,10 +84,10 @@ class ModelEditActivity : Activity() {
             }
         }
 
-        val root = Ui.pageRoot(this)
+        val root = Ui.settingsPageRoot(this)
 
         // ---- 自绘标题栏 + 右上角"保存" ----
-        root.addView(Ui.titleBar(this, if (isNew) getString(R.string.title_model_add) else (p?.label ?: getString(R.string.title_model_edit)), right = { bar ->
+        root.addView(Ui.settingsTitleBar(this, if (isNew) getString(R.string.title_model_add) else (p?.label ?: getString(R.string.title_model_edit)), right = { bar ->
             bar.addView(TextView(this).apply {
                 text = getString(R.string.menu_save)
                 textSize = 15f
@@ -103,7 +103,7 @@ class ModelEditActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), dp(16))
         }
-        val card = Ui.card(this).apply {
+        val card = Ui.settingsCard(this).apply {
             setPadding(dp(16), dp(8), dp(16), dp(16))
         }
 

@@ -21,8 +21,6 @@ internal class StreamUiBridge(
     private val session: ChatSessionState,
     private val uiScope: CoroutineScope,
 ) {
-    /** 本轮工具调用轨迹(name to argJSON), 供知识库沉淀解析 PDF 引用页快照; 每轮 new 实例天然清零 */
-    private val toolTrace = java.util.Collections.synchronizedList(mutableListOf<Pair<String, String>>())
 
     // ===== delta 合帧(2026-11-06): 思考/正文增量按 16ms 窗口合并后单次分发 =====
     // 高频流式下每 token 一次协程启动 + 重复 UI 副作用是弱机卡顿源; 引擎只写缓冲,
@@ -143,7 +141,6 @@ internal class StreamUiBridge(
                 activity.debugSseSink?.invoke("waiting", elapsedSec.toString())
             }
             override fun onTool(name: String, arg: String) {
-                toolTrace.add(name to arg)
                 LogStore.i(LogStore.MAIN, "调用工具: $name")
                 activity.debugSseSink?.invoke("tool", "$name|$arg")
                 uiScope.launch {
@@ -180,8 +177,6 @@ internal class StreamUiBridge(
                     TaskService.updateStage(activity, activity.getString(R.string.ts_stage_output))
                 }
                 synchronized(bufLock) { pendingContent.append(text) }
-                // 2026-12-05: 同步喂给浏览器字幕条(非激活态内部直接丢弃)
-                activity.pushBrowserCaption(text)
                 scheduleFlush(epoch, holder)
             }
             override fun onDone(reply: String) {
@@ -306,8 +301,6 @@ internal class StreamUiBridge(
                             activity.currentSaved = false
                             // 回复完成即时落库, 防止进程被杀丢失最后一条回复
                             activity.maybeSaveCurrent()
-                            // 阶段2 知识库自动沉淀: 一轮(使用者+AI)完整落库后异步触发, 开关关/失败均静默, 不阻塞聊天
-                            KnowledgeSinker.maybeSink(activity, activity.currentSessionId, activity.sessionBaseSeq, activity.messages, toolTrace.toList())
                             // 兜底: 引擎重试后仍无正文时给出明确提示, 避免"思考了但没输出"静默空白
                             // 仅在仍是原会话时追加, 防止切会话后提示写入新会话
                             if (reply.isBlank()) activity.appendSys(activity.getString(R.string.ma_sys_no_reply))

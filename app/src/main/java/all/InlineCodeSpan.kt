@@ -15,7 +15,7 @@ import android.text.style.MetricAffectingSpan
  *
  * 灰度取主题次级灰 Ui.SUB(默认主题 #999999, 随主题走, 暗色主题为浅灰),
  * 与引用文字同口径; 由调用方在建 span 时传入当前主题值。
- * 流式(MdSpannable/知识库)与收尾/历史(markwon factory)两路共用本类,
+ * 流式(MdSpannable)与收尾/历史(markwon factory)两路共用本类,
  * 表格/气泡走同一 markwon, 全线同口径。
  * 文字参与正常断行(长路径斜杠/点处断), 文本一字不改, 长按复制原文不受影响。
  */

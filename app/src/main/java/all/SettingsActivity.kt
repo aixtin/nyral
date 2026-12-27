@@ -52,10 +52,10 @@ class SettingsActivity : Activity() {
         AvatarConfig.init(this)
         Ui.statusBar(this)
 
-        val root = Ui.pageRoot(this)
+        val root = Ui.settingsPageRoot(this)
 
         // ---- 自绘标题栏 ----
-        root.addView(Ui.titleBar(this, getString(R.string.settings_title)))
+        root.addView(Ui.settingsTitleBar(this, getString(R.string.settings_title)))
 
         ModeConfig.init(this)
         // ---- 内容区 ----
@@ -66,7 +66,7 @@ class SettingsActivity : Activity() {
 
         // 分组1：连接
         content.addView(Ui.groupLabel(this, getString(R.string.settings_group_conn)))
-        val cardConn = Ui.card(this)
+        val cardConn = Ui.settingsCard(this)
         cardConn.addView(settingsItem(getString(R.string.settings_ssh_config), "", R.drawable.ic_settings_ssh, {
             startActivity(Intent(this@SettingsActivity, SshConfigActivity::class.java))
         }))
@@ -86,11 +86,11 @@ class SettingsActivity : Activity() {
 
         // 分组2：模型 API
         content.addView(Ui.groupLabel(this, getString(R.string.settings_group_model)))
-        val cardModel = Ui.card(this)
+        val cardModel = Ui.settingsCard(this)
         cardModel.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(12), dp(12), dp(12))
+            setPadding(dp(14), dp(14), dp(14), dp(14))
             isClickable = true
             setOnClickListener {
                 startActivity(Intent(this@SettingsActivity, ModelConfigActivity::class.java))
@@ -99,7 +99,7 @@ class SettingsActivity : Activity() {
             addView(ImageView(this@SettingsActivity).apply {
                 setImageResource(R.drawable.ic_settings_model)
                 setColorFilter(Ui.TEXT)
-                layoutParams = LinearLayout.LayoutParams(dp(22), dp(22))
+                layoutParams = LinearLayout.LayoutParams(dp(26), dp(26))
             })
             addView(LinearLayout(this@SettingsActivity).apply {
                 orientation = LinearLayout.VERTICAL
@@ -119,7 +119,7 @@ class SettingsActivity : Activity() {
 
         // 分组3：AI 生成(2026-11-04)
         content.addView(Ui.groupLabel(this, getString(R.string.settings_group_ai)))
-        val cardGen = Ui.card(this)
+        val cardGen = Ui.settingsCard(this)
         cardGen.addView(settingsItem(getString(R.string.settings_gen_config), "", R.drawable.ic_settings_gen, {
             startActivity(Intent(this@SettingsActivity, GenConfigActivity::class.java))
         }))
@@ -131,7 +131,7 @@ class SettingsActivity : Activity() {
 
         // 分组4：数据备份(2026-11-02)
         content.addView(Ui.groupLabel(this, getString(R.string.settings_group_data)))
-        val cardData = Ui.card(this)
+        val cardData = Ui.settingsCard(this)
         cardData.addView(settingsItem(getString(R.string.settings_backup), "", R.drawable.ic_settings_upload, {
             startBackupFlow()
         }))
@@ -142,7 +142,7 @@ class SettingsActivity : Activity() {
 
         // 分组5：其他
         content.addView(Ui.groupLabel(this, getString(R.string.settings_group_other)))
-        val cardAbout = Ui.card(this)
+        val cardAbout = Ui.settingsCard(this)
         cardAbout.addView(settingsItem(getString(R.string.settings_log), "", R.drawable.ic_settings_log, {
             startActivity(Intent(this@SettingsActivity, LogActivity::class.java))
         }))

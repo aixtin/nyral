@@ -25,8 +25,8 @@ class FileAuditActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Ui.statusBar(this)
-        val root = Ui.pageRoot(this)
-        root.addView(Ui.titleBar(this, getString(R.string.fa_title)))
+        val root = Ui.settingsPageRoot(this)
+        root.addView(Ui.settingsTitleBar(this, getString(R.string.fa_title)))
 
         val entries = FileAuditStore.read(this)
         root.addView(TextView(this).apply {
@@ -74,7 +74,7 @@ class FileAuditActivity : Activity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(10), dp(14), dp(10))
-            background = rounded(dp(12), Ui.SURFACE)
+            background = rounded(dp(12), Ui.settingsCardColor())
             elevation = dp(1).toFloat()
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {

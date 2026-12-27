@@ -72,8 +72,6 @@ object ToolExecutor {
         "web_search" to ("web" to "search"),
         "web_fetch" to ("web" to "fetch"),
         "web_download" to ("web" to "download"),
-        "artifact_save" to ("artifact" to "save"),
-        "artifact_save_bin" to ("artifact" to "save_bin"),
         "ssh_config_add" to ("ssh_run" to "add_config")
     )
 
@@ -82,6 +80,7 @@ object ToolExecutor {
         "ssh_run", "ssh_run:add_config", "sh_run", "js_run", "web:download",
         "file:write", "file:upload", "workdir:write",
         "browser:click", "browser:type", "browser:upload", "browser:clear_cache", "browser:save_cookies",
+        "browser:webmcp_call", // 页面工具用使用者登录态执行, 必须过门禁(2026-12-26)
         "app:click", "app:text", "app:tap", "app:launch",
         "security_set", "gen_image"
     )
@@ -510,7 +509,7 @@ object ToolExecutor {
                     "write" -> WorkTools.write(context, arg)
                     "grep" -> WorkTools.grep(context, arg)
                     "head" -> WorkTools.head(context, arg)
-                    "stats" -> WorkTools.stats(context)
+                    "stats" -> WorkTools.stats(context, arg)
                     else -> "参数错误: workdir 必须带 action 字段(list/read/write/grep/head/stats), 当前调用缺少有效 action, 请带正确参数重试"
                 }
             }
@@ -613,65 +612,12 @@ object ToolExecutor {
                     "save_cookies" -> browserSaveCookies(context, arg)
                     "close" -> browserControl("close", arg)
                     "takeover" -> browserControl("takeover", arg)
+                    "shot" -> browserShot()
+                    "offscreen" -> browserOffscreenTool(arg)
+                    "probe" -> browserProbe()
+                    "webmcp_call" -> browserWebMcpCall(arg)
                     else -> "browser 需指定 action: open/scan/text/scroll/click/type/upload/" +
-                        "clear_cache/save_cookies/close/takeover"
-                }
-            }
-            "artifact" -> run {
-                val jo = try { JSONObject(arg.trim()) } catch (e: Exception) { null }
-                val kindTag = jo?.optString("kind", "").orEmpty().ifBlank { jo?.optString("action", "").orEmpty() }
-                val isBin = kindTag == "binary" || kindTag == "save_bin"
-                val srcPath = jo?.optString("path", "").orEmpty().trim()
-                // kind=file / 或省略 kind 但给了 path(2026-11-19): 直接把设备本地已存在文件登记为产物,
-                // 不经过 Base64, 解决"下载到手机的视频/大图/PDF 无法作为成品卡片交付"
-                val isFile = kindTag == "file" || kindTag == "save_file" || (kindTag.isEmpty() && srcPath.isNotEmpty())
-                val name = jo?.optString("name", "")?.trim().orEmpty()
-                    .ifBlank { if (isFile) srcPath.substringAfterLast('/') else "" }
-                if (name.isEmpty()) "错误: 缺少 name(产物文件名, 带扩展名), 如 {\"name\":\"demo.html\",\"kind\":\"text\",\"content\":\"...\"}"
-                else if (isFile) {
-                    if (srcPath.isEmpty()) "错误: kind=file 缺少 path(设备本地文件绝对路径), 如 {\"name\":\"clip.mp4\",\"kind\":\"file\",\"path\":\"/sdcard/Download/Nyral_work/下载/clip.mp4\"}"
-                    else {
-                        val src = java.io.File(srcPath)
-                        val fn = ArtifactStore.saveFile(context, name, src)
-                        if (fn.startsWith("错误:")) fn
-                        else {
-                            val meta = ArtifactStore.metaOf(context, fn)
-                            val v = meta?.optInt("artifact_version", 1) ?: 1
-                            SecurityConfig.audit(context, "artifact", "name=$name kind=file v=$v bytes=${src.length()}", "ai", "bubble")
-                            "产物已登记: $name (第 $v 版, ${src.length()} 字节)。请立即在回复正文中单独一行原样输出 [产物:$name](att://$fn) 向使用者展示产物卡片; 文件已在卡片里可直接点开, 不要再让使用者去文件管理器找。"
-                        }
-                    }
-                } else if (isBin) {
-                    val dataB64 = jo?.optString("data", "").orEmpty()
-                    if (dataB64.isEmpty()) "错误: kind=binary 缺少 data(完整文件的 Base64), 如 {\"name\":\"icon.png\",\"kind\":\"binary\",\"data\":\"<base64>\"}"
-                    else {
-                        val bytes = try { android.util.Base64.decode(dataB64, android.util.Base64.DEFAULT) } catch (e: Exception) { ByteArray(0) }
-                        if (bytes.isEmpty()) "错误: data 不是合法 Base64, 请给完整文件的 Base64 编码"
-                        else {
-                            // 2026-11-19: 二进制产物上限跟随上传配置(默认 20MB), 不再硬卡 512KB
-                            val fn = ArtifactStore.saveBytes(context, name, bytes, ArtifactStore.binMaxBytes())
-                            if (fn.startsWith("错误:")) fn
-                            else {
-                                val meta = ArtifactStore.metaOf(context, fn)
-                                val v = meta?.optInt("artifact_version", 1) ?: 1
-                                SecurityConfig.audit(context, "artifact", "name=$name kind=binary v=$v bytes=${bytes.size}", "ai", "bubble")
-                                "产物已登记: $name (第 $v 版, ${bytes.size} 字节)。请立即在回复正文中单独一行原样输出 [产物:$name](att://$fn) 向使用者展示产物卡片; 不要再重复贴出产物内容。"
-                            }
-                        }
-                    }
-                } else {
-                    val content = jo?.optString("content", "").orEmpty()
-                    if (content.isEmpty()) "错误: kind=text 缺少 content(产物正文), 如 {\"name\":\"demo.html\",\"kind\":\"text\",\"content\":\"<html>...\"}"
-                    else {
-                        val fn = ArtifactStore.save(context, name, content)
-                        if (fn.startsWith("错误:")) fn
-                        else {
-                            val meta = ArtifactStore.metaOf(context, fn)
-                            val v = meta?.optInt("artifact_version", 1) ?: 1
-                            SecurityConfig.audit(context, "artifact", "name=$name kind=text v=$v len=${content.length}", "ai", "bubble")
-                            "产物已登记: $name (第 $v 版, ${content.length} 字符)。请立即在回复正文中单独一行原样输出 [产物:$name](att://$fn) 向使用者展示产物卡片; 不要再重复贴出产物全文。"
-                        }
-                    }
+                        "clear_cache/save_cookies/close/takeover/shot/offscreen/probe/webmcp_call"
                 }
             }
             "terminal" -> run {

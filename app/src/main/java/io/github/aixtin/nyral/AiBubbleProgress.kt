@@ -162,7 +162,7 @@ internal fun AiBubbleHolder.freezeProgress() {
     }
     slot.visibility = View.GONE
     progressSummary?.let { tv ->
-        tv.clickYieldingBrowserEdge(host) { tv.tapFeel(); showProgressHistory() }
+        tv.rowClick { tv.tapFeel(); showProgressHistory() }
         tv.isClickable = true
     }
     refreshProgressSummary()

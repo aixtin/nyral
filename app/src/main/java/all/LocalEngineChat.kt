@@ -12,6 +12,8 @@ import org.json.JSONObject
  */
 internal fun LocalEngine.chat(context: Context, history: String, cb: LocalEngine.Callback, attachments: List<LocalEngine.Attachment> = emptyList(), silentMode: Boolean = false, allowTools: Set<String> = emptySet(), taskId: Long = 0L) {
     synchronized(chatLock) {
+        chatRunning = true
+        try {
         // 新回合开始先掐掉上一段朗读。newTurn() 之前没有任何调用点, 所以发新消息后旧回复还在念
         if (!silentMode) VoiceSpeaker.newTurn()
         cancelRequested = false
@@ -20,6 +22,7 @@ internal fun LocalEngine.chat(context: Context, history: String, cb: LocalEngine
         Log.i("LocalEngine", "chat 开始 taskId=" + taskId + " silent=" + silentMode +
             " tools=" + allowTools.size + " attachments=" + attachments.size + " history=" + history.length + " 字符")
         chatImpl(context, history, cb, attachments, silentMode, allowTools, taskId)
+        } finally { chatRunning = false }
     }
 }
 

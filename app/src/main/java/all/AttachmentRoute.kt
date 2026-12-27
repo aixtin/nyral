@@ -25,15 +25,15 @@ internal fun AttachmentSender.buildVideoAttachment(uri: Uri, mime: String, name:
         toast(io.github.aixtin.nyral.R.string.toast_video_store_fail, host.getString(failHintRes), e.message)
         return null
     }
-    // 直发判定(2026-10-26): 模型支持视频输入 + (使用者强制直发 或 文件/时长在阈值内) -> 内联 video_url 直发;
-    // 否则只发索引卡, 由 AI 按需 video_frame 抽帧(几百 KB), 避免大视频上传超时/内存溢出/服务端时长上限
-    val canVideo = ApiConfig.snapshot().hasCap(ApiConfig.CAP_VIDEO)
+    // 直发判定(2026-12-27 改厂商标记): 只有小米 MiMo 自动直发且在阈值内; 其他模型不直发只发索引卡明说
+    val canVideo = ApiConfig.snapshot().videoDirectVendor
     val sizeOk = size in 1..SMALL_VIDEO_BYTES
     val durOk = durMs <= 0L || durMs <= SMALL_VIDEO_SEC // 时长未知(retriever 失败)时以大小为准
-    // 编码闸门(2026-11-23): 仅 H.264 直发; HEVC/AV1/VP9/取不到编码 一律走本地抽帧链路, 避免服务端 400
+    // 编码闸门(2026-12-27 实测放宽): avc/hevc/av01 直发; 取不到编码也先试直发, 服务端 400 有降级链路兜底;
+    // 明确是 vp9 等未实测编码才走本地抽帧, 避免白白拒绝手机默认的 HEVC 视频
     val codecMime = videoCodecMime(uri)
-    val codecOk = codecMime == DIRECT_VIDEO_CODEC
-    if (canVideo && codecOk && (UploadConfig.videoDirectAlways() || (sizeOk && durOk))) {
+    val codecOk = codecMime.isEmpty() || codecMime in DIRECT_VIDEO_CODECS
+    if (canVideo && codecOk && sizeOk && durOk) {
         // 读落库后的附件(而不是原 uri): 保证直发字节与附件库一致, 且已被阈值保护
         val bytes = try {
             AttachmentStore.fileOf(host, key)?.let { MediaFileUtils.readAll(host.contentResolver, Uri.fromFile(it), SMALL_VIDEO_BYTES) }

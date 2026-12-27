@@ -44,10 +44,24 @@ internal fun GuideActivity.dp(v: Int): Int = (v * resources.displayMetrics.densi
  * 该通道只收 UTF-8 文本、二进制 PNG 推不上去。188 恢复后可换回 drawable PNG 直存。
  */
 @Suppress("TooGenericExceptionCaught", "SwallowedException") // 抠图资产解码失败就没图, 不该拖垮引导页
-internal fun guideCatBitmap(act: android.app.Activity): android.graphics.Bitmap? = try {
+private fun decodeGuideCat(act: android.app.Activity): android.graphics.Bitmap? = try {
     val b64 = act.resources.openRawResource(R.raw.guide_cat_b64).bufferedReader().readText()
     val bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
     android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
 } catch (e: Exception) {
     null
+}
+
+// ANR 修(2026-12-27): 读 raw + base64 + 解码全在主线程同步干, 冷启动
+// 引导页首帧被拖。改进程内缓存 + 后台线程解码, 解好回主线程贴图;
+// 重进引导直接命中缓存零解码。
+@Volatile private var guideCatCache: android.graphics.Bitmap? = null
+
+internal fun loadGuideCatAsync(act: android.app.Activity, iv: android.widget.ImageView) {
+    guideCatCache?.let { iv.setImageBitmap(it); return }
+    Thread {
+        val bmp = decodeGuideCat(act) ?: return@Thread
+        guideCatCache = bmp
+        iv.post { if (iv.isAttachedToWindow) iv.setImageBitmap(bmp) }
+    }.apply { isDaemon = true; name = "guide-cat-decode" }.start()
 }

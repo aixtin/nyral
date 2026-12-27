@@ -63,6 +63,7 @@ Nyral 自身的代码以 MIT 发布，见 [LICENSE](LICENSE)。但分发的 APK 
 | commons-compress / XZ for Java | 1.28.0 / 1.12 | Apache-2.0 / 0BSD |
 | BouncyCastle bcprov-jdk18on | 1.87 | MIT（Bouncy Castle Licence） |
 | ONNX Runtime (Android) | 1.26.0 | MIT |
+| KaTeX(内嵌 assets/katex, 公式渲染) | 0.16.11 | MIT |
 | Markwon | 4.6.2 | Apache-2.0（上游已停更，最后发版 2021） |
 | commonmark-java | 0.21.0 | BSD-2-Clause |
 | AndroidX Media3 / core-ktx / RecyclerView | 1.5.1 / 1.17.0 / 1.4.0 | Apache-2.0 |

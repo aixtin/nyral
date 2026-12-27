@@ -28,7 +28,7 @@ class StreamPipelineFuzzTest {
     }
 
     private val names = listOf(
-        "artifact_save", "artifact_save_bin", "workdir",
+        "workdir",
         "memory_search", "web_search", "sh_run", "app_click",
     )
 
@@ -189,7 +189,7 @@ class StreamPipelineFuzzTest {
     fun cancelSalvage_rejectsTruncatedAndUnknown() {
         val rnd = Random(77019L)
         repeat(iters) {
-            val name = listOf("artifact_save", "artifact_save_bin", "workdir")[rnd.nextInt(3)]
+            val name = "workdir"
             val full = fullArgsOf(name, rnd)
             assertTrue("完整参数必须可补偿: $name $full", CancelSalvagePolicy.isEligible(name, full))
 
@@ -199,7 +199,7 @@ class StreamPipelineFuzzTest {
             assertFalse("截断 $cut 字符后不得可补偿: $truncated", CancelSalvagePolicy.isEligible(name, truncated))
 
             // 非白名单工具一律不补偿
-            val other = names.first { it !in setOf("artifact_save", "artifact_save_bin", "workdir") }
+            val other = names.first { it != "workdir" }
             assertFalse("非白名单工具不得补偿: $other", CancelSalvagePolicy.isEligible(other, full))
             assertFalse("空参数不得补偿", CancelSalvagePolicy.isEligible(name, ""))
             assertFalse("垃圾参数不得补偿", CancelSalvagePolicy.isEligible(name, "{oops"))
@@ -212,7 +212,7 @@ class StreamPipelineFuzzTest {
     fun cancelSimulation_neverWritesPartialAndNeverLosesComplete() {
         val rnd = Random(31415926L)
         repeat(iters) { round ->
-            val name = listOf("artifact_save", "artifact_save_bin")[rnd.nextInt(2)]
+            val name = "workdir"
             val full = fullArgsOf(name, rnd)
             val pieces = splitRandom(rnd, full)
             val acc = ToolCallAccumulator()
@@ -293,8 +293,6 @@ class StreamPipelineFuzzTest {
     private fun fullArgsOf(name: String, rnd: Random): String {
         val body = randomText(rnd).ifBlank { "x" }
         return when (name) {
-            "artifact_save" -> """{"name":"r${rnd.nextInt(999)}.md","content":"${escape(body)}${rnd.nextInt(999)}"}"""
-            "artifact_save_bin" -> """{"name":"b${rnd.nextInt(999)}.png","data":"iVBORw0KGgo${rnd.nextInt(999)}${escape(body)}"}"""
             else -> """{"action":"write","name":"w${rnd.nextInt(999)}.txt","content":"${escape(body)}"}"""
         }
     }

@@ -101,7 +101,7 @@ private fun UpdateActivity.appendInline(out: SpannableStringBuilder, text: Strin
         } else if (g[2].isNotEmpty()) {
             val s = out.length
             out.append(g[2])
-            // 行内代码灰字等宽无底色(2026-12-23), 与聊天/知识库全线同口径
+            // 行内代码灰字等宽无底色(2026-12-23), 与聊天全线同口径
             out.setSpan(InlineCodeSpan(Ui.SUB), s, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         } else {
             val s = out.length

@@ -105,9 +105,6 @@
     <string name="settings_log">Run Logs</string>
     <string name="settings_upload_size">Upload Size Limit</string>
     <string name="settings_upload_size_sub">Attachment limit · current %1$d MB</string>
-    <string name="settings_video_direct">Send Video Directly</string>
-    <string name="settings_video_direct_on">Video direct send on: size/duration limits ignored</string>
-    <string name="settings_video_direct_off">Off: videos sent within limits, otherwise frame extraction</string>
     <string name="settings_token">Token Stats</string>
     <string name="settings_token_sub">Cumulative tokens / requests</string>
     <string name="settings_anim_scale">Animation Slow-mo</string>
@@ -507,6 +504,7 @@
     <!-- 主题 -->
     <string name="appr_29">Theme</string>
     <string name="appr_30">Current: %1$s</string>
+    <string name="appr_follow_system">Follow system</string>
     <string name="appr_31">Choose Theme</string>
     <string name="appr_grp_chat">Chat</string>
     <string name="appr_grp_func">Tools</string>
@@ -519,12 +517,13 @@
     <string name="br_opening">Opening %1$s</string>
     <string name="br_highlight_fmt">Highlight: %1$s</string>
     <string name="br_element">element</string>
-    <string name="br_takeover">✋ Take Over</string>
-    <string name="br_think">Think</string>
-    <string name="br_no_think">(no thinking summary yet)</string>
-    <string name="br_return_ai">🤖 Return to AI</string>
+    <string name="br_address_hint">Enter URL or search</string>
+    <string name="br_minimize">Minimize</string>
     <string name="br_returned_hint">Returned to you; after solving the CAPTCHA, return to AI</string>
     <string name="br_taken_hint">You are in control, tap the page now (e.g. CAPTCHA)</string>
+    <string name="br_banner_need">Your turn: %1$s. Tap Take over to use the page (e.g. CAPTCHA/login)</string>
+    <string name="br_banner_taken">You are in control: %1$s. Tap Give back when done</string>
+    <string name="br_banner_default_reason">She needs you to handle a CAPTCHA/login</string>
     <string name="br_ai_resume">AI continues</string>
     <string name="br_returned_ai">Returned to AI</string>
     <string name="br_scanned">Page analyzed, %1$d actionable elements found</string>
@@ -532,36 +531,9 @@
     <string name="br_no_elements">No usable elements on this page</string>
     <string name="br_candidate">Candidate %1$d/%2$d: "%3$s", at (%4$d,%5$d) %6$dx%7$d</string>
     <string name="br_idx_oob">Candidate index %1$d out of range (total %2$d)</string>
-    <string name="br_idle">AI Idle</string>
-    <string name="br_collapse">✕ Collapse</string>
-    <string name="br_copy">Copy</string>
-    <string name="br_engine_mgr">Engine Manager</string>
-    <string name="br_login_data">Login Data</string>
-    <string name="br_add_tab">＋ Add</string>
-    <string name="br_add_engine_btn">＋ Add Search Engine (name + {q} template)</string>
-    <string name="br_default_engine">Default engine → %1$s</string>
-    <string name="br_edit">Edit</string>
-    <string name="br_delete">Delete</string>
-    <string name="br_keep_one">Keep at least one engine</string>
-    <string name="br_edit_engine">Edit Engine</string>
-    <string name="br_add_engine">Add Engine</string>
-    <string name="br_name_hint">Name, e.g. GitHub</string>
-    <string name="br_tmpl_hint">Search template (with {q}), e.g. github.com/search?q={q}</string>
-    <string name="br_home_hint">Home page (optional), e.g. github.com</string>
     <string name="br_cancel">Cancel</string>
     <string name="br_save">Save</string>
-    <string name="br_name_tmpl_empty">Name and search template are required</string>
-    <string name="br_tmpl_need_q">Search template must contain {q}</string>
     <string name="br_saved">Saved</string>
-    <string name="br_no_sites">No saved login sites yet</string>
-    <string name="br_recent_saved">Last saved: %1$s (re-login to overwrite if auth is invalid)</string>
-    <string name="br_clear">Clear</string>
-    <string name="br_site_cleared">Cleared %1$s auth state</string>
-    <string name="br_clear_all">Clear All Sessions &amp; Cache</string>
-    <string name="br_cleared_all">Cleared all sessions and cache</string>
-    <string name="br_nothing_copy">Nothing to copy</string>
-    <string name="br_copied">Copied: %1$s</string>
-    <string name="br_visiting">AI is visiting %1$s</string>
     <!-- 媒体预览 -->
     <string name="mp_file_missing">Attachment file no longer exists</string>
     <string name="mp_preview">Preview</string>
@@ -600,7 +572,7 @@
 
     <!-- 协议全文 -->
     <string name="agr_disclaimer" formatted="false">This app is a personal Android agent tool provided by an individual developer, for learning, research and technical exchange only, and does not constitute any formal product commitment.&#10;&#10;I. No-Warranty Statement&#10;&#10;This app is provided &quot;as is&quot; without any express or implied warranty of any kind, including but not limited to merchantability, fitness for a particular purpose, non-infringement of third-party rights, stable operation, or integrity of data. The developer shall not be liable for any direct or indirect loss arising from the use of this app.&#10;&#10;II. Data and API Disclosure (Important)&#10;&#10;1. This app bundles no local large language model; all conversations are served through third-party AI provider APIs (e.g. OpenAI-compatible endpoints) that you configure yourself. It also downloads one small embedding model (bge-small-zh, ONNX) used solely for memory retrieval from the developer’s Gitee release page (GitHub raw as fallback), verifies its signature on first launch, and runs vectorization entirely on your device; your text is never sent out to produce vectors.&#10;&#10;2. Content you submit in conversations, along with attached context (such as memory retrieval results, tool call parameters, file content snippets), will be sent over the network to the model provider you configured for processing; data is not stored only on your local device.&#10;&#10;3. The processing, storage and compliance of the above data follow the provider’s own terms of service and privacy policy and are unrelated to the developer. Please read and confirm the provider’s agreements before configuring the API.&#10;&#10;4. For sensitive data such as file contents, SSH remote information, personal privacy and account credentials, be fully aware before sending that they will necessarily pass through the model channel you specified; choose models and configurations carefully.&#10;&#10;III. Remote and System Operation Risks&#10;&#10;This app may include capabilities such as SSH remote connection, file read/write, and system debugging (root/adb). Such operations may cause unpredictable consequences to the device, remote servers or data on them (including but not limited to data loss, service interruption, or device malfunction). You are solely responsible for all remote and system-level operations; please assess the risks yourself and keep backups.&#10;&#10;A few capabilities are new enough to deserve their own lines rather than one blanket sentence:&#10;&#10;1. Root commands run with a global view. When you have granted this app root, a root command can see the whole system, including other apps’ data directories and shared storage, not just this app’s own room. The confirmation box says so at the very top.&#10;&#10;2. Installing Termux with your consent. The app bundles no Linux environment; after you agree explicitly and approve it in the confirmation box, it can download the official Termux, verify its hash and signature, install it or hand it to the system installer, then install Python and other packages inside it and run scripts the model wrote. Termux and its packages are third-party software. What gets installed and what runs still passes through this app’s confirmation box, but their own defects, security updates and licenses are not this app’s to answer for.&#10;&#10;3. Background processes and the patrol that cleans them up. A registered background task keeps running after you close the chat; when its lease runs out, or it pins a CPU core while producing nothing, the patrol stops it and tells you. Leftovers from a command that returns normally get cleaned up too. The patrol only touches processes this app started, never things you run in Termux yourself, but it is not all-seeing: a process that clears its environment marker before detaching, or one that escalates to root inside Termux, may be invisible to this app when it has no root of its own, let alone stoppable.&#10;&#10;4. One-time reminders and pre-authorized scheduled tasks. Nobody is watching when a scheduled task fires, so it may use only the dangerous tools you ticked one by one when you created it; neither the confirmation setting nor a ticket from the chat can stand in for that grant, and a provably read-only SSH query is the one exception. A one-time reminder deletes itself after it fires, and a missed one fires late and says so, but battery policies, a powered-off phone and revoked permissions can all make it late or silent. Do not make it your only alarm clock.&#10;&#10;One rule covers all of it: the gate appears, the confirmation box spells the risk out, and once you confirm, the consequences of that command are yours. Commands a model writes can be wrong, and can misunderstand what you meant. The dangerous-command block and the script-file scan catch the everyday shapes, not every shape. The confirmation box is the last gate, and when you do not understand a command or are not sure about it, rejecting it is always the safe choice.&#10;&#10;IV. Liability Boundary&#10;&#10;The developer makes no warranty regarding the availability, security or compliance of third-party providers or third-party software (Termux and its packages, mirror sites, and model and search services included), and is not liable for losses caused by network, model output content, or third-party service failures. Consequences arising from your violation of laws, provider terms, or the rights of others are borne by you.&#10;&#10;V. Changes&#10;&#10;The developer reserves the right to modify this statement at any time. Changes take effect from the date of update; continued use of this app means acceptance of the latest version.</string>
-    <string name="agr_privacy" formatted="false">This app follows the &quot;minimal collection&quot; principle: there is no account system, no collection of identity information, and usage records are stored only on your own device by default. Everything sent out and stored locally is listed below in full.&#10;&#10;I. Data Collection&#10;&#10;1. The developer collects no identity information and builds no user profiles.&#10;&#10;2. This app integrates the Umeng+ SDK (operator: Umeng U-Xin (Beijing) Technology Co., Ltd.) for usage analytics, crash and performance monitoring, and message push. The SDK is initialized only after you consent to this policy (you can turn it off in Appearance Settings → Quick Switches → Umeng analytics &amp; push; after that it is not initialized on next launch). It collects device identifiers (OAID, Android ID, etc., depending on OS version and authorization), device and app version information, and network status. This app requests no phone or SMS permission, so IMEI, IMSI and ICCID are not collected. Umeng SDK data processing: https://www.umeng.com/page/policy .&#10;&#10;3. Login state, configuration, memory and knowledge base within the app are managed and operated by you.&#10;&#10;II. Data Flow (Important)&#10;&#10;1. Model APIs you configure and enable: conversation content and attached context (memory retrieval results, tool call parameters, attachment content snippets) are sent over the network to the third-party model provider you configured, subject to that provider’s own privacy policy.&#10;&#10;2. Web search and page fetching: search keywords are submitted directly to the search engine you pick (built-in: Baidu, Bing, Google, Sogou, Shenma, Zhihu), and fetched pages are requested directly from the target site, under the same rules as a normal browser; if you entered a Tavily key yourself, search sends the keywords to api.tavily.com first. The official voices send the text being read aloud to the model provider you configured for them, while the system voice synthesizes on the device.&#10;&#10;3. Update check and resource download: requests to GitHub / Gitee repository APIs; the embedding model (bge-small-zh) used for memory retrieval is downloaded in shards from the developer’s Gitee release page, with GitHub raw as fallback.&#10;&#10;4. Features you actively invoke, such as image generation: prompts and generation parameters are sent to the image provider you added yourself under Settings → AI Generation (the app can auto-detect the contract for Zhipu, Volcano Ark, Tencent Hunyuan, DashScope and OpenAI-compatible endpoints from the URL; providers and keys are always entered by you); MCP, SSH and the debug service connect only to addresses you configure yourself, and the debug service is off by default.&#10;&#10;5. Termux, which the app touches only after you agree to it: the app neither bundles nor distributes Termux, and it never contacts Termux servers quietly in the background. Once you agree to an install in the chat and approve it again in the confirmation box, the app first measures three sources for the installer — f-droid.org, mirrors.tuna.tsinghua.edu.cn and mirror.nju.edu.cn, all carrying the same official package — then downloads from the fastest one and checks the size, hash and signing certificate before installing it or handing it to the system installer. When it configures the package source, and when the current source turns out to be clearly slow before an install, it also measures six package sources: packages.termux.dev, packages-cf.termux.dev, mirrors.tuna.tsinghua.edu.cn, mirrors.nju.edu.cn, mirrors.ustc.edu.cn and mirrors.bfsu.edu.cn. A probe is just a request for the first 512KB of a file; it carries no account, no chat content and no device identifier, although as with any download the server can see your IP address, the time, and which file you asked for. Installing packages inside Termux afterwards is Termux’s own package manager going online, and it requests specific packages from whichever source it is configured for, so that source knows what you installed. Switching the download source needs your confirmation, and an unattended scheduled task can neither install Termux nor switch sources.&#10;&#10;6. The developer’s server (atin.asia/crash) receives only the three kinds of anonymous technical data below, with no chat content and no identity information.&#10;&#10;(1) Crash / ANR / unexplained-exit logs: device model, OS version, crash stack, the latest 40 runtime log lines, and a random install ID. Before upload, logs are scrubbed of email addresses, user@host strings, URL parameter values and absolute paths.&#10;&#10;(2) Timer reconciliation events, which report coarse conclusions only: the local task number, whether the task repeats daily or runs once, which order of magnitude the delay fell into, a failure-reason enum, device model, OS version and the event time. The task name, the actual date and time, the goal and the result are never sent, and queued events written by an older version have those fields stripped before anything is sent.&#10;&#10;(3) Feedback you choose to submit: the message text (up to 500 characters), version name/code, OS version, timestamp and the random install ID.&#10;&#10;Beyond these channels, the app transmits your data to no other third party.&#10;&#10;III. Locally Stored Content&#10;&#10;1. Chat history, memory database, knowledge base, timer tasks and their run records.&#10;&#10;2. Attachments and working-directory files you added.&#10;&#10;3. Connection configurations such as model and SSH settings (including addresses, tokens and keys you filled in).&#10;&#10;4. Runtime logs and crash logs.&#10;&#10;5. The app requests Internet, microphone (voice input), camera (photos you take), notifications, overlay, install-packages (installing an APK you select, and handing the verified Termux package to the system installer once you have agreed to it) and file-management permissions, each used only for its stated feature. The app also declares Termux’s RUN_COMMAND permission (com.termux.permission.RUN_COMMAND): it can pass commands you have approved to Termux only if you have Termux installed, have granted that permission yourself and have turned on Termux’s external-apps switch. Without Termux, or without your grant, the permission does nothing at all.&#10;&#10;IV. Reporting Switches and Retention&#10;&#10;1. Crash &amp; diagnostics reporting: the crash logs and timer reconciliation events in Section II item 6 are controlled by a single switch, on by default, and can be turned off in Appearance Settings → Quick Switches → Crash &amp; diagnostics. Once off, nothing is uploaded and logs stay in the app’s private directory.&#10;&#10;2. The data above is kept on the developer’s server for at most 30 days and is purged automatically afterwards; the server also enforces per-day and total quotas to prevent abuse.&#10;&#10;3. The developer uses this anonymous technical data only for fault diagnosis and fixing, and never sells, shares or profiles it.&#10;&#10;Please keep configurations containing sensitive information safe; uninstalling the app or clearing app data removes the above local content. Termux is a separate app, so uninstalling this one leaves Termux, its packages and its files in place; remove Termux itself if you want those gone.</string>
+    <string name="agr_privacy" formatted="false">This app follows the &quot;minimal collection&quot; principle: there is no account system, no collection of identity information, and usage records are stored only on your own device by default. Everything sent out and stored locally is listed below in full.&#10;&#10;I. Data Collection&#10;&#10;1. The developer collects no identity information and builds no user profiles.&#10;&#10;2. This app integrates the Umeng+ SDK (operator: Umeng U-Xin (Beijing) Technology Co., Ltd.) for usage analytics, crash and performance monitoring, and message push. The SDK is initialized only after you consent to this policy (you can turn it off in Appearance Settings → Quick Switches → Umeng analytics &amp; push; after that it is not initialized on next launch). It collects device identifiers (OAID, Android ID, etc., depending on OS version and authorization), device and app version information, and network status. This app requests no phone or SMS permission, so IMEI, IMSI and ICCID are not collected. Umeng SDK data processing: https://www.umeng.com/page/policy .&#10;&#10;3. Login state, configuration and memory within the app are managed and operated by you.&#10;&#10;II. Data Flow (Important)&#10;&#10;1. Model APIs you configure and enable: conversation content and attached context (memory retrieval results, tool call parameters, attachment content snippets) are sent over the network to the third-party model provider you configured, subject to that provider’s own privacy policy.&#10;&#10;2. Web search and page fetching: search keywords are submitted directly to the search engine you pick (built-in: Baidu, Bing, Google, Sogou, Shenma, Zhihu), and fetched pages are requested directly from the target site, under the same rules as a normal browser; if you entered a Tavily key yourself, search sends the keywords to api.tavily.com first. The official voices send the text being read aloud to the model provider you configured for them, while the system voice synthesizes on the device.&#10;&#10;3. Update check and resource download: requests to GitHub / Gitee repository APIs; the embedding model (bge-small-zh) used for memory retrieval is downloaded in shards from the developer’s Gitee release page, with GitHub raw as fallback.&#10;&#10;4. Features you actively invoke, such as image generation: prompts and generation parameters are sent to the image provider you added yourself under Settings → AI Generation (the app can auto-detect the contract for Zhipu, Volcano Ark, Tencent Hunyuan, DashScope and OpenAI-compatible endpoints from the URL; providers and keys are always entered by you); MCP, SSH and the debug service connect only to addresses you configure yourself, and the debug service is off by default.&#10;&#10;5. Termux, which the app touches only after you agree to it: the app neither bundles nor distributes Termux, and it never contacts Termux servers quietly in the background. Once you agree to an install in the chat and approve it again in the confirmation box, the app first measures three sources for the installer — f-droid.org, mirrors.tuna.tsinghua.edu.cn and mirror.nju.edu.cn, all carrying the same official package — then downloads from the fastest one and checks the size, hash and signing certificate before installing it or handing it to the system installer. When it configures the package source, and when the current source turns out to be clearly slow before an install, it also measures six package sources: packages.termux.dev, packages-cf.termux.dev, mirrors.tuna.tsinghua.edu.cn, mirrors.nju.edu.cn, mirrors.ustc.edu.cn and mirrors.bfsu.edu.cn. A probe is just a request for the first 512KB of a file; it carries no account, no chat content and no device identifier, although as with any download the server can see your IP address, the time, and which file you asked for. Installing packages inside Termux afterwards is Termux’s own package manager going online, and it requests specific packages from whichever source it is configured for, so that source knows what you installed. Switching the download source needs your confirmation, and an unattended scheduled task can neither install Termux nor switch sources.&#10;&#10;6. The developer’s server (atin.asia/crash) receives only the three kinds of anonymous technical data below, with no chat content and no identity information.&#10;&#10;(1) Crash / ANR / unexplained-exit logs: device model, OS version, crash stack, the latest 40 runtime log lines, and a random install ID. Before upload, logs are scrubbed of email addresses, user@host strings, URL parameter values and absolute paths.&#10;&#10;(2) Timer reconciliation events, which report coarse conclusions only: the local task number, whether the task repeats daily or runs once, which order of magnitude the delay fell into, a failure-reason enum, device model, OS version and the event time. The task name, the actual date and time, the goal and the result are never sent, and queued events written by an older version have those fields stripped before anything is sent.&#10;&#10;(3) Feedback you choose to submit: the message text (up to 500 characters), version name/code, OS version, timestamp and the random install ID.&#10;&#10;Beyond these channels, the app transmits your data to no other third party.&#10;&#10;III. Locally Stored Content&#10;&#10;1. Chat history, memory database, timer tasks and their run records.&#10;&#10;2. Attachments and working-directory files you added.&#10;&#10;3. Connection configurations such as model and SSH settings (including addresses, tokens and keys you filled in).&#10;&#10;4. Runtime logs and crash logs.&#10;&#10;5. The app requests Internet, microphone (voice input), camera (photos you take), notifications, overlay, install-packages (installing an APK you select, and handing the verified Termux package to the system installer once you have agreed to it) and file-management permissions, each used only for its stated feature. The app also declares Termux’s RUN_COMMAND permission (com.termux.permission.RUN_COMMAND): it can pass commands you have approved to Termux only if you have Termux installed, have granted that permission yourself and have turned on Termux’s external-apps switch. Without Termux, or without your grant, the permission does nothing at all.&#10;&#10;IV. Reporting Switches and Retention&#10;&#10;1. Crash &amp; diagnostics reporting: the crash logs and timer reconciliation events in Section II item 6 are controlled by a single switch, on by default, and can be turned off in Appearance Settings → Quick Switches → Crash &amp; diagnostics. Once off, nothing is uploaded and logs stay in the app’s private directory.&#10;&#10;2. The data above is kept on the developer’s server for at most 30 days and is purged automatically afterwards; the server also enforces per-day and total quotas to prevent abuse.&#10;&#10;3. The developer uses this anonymous technical data only for fault diagnosis and fixing, and never sells, shares or profiles it.&#10;&#10;Please keep configurations containing sensitive information safe; uninstalling the app or clearing app data removes the above local content. Termux is a separate app, so uninstalling this one leaves Termux, its packages and its files in place; remove Termux itself if you want those gone.</string>
     <!-- 主题名 -->
     <string name="theme_default">Default</string>
     <string name="theme_flat">Flat</string>
@@ -685,62 +657,9 @@
     <string name="slow_ball_on">Slow</string>
     <string name="slow_ball_off">Fast</string>
     <string name="slow_ball_closed">Floating slow-motion ball closed</string>
-    <string name="kb_title">Knowledge Base</string>
-    <string name="kb_chapters">Chapters</string>
-    <string name="kb_entries">Entries</string>
-    <string name="kb_trash">Trash</string>
-    <string name="kb_audit">Change Audit</string>
-    <string name="kb_empty_books">No knowledge books yet. Turn on \"Knowledge auto-distillation\" and discuss with AI; content will be distilled here by chapter</string>
-    <string name="kb_empty_chapters">This book has no chapters yet</string>
-    <string name="kb_empty_entries">This chapter has no entries yet</string>
-    <string name="kb_book_sub">%1$d chapters · %2$d entries · %3$s</string>
-    <string name="kb_chapter_sub">%1$d entries · %2$s</string>
-    <string name="kb_n_entries">%1$d entries</string>
-    <string name="kb_entry_meta_short">v%1$d · %2$s</string>
-    <string name="kb_updated_at">Updated %1$s</string>
-    <string name="kb_search_hint">Search titles, keywords or content</string>
-    <string name="kb_search_empty">No matching knowledge. Try another keyword.</string>
-    <string name="kb_search_count">%1$d results</string>
-    <string name="kb_time_today">Today %1$s</string>
-    <string name="kb_time_yesterday">Yesterday %1$s</string>
-    <string name="kb_time_days_ago">%1$d days ago</string>
-    <string name="kb_entity_book">Book</string>
-    <string name="kb_entity_chapter">Chapter</string>
-    <string name="kb_entity_entry">Entry</string>
-    <string name="kb_entry_detail">Entry Detail</string>
-    <string name="kb_deleted_tag">Deleted</string>
-    <string name="kb_gone">Entry does not exist or has been deleted</string>
-    <string name="kb_edit">Edit</string>
-    <string name="kb_delete">Delete</string>
-    <string name="kb_restore">Restore</string>
-    <string name="kb_purge">Delete permanently</string>
-    <string name="kb_history">Change History</string>
-    <string name="kb_confirm_delete">Move this entry to trash? You can restore it from trash.</string>
-    <string name="kb_confirm_purge">\"%1$s\" will be permanently deleted and cannot be recovered. Continue?</string>
-    <string name="kb_saved">Saved</string>
-    <string name="kb_deleted">Moved to trash</string>
-    <string name="kb_restored">Restored</string>
-    <string name="kb_purged">Permanently deleted</string>
-    <string name="kb_cancel">Cancel</string>
-    <string name="kb_save">Save</string>
-    <string name="kb_done">Done</string>
-    <string name="kb_title_hint">Title</string>
-    <string name="kb_content_hint">Content (Markdown supported)</string>
-    <string name="kb_title_empty">Title cannot be empty</string>
-    <string name="kb_source">Source conversation #%1$d</string>
-    <string name="kb_trash_empty">Trash is empty</string>
-    <string name="kb_audit_empty">No change records</string>
-    <string name="kb_action_create">Create</string>
-    <string name="kb_action_update">Update</string>
-    <string name="kb_action_delete">Move to trash</string>
-    <string name="kb_action_restore">Restore</string>
-    <string name="kb_action_purge">Delete permanently</string>
     <string name="cb_group_msg_alpha">Message Bubble Opacity</string>
     <string name="log_13">Exported to</string>
     <string name="log_14">Export failed</string>
-    <string name="appr_kb">Knowledge Base</string>
-    <string name="appr_kb_dialog_title">Enable Knowledge Base</string>
-    <string name="appr_kb_dialog_msg">This is an experimental feature that consumes a lot of tokens. Enable it?</string>
     <string name="appr_39">Action Track</string>
     <string name="appr_crash">Crash &amp; diagnostics</string>
     <string name="appr_umeng">Umeng Analytics &amp; Push</string>
@@ -840,7 +759,6 @@
     <string name="gate_title">Danger gate</string>
     <string name="security_confirm_title">Security confirmation</string>
     <string name="security_tool">Tool: %1$s</string>
-    <string name="browser_panel">Panel</string>
     <string name="browser_takeover">Take over</string>
     <string name="browser_giveback">Give back</string>
     <string name="voice_cancel_hint">Release to cancel</string>
@@ -1151,12 +1069,8 @@
     <string name="appr_voice_female">DeepSeek · Female</string>
     <string name="appr_voice_male">DeepSeek · Male</string>
     <string name="mfr_title">Provider Config</string>
-    <string name="kb_detail_title">Knowledge Detail</string>
     <string name="cd_replay">Read again</string>
     <string name="doc_title">Docs</string>
-    <string name="kb_icon_entry">E</string>
-    <string name="kb_icon_book_l">B</string>
-    <string name="kb_icon_chapter_l">C</string>
     <string name='ma_long_text_card'>Long text · %1$d chars</string>
     <string name="ai_stage_output">Outputting…</string>
     <string name="ai_stage_connecting">Connecting…</string>

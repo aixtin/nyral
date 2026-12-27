@@ -45,6 +45,8 @@ class MarkdownContentRenderer(
     ): View = when (val seg = segment.payload) {
         is MarkdownSegment.Text -> TextSegmentView.create(context, markwon, renderLock, seg.text.trim('\n'), maxWidthPx(), streaming)
         is MarkdownSegment.Table -> TableSegmentView.create(context, markwon, renderLock, seg.block, fullText, streaming)
+        is MarkdownSegment.Web -> WebCardView.create(context, seg)
+        is MarkdownSegment.Math -> MathSegmentView.create(context, seg)
         else -> throw IllegalArgumentException("未知分段类型: ${seg.javaClass.name}")
     }
 
@@ -68,10 +70,12 @@ class MarkdownContentRenderer(
                 TableFiller.fill(context, markwon, renderLock, view as HorizontalScrollView, seg.block, fullText, changed = lastTouched, streaming = streaming)
                 true
             }
+            is MarkdownSegment.Web -> WebCardView.update(view, seg)
+            is MarkdownSegment.Math -> MathSegmentView.update(view, seg)
             else -> false
         }
     }
 
     override fun isHeavySegment(segment: RenderSegment): Boolean =
-        segment.payload is MarkdownSegment.Table
+        segment.payload is MarkdownSegment.Table || segment.payload is MarkdownSegment.Web || segment.payload is MarkdownSegment.Math
 }

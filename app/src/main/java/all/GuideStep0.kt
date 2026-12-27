@@ -108,7 +108,7 @@ internal fun GuideActivity.buildStep0(c: LinearLayout, bottom: LinearLayout) {
         ).apply { topMargin = dp(if (compact) 30 else 52) }
         val catH = if (compact) 56 else 68
         addView(ImageView(this@buildStep0).apply {
-            setImageBitmap(guideCatBitmap(this@buildStep0))
+            loadGuideCatAsync(this@buildStep0, this)
             scaleType = ImageView.ScaleType.FIT_CENTER
             layoutParams = LinearLayout.LayoutParams(dp(catH * 145 / 256), dp(catH))
         })

@@ -225,7 +225,7 @@ internal class ChatFlowController(
             continueSend(text, listOf(text), attachments)
         } else {
             // 附件落盘与气泡文本生成: 与 doSend 同规格(2026-10-19 sinkfix),
-            // 否则 content 无 att:// 引用, KnowledgeSinker 图片池扫不到图
+            // 否则 content 无 att:// 引用, 后续处理扫不到图
             executor.execute {
                 val dispList = try {
                     val showAtts = attachments.filter { it.pdfSourceName == null }

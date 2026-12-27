@@ -13,7 +13,7 @@ object WorkTools {
 
     private const val MAX_READ_CHARS = 200000  // 单次最多返回 20 万字符, 防刷屏
 
-    /** 列工作目录文件; subdir 目前只开放 diary(AI 自己的日记本), 不开放任意路径 */
+    /** 列工作目录文件; subdir 可填工作目录内任意相对子目录(diary/works/…), 围栏见 WorkDir.normalizeSubDir */
     fun list(context: Context, arg: String = ""): String {
         val sub = parseSubDir(arg) ?: return SUBDIR_ERR
         val r = WorkDir.list(context, sub)
@@ -36,14 +36,16 @@ object WorkTools {
                 "不想开的话，让使用者把文件作为附件发进来，或确认文件名后用 workdir_list 看 Nyral 能看见哪些。"
         else "错误: 工作目录不存在该文件: $name (可用 workdir_list 查看)"
 
-    private const val SUBDIR_ERR = "错误: subdir 只支持 diary(你的日记本), 不填就是工作目录根"
+    private const val SUBDIR_ERR =
+        "错误: subdir 只认工作目录内的相对子目录(如 diary、works、下载), 不填就是工作目录根; " +
+            "不许 .. 穿越、绝对路径、反斜杠或隐藏目录"
 
-    /** subdir 白名单: 空=根目录, diary=日记本; 其余返回 null, 不让模型拼任意路径 */
+    /** subdir 围栏: 空=根目录; 其余过 WorkDir.normalizeSubDir(2026-12-27 放开 works 等子目录, 此前只认 diary 与提示词打架) */
     private fun parseSubDir(arg: String): String? {
         val t = arg.trim()
         if (!t.startsWith("{")) return ""
-        val v = try { JSONObject(t).optString("subdir").trim().trim('/') } catch (e: Exception) { "" }
-        return when (v) { "" -> ""; WorkDir.SUB_DIR_DIARY -> WorkDir.SUB_DIR_DIARY; else -> null }
+        val v = try { JSONObject(t).optString("subdir") } catch (e: Exception) { "" }
+        return WorkDir.normalizeSubDir(v)
     }
 
     /**
@@ -199,8 +201,9 @@ object WorkTools {
      * 工作目录统计概览(文件数/总大小/按扩展名分布), 扫描前先看全貌
      * 参数: 无
      */
-    fun stats(context: Context): String {
-        val files = WorkDir.entries(context)
+    fun stats(context: Context, arg: String = ""): String {
+        val sub = parseSubDir(arg) ?: return SUBDIR_ERR
+        val files = WorkDir.entries(context, sub)
         if (files.isEmpty()) return emptyNote()
         val totalBytes = files.sumOf { it.size }
         val byExt = LinkedHashMap<String, Int>()
@@ -212,7 +215,8 @@ object WorkTools {
         val sizeStr = if (totalBytes >= 1024 * 1024) String.format("%.1fMB", totalBytes / 1024.0 / 1024.0)
             else if (totalBytes >= 1024) String.format("%.1fKB", totalBytes / 1024.0) else "${totalBytes}B"
         val dist = byExt.entries.joinToString(", ") { "${it.key}×${it.value}" }
-        return "工作目录共 ${files.size} 个文件, 总大小 $sizeStr\n按类型: $dist"
+        val where = if (sub.isEmpty()) "工作目录" else "工作目录 $sub/"
+        return "$where 共 ${files.size} 个文件, 总大小 $sizeStr\n按类型: $dist"
     }
 
     private fun emptyNote(): String =

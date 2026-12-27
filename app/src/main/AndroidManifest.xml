@@ -95,7 +95,7 @@
             android:name=".MainActivity"
             android:exported="false"
             android:launchMode="singleTop"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|navigation"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|navigation|uiMode"
             android:theme="@style/Theme.Nyral.NoActionBar">
         </activity>
 
@@ -327,6 +327,12 @@
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
+            android:name=".WorksShelfActivity"
+            android:exported="false"
+            android:label="她的作品架"
+            android:theme="@style/Theme.Nyral.NoActionBar" />
+
+        <activity
             android:name=".TerminalActivity"
             android:exported="false"
             android:label="终端"
@@ -392,27 +398,6 @@
             android:label="@string/mcp_01"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
-        <activity
-            android:name=".KnowledgeBaseActivity"
-            android:exported="false"
-            android:label="@string/appr_kb"
-            android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Theme.Nyral.NoActionBar" />
-        <activity
-            android:name=".KnowledgeEntryActivity"
-            android:exported="false"
-            android:label="@string/kb_detail_title"
-            android:theme="@style/Theme.Nyral.NoActionBar" />
-        <activity
-            android:name=".KnowledgeTrashActivity"
-            android:exported="false"
-            android:label="@string/kb_trash"
-            android:theme="@style/Theme.Nyral.NoActionBar" />
-        <activity
-            android:name=".KnowledgeAuditActivity"
-            android:exported="false"
-            android:label="@string/kb_audit"
-            android:theme="@style/Theme.Nyral.NoActionBar" />
 
     </application>
 </manifest>

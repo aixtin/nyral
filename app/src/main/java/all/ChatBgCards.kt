@@ -11,7 +11,7 @@ import java.io.File
 /** 聊天背景设置页效果卡(扩展): 模糊强度/顶栏透明/气泡透明度/整体提亮 合一卡行式排布, 解释小字全删 */
 internal fun ChatBackgroundActivity.addEffectsCard(content: LinearLayout) {
     content.addView(Ui.groupLabel(this, getString(R.string.cb_group_effect)))
-    val card = Ui.card(this)
+    val card = Ui.settingsCard(this)
     val box = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(12), dp(14), dp(12), dp(14))

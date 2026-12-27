@@ -18,8 +18,8 @@ class SearchConfigActivity : Activity() {
         super.onCreate(savedInstanceState)
         SearchConfig.init(this)
         Ui.statusBar(this)
-        val root = Ui.pageRoot(this)
-        root.addView(Ui.titleBar(this, getString(R.string.search_cfg_title)))
+        val root = Ui.settingsPageRoot(this)
+        root.addView(Ui.settingsTitleBar(this, getString(R.string.search_cfg_title)))
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -29,7 +29,7 @@ class SearchConfigActivity : Activity() {
         content.addView(Ui.hint(this, getString(R.string.search_cfg_desc)))
 
         content.addView(Ui.groupLabel(this, getString(R.string.search_cfg_key_label)))
-        val card = Ui.card(this)
+        val card = Ui.settingsCard(this)
         val et = Ui.input(this, getString(R.string.search_cfg_hint)).apply {
             // 密钥掩码显示(2026-12-08): 存储已加密, 界面也不回显明文
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD

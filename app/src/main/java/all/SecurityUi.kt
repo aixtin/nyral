@@ -206,6 +206,7 @@ object SecurityUi {
 
     private fun notifyQueueChanged() {
         onQueueChanged?.invoke(snapshot())
+        GateGlobal.onQueueChanged()
     }
 
     // ===== 后台通知通道 =====
