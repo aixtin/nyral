@@ -46,6 +46,9 @@ ALLOWLIST = [
 # Key: (groupId, artifactId); Value: license names for the allowlist match.
 KNOWN_LICENSE_MAP = {
     ("org.bouncycastle", "bcprov-jdk18on"): ["Bouncy Castle Licence"],
+    # PdfBox-Android 传递依赖, POM license 解析不到, 同为 Bouncy Castle Licence
+    ("org.bouncycastle", "bcpkix-jdk15to18"): ["Bouncy Castle Licence"],
+    ("org.bouncycastle", "bcutil-jdk15to18"): ["Bouncy Castle Licence"],
 }
 
 # Explicitly registered exceptions (2026-12-19). These must NOT pass on POM
