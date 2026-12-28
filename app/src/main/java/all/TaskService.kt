@@ -116,6 +116,11 @@ class TaskService : Service() {
                 context.getString(R.string.ts_short_output)
             stage.contains(context.getString(R.string.ts_download_word)) ->
                 context.getString(R.string.ts_short_downloading)
+            // 意图标题+状态的阶段文案(2026-12-28): 小胶囊只留状态词, 展开看全句
+            stage.endsWith(context.getString(R.string.tool_waiting_confirm)) ->
+                context.getString(R.string.ts_short_waiting)
+            stage.endsWith(context.getString(R.string.tool_running)) ->
+                context.getString(R.string.ts_short_running)
             else -> context.getString(R.string.ts_short_text)
         }
 
@@ -271,8 +276,10 @@ class TaskService : Service() {
          * 只给「回应用确认」, 岛上不能直接批准, 暗号必须落锤在抽屉上。
          */
         fun updateWaiting(context: Context, detail: String, shortRes: Int = R.string.ts_short_waiting) {
-            val svc = instance ?: return
-            if (state != State.FOREGROUND) return
+            // 门禁可能赶在前台服务就绪前命中(2026-12-28 真机实证: 胶囊停在运行中):
+            // 服务没就绪也先记账并走普通通知刷新, 不能把等确认状态丢了。
+            // 没任务在跑(lastStage 空且无挂起)仍不凭空造岛。
+            if (instance == null && lastStage == null && waitingDepth == 0) return
             try {
                 synchronized(islandLock) {
                     if (waitingDepth == 0) {
@@ -287,7 +294,13 @@ class TaskService : Service() {
                     lastShortText = context.getString(shortRes)
                     lastProgressPercent = -1
                 }
-                svc.startForegroundCompat(detail)
+                val svc = instance
+                if (svc != null && state == State.FOREGROUND) {
+                    svc.startForegroundCompat(detail)
+                } else {
+                    val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                    nm.notify(NOTIF_ID, buildNotification(context, detail).build())
+                }
             } catch (e: Exception) {
                 Diag.e("TaskService", "updateWaiting 失败: ${e.message}")
             }
@@ -295,7 +308,7 @@ class TaskService : Service() {
 
         /** 确认/授权结束: 恢复挂起前的阶段文案、短文案与进度 */
         fun clearWaiting(context: Context) {
-            val svc = instance ?: return
+            if (waitingDepth == 0) return
             try {
                 var restored: String? = null
                 synchronized(islandLock) {
@@ -313,8 +326,15 @@ class TaskService : Service() {
                         savedStageStartedAtMs = 0L
                     }
                 }
-                if (waitingDepth == 0 && state == State.FOREGROUND) {
-                    svc.startForegroundCompat(restored ?: context.getString(R.string.ts_content))
+                if (waitingDepth == 0) {
+                    val text = restored ?: context.getString(R.string.ts_content)
+                    val svc = instance
+                    if (svc != null && state == State.FOREGROUND) {
+                        svc.startForegroundCompat(text)
+                    } else if (restored != null) {
+                        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                        nm.notify(NOTIF_ID, buildNotification(context, text).build())
+                    }
                 }
             } catch (e: Exception) {
                 Diag.e("TaskService", "clearWaiting 失败: ${e.message}")

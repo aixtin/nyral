@@ -63,3 +63,7 @@
     public static **[] values();
     public static ** valueOf(java.lang.String);
 }
+
+# PdfBox-Android: JPXFilter 引用的 JPEG2000 解码器为可选依赖未引入, 仅图片流用;
+# 文本提取不走此路, 命中异常由 PdfBoxText 捕获回落自研提取
+-dontwarn com.gemalto.jp2.**

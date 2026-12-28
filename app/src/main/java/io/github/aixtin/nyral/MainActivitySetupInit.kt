@@ -22,7 +22,19 @@ internal fun MainActivity.initThemeAndWindow() {
     SecurityUi.register(this)
     // 安全确认队列回调(2026-10-04): 气泡行同步 + 聊天区背景微暗
     SecurityUi.onQueueChanged = { list ->
-        chatRec?.post { syncSecurityRows(list) }
+        chatRec?.post {
+            syncSecurityRows(list)
+            // 门禁等确认时工具行/顶栏明说「等你确认」(2026-12-28):
+            // 此前一直显示运行中/调用工具中, 人不在界面前以为卡死。
+            // 只认 tool_exec 门禁; 决策完队列空了恢复调用工具中, 其余阶段不动。
+            val gateWaiting = list.any { it.template == "tool_exec" && it.status == "PENDING" }
+            activeAiHolder?.showGateWaiting(gateWaiting)
+            if (gateWaiting) {
+                setAiTitleStage(getString(R.string.ai_stage_waiting_confirm))
+            } else if (aiTitleStageNow == getString(R.string.ai_stage_waiting_confirm)) {
+                setAiTitleStage(getString(R.string.ai_stage_tool))
+            }
+        }
     }
 
     // 自动检查更新：启动首次立即查，之后 6 小时节流；命中新版本走 Toast 轻提示

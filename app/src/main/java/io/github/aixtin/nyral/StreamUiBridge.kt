@@ -150,7 +150,10 @@ internal class StreamUiBridge(
                     activity.updateJumpFab()
                     activity.setAiTitleStage(activity.getString(R.string.ai_stage_tool))   // 阶段标题: 调用工具中
                     outputStageShown = false
-                    TaskService.updateStage(activity, activity.getString(R.string.ts_stage_tool))
+                    // 胶囊文案带意图标题+状态(2026-12-28): 切走也知道她在干哪一步
+                    TaskService.updateStage(activity,
+                        ToolIntent.displayTitle(name, arg) + " · " +
+                            activity.getString(R.string.tool_running))
                     // 通知权限改到工具执行前阻塞问(ToolExecutor), 这里不再弹, 免得和抽屉撞车
                     holder.showTool(name, arg)
                     // 进入工具调用即表示本段思考已结束: 折叠思考区, 避免一直停在"思考中"

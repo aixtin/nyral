@@ -20,7 +20,22 @@ object PdfTextExtractor {
     }
 
     /** 提取全部页文本(不截断, 按 stream 近似一页): 无文本层的页不在结果中; 异常返回空列表 */
-    fun extractPages(data: ByteArray): List<String> {
+    fun extractPages(data: ByteArray): List<String> = scanPages(data, Int.MAX_VALUE)
+
+    /**
+     * 提取第 index 页(1-based)文本; 越界或无文本层返回 null。
+     * 边扫边数、数到目标页就停: 706 页的书读第 5 页不必把全书 stream 解完
+     * (2026-12-29 atin 真机翻第 600 页等了约 80 秒, 全书重解析是慢的根因)。
+     * 计数语义与 extractPages 一致: 只数非空文本页, 页号是近似 stream 序号。
+     */
+    fun extractPage(data: ByteArray, index: Int): String? {
+        if (index < 1) return null
+        val pages = scanPages(data, index)
+        return pages.getOrNull(index - 1)?.takeIf { it.isNotBlank() }
+    }
+
+    /** 扫 stream 收集非空文本页, 收满 limit 页即停; 异常返回空列表(与旧全量语义一致) */
+    private fun scanPages(data: ByteArray, limit: Int): List<String> {
         val pages = mutableListOf<String>()
         try {
             val text = String(data, Charsets.ISO_8859_1)
@@ -36,19 +51,16 @@ object PdfTextExtractor {
                 val inflated = tryInflate(raw)
                 if (inflated != null) {
                     val pageTxt = extractTj(inflated)
-                    if (pageTxt.isNotBlank()) pages.add(pageTxt)
+                    if (pageTxt.isNotBlank()) {
+                        pages.add(pageTxt)
+                        if (pages.size >= limit) break
+                    }
                 }
             }
         } catch (e: Exception) {
             return emptyList()
         }
         return pages
-    }
-
-    /** 提取第 index 页(1-based)文本; 越界或无文本层返回 null */
-    fun extractPage(data: ByteArray, index: Int): String? {
-        val pages = extractPages(data)
-        return pages.getOrNull(index - 1)?.takeIf { it.isNotBlank() }
     }
 
     private fun tryInflate(raw: String): String? {

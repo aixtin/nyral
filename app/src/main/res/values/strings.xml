@@ -92,7 +92,9 @@
     <string name="settings_search_sub_on">Tavily 已配置</string>
     <string name="settings_search_sub_off">未配置 · 使用内置多引擎</string>
     <string name="search_cfg_title">搜索设置</string>
-    <string name="search_cfg_desc">填入 Tavily API Key（tavily.com 可免费申请）后，AI 搜索优先走 Tavily 接口，未命中自动回落到内置多引擎网页检索；留空则只用内置引擎。</string>
+    <string name="search_cfg_desc">AI 搜索优先走 DeepSeek 原生搜索（需已配置 DeepSeek 官方账号），其次 Tavily，最后回落内置多引擎网页检索。</string>
+    <string name="search_cfg_ds_label">DeepSeek 原生搜索</string>
+    <string name="search_cfg_ds_desc">5 元/千次，从 DeepSeek 余额扣</string>
     <string name="search_cfg_key_label">Tavily API Key</string>
     <string name="search_cfg_hint">粘贴 tvly- 开头的密钥</string>
     <string name="search_cfg_save">保存</string>
@@ -602,12 +604,13 @@
     <string name="ts_short_thinking">思考中</string>
     <string name="ts_short_tool">调用工具</string>
     <string name="ts_short_output">输出中</string>
-    <string name="ts_short_waiting">待确认</string>
+    <string name="ts_short_waiting">等你确认</string>
+    <string name="ts_short_running">运行中</string>
     <string name="ts_short_granting">去授权</string>
     <string name="ts_short_downloading">下载中</string>
     <string name="ts_short_download_pct">下载%1$d%%</string>
     <string name="ts_download_word">下载</string>
-    <string name="ts_wait_gate">门禁中 · 等确认命令</string>
+    <string name="ts_wait_gate">等你确认</string>
     <string name="ts_wait_question">待确认 · 等你选择</string>
     <string name="ts_wait_perm">权限授权中 · 等授权：%1$s</string>
     <string name="ts_action_open_confirm">回应用确认</string>
@@ -744,6 +747,7 @@
     <string name="cd_expand">展开</string>
     <string name="tool_title">工具 · %1$s</string>
     <string name="tool_running">运行中</string>
+    <string name="tool_waiting_confirm">等你确认</string>
     <string name="tool_status_success">成功 · </string>
     <string name="tool_status_failed">失败 · </string>
     <string name="status_thought">已思考%1$d字</string>
@@ -1074,6 +1078,7 @@
     <string name="ai_stage_connecting">正在连接中…</string>
     <string name="ai_stage_thinking">思考中…</string>
     <string name="ai_stage_tool">调用工具中…</string>
+    <string name="ai_stage_waiting_confirm">等你确认…</string>
     <string name="ai_stage_tidy">整理中…</string>
     <string name="think_summary_fallback">思考过程</string>
     <string name="think_summary_chars">（%1$d字）</string>

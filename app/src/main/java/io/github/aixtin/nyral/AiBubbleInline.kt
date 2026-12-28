@@ -300,7 +300,7 @@ internal fun AiBubbleHolder.ensureToolRow(b: AiBubbleHolder.ToolBlock) {
     b.rowShell?.let { row -> row.rowClick { row.tapFeel(); toggleToolDrawer(b) } }
     val row = b.rowShell ?: return
     intoProgressSlot(row)   // 12-05: 统一进固定动作槽(高度恒定), 三点行换装退役
-    b.label?.text = host.getString(R.string.tool_title, b.name)
+    b.label?.text = b.title
     b.statusView?.text = host.getString(R.string.tool_running)
     b.statusView?.setTextColor(toolStatusMuted())
 }
@@ -318,6 +318,6 @@ internal fun AiBubbleHolder.sealToolRow(b: AiBubbleHolder.ToolBlock) {
 
 /** 工具卡点击: 打开底部「查看过程」面板展示参数/结果快照(2026-12-09 统一入口) */
 internal fun AiBubbleHolder.toggleToolDrawer(b: AiBubbleHolder.ToolBlock) {
-    val events = listOf(StatusEvent("tool", "", b.name, b.arg, b.result ?: ""))
+    val events = listOf(StatusEvent("tool", "", b.name, b.arg, b.result ?: "", title = b.title))
     host.showViewerSheet(host.getString(R.string.progress_expand), progressBodyText(host, events))
 }

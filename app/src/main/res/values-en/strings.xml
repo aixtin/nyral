@@ -89,7 +89,9 @@
     <string name="settings_search_sub_on">Tavily configured</string>
     <string name="settings_search_sub_off">Not configured · built-in engines</string>
     <string name="search_cfg_title">Web Search</string>
-    <string name="search_cfg_desc">Paste your Tavily API key (free at tavily.com) and AI search will use Tavily first, falling back to the built-in multi-engine crawler when it returns nothing. Leave empty to use built-in engines only.</string>
+    <string name="search_cfg_desc">AI search uses DeepSeek native search first (needs a DeepSeek official account configured), then Tavily, then the built-in multi-engine crawler.</string>
+    <string name="search_cfg_ds_label">DeepSeek native search</string>
+    <string name="search_cfg_ds_desc">5 CNY per 1,000 requests, billed to your DeepSeek balance</string>
     <string name="search_cfg_key_label">Tavily API Key</string>
     <string name="search_cfg_hint">Paste key starting with tvly-</string>
     <string name="search_cfg_save">Save</string>
@@ -674,12 +676,13 @@
     <string name="ts_short_thinking">Thinking</string>
     <string name="ts_short_tool">Tool</string>
     <string name="ts_short_output">Replying</string>
-    <string name="ts_short_waiting">Confirm</string>
+    <string name="ts_short_waiting">Confirm?</string>
+    <string name="ts_short_running">Running</string>
     <string name="ts_short_granting">Grant</string>
     <string name="ts_short_downloading">Download</string>
     <string name="ts_short_download_pct">%1$d%%</string>
     <string name="ts_download_word">Download</string>
-    <string name="ts_wait_gate">Gate · waiting for command confirmation</string>
+    <string name="ts_wait_gate">Waiting for your confirmation</string>
     <string name="ts_wait_question">Waiting for your choice</string>
     <string name="ts_wait_perm">Granting · waiting for: %1$s</string>
     <string name="ts_action_open_confirm">Open app to confirm</string>
@@ -746,6 +749,7 @@
     <string name="cd_expand">Expand</string>
     <string name="tool_title">Tool · %1$s</string>
     <string name="tool_running">Running</string>
+    <string name="tool_waiting_confirm">Waiting for you</string>
     <string name="tool_status_success">Success · </string>
     <string name="tool_status_failed">Failed · </string>
     <string name="status_thought">Thought %1$d chars</string>
@@ -1076,6 +1080,7 @@
     <string name="ai_stage_connecting">Connecting…</string>
     <string name="ai_stage_thinking">Thinking…</string>
     <string name="ai_stage_tool">Calling tool…</string>
+    <string name="ai_stage_waiting_confirm">Waiting for you…</string>
     <string name="ai_stage_tidy">Tidying…</string>
     <string name="think_summary_fallback">Thinking process</string>
     <string name="think_summary_chars">(%1$d chars)</string>

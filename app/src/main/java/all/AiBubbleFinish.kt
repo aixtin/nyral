@@ -132,6 +132,7 @@ internal fun AiBubbleHolder.toolsSnapshot(): String {
         if (i > 0) sb.append(',')
         sb.append('{')
             .append("\"name\":").append(jsonEscape(b.name))
+            .append(",\"title\":").append(jsonEscape(b.title))
             .append(",\"arg\":").append(jsonEscape(b.arg))
             .append(",\"result\":").append(jsonEscape(b.result ?: ""))
             .append('}')
@@ -158,6 +159,7 @@ internal fun AiBubbleHolder.timelineSnapshot(): String {
                 sb.append('{')
                     .append("\"type\":\"tool\"")
                     .append(",\"name\":").append(jsonEscape(e.name))
+                    .append(",\"title\":").append(jsonEscape(e.title))
                     .append(",\"arg\":").append(jsonEscape(e.arg))
                     .append(",\"result\":").append(jsonEscape(e.result ?: ""))
                 // 耗时落库(2026-12-01): 已回填结果的工具卡随时间线存 ms, 历史恢复显示「成功 · 耗时」;

@@ -114,12 +114,14 @@ object AttachmentStore {
     }
 
     /** 2026-12-15: 按显示名解析附件(落库文件名含时间戳/UUID前缀, AI 常按显示名或 att://显示名 引用)。
-     *  依次尝试: 精确文件名 → meta 原名匹配 → 去前缀后缀匹配(存储名形如 ts_uuid_显示名)。 */
+     *  依次尝试: 精确文件名 → meta 原名匹配 → 去前缀后缀匹配(存储名形如 ts_uuid_显示名); 多同名取最新。 */
     fun resolveByName(context: Context, ref: String): File? {
         fileOf(context, ref)?.let { return it }
         val dir = File(context.filesDir, DIR)
         if (!dir.isDirectory) return null
-        val files = dir.listFiles() ?: return null
+        // 多同名(重发同文件)取最新一份: 按修改时间倒序, 同刻再按落库名倒序(时间戳前缀)
+        val files = (dir.listFiles() ?: return null)
+            .sortedWith(compareByDescending<File> { it.lastModified() }.thenByDescending { it.name })
         for (f in files) {
             if (f.name.endsWith(".meta.json")) continue
             if (displayName(context, f.name) == ref) return f

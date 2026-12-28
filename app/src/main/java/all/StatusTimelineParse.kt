@@ -10,29 +10,31 @@ internal fun statusEventsOf(timelineJson: String, thinking: String, toolsJson: S
         // Array 解构只有 component1-5, 第 6 位 ms 用下标取(2026-12-01 耗时落库)
         val type = arr[0]; val text = arr[1]; val name = arr[2]; val arg = arr[3]; val result = arr[4]
         val ms = arr.getOrElse(5) { "0" }.toLongOrNull() ?: 0L
+        val title = arr.getOrElse(6) { "" }
         when (type) {
             "think" -> if (text.isNotBlank()) out.add(StatusEvent("think", text, "", "", ""))
-            "tool" -> out.add(StatusEvent("tool", "", name, arg, result, ms))
+            "tool" -> out.add(StatusEvent("tool", "", name, arg, result, ms, title))
         }
     }
     if (out.isEmpty()) {
         if (thinking.isNotBlank()) out.add(StatusEvent("think", thinking, "", "", ""))
-        parseTools(toolsJson).forEach { out.add(StatusEvent("tool", "", it.first, it.second, it.third)) }
+        parseTools(toolsJson).forEach { out.add(StatusEvent("tool", "", it[0], it[1], it[2], title = it[3])) }
     }
     return out
 }
 
-/** 解析持久化的工具序列 JSON -> (name, arg, result) 列表 */
-internal fun parseTools(json: String): List<Triple<String, String, String>> {
+/** 解析持久化的工具序列 JSON -> [name, arg, result, title] 列表(旧数据无 title 给空, 显示层兜底翻译) */
+internal fun parseTools(json: String): List<Array<String>> {
     if (json.isBlank()) return emptyList()
     return try {
         val arr = org.json.JSONArray(json)
         (0 until arr.length()).mapNotNull { i ->
             val o = arr.optJSONObject(i) ?: return@mapNotNull null
-            Triple(
+            arrayOf(
                 o.optString("name", ""),
                 o.optString("arg", ""),
-                o.optString("result", "")
+                o.optString("result", ""),
+                o.optString("title", "")
             )
         }
     } catch (e: Exception) { emptyList() }
@@ -52,7 +54,8 @@ internal fun parseTimeline(json: String): List<Array<String>> {
                 o.optString("name", ""),
                 o.optString("arg", ""),
                 o.optString("result", ""),
-                o.optString("ms", "0")
+                o.optString("ms", "0"),
+                o.optString("title", "")
             )
         }
     } catch (e: Exception) { emptyList() }

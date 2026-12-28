@@ -292,7 +292,10 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
         Log.w("Nyral", "上游超时收口 stage=${e.stage} partial=${e.partial.length} body=${body.length}")
         InterruptMemo.record(context, "stall", body.length, e.stage)
         cancelReason = LocalEngine.CancelReason.STALL_TIMEOUT
-        cb.onDone(body)
+        // 明说断了且可重发(2026-12-28): 只靠气泡尾标使用者看不懂为什么停;
+        // 不自动重试——断流前工具可能已执行、额度可能已扣, 重发决定权留给使用者
+        val notice = "〔连接断了：60 秒没收到新内容，已停止等待。可以直接重发。〕"
+        cb.onDone(if (body.isBlank()) notice else body + "\n\n" + notice)
         return
     } catch (e: LocalEngine.CancelWithPartial) {
         // 由 StreamUiBridge 落库并追加〔已中断〕标记(空内容时仍按"不落库"处理)

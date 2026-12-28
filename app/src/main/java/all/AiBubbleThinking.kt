@@ -127,7 +127,7 @@ internal fun AiBubbleHolder.appendTrackEvent(b: Any) {
         }
         is AiBubbleHolder.ToolBlock -> {
             toolB = b
-            titleText = b.name
+            titleText = b.title
             detailText = b.expandedText(host)
         }
         else -> return

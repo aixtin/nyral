@@ -22,7 +22,7 @@ internal fun AiBubbleHolder.snippet(s: String): String =
 internal fun AiBubbleHolder.statusEvents(): List<Pair<StatusEvent, Any?>> = timelineEvents.mapNotNull { e ->
     when (e) {
         is AiBubbleHolder.ThinkingBlock -> StatusEvent("think", e.text.toString(), "", "", "") to e
-        is AiBubbleHolder.ToolBlock -> StatusEvent("tool", "", e.name, e.arg, e.result ?: "") to e
+        is AiBubbleHolder.ToolBlock -> StatusEvent("tool", "", e.name, e.arg, e.result ?: "", title = e.title) to e
         else -> null
     }
 }
@@ -32,7 +32,7 @@ internal fun AiBubbleHolder.showTool(name: String, arg: String) {
     clearToolPending()   // 参数生成完毕, 进入真实工具阶段
     sealCurrentContent()   // 工具调用同样先冻结当前正文段, 与恢复时间线一致
     stopLoading()
-    val b = AiBubbleHolder.ToolBlock(name, arg)
+    val b = AiBubbleHolder.ToolBlock(name, arg, ToolIntent.displayTitle(name, arg))
     b.startMs = System.currentTimeMillis()   // 工具卡耗时计算起点
     toolBlocks.add(b)
     timelineEvents.add(b)
@@ -58,8 +58,29 @@ internal fun AiBubbleHolder.showToolProgress(text: String) {
         if (status.text.toString() != text) status.text = text
     } else {
         b.titleView?.let { tv ->
-            val s = b.name + " · " + text
+            val s = b.title + " · " + text
             if (tv.text.toString() != s) tv.text = s
+        }
+    }
+}
+
+/**
+ * 门禁等待确认(2026-12-28): 等使用者点确认时工具行不能还写「运行中」,
+ * 不然人不在界面前会以为卡死。等待切「等你确认」, 决策后恢复「运行中」,
+ * 结果回填照旧盖成成功/失败。行动轨道没有状态位, 状态缀在标题后(同进度)。
+ */
+internal fun AiBubbleHolder.showGateWaiting(waiting: Boolean) {
+    val b = toolBlocks.lastOrNull() ?: return
+    if (b.result != null) return
+    val status = b.statusView
+    if (status != null) {
+        status.text = host.getString(
+            if (waiting) R.string.tool_waiting_confirm else R.string.tool_running)
+        status.setTextColor(toolStatusMuted())
+    } else {
+        b.titleView?.let { tv ->
+            tv.text = if (waiting) b.title + " · " + host.getString(R.string.tool_waiting_confirm)
+                      else b.title
         }
     }
 }
@@ -72,7 +93,7 @@ internal fun AiBubbleHolder.setToolResult(name: String, result: String) {
     if (ModeConfig.actionTrack()) {
         // 行动轨道: 标题加完成标记(右侧 badge-check 图标), 详情含结果(展开可见)
         b.titleView?.let { tv ->
-            val s = b.name
+            val s = b.title
             if (tv.text.toString() != s) {
                 tv.text = s
                 tv.setCompoundDrawablesWithIntrinsicBounds(null, null, Ui.lucideBadgeCheck(host, THINK_TEXT, 14), null)

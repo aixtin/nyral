@@ -157,17 +157,18 @@ internal class AiBubbleHolder(internal val host: MainActivity) : TypewriterTicka
     }
 
     /** 一次工具调用: 名称/参数/结果进脉络时间线 */
-    internal class ToolBlock(val name: String, val arg: String) {
+    internal class ToolBlock(val name: String, val arg: String, val title: String = "") {
         var result: String? = null
         var tlView: TextView? = null   // 脉络时间线里的详情块(展开状态下结果回填实时刷新)
         var titleView: TextView? = null   // 行动轨道: 标题行(工具名)
         // 内联工具卡(2026-12-01, 青春版同款): 浅色圆角卡, 左标题右状态, 无箭头
         var rowShell: LinearLayout? = null
-        var label: TextView? = null      // "工具 · 名称"
+        var label: TextView? = null      // 人话标题(她自报 intent, 兜底程序翻译)
         var statusView: TextView? = null // 运行中 / 成功 · 耗时
         var startMs = 0L                 // 执行起点(耗时计算)
         var durationMs = 0L              // 执行耗时(结果回填时落定)
         fun expandedText(host: android.content.Context): String = buildString {
+            if (title.isNotBlank()) append(title).append("\n")
             append(host.getString(R.string.timeline_tool, name))
             if (arg.isNotBlank()) append(host.getString(R.string.timeline_arg, arg))
             result?.takeIf { it.isNotBlank() }?.let { append(host.getString(R.string.timeline_result, it)) }

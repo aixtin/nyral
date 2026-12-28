@@ -120,6 +120,16 @@ internal object TerminalExec {
         }
         val spec = LocalEngine.toolRegistry.firstOrNull { it.name == cmd.tool }
             ?: return termError("没有这个工具: ${cmd.tool}", "工具名写错了", "敲 help 列可用工具")
+        // JSON 参数形(2026-12-29): 说明书参数写的是 JSON: {"name":...}, 她照抄敲
+        // pdf_page '{"name":"att://...pdf","page":600}' 时, 旧分发不认 JSON, 把整段
+        // JSON 当裸文件名塞进 name, 工具拿它查附件库必报"未落盘"——文件其实在库里,
+        // 长名 PDF 连环误报就是这么来的。整段参数是 JSON 对象且含本工具已知键时原样直传。
+        val jsonArg = parseJsonArg(segment, spec.name, knownKeysOf(spec))
+        if (jsonArg != null) {
+            if (jsonArg.has("path") && !jsonArg.has("name")) jsonArg.put("name", jsonArg.getString("path"))
+            applyCwd(spec.name, jsonArg)
+            return ToolExecutor.execute(context, spec.name, jsonArg.toString(), mutableSetOf(), silent, allowTools)
+        }
         // payload 原样通道(2026-12-26): script/code/content 后整段正文不分词不剥引号,
         // heredoc 与带转义的源码才能完整落盘; 正文里的 --help 也不再误触发说明书
         val rawPayload = parseRawPayload(spec.name, segment, knownKeysOf(spec))
@@ -194,6 +204,24 @@ internal object TerminalExec {
         val script = json.optString("script", "")
         if (script.isBlank()) return
         json.put("script", shScriptWithCwd(cwd, script, WorkDir.displayPath.trimEnd('/')))
+    }
+
+    /**
+     * 整段参数是 JSON 对象时解析直传: 认带外包引号与不带两种, 引号内空格/逗号原样保留
+     * (从 segment 原文切, 不经分词)。至少含一个本工具已知键才认, 免得把 sh_run 的
+     * JSON 字面脚本误吞; 解析失败/键全不认识返回 null 走原分词路径。
+     */
+    private fun parseJsonArg(segment: String, tool: String, knownKeys: Set<String>): JSONObject? {
+        var cand = segment.trim().removePrefix(tool).trim()
+        if (cand.length >= 2 && (cand.first() == '\'' || cand.first() == '"') && cand.last() == cand.first()) {
+            val inner = cand.substring(1, cand.length - 1).trim()
+            if (inner.startsWith("{")) cand = inner
+        }
+        if (!cand.startsWith("{") || !cand.endsWith("}")) return null
+        val jo = try { JSONObject(cand) } catch (e: Exception) { return null }
+        val keys = jo.keys().asSequence().toList()
+        if (keys.isEmpty() || keys.none { it in knownKeys }) return null
+        return jo
     }
 
     /** 已知参数名: 工具 schema 自动提取 + 兜底表(2026-12-25 根治, 不再手维护漏字段) */

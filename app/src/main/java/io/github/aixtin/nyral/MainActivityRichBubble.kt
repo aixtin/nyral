@@ -294,7 +294,7 @@ internal fun MainActivity.fillAiRich(container: LinearLayout, thinking: String, 
                 setTextColor(BUBBLE_AI_TEXT)
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
-                text = getString(R.string.tool_title, e.name)
+                text = ToolIntent.displayTitle(e.name, e.arg, e.title)
             }
             val status = TextView(this@fillAiRich).apply {
                 textSize = 11f

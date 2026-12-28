@@ -62,6 +62,7 @@ Nyral 自身的代码以 MIT 发布，见 [LICENSE](LICENSE)。但分发的 APK 
 | JSch (mwiede) | 0.2.26 | BSD-3 风格 |
 | commons-compress / XZ for Java | 1.28.0 / 1.12 | Apache-2.0 / 0BSD |
 | BouncyCastle bcprov-jdk18on | 1.87 | MIT（Bouncy Castle Licence） |
+| PdfBox-Android (TomRoush, 基于 Apache PDFBox 2.0.27) | 2.0.27.0 | Apache-2.0 |
 | ONNX Runtime (Android) | 1.26.0 | MIT |
 | KaTeX(内嵌 assets/katex, 公式渲染) | 0.16.11 | MIT |
 | Markwon | 4.6.2 | Apache-2.0（上游已停更，最后发版 2021） |

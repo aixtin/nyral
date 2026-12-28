@@ -23,7 +23,7 @@ internal fun applyBubbleTheme(t: AppTheme) {
 
 /** 脉络时间线事件(流式 AiBubbleHolder 与历史 AiRich 重建共用的展示数据, 09-24 重构):
  *  type = "think"(text=全文) | "tool"(name/arg/result); tool 可带 ms=执行耗时毫秒(历史恢复显示「成功 · 耗时」) */
-internal class StatusEvent(val type: String, val text: String, val name: String, val arg: String, val result: String, val ms: Long = 0L)
+internal class StatusEvent(val type: String, val text: String, val name: String, val arg: String, val result: String, val ms: Long = 0L, val title: String = "")
 
 /** 收尾/历史摘要文案: "已思考X字 · N个工具"(缺项自动省略) */
 internal fun statusSummaryText(host: android.content.Context, thinkChars: Int, toolCount: Int): String = buildString {
@@ -107,7 +107,8 @@ internal fun buildThinkingDrawer(
             text = when (e.type) {
                 "think" -> safeTimelineText(host, e.text)
                 else -> buildString {
-                    append("🔧 ").append(e.name)
+                    append("🔧 ").append(ToolIntent.displayTitle(e.name, e.arg, e.title))
+                    append("\n").append(e.name)
                     if (e.arg.isNotBlank()) append(" · ").append(safeTimelineText(host, e.arg, 2000))
                     if (e.result.isNotBlank()) append("\n→ ").append(safeTimelineText(host, e.result))
                 }

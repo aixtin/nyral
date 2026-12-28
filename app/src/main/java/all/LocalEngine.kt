@@ -2,6 +2,7 @@ package io.github.aixtin.nyral
 
 
 import android.content.Context
+import android.os.PowerManager
 import io.github.aixtin.nyral.Diag as Log
 import org.json.JSONArray
 import org.json.JSONObject
@@ -50,11 +51,13 @@ object LocalEngine {
     // 表现为"一直卡在思考中、无正文、无工具、无报错", 使用者只能手动停止(实测 4 分 23 秒零输出)。
     // 三道闸: 首内容超时 / 已出内容后无进展超时 / 单轮流总时长硬上限, 命中即保留 partial 收口。
 
-    /** 首内容超时(ms): 建流后迟迟没有任何思考/正文/工具增量, 视为上游卡死 */
-    internal const val FIRST_CONTENT_TIMEOUT_MS = 90_000L
+    /** 首内容超时(ms): 建流后迟迟没有任何思考/正文/工具增量, 视为上游卡死。
+     *  2026-12-28 由 90s 收紧到 60s: atin 实测断流干等 8 分半, 拍板 60 秒无新数据即判定断流 */
+    internal const val FIRST_CONTENT_TIMEOUT_MS = 60_000L
 
-    /** 无进展超时(ms): 已收到过增量后又长期静默(只剩心跳), 视为上游卡死 */
-    internal const val STALL_TIMEOUT_MS = 120_000L
+    /** 无进展超时(ms): 已收到过增量后又长期静默(只剩心跳), 视为上游卡死。
+     *  同上收紧到 60s; 有任一有效增量就重置计时, 长思考只要还在吐字就不误杀 */
+    internal const val STALL_TIMEOUT_MS = 60_000L
 
     /** 单轮流总时长上限(ms): 即使持续有思考增量也不允许无限拖, 到点保留 partial 收口 */
     internal const val MAX_STREAM_DURATION_MS = 600_000L
@@ -368,6 +371,17 @@ object LocalEngine {
                 return@Thread
             }
         }
+        // 防冻(2026-12-28): 看门狗和 readTimeout 都靠进程活着才跑得动。atin 实测切后台后
+        // ColorOS 把进程冻住(心跳 8 分钟只跳 16 次), 两道超时一起失效, 断流干等 8 分半。
+        // 流式期间持 PARTIAL_WAKE_LOCK 保 CPU 与线程调度, 上限取单轮总时长+60s 防泄漏耗电,
+        // finally 里释放; WAKE_LOCK 权限 Manifest 早已声明。
+        val streamWakeLock: PowerManager.WakeLock? = runCatching {
+            val pm = context.applicationContext.getSystemService(Context.POWER_SERVICE) as PowerManager
+            pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "nyral:stream-watchdog").apply {
+                setReferenceCounted(false)
+                acquire(tuneMaxStreamMs + 60_000L)
+            }
+        }.onFailure { Log.w("Nyral", "stream WakeLock 获取失败: ${it.message}") }.getOrNull()
         wd.isDaemon = true
         wd.name = "nyral-stall-watchdog"
         watchdogLive.set(true)
@@ -760,6 +774,7 @@ object LocalEngine {
             Log.w("Nyral", "SSE connect failed: ${e.message}")
             throw RetryableException("模型连接失败(网络不可达): ${e.message}")
         } finally {
+            try { if (streamWakeLock?.isHeld == true) streamWakeLock.release() } catch (_: Throwable) {}
             watchdogLive.set(false)
             stallWatchdog?.interrupt()
             stallWatchdog = null
@@ -909,7 +924,7 @@ internal val toolRegistry = listOf(
             "question" to tStr("要向使用者确认的问题(把使用者的模糊需求/你理解的候选方案写清楚, 让使用者一看就懂)"),
             "options" to tArr("候选选项(2~5 个), 使用者从中点选其一", "候选选项文本"),
             "allow_custom" to tBool("是否允许使用者输入自定义答案(默认 true)"))),
-    LocalEngine.ToolSpec("terminal", "统一终端中枢: 一行命令调用全部工具, 格式与真终端无异。敲 help 列工具, 工具名 --help 看说明书简版, --help full 看全版, log 看底层日志, history 看操作日志。失败返回三段式: 卡在哪/缺什么/下一步敲什么, 照下一步敲即可。写文件/多行脚本直接写: sh_run script= 后面整段就是脚本原文(heredoc 照常写 cat <<'EOF' ... EOF, 引号转义原样保留, 不要给整段套引号), workdir write name=x.html content= 后面整段就是文件正文; env/timeout_ms/subdir 等其它参数写在 script/content 前面, 正文放最后, 正文里的分号和 && 不会被当串联切开。", "JSON: {\"cmd\":\"一行命令, script/content 正文可多行\"}", summary = "统一终端: 一行命令调全部工具, help 列工具, --help 查说明书", schema = tObj(listOf("cmd"), "cmd" to tStr("一行终端命令, 如 web search q=新闻; script/content 后整段正文原样传, 可多行"))),
+    LocalEngine.ToolSpec("terminal", "统一终端中枢: 一行命令调用全部工具, 格式与真终端无异。敲 help 列工具, 工具名 --help 看说明书简版, --help full 看全版, log 看底层日志, history 看操作日志。失败返回三段式: 卡在哪/缺什么/下一步敲什么, 照下一步敲即可。写文件/多行脚本直接写: sh_run script= 后面整段就是脚本原文(heredoc 照常写 cat <<'EOF' ... EOF, 引号转义原样保留, 不要给整段套引号), workdir write name=x.html content= 后面整段就是文件正文; env/timeout_ms/subdir 等其它参数写在 script/content 前面, 正文放最后, 正文里的分号和 && 不会被当串联切开。", "JSON: {\"cmd\":\"一行命令, script/content 正文可多行\"}", summary = "统一终端: 一行命令调全部工具, help 列工具, --help 查说明书", schema = tObj(listOf("cmd"), "cmd" to tStr("一行终端命令, 如 web search q=新闻; script/content 后整段正文原样传, 可多行"), "intent" to tStr("这一步干啥: 一句话人话标题, 十几个字, 写给使用者看的进度, 如「读 PDF 第一页」「查这本书的出版信息」; 不许术语和工具名"))),
     LocalEngine.ToolSpec("tool_detail", "查询未在回调列表中列出的工具的完整规格(描述+参数格式)并临时激活; 激活后该工具会加入本轮回调列表, 可直接 function calling 调用。当你想用 system 索引里看到但不在回调列表中的工具时, 先调本工具获取规格。", "JSON: {\"name\":\"工具名\"}", summary = "查询未列出工具的完整规格并激活(激活后可直接调用)", schema = tObj(listOf("name"),
             "name" to tStr("要查询并临时激活的工具名(来自 system 工具索引)"))),
     LocalEngine.ToolSpec("attach_read", "分块读取对话中收到的落库附件的文本内容(2026-10-26 扩展): 支持 *.txt 等纯文本, 也支持 Word(docx)/Excel(xlsx)/PPT(pptx)/压缩包(zip/7z/rar/gz) 自动提取文本; PDF 请用 pdf_page。参数 {name: 附件文件名或 att:// 引用, offset: 起始字符偏移(默认0), limit: 本次最多返回字符数(默认4000, 最大50000)}。超大附件按需分段读, 禁止一次读全文; 读完后如需继续传 offset=上次offset+已读长度。", "JSON: {\"name\":\"附件文件名\",\"offset\":0,\"limit\":4000}", schema = tObj(listOf("name"),

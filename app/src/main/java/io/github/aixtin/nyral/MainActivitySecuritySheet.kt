@@ -142,6 +142,16 @@ private fun MainActivity.buildSecuritySheet(req: SecurityUi.PendingRequest): Vie
     })
     if (!isQuestion) head.addView(securityRiskBadge(req.risk))
     sheet.addView(head)
+    // 她想干啥(2026-12-28): 人话标题在工具名和命令原文前面, 使用者先懂目的再核命令
+    if (req.template == "tool_exec" && req.intent.isNotBlank()) {
+        sheet.addView(TextView(this).apply {
+            text = req.intent
+            textSize = 15f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(Ui.TEXT)
+            setPadding(0, dp(Ui.SP2), 0, 0)
+        })
+    }
     // 工具名(tool_exec 壳显示; 泛化壳标题已表意, 不重复)
     if (req.template == "tool_exec") {
         sheet.addView(TextView(this).apply {

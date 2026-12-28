@@ -3,7 +3,9 @@ package io.github.aixtin.nyral
 import android.app.Activity
 import android.graphics.Color
 import android.os.Bundle
+import android.view.Gravity
 import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 
 /**
@@ -27,6 +29,44 @@ class SearchConfigActivity : Activity() {
         }
 
         content.addView(Ui.hint(this, getString(R.string.search_cfg_desc)))
+
+        // DeepSeek 原生搜索开关(2026-12-28): 默认开, 按成功请求计费故可关; 即点即存不走保存按钮
+        // 2026-12-29 atin 反馈开关卡字太多: 行内只留标题+一行计费副标题, 说明在页顶已写清
+        val dsCard = Ui.settingsCard(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(14) }
+        }
+        val dsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+        }
+        val dsTexts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        dsTexts.addView(TextView(this).apply {
+            text = getString(R.string.search_cfg_ds_label)
+            textSize = Ui.FS_BASE
+            setTextColor(Ui.TEXT)
+        })
+        dsTexts.addView(TextView(this).apply {
+            text = getString(R.string.search_cfg_ds_desc)
+            textSize = Ui.FS_SM
+            setTextColor(Ui.SUB)
+        })
+        dsRow.addView(dsTexts)
+        val dsSw = Ui.switch(this).apply {
+            isChecked = SearchConfig.deepseekSearchOn()
+            setOnCheckedChangeListener { on -> SearchConfig.setDeepseekSearchOn(on) }
+            layoutParams = LinearLayout.LayoutParams(dp(44), dp(26)).apply { marginStart = dp(12) }
+        }
+        dsRow.addView(dsSw)
+        dsRow.setOnClickListener { dsSw.performClick() }
+        dsCard.addView(dsRow)
+        content.addView(dsCard)
 
         content.addView(Ui.groupLabel(this, getString(R.string.search_cfg_key_label)))
         val card = Ui.settingsCard(this)

@@ -143,7 +143,8 @@ internal fun progressBodyText(host: android.content.Context, events: List<Status
         when (e.type) {
             "think" -> safeTimelineText(host, e.text)
             "tool" -> buildString {
-                append("\uD83D\uDD27 ").append(e.name)
+                append("\uD83D\uDD27 ").append(ToolIntent.displayTitle(e.name, e.arg, e.title))
+                append("\n").append(e.name)
                 if (e.arg.isNotBlank()) append(" · ").append(safeTimelineText(host, e.arg, 2000))
                 if (e.result.isNotBlank()) append("\n→ ").append(safeTimelineText(host, e.result))
             }

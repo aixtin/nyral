@@ -158,6 +158,12 @@ dependencies {
     implementation("org.tukaani:xz:1.12")
     implementation("com.github.junrar:junrar:7.6.1") // 2026-12-19: 7.6.0 受 CVE-2026-97370(RarVM 无限循环)/CVE-2026-86071(目录逃逸) 影响
     implementation("org.bouncycastle:bcprov-jdk18on:1.87")
+    // 2026-12-29 atin 批准: PDFBox-Android(Apache 2.0, 基于 PDFBox 2.0.27) 按 xref 跳页抽字,
+    // 自研 PdfTextExtractor 从头扫描 706 页书读第 600 页约 80 秒; 自研留作兜底。
+    // 排除传递的 bcprov-jdk15to18(旧版), 与已有 bcprov-jdk18on 类重名会撞 duplicate class。
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0") {
+        exclude(group = "org.bouncycastle", module = "bcprov-jdk15to18")
+    }
     implementation("org.mozilla:rhino:1.7.15.1") // 2026-12-19: CVE-2025-66453(toFixed 吃满 CPU)
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.26.0")
     // 排除 markwon 传递的旧版 commonmark(com.atlassian.commonmark:0.13, 类包名同为 org.commonmark),

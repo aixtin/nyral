@@ -14,6 +14,7 @@ object SearchConfig {
     private const val PREF = "search_config"
     private const val K_TAVILY_ENC = "tavily_key_enc"
     private const val K_TAVILY_LEGACY = "tavily_key"
+    private const val K_DEEPSEEK_SEARCH = "deepseek_search_on"
 
     @Volatile private var app: Context? = null
 
@@ -50,4 +51,22 @@ object SearchConfig {
     }
 
     fun configured(): Boolean = tavilyKey().isNotBlank()
+
+    /** DeepSeek 原生搜索开关(2026-12-28): 默认开; Search 接口按成功请求计费(5 元/千次),
+     *  花的是使用者自己的 DeepSeek 余额, 所以必须能关。 */
+    fun deepseekSearchOn(): Boolean = prefs()?.getBoolean(K_DEEPSEEK_SEARCH, true) ?: true
+
+    fun setDeepseekSearchOn(on: Boolean) {
+        prefs()?.edit()?.putBoolean(K_DEEPSEEK_SEARCH, on)?.apply()
+    }
+
+    /** DeepSeek 官方端点的 key: 只认 provider id=deepseek 且地址含 api.deepseek.com 的配置,
+     *  第三方中转的 key 不能拿去敲官方 Search 接口(会 401 还可能泄漏给官方)。无则空串。 */
+    fun deepseekKey(): String {
+        if (!deepseekSearchOn()) return ""
+        val p = apiConfigProviders().firstOrNull {
+            it.id == "deepseek" && it.key.isNotBlank() && it.defaultBase.contains("api.deepseek.com")
+        }
+        return p?.key ?: ""
+    }
 }

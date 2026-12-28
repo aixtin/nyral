@@ -29,6 +29,11 @@ internal fun webSearch(arg: String): String {
     WebTools.lastSearchAt = nowMs
 
     val attempts = listOf(
+        // DeepSeek 原生搜索(2026-12-28 atin 批准): 官方给 Agent 的路是独立 Search 接口,
+        // 对话内 deepseek_web_search 不能与自家 function 工具同声明(官方文档错误表),
+        // Nyral 每轮都带 terminal, 声明了会整轮 400; 走 Search 接口索引同源、终端不丢。
+        // 按成功请求计费 5 元/千次, 开关在搜索设置; 无官方 key/失败自动回落后续引擎。
+        "DeepSeek" to { deepseekSearch(query, maxResults) },
         "Tavily" to { tavilySearch(query, maxResults) },
         "搜狗移动端" to { sogouSearch(query) },
         "必应RSS" to { bingRssSearch(query) },
@@ -132,6 +137,49 @@ private fun tavilySearch(query: String, maxResults: Int): List<SearchHit> {
             val item = arr.optJSONObject(i) ?: continue
             val link = item.optString("url").trim().takeIf { it.isNotEmpty() } ?: continue
             out += SearchHit(item.optString("title"), link, item.optString("content"))
+            if (out.size >= maxResults) break
+        }
+        out
+    } catch (e: Exception) {
+        emptyList()
+    } finally {
+        conn.disconnect()
+    }
+}
+
+/** 引擎0: DeepSeek Search 接口(2026-12-28): 官方自研搜索引擎, 与 DeepSeek App 同源索引。
+ *  端点固定可信(api.deepseek.com), key 只认官方端点配置(SearchConfig.deepseekKey 把关);
+ *  未配/关开关返回空走后续引擎。summary 是长摘要(600~800 字, 给模型读的), snippet 太短不用。 */
+private fun deepseekSearch(query: String, maxResults: Int): List<SearchHit> {
+    val key = SearchConfig.deepseekKey()
+    if (key.isBlank()) return emptyList()
+    val payload = JSONObject()
+        .put("query", query)
+        .put("count", maxResults.coerceIn(1, 10))
+        .toString()
+    val conn = java.net.URL("https://api.deepseek.com/v1/tools/search").openConnection() as java.net.HttpURLConnection
+    return try {
+        conn.connectTimeout = 8000
+        conn.readTimeout = 20000
+        conn.requestMethod = "POST"
+        conn.setRequestProperty("Content-Type", "application/json")
+        conn.setRequestProperty("Authorization", "Bearer $key")
+        conn.setRequestProperty("User-Agent", WebTools.UA)
+        conn.doOutput = true
+        conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+        val code = conn.responseCode
+        val text = (if (code in 200..299) conn.inputStream else conn.errorStream)
+            ?.bufferedReader()?.use { it.readText() } ?: ""
+        if (code !in 200..299) return emptyList()
+        val arr = JSONObject(text).optJSONArray("results") ?: return emptyList()
+        val out = mutableListOf<SearchHit>()
+        for (i in 0 until arr.length()) {
+            val item = arr.optJSONObject(i) ?: continue
+            val link = item.optString("url").trim().takeIf { it.isNotEmpty() } ?: continue
+            val snippet = item.optString("summary").ifBlank { item.optString("snippet") }
+            val date = item.optString("date").take(10)
+            out += SearchHit(item.optString("title"), link,
+                if (date.isNotEmpty()) "[$date] $snippet" else snippet)
             if (out.size >= maxResults) break
         }
         out

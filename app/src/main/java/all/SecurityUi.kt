@@ -55,7 +55,9 @@ object SecurityUi {
         val options: List<String> = emptyList(),
         val allowCustom: Boolean = false,
         // 文本决策回调: question 壳专用, decideText 触发, 不进审计
-        val textResult: ((String) -> Unit)? = null
+        val textResult: ((String) -> Unit)? = null,
+        // 她自报的这一步人话标题(2026-12-28): 门禁先说清想干啥, 再亮命令原文
+        val intent: String = ""
     ) {
         @Volatile var status: String = "PENDING"  // PENDING / ALLOWED / REJECTED / TIMEOUT
     }
@@ -123,7 +125,8 @@ object SecurityUi {
             deadlineMs = System.currentTimeMillis() + REQUEST_TIMEOUT_MS,
             template = template, title = title, body = body,
             allowLabel = allowLabel, rejectLabel = rejectLabel, decision = decision,
-            options = options, allowCustom = allowCustom, textResult = textResult
+            options = options, allowCustom = allowCustom, textResult = textResult,
+            intent = if (template == "tool_exec") ToolIntent.currentTitle() else ""
         )
         pending[req.requestId] = req
         queue.add(req)
@@ -136,9 +139,13 @@ object SecurityUi {
         // 岛上按钮只能回应用确认, 不能直接批准。决策/超时后恢复阶段。
         TaskService.updateWaiting(
             ctx,
-            ctx.getString(
-                if (template == "question") R.string.ts_wait_question else R.string.ts_wait_gate
-            )
+            when {
+                template == "question" -> ctx.getString(R.string.ts_wait_question)
+                // 胶囊明说哪一步在等确认(2026-12-28): 意图标题 + 等你确认
+                req.intent.isNotBlank() ->
+                    req.intent + " · " + ctx.getString(R.string.tool_waiting_confirm)
+                else -> ctx.getString(R.string.ts_wait_gate)
+            }
         )
         // 等待决策: 使用者点 ✔/✘ (decide 触发 countDown) 或 2 分钟超时
         val done = try {
@@ -232,7 +239,8 @@ object SecurityUi {
             .setContentTitle(req.title ?: ctx.getString(R.string.sec_notif_title))
             .setContentText(ctx.getString(R.string.sec_notif_text, req.tool))
             .setStyle(NotificationCompat.BigTextStyle().bigText(
-                req.body ?: ctx.getString(R.string.sec_notif_body, req.tool, (req.display ?: req.arg).take(300))))
+                req.body ?: ((if (req.intent.isNotBlank()) req.intent + "\n" else "") +
+                    ctx.getString(R.string.sec_notif_body, req.tool, (req.display ?: req.arg).take(300)))))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ERROR)
             .setOngoing(true)

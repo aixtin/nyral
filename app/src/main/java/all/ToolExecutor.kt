@@ -447,7 +447,7 @@ object ToolExecutor {
                 val isDoc = ext in docExts || mime.contains("openxmlformats") || mime.contains("msword") ||
                     mime.contains("msexcel") || mime.contains("mspowerpoint")
                 if (isDoc) {
-                    val f = AttachmentStore.fileOf(context, name) ?: return@run "错误: 附件未落盘(仅落库文件可读取): $name"
+                    val f = AttachmentStore.resolveByName(context, name) ?: return@run "错误: 附件未落盘(仅落库文件可读取): $name"
                     // 2026-11-19 闪退修复: 旧实现无条件 f.readBytes() 把整包读进内存, 真机上读 1.58GB 的
                     // 压缩包时 OutOfMemoryError(Failed to allocate 1696548912 byte) 直接把进程崩掉。
                     // 解析结果本来就只取前 8000 字符, 先看长度, 超限直接拒并给替代方案。
@@ -519,13 +519,15 @@ object ToolExecutor {
                 if (rawName.isBlank()) return@run "错误: 缺少 name(附件PDF文件名)"
                 val page = jo?.optInt("page", 1) ?: 1
                 val mode = jo?.optString("mode", "image") ?: "image"
-                val f = AttachmentStore.fileOf(context, rawName) ?: return@run "错误: 附件未落盘(仅落库PDF可读取): $rawName"
+                val f = AttachmentStore.resolveByName(context, rawName) ?: return@run "错误: 附件未落盘(仅落库PDF可读取): $rawName"
                 val total = pdfPageCount(f)
                 if (total <= 0) return@run "错误: PDF 解析失败: $rawName"
                 if (page < 1 || page > total) return@run "错误: 页码超范围(共 $total 页): $page"
                 if (mode == "text") {
                     val pdfBytes = readAttBytes(f) ?: return@run "[pdf_page] $rawName 体积 ${fmtMb(f.length())} 超过解析上限 ${fmtMb(MAX_DOC_BYTES)}，本次不解析。可先用 file_export 导出后在外部处理"
-                    val txt = try { PdfTextExtractor.extractPage(pdfBytes, page) } catch (e: Throwable) { null }
+                    // PDFBox 按 xref 直接跳页优先; 失败/空结果回落自研扫描提取(2026-12-29)
+                    val txt = PdfBoxText.extractPage(context, f, page)
+                        ?: try { PdfTextExtractor.extractPage(pdfBytes, page) } catch (e: Throwable) { null }
                     if (txt.isNullOrBlank()) return@run "[pdf_page] 第 $page 页无文本层(扫描件/矢量图), 无法提取文字; 若模型支持识图可改用 mode=\"image\" 渲染该页图片查看"
                     "[pdf_page] $rawName 第 $page/$total 页文本:\n$txt"
                 } else {
@@ -566,7 +568,7 @@ object ToolExecutor {
                 val jo = try { JSONObject(arg.trim()) } catch (e: Exception) { null }
                 val rawName = (jo?.optString("name") ?: arg.trim()).removePrefix("att://")
                 if (rawName.isBlank()) return@run "错误: 缺少 name(附件音频文件名)"
-                val f = AttachmentStore.fileOf(context, rawName) ?: return@run "错误: 附件未落盘(音频统一落库后才可读取): $rawName"
+                val f = AttachmentStore.resolveByName(context, rawName) ?: return@run "错误: 附件未落盘(音频统一落库后才可读取): $rawName"
                 // 注入上限: 与直发预算一致, 超预算音频无法整段注入(API 限制), 应转 file_export 导出
                 val maxBytes = UploadConfig.maxMb().toLong() * 1024 * 1024
                 if (f.length() > maxBytes) return@run "[audio_read] $rawName 音频过大(${f.length() / 1024 / 1024}MB), 无法整段注入对话; 请提示使用者: 已落库可调 file_export(name=\"att://$rawName\") 导出听取"
@@ -583,7 +585,7 @@ object ToolExecutor {
                     } else raw
                 } else raw
                 val mime = try {
-                    AttachmentStore.metaOf(context, rawName)?.let { JSONObject(it).optString("mime") }
+                    AttachmentStore.metaOf(context, f.name)?.let { JSONObject(it).optString("mime") }
                         ?.takeIf { it.startsWith("audio/") } ?: "audio/mpeg"
                 } catch (e: Exception) { "audio/mpeg" }
                 val b64 = Base64.encodeToString(finalRaw, Base64.NO_WRAP)
@@ -593,7 +595,7 @@ object ToolExecutor {
                 val jo = try { JSONObject(arg.trim()) } catch (e: Exception) { null }
                 val raw = (jo?.optString("name") ?: arg.trim()).removePrefix("att://")
                 if (raw.isBlank()) return@run "错误: 缺少 name(附件文件名)"
-                val f = AttachmentStore.fileOf(context, raw) ?: return@run "错误: 附件不存在: $raw"
+                val f = AttachmentStore.resolveByName(context, raw) ?: return@run "错误: 附件不存在: $raw"
                 val bytes = readAttBytes(f) ?: return@run "错误: $raw 体积 ${fmtMb(f.length())} 超过导出上限 ${fmtMb(MAX_DOC_BYTES)}(整读会闪退)。请改用 ssh_run 或让使用者直接在文件管理器处理"
                 val ok = WorkDir.write(context, raw, bytes, WorkDir.SUB_DIR_FILES)
                 if (ok) "已导出到工作目录 ${WorkDir.displaySubPath(WorkDir.SUB_DIR_FILES)}$raw (使用者可见可改)" else "错误: 导出失败(工作目录不可写)"
@@ -624,7 +626,10 @@ object ToolExecutor {
                 val jo = try { JSONObject(arg.trim()) } catch (e: Exception) { null }
                 val cmd = jo?.optString("cmd", "")?.takeIf { it.isNotBlank() } ?: arg.trim()
                 if (cmd.isEmpty()) "错误: terminal 需要 cmd(一行命令), 如 {\"cmd\":\"help\"}"
-                else TerminalExec.run(context, cmd, TermLock.Holder.AI, silent, allowTools)
+                // 意图标题带进内层: 危险命令在终端里面触发门禁, 弹窗要先说清她想干啥
+                else ToolIntent.withTitle(ToolIntent.displayTitle("terminal", arg)) {
+                    TerminalExec.run(context, cmd, TermLock.Holder.AI, silent, allowTools)
+                }
             }
             "web" -> run {
                 val jo = try { JSONObject(arg.trim()) } catch (e: Exception) { null }
