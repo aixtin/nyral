@@ -66,6 +66,7 @@ import kotlinx.coroutines.launch
                     .setInterpolator(OvershootInterpolator(0.1f)).withLayer().start()
             }
             micBtn.setImageDrawable(micIconBg(false, true, resources.displayMetrics.density))
+            micBtn.visibility = View.VISIBLE
             sendBtn.visibility = View.GONE
             val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
             imm?.hideSoftInputFromWindow(input.windowToken, 0)
@@ -142,6 +143,8 @@ import kotlinx.coroutines.launch
                 throw IllegalStateException("AudioRecord init failed")
             }
             val pcm = ByteArrayOutputStream()
+            // 开麦前先停朗读: 不停的话 TTS 声音会被录进语音消息; stop 不续播, 录完不自动恢复
+            VoiceSpeaker.stop()
             ar.startRecording()
             audioRecord = ar
             recPcm = pcm

@@ -43,9 +43,51 @@ internal fun apiConfigCapabilitiesFor(p: ApiConfig.Provider, model: String): Set
 
 internal fun apiConfigDefaultCaps(): Set<String> = setOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_TOOL)
 
+/** GLM 型号解析结果: 版本号 + 是否视觉线(v 紧跟版本号) + 是否 Flash 后缀 */
+internal data class GlmModel(val major: Int, val minor: Int, val visionLine: Boolean, val flash: Boolean)
+
+/**
+ * 从模型名里解析 GLM 型号, 解析不出返回 null(cogview/glm-image/embedding 等非对话型号)。
+ * 边界靠正则卡死: 版本号后只认 v/flash/flashx/turbo/air/plus 后缀或名字结束/分隔符,
+ * glm-5.3 不会误命中 5.3-flash 的视觉规则, glm-5.30 的 minor 是 30 也不会当成 5.3。
+ */
+internal fun apiConfigParseGlm(model: String): GlmModel? {
+    val m = Regex("""glm[-_]?(\d+)(?:\.(\d+))?(v)?(?:[-_]?(flashx?|turbo|air|plus))?(?=$|[-_])""")
+        .find(model.lowercase()) ?: return null
+    return GlmModel(
+        major = m.groupValues[1].toInt(),
+        minor = m.groupValues[2].toIntOrNull() ?: 0,
+        visionLine = m.groupValues[3] == "v",
+        flash = m.groupValues[4].startsWith("flash"),
+    )
+}
+
+internal fun apiConfigGlmAtLeast(g: GlmModel, major: Int, minor: Int): Boolean =
+    g.major > major || (g.major == major && g.minor >= minor)
+
+/**
+ * GLM 对话模型能力分档(智谱官方规格 2026-12):
+ * 5.4、5.3-Flash/FlashX、视觉线(4.5V/4.6V/5V-Turbo/4.1V/4V-Flash 等)支持图片+视频;
+ * 5.3 本体及 5.2/5.1/5/4.7/4.6/4.5 等纯文本。非 GLM 对话型号返回 null 交调用方兜底。
+ * 注意视频能力只表示模型能看视频, 本地文件直发仍是 MiMo 专用(智谱 video_url 只认公网 URL)。
+ */
+internal fun apiConfigGlmCaps(model: String): Set<String>? {
+    val g = apiConfigParseGlm(model) ?: return null
+    val vision = g.visionLine ||
+        (g.major == 5 && g.minor == 4) ||
+        (g.major == 5 && g.minor == 3 && g.flash)
+    return if (vision) {
+        setOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_IMAGE, ApiConfig.CAP_VIDEO, ApiConfig.CAP_TOOL)
+    } else {
+        setOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_TOOL)
+    }
+}
+
 /** 预置模型能力表：按 id/model 查表，未知模型名启发式兜底 */
 internal fun apiConfigPresetCapabilities(p: ApiConfig.Provider, model: String): Set<String> {
     val m = model.lowercase()
+    // 自动表优先(models.dev 每日更新, 三家预设精确型号); 查不到落人工启发式兜底
+    GENERATED_MODEL_CAPS[p.id]?.get(m)?.let { return it.caps }
     return when {
         p.id == "mimo" || m.contains("mimo") -> setOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_IMAGE, ApiConfig.CAP_VIDEO, ApiConfig.CAP_AUDIO, ApiConfig.CAP_TOOL)
         // deepseek-flash 仅 text+image(官方 models 接口 input_modalities 实测, 2026-10-26), 无视频输入
@@ -53,7 +95,9 @@ internal fun apiConfigPresetCapabilities(p: ApiConfig.Provider, model: String): 
         p.id == "deepseek" -> setOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_TOOL)
         p.id == "zhipu" && (m.contains("cogview") || m.contains("glm-image")) ->
             setOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_IMAGE, ApiConfig.CAP_TOOL)
-        p.id == "zhipu" || m.contains("glm") -> setOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_TOOL)
+        // GLM 按型号分档(见 apiConfigGlmCaps); zhipu 下解析不出的非对话型号兜底文本+工具
+        p.id == "zhipu" || apiConfigParseGlm(m) != null ->
+            apiConfigGlmCaps(m) ?: setOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_TOOL)
         m.contains("vl") || m.contains("vision") || m.contains("omni") -> setOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_IMAGE, ApiConfig.CAP_TOOL)
         m.contains("audio") -> setOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_AUDIO, ApiConfig.CAP_TOOL)
         else -> apiConfigDefaultCaps()
@@ -67,6 +111,8 @@ internal fun apiConfigModelHasCap(id: String, model: String, cap: String): Boole
 /** 按模型名启发式猜测能力（拉取模型弹窗预填标注用；不依赖供应商 id） */
 internal fun apiConfigGuessModelCaps(model: String): Set<String> {
     val m = model.lowercase()
+    // 自定义供应商兜底: 三家自动表里有同名型号就直接用
+    GENERATED_MODEL_CAPS.values.firstNotNullOfOrNull { it[m] }?.let { return it.caps }
     return when {
         m.contains("mimo") ->
             setOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_IMAGE, ApiConfig.CAP_VIDEO, ApiConfig.CAP_AUDIO, ApiConfig.CAP_TOOL)
@@ -74,6 +120,9 @@ internal fun apiConfigGuessModelCaps(model: String): Set<String> {
             setOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_IMAGE, ApiConfig.CAP_AUDIO, ApiConfig.CAP_TOOL)
         m.contains("cogview") || m.contains("glm-image") ->
             setOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_IMAGE, ApiConfig.CAP_TOOL)
+        // GLM 按型号分档, 必须排在 vision/vl 启发式前面, 视觉型号还要带视频
+        apiConfigParseGlm(m) != null ->
+            apiConfigGlmCaps(m) ?: setOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_TOOL)
         m.contains("vision") || m.contains("-vl") || m.contains("_vl") ->
             setOf(ApiConfig.CAP_TEXT, ApiConfig.CAP_IMAGE, ApiConfig.CAP_TOOL)
         m.contains("audio") || m.contains("voice") || m.contains("speech") ->

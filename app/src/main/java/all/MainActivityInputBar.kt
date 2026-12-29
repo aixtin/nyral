@@ -29,7 +29,14 @@ internal fun MainActivity.refreshGateButtons() {
 
 /** 右侧操作钮: 支持语音且无文字时显示麦克风, 其余输入态显示发送。 */
 internal fun MainActivity.applyInputMode() {
-    if (session.aiBusy || voiceMode) return
+    if (session.aiBusy) return
+    if (voiceMode) {
+        // 语音模式右侧钮是切回键盘的唯一入口: 发送时 micBtn 被藏、收尾 updateInputMode
+        // 若在此直接返回则永不恢复(2026-12-29 真机), 必须显式亮回
+        micBtn.visibility = View.VISIBLE
+        sendBtn.visibility = View.GONE
+        return
+    }
     val hasText = input.text.isNotBlank()
     val voice = currentModelSupportsVoice()
     micBtn.visibility = if (voice && !hasText) View.VISIBLE else View.GONE

@@ -38,7 +38,7 @@ internal fun LocalEngine.buildRouteMessages(context: Context, cfg: ModelSnapshot
         personaBlock + PromptText.languageBlock(PromptText.uiLocaleTag(context)) + PromptText.WORKS_SHELF + userBlock +
         // 工具发现入口(2026-12-14): 内置工具已全量进函数清单(含完整描述), 索引行删除;
         // 本提示仅对未下发的 MCP 工具生效: 先 tool_detail(name) 激活。
-        PromptText.MODEL_STAMP_RULE +
+        PromptText.modelStampRule(cfg.model) +
         PromptText.TOOL_ACTIVATE_HINT +
         SkillCatalog.promptBlock() +
         buildMcpIndex() +

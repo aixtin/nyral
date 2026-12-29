@@ -320,3 +320,49 @@ internal fun SettingsActivity.showUploadSizeEdit() {
     })
     dlg.show()
 }
+
+/** 上下文/工具轮次上限填数字(2026-12-29): 不设下限, 只拦空的和不是数字的 */
+internal fun SettingsActivity.showContextLimitEdit() {
+    showLimitEdit(R.string.settings_dialog_context_title, LimitsConfig.contextTokens()) { v ->
+        LimitsConfig.setContextTokens(v)
+        if (contextLimitSubReady()) contextLimitSub.text = getString(R.string.settings_context_limit_sub, LimitsConfig.contextTokens())
+    }
+}
+
+internal fun SettingsActivity.showToolRoundsEdit() {
+    showLimitEdit(R.string.settings_dialog_tool_rounds_title, LimitsConfig.toolRounds()) { v ->
+        LimitsConfig.setToolRounds(v)
+        if (toolRoundsSubReady()) toolRoundsSub.text = getString(R.string.settings_tool_rounds_sub, LimitsConfig.toolRounds())
+    }
+}
+
+private fun SettingsActivity.showLimitEdit(titleRes: Int, current: Int, save: (Int) -> Unit) {
+    val (dlg, box) = Ui.dialog(this, getString(titleRes))
+    val input = Ui.input(this, current.toString()).apply {
+        inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        setText(current.toString())
+        setSelection(text.length)
+    }
+    box.addView(input)
+    box.addView(LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER
+        setPadding(0, dp(14), 0, 0)
+        addView(Ui.dialogCancelBtn(this@showLimitEdit, getString(R.string.settings_btn_save), {
+            val v = input.text.toString().trim().toIntOrNull()
+            if (v == null) {
+                Toast.makeText(this@showLimitEdit, getString(R.string.settings_toast_number_invalid), Toast.LENGTH_SHORT).show()
+                return@dialogCancelBtn
+            }
+            save(v)
+            dlg.dismiss()
+        }))
+        val cancelBtn = Ui.dialogCancelBtn(this@showLimitEdit, getString(R.string.dialog_cancel), { dlg.dismiss() })
+        cancelBtn.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { marginStart = dp(10) }
+        addView(cancelBtn)
+    })
+    dlg.show()
+}

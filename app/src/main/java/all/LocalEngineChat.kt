@@ -72,6 +72,8 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
         val messages = buildRouteMessages(
             context, cfg, history, attachments, patHint = patHint, interruptHint = interruptHint
         )
+        LimitsConfig.init(context)
+        val maxToolCalls = LimitsConfig.toolRounds()
         var toolCount = 0
         var retriedEmpty = false
         // 文本协议降级模式下已注入完整 schema 的工具集
@@ -106,10 +108,10 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
             if (toolCalls.isNotEmpty()) {
                 // 工具前导语也是最终回复的一部分；每个工具轮入口恰好累计一次。
                 full.appendSanitizedStreamRound(capOut(res.accumulated))
-                if (toolCount >= MAX_TOOL_CALLS) {
+                if (toolCount >= maxToolCalls) {
                     // 收尾轮(2026-10-10): 预算耗尽不再硬断报错, 注入强制总结指令 + 无工具请求, 兜底交付已有输出
                     Log.i("Nyral", "BudgetExhaustedSummary")
-                    val finalMsg = PromptText.budgetExhausted(MAX_TOOL_CALLS)
+                    val finalMsg = PromptText.budgetExhausted(maxToolCalls)
                     messages.put(JSONObject().put("role", "user").put("content", finalMsg))
                     val resFinal = streamOnce(
                         context, cfg, messages, cb, hotLoaded, forceNoTools = true, taskId = taskId
@@ -127,7 +129,7 @@ internal fun LocalEngine.chatImpl(context: Context, history: String, cb: LocalEn
                 // 正则化执行本轮全部工具(可能并行多 call), 结果逐条回填 role=tool
                 val execResults = ArrayList<Pair<String, String>>() // (自定义显示行, 工具结果文本)
                 // 截断配对: 只执行额度内子集, 回填用同一子集保证 assistant tool_calls 与 tool 结果数量对齐
-                val execCalls = ToolCallPairer.allowedSubset(toolCalls, toolCount, MAX_TOOL_CALLS)
+                val execCalls = ToolCallPairer.allowedSubset(toolCalls, toolCount, maxToolCalls)
                 toolCount += execCalls.size
                 val schemaBlocks = StringBuilder()
                 for ((callIdx, call) in execCalls.withIndex()) {

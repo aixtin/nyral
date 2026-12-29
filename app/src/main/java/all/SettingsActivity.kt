@@ -39,6 +39,8 @@ class SettingsActivity : Activity() {
     internal lateinit var debugSubtitle: TextView
     internal lateinit var debugBox: LinearLayout
     internal lateinit var uploadSizeSub: TextView
+    internal lateinit var contextLimitSub: TextView
+    internal lateinit var toolRoundsSub: TextView
     internal lateinit var permSubtitleView: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -48,6 +50,7 @@ class SettingsActivity : Activity() {
         MemoryApiConfig.init(this)
         TitleConfig.init(this)
         UploadConfig.init(this)
+        LimitsConfig.init(this)
         PersonaConfig.init(this)
         AvatarConfig.init(this)
         Ui.statusBar(this)
@@ -115,6 +118,12 @@ class SettingsActivity : Activity() {
         cardModel.addView(settingsItem(getString(R.string.settings_mem_model), getString(R.string.settings_mem_model_sub, MemoryApiConfig.statusText()) + " · " + ModelUpdater.statusText(), R.drawable.ic_settings_mem_model, {
             startActivity(Intent(this@SettingsActivity, MemModelConfigActivity::class.java))
         }) { memModelSubtitle = it })
+        cardModel.addView(settingsItem(getString(R.string.settings_context_limit), getString(R.string.settings_context_limit_sub, LimitsConfig.contextTokens()), R.drawable.ic_settings_context, {
+            showContextLimitEdit()
+        }) { contextLimitSub = it })
+        cardModel.addView(settingsItem(getString(R.string.settings_tool_rounds), getString(R.string.settings_tool_rounds_sub, LimitsConfig.toolRounds()), R.drawable.ic_settings_rounds, {
+            showToolRoundsEdit()
+        }) { toolRoundsSub = it })
         content.addView(cardModel)
 
         // 分组3：AI 生成(2026-11-04)
@@ -240,6 +249,8 @@ class SettingsActivity : Activity() {
     internal fun debugBoxReady() = ::debugBox.isInitialized
     internal fun tokenSubtitleReady() = ::tokenSubtitle.isInitialized
     internal fun uploadSizeSubReady() = ::uploadSizeSub.isInitialized
+    internal fun contextLimitSubReady() = ::contextLimitSub.isInitialized
+    internal fun toolRoundsSubReady() = ::toolRoundsSub.isInitialized
     internal fun memModelSubtitleReady() = ::memModelSubtitle.isInitialized
 
     internal fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()

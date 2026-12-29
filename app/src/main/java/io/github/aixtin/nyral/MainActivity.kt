@@ -510,7 +510,7 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     // 记忆分级: 短期=最近KEEP条直接进上下文; 更早的交给 MemoryKeeper(辅助AI) 后台压缩
     internal val KEEP = 20
     /** 历史原文 token 预算: 估算 字符数/3, 从最新往回累加, 同时不超过 KEEP 条 */
-    internal val keepTokens = DEFAULT_KEEP_TOKENS
+    internal val keepTokens: Int get() { LimitsConfig.init(this); return LimitsConfig.contextTokens() }
     /** 上下文窗口外消息的 seq 上界(不含): seq < 本值即"已移出窗口", 供 memory_search 灰区召回过滤 */
     internal var outsideSeqLimit = 0
     internal val INDEX_PAGE_LIMIT = 30      // 记忆索引页注入条数(约 1.2k token)

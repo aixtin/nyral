@@ -137,10 +137,10 @@ import android.widget.Toast
         val timeline = h.timelineSnapshot()
         val idx = streamDraftIndex
         if (idx in messages.indices && messages[idx].role == "assistant") {
-            messages[idx] = MemoryDb.SessionMsg("assistant", body, thinking, tools, timeline, messages[idx].ts)
+            messages[idx] = MemoryDb.SessionMsg("assistant", body, thinking, tools, timeline, messages[idx].ts, model = messages[idx].model)
         } else {
             streamDraftIndex = messages.size
-            messages.add(MemoryDb.SessionMsg("assistant", body, thinking, tools, timeline, now))
+            messages.add(MemoryDb.SessionMsg("assistant", body, thinking, tools, timeline, now, model = ApiConfig.currentModelOf(ApiConfig.providerId())))
             // D29: 流式消息头时间对齐草稿时间戳, 防收尾重建后分钟位跳变(如 02:52->02:53)
             (session.streamingRow?.bubbleBox as? ViewGroup)?.findViewWithTag<View>(MSG_HEADER_TAG)?.let { hdr ->
                 ((hdr as? ViewGroup)?.getChildAt(1) as? TextView)?.let { tv ->

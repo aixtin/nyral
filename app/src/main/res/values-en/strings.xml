@@ -107,6 +107,13 @@
     <string name="settings_log">Run Logs</string>
     <string name="settings_upload_size">Upload Size Limit</string>
     <string name="settings_upload_size_sub">Attachment limit · current %1$d MB</string>
+    <string name="settings_context_limit">Context Limit</string>
+    <string name="settings_context_limit_sub">History budget · current %1$d tokens</string>
+    <string name="settings_tool_rounds">Tool Round Limit</string>
+    <string name="settings_tool_rounds_sub">Tool calls per turn · current %1$d</string>
+    <string name="settings_dialog_context_title">Context Limit (tokens)</string>
+    <string name="settings_dialog_tool_rounds_title">Tool Round Limit</string>
+    <string name="settings_toast_number_invalid">Please enter a number</string>
     <string name="settings_token">Token Stats</string>
     <string name="settings_token_sub">Cumulative tokens / requests</string>
     <string name="settings_anim_scale">Animation Slow-mo</string>

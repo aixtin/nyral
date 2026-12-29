@@ -83,7 +83,7 @@ object ApiConfig {
     // 这样清除数据后模型列表随持久化数据一起消失，不会由兜底预设"复活"
     internal val PRESETS = listOf(
         Provider("deepseek", "DeepSeek", "https://api.deepseek.com/v1", "deepseek-v4-pro"),
-        Provider("zhipu", "Zhipu GLM", "https://open.bigmodel.cn/api/paas/v4", "glm-5.3"),
+        Provider("zhipu", "Zhipu GLM", "https://open.bigmodel.cn/api/paas/v4", "glm-5.4"),
         Provider("mimo", "Xiaomi MiMo", "https://api.xiaomimimo.com/v1", "mimo-v2.6-pro"),
     )
 

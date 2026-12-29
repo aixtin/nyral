@@ -108,7 +108,11 @@ internal fun MainActivity.bindPooledView(v: View, row: ChatRow) {
 }
 
 internal fun MainActivity.buildRowView(row: ChatRow): View = when (row) {
-    is ChatRow.User -> chatWrap(bubble(row.content, isUser = true).also { it.tag = POOLED_BUBBLE_TAG }, true)
+    // 池化标记只打纯文本行: 语音/文件气泡的 tag 已被 bubble() 用作内容/NO_FLOAT 标记,
+    // 无条件覆盖会让 refreshAudioBubbles 把池化 id 当正文渲染(2026-12-29 真机)
+    is ChatRow.User -> chatWrap(bubble(row.content, isUser = true).also {
+        if (isPoolableUserText(row.content)) it.tag = POOLED_BUBBLE_TAG
+    }, true)
     is ChatRow.AiRich -> aiBubbleWithThinking(row.thinking, row.content, row.tools, row.timeline, row.id) // RECALLSRC_FIX
     is ChatRow.Sys -> TextView(this).apply {
         text = row.text

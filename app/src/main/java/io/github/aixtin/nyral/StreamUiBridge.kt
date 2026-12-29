@@ -394,7 +394,7 @@ internal class StreamUiBridge(
                             val body = keep + mark
                             activity.messages.add(MemoryDb.SessionMsg("assistant", body,
                                 holder.thinkingSnapshot(), holder.toolsSnapshot(), holder.timelineSnapshot(),
-                                System.currentTimeMillis()))
+                                System.currentTimeMillis(), model = ApiConfig.currentModelOf(ApiConfig.providerId())))
                             MemoryKeeper.push("assistant", body, activity.replySessionId, activity.messages.size - 1)
                             activity.currentSaved = false
                             activity.maybeSaveCurrent()   // 立即落库: 半截现场要能被切会话/杀进程后复看

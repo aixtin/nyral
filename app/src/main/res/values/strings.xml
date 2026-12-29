@@ -129,6 +129,13 @@
     <string name="settings_log">运行日志</string>
     <string name="settings_upload_size">上传大小上限</string>
     <string name="settings_upload_size_sub">附件上传限制 · 当前 %1$d MB</string>
+    <string name="settings_context_limit">上下文上限</string>
+    <string name="settings_context_limit_sub">历史原文预算 · 当前 %1$d token</string>
+    <string name="settings_tool_rounds">工具轮次上限</string>
+    <string name="settings_tool_rounds_sub">单轮工具调用 · 当前 %1$d 轮</string>
+    <string name="settings_dialog_context_title">上下文上限（token）</string>
+    <string name="settings_dialog_tool_rounds_title">工具轮次上限（轮）</string>
+    <string name="settings_toast_number_invalid">请输入数字</string>
     <string name="settings_token">Token 统计</string>
     <string name="settings_token_sub">累计 token 用量 / 请求次数</string>
     <string name="settings_anim_scale">动画慢放</string>

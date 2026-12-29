@@ -144,14 +144,34 @@ internal fun apiConfigSetThinkingEffort(id: String, effort: String) {
 }
 
 /** 某供应商/模型可见的思考强度档位（始终含"自动"；不支持的档位不展示）。
- *  规则：默认厂商/Qwen 支持开关 -> 自动/关闭/开启；OpenAI o 系支持强度 -> 自动/低/中/高；
+ *  规则：GLM 5.3/5.4 强制思考 -> 自动/低/中/高，5.2 多一个关闭，4.5-5.1 -> 自动/关闭/开启；
+ *  默认厂商/Qwen 支持开关 -> 自动/关闭/开启；OpenAI o 系支持强度 -> 自动/低/中/高；
  *  其它未知厂商 -> 仅自动（不传参）。 */
 internal fun apiConfigThinkingLevelsOf(id: String, model: String): List<String> {
     val p = apiConfigProviderById(id)
     val label = (p?.label ?: "").lowercase()
     val m = model.lowercase()
     val levels = mutableListOf(ApiConfig.THINK_AUTO)
+    val glm = apiConfigParseGlm(m)
     when {
+        // GLM: 5.3/5.4 强制思考不给关闭档(存量关闭档映射时降到 low, 见下方参数映射);
+        // 5.2 可关可调强度; 4.5-5.1 只有开关; 4.5 以下与 cogview 等非对话型号仅自动
+        glm != null || label.contains("zhipu") || label.contains("glm") ||
+            (p?.defaultBase ?: "").lowercase().contains("bigmodel.cn") || m.startsWith("glm") -> {
+            when {
+                glm == null -> Unit
+                apiConfigGlmAtLeast(glm, 5, 3) -> {
+                    levels.add(ApiConfig.THINK_LOW); levels.add(ApiConfig.THINK_MEDIUM); levels.add(ApiConfig.THINK_HIGH)
+                }
+                apiConfigGlmAtLeast(glm, 5, 2) -> {
+                    levels.add(ApiConfig.THINK_OFF); levels.add(ApiConfig.THINK_LOW)
+                    levels.add(ApiConfig.THINK_MEDIUM); levels.add(ApiConfig.THINK_HIGH)
+                }
+                apiConfigGlmAtLeast(glm, 4, 5) -> {
+                    levels.add(ApiConfig.THINK_OFF); levels.add(ApiConfig.THINK_ON)
+                }
+            }
+        }
         label.contains("deepseek") -> {
             levels.add(ApiConfig.THINK_OFF); levels.add(ApiConfig.THINK_ON)
         }
@@ -180,6 +200,25 @@ internal fun apiConfigThinkingParamsFor(rawLabel: String, base: String, model: S
     val label = rawLabel.lowercase()
     val m = model.lowercase()
     return when {
+        // GLM（智谱）：模型名是 GLM 就按 GLM 口径，不被聚合商 label 带偏。
+        // 5.2+ 用 reasoning_effort（5.3/5.4 强制思考，关闭档只能降到 low，发 disabled/none 会报错；
+        // 5.2 关闭用 none）；4.5-5.1 用 thinking.type 开关；4.5 以下与 cogview 等非对话型号不传参。
+        apiConfigParseGlm(m) != null || label.contains("zhipu") || label.contains("glm") ||
+            base.lowercase().contains("bigmodel.cn") || m.startsWith("glm") -> {
+            val g = apiConfigParseGlm(m) ?: return null
+            when {
+                apiConfigGlmAtLeast(g, 5, 2) -> JSONObject().put("reasoning_effort", when (effort) {
+                    ApiConfig.THINK_OFF -> if (apiConfigGlmAtLeast(g, 5, 3)) "low" else "none"
+                    ApiConfig.THINK_LOW -> "low"
+                    ApiConfig.THINK_MEDIUM, ApiConfig.THINK_HIGH -> "high"
+                    ApiConfig.THINK_ON, ApiConfig.THINK_ULTRA -> "max"
+                    else -> return null
+                })
+                apiConfigGlmAtLeast(g, 4, 5) ->
+                    JSONObject().put("thinking", JSONObject().put("type", if (effort == ApiConfig.THINK_OFF) "disabled" else "enabled"))
+                else -> null
+            }
+        }
         // OpenAI o 系：reasoning_effort low/medium/high；off/超高 不支持则忽略
         label.contains("openai") || m.startsWith("o1") || m.startsWith("o3") || m.startsWith("o4") -> {
             if (effort == ApiConfig.THINK_OFF || effort == ApiConfig.THINK_ON) return null
