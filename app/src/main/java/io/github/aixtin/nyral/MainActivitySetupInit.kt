@@ -91,7 +91,6 @@ internal fun MainActivity.finishCreate() {
     if (canOpen) {
         openSession(recent[0].id)
     }
-    // 设备面板「问 AI」唤入已移除(DeviceAssist.kt 已删除, 相关 intent 不再分发)
     // 开发者调试服务: 默认关闭; 设置开启且为 debug 构建时在 onCreate 末尾拉起
     DebugServer.init(this)
     // 保活: 前台服务防止退后台后进程被冻结, DebugServer accept 线程停摆

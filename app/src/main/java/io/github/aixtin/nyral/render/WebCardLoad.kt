@@ -41,9 +41,34 @@ internal fun configureCardWeb(web: WebView, external: Boolean) {
     web.isVerticalScrollBarEnabled = false
 }
 
+/** 卡片目标文件读取(2027-01-01): seg.path 是工作目录相对路径
+ *  (works/x.png、下载/x.png、根目录 x.png 都认)。先按暗号写的目录找,
+ *  找不到再按文件名去常用子目录兜底——她借本机接口生图、用终端落盘时
+ *  存的位置和暗号写法经常对不上, 同名文件在工作目录里就该能看,
+ *  而不是一条空白白条。兜底只在原位置没有时发生, 不串同名新版。 */
+internal fun readCardFile(context: Context, path: String): ByteArray? {
+    val name = path.substringAfterLast('/')
+    val parent = if ('/' in path) path.substringBeforeLast('/') else ""
+    WorkDir.read(context, name, parent)?.let { return it }
+    for (sub in listOf("works", "", "下载", "文件", "截图")) {
+        if (sub == parent) continue
+        WorkDir.read(context, name, sub)?.let { return it }
+    }
+    return null
+}
+
+internal fun cardFileExists(context: Context, path: String): Boolean {
+    val name = path.substringAfterLast('/')
+    val parent = if ('/' in path) path.substringBeforeLast('/') else ""
+    if (WorkDir.entries(context, parent).any { it.name == name }) return true
+    return listOf("works", "", "下载", "文件", "截图").any { sub ->
+        sub != parent && WorkDir.entries(context, sub).any { it.name == name }
+    }
+}
+
 internal fun loadCardTarget(context: Context, web: WebView, seg: MarkdownSegment.Web) {
     if (seg.external) { web.loadUrl(seg.path); return }
-    val rel = seg.path.removePrefix("works/")
+    val rel = seg.path
     val ext = rel.substringAfterLast('.', "").lowercase()
     val name = rel.substringAfterLast('/')
     fun page(html: String) = web.loadDataWithBaseURL(
@@ -51,9 +76,11 @@ internal fun loadCardTarget(context: Context, web: WebView, seg: MarkdownSegment
     // 图片/视频统一暗号卡(2026-12-27): 包一层极简页嵌媒体, 气泡截图占位
     // 与全屏同一条路; 视频全屏带 controls 使用者点播, 预览静止首帧。
     if (ext in setOf("png", "jpg", "jpeg", "webp", "gif", "mp4", "webm", "mov")) {
+        if (!cardFileExists(context, rel)) { page(DocCard.missingHtml(name, rel)); return }
         val media = if (ext in setOf("mp4", "webm", "mov"))
             "<video src=\"${DocCard.encodePath(rel)}\" controls playsinline preload=\"metadata\"></video>"
-        else "<img src=\"${DocCard.encodePath(rel)}\">"
+        else "<img src=\"${DocCard.encodePath(rel)}\" onerror=\"document.body.innerHTML=" +
+            "'<p style=color:#eee;font-family:sans-serif;padding:24px>这张图读不出来, 文件可能坏了或不在工作目录里。</p>'\">"
         page("<meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>" +
             "<style>html,body{margin:0;height:100%;background:#111;display:flex;align-items:center;justify-content:center}" +
             "img,video{max-width:100%;max-height:100%;object-fit:contain}</style>" + media)
@@ -61,7 +88,11 @@ internal fun loadCardTarget(context: Context, web: WebView, seg: MarkdownSegment
     }
     // 文档/音频暗号卡(2026-12-27): 包极简本地页, 见 DocCard。读文件只在
     // 生成截图/全屏打开时发生一次, 气泡滚动只读缓存图不碰文件。
-    if (ext in DocCard.AUDIO_EXTS) { page(DocCard.audioHtml(name, rel)); return }
+    if (ext in DocCard.AUDIO_EXTS) {
+        if (!cardFileExists(context, rel)) page(DocCard.missingHtml(name, rel))
+        else page(DocCard.audioHtml(name, rel))
+        return
+    }
     if (ext in DocCard.OLD_OFFICE_EXTS) { page(DocCard.unsupportedHtml(name, ext)); return }
     if (ext == "pdf") {
         val prepared = preparePdf(context, rel)
@@ -70,12 +101,8 @@ internal fun loadCardTarget(context: Context, web: WebView, seg: MarkdownSegment
         return
     }
     if (ext in DocCard.ARCHIVE_EXTS) {
-        val sub = if ('/' in rel) "works/" + rel.substringBeforeLast('/') else "works"
-        val bytes = WorkDir.read(context, name, sub)
-        if (bytes == null) {
-            page("<meta charset=utf-8><p style='font-family:sans-serif;padding:24px'>这一份不在 works/ 里了。</p>")
-            return
-        }
+        val bytes = readCardFile(context, rel)
+        if (bytes == null) { page(DocCard.missingHtml(name, rel)); return }
         if (ext in setOf("zip", "apk", "jar")) {
             val entries = ArrayList<Pair<String, Long>>()
             var total = 0; var dex = 0; var libs = 0; var hasManifest = false
@@ -110,12 +137,8 @@ internal fun loadCardTarget(context: Context, web: WebView, seg: MarkdownSegment
         return
     }
     if (ext in DocCard.TEXT_EXTS || ext in DocCard.OFFICE_EXTS) {
-        val sub = if ('/' in rel) "works/" + rel.substringBeforeLast('/') else "works"
-        val bytes = WorkDir.read(context, name, sub)
-        if (bytes == null) {
-            page("<meta charset=utf-8><p style='font-family:sans-serif;padding:24px'>这一份不在 works/ 里了。</p>")
-            return
-        }
+        val bytes = readCardFile(context, rel)
+        if (bytes == null) { page(DocCard.missingHtml(name, rel)); return }
         if (bytes.size > 12 * 1024 * 1024) { page(DocCard.tooLargeHtml(name)); return }
         val cap = if (ext in DocCard.TEXT_EXTS) 30_000 else DocTextExtractor.MAX_TEXT
         val text = if (ext in DocCard.TEXT_EXTS) decodeText(bytes, cap)
@@ -124,6 +147,7 @@ internal fun loadCardTarget(context: Context, web: WebView, seg: MarkdownSegment
         else page(DocCard.textHtml(name, ext, text, truncated = text.length >= cap))
         return
     }
+    if (!cardFileExists(context, rel)) { page(DocCard.missingHtml(name, rel)); return }
     web.loadUrl("https://works.local/" + DocCard.encodePath(rel))
 }
 
@@ -133,8 +157,7 @@ internal fun loadCardTarget(context: Context, web: WebView, seg: MarkdownSegment
  * 按内容哈希命名, 她换了同名新版哈希就变, 不会翻到旧版页面。
  */
 private fun preparePdf(context: Context, rel: String): Pair<String, Int>? = runCatching {
-    val sub = if ('/' in rel) "works/" + rel.substringBeforeLast('/') else "works"
-    val bytes = WorkDir.read(context, rel.substringAfterLast('/'), sub) ?: return null
+    val bytes = readCardFile(context, rel) ?: return null
     if (bytes.size > 64 * 1024 * 1024) return null
     val hash = MessageDigest.getInstance("SHA-256").digest(bytes)
         .joinToString("") { "%02x".format(it) }
@@ -210,11 +233,10 @@ internal fun cardWebClient(
                 ?: return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
             return WebResourceResponse("image/jpeg", null, ByteArrayInputStream(jpeg))
         }
-        val sub = if ('/' in name) "works/" + name.substringBeforeLast('/') else "works"
         val file = name.substringAfterLast('/')
-        val bytes = WorkDir.read(context, file, sub)
+        val bytes = readCardFile(context, name)
             ?: return WebResourceResponse("text/html", "utf-8",
-                ByteArrayInputStream("<meta charset=utf-8><p style='font-family:sans-serif;padding:24px'>这一件不在 works/ 里了。</p>".toByteArray()))
+                ByteArrayInputStream(DocCard.missingHtml(file, name).toByteArray()))
         val mime = when (file.substringAfterLast('.', "").lowercase()) {
             "html", "htm" -> "text/html"; "js" -> "text/javascript"; "css" -> "text/css"
             "png" -> "image/png"; "jpg", "jpeg" -> "image/jpeg"; "svg" -> "image/svg+xml"

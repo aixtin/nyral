@@ -12,7 +12,7 @@ import org.commonmark.parser.Parser
  */
 internal object SegmentSplitter {
 
-    private val WEB_FENCE = Regex("""^\s*```nyral-web\s+(\S+)(?:\s+(\S+))?\s*$""")
+    private val WEB_FENCE = Regex("""^\s*```nyral-(?:web|image|file|video|audio|media|pdf|doc)\s+(\S+)(?:\s+(\S+))?\s*$""")
     private val FENCE_END = Regex("""^\s*```\s*$""")
 
     fun split(parser: Parser, text: String): List<MarkdownSegment> {
@@ -140,18 +140,29 @@ internal object SegmentSplitter {
         return t
     }
 
-    /** 只认工作目录 works/ 内的作品/图片/视频/文档/音频(2026-12-27 统一暗号通道,
-     *  旧产物登记通道已删): 裸文件名补 works/, 穿越/绝对/外链一律拒绝(null)。
-     *  为什么这么严: 本地卡只展示她造/生成的东西, 外部网页走上面那条路。 */
+    /** 只认工作目录内的作品/图片/视频/文档/音频(2026-12-27 统一暗号通道,
+     *  旧产物登记通道已删): 裸文件名补 works/, 带子目录的相对路径按工作
+     *  目录相对路径认(下载/x.png 这类), 穿越/外链拒绝(null)。
+     *  2027-01-01 真机: 她借本机生图接口出图后用终端落盘再丢暗号卡,
+     *  卡片成了一条空白——落盘位置/写法与旧口径(只认 works/ 相对路径)
+     *  对不上。工作目录内的绝对
+     *  路径(file:// 前缀同理)归一成相对路径认下来; 工作目录外的绝对
+     *  路径仍拒绝——本地卡只展示她造/生成的东西, 外部网页走上面那条。 */
     internal fun normalizeWebPath(raw: String): String? {
         var p = raw.trim().trim('`', '"', '\'')
-        if (p.contains("://") || p.startsWith("/") || p.contains("\\") || p.contains("..")) return null
+        if (p.startsWith("file://")) p = p.removePrefix("file://")
+        if (p.contains("://") || p.contains("\\") || p.contains("..")) return null
+        if (p.startsWith("/")) {
+            val marker = listOf("/Download/Nyral_work/", "/Download/Nyral_work_dbg/")
+                .firstOrNull { it in p } ?: return null
+            p = p.substringAfter(marker)
+        }
         val ext = p.substringAfterLast('.', "").lowercase()
         if (ext !in setOf("html", "htm", "png", "jpg", "jpeg", "webp", "gif", "mp4", "webm", "mov") &&
             ext !in DocCard.ALL_EXTS) return null
-        if (!p.startsWith("works/")) p = "works/$p"
+        if ('/' !in p) p = "works/$p"
         val segs = p.split('/')
-        if (segs.size > 4 || segs.any { it.isEmpty() || it.startsWith(".") }) return null
+        if (segs.size > 5 || segs.any { it.isEmpty() || it.startsWith(".") }) return null
         return p
     }
 

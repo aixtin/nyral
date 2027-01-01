@@ -1,5 +1,7 @@
 # Nyral--一个耗时 54 天的"作品"
 
+> 本文写于 v2.7.0 时期，记录项目来历；Nyral 仍在持续开发，并未完结。
+
 > 作者：**atin**（GitHub [@aixtin](https://github.com/aixtin)）。`atin` 与 `aixtin` 是同一个人，主页见 <https://atin.asia/about/>。
 
 ## 起因

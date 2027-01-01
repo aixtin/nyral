@@ -84,7 +84,8 @@ internal fun MainActivity.bubble(content: String, isUser: Boolean): View {
         if (isFileCard) tag = NO_FLOAT_TAG
         background = if (edgeImage) null else rounded(dp(8),
             if (isFileCard) (if (isUser) BUBBLE_USER else BUBBLE_AI)
-            else floatBubbleColor(if (isUser) BUBBLE_USER else BUBBLE_AI))
+            else if (isUser) floatUserBubbleColor(BUBBLE_USER, BUBBLE_USER_TEXT)
+            else floatBubbleColor(BUBBLE_AI))
         if (!edgeImage) elevation = 0f   // 微信式扁平气泡(无投影)
         maxWidth = if (isUser) userMaxW else maxW
         layoutParams = LinearLayout.LayoutParams(

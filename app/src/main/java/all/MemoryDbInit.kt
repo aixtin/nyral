@@ -53,19 +53,6 @@ internal fun MemoryDb.createAll(db: SQLiteDatabase) {
     )
     db.execSQL("CREATE INDEX idx_sms_sid ON session_msgs(session_id)")
     db.execSQL("CREATE INDEX IF NOT EXISTS idx_sessions_kind ON sessions(kind, mode, updated_at)")
-    db.execSQL(
-        "CREATE TABLE IF NOT EXISTS diag_archive (" +
-            "id INTEGER PRIMARY KEY AUTOINCREMENT," +
-            "created_at INTEGER NOT NULL," +
-            "device TEXT," +
-            "level_max INTEGER NOT NULL DEFAULT 0," +
-            "ok_count INTEGER NOT NULL DEFAULT 0," +
-            "fail_count INTEGER NOT NULL DEFAULT 0," +
-            "digest TEXT NOT NULL," +
-            "detail_raw TEXT," +
-            "session_id INTEGER NOT NULL DEFAULT 0)"
-    )
-    db.execSQL("CREATE INDEX IF NOT EXISTS idx_diag_created ON diag_archive(created_at)")
     ensureMemIndex(db)
 }
 
@@ -164,8 +151,6 @@ internal fun MemoryDb.openInit(db: SQLiteDatabase) {
     ensureSessionKind(db)
     // 幂等兜底：sessions.last_used 最近使用时间列(2026-10-30 第三批), 老库 user_version 未升也能补
     ensureSessionLastUsed(db)
-    // 幂等兜底：体检档案表(v13)，缺失则补齐
-    ensureDiagArchive(db)
     // 幂等兜底：记忆索引层(v14)。ensureMemIndex 内部含全表残留清理，代价高，
     // 故仅在表缺失时补建；表已存在则跳过，避免每次启动扫全表。
     val hasMemIndex = db.rawQuery(
@@ -173,8 +158,8 @@ internal fun MemoryDb.openInit(db: SQLiteDatabase) {
     ).use { it.moveToNext() }
     if (!hasMemIndex) ensureMemIndex(db)
 
-    // 体检会话退场(2026-10-30): 「手机体检」改为只读设备面板, 历史 kind=2 会话降级为普通会话,
-    // 不再单独分组; 档案表保留(空表无害), 老报告仍可查
+    // 体检会话退场(2026-10-30): 历史 kind=2 会话降级为普通会话, 不再单独分组;
+    // 档案表保留(空表无害), 老报告仍可查
     db.execSQL("UPDATE sessions SET kind = 0 WHERE kind = 2")
 
     // 会话池合并(2026-12-14): 皮肤不再隔离会话。存量 chat 皮肤(mode=1)会话统一并入 mode=0,

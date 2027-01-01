@@ -149,10 +149,13 @@ internal class WebCardHolder(
 
     fun ensureSnapshot() {
         if (seg.pending || fullscreen) return
-        WebCardSnapshot.ensure(context, seg) { bmp ->
+        WebCardSnapshot.ensure(context, seg, { bmp ->
             // 回调时卡片可能已回收/已全屏: 只在还挂着时换图, 不白屏不串图
             if (card.isAttachedToWindow && !fullscreen) showImage(bmp)
-        }
+        }, {
+            if (card.isAttachedToWindow && !fullscreen)
+                showText("预览没生成出来，双击可直接打开")
+        })
     }
 
     internal fun showImage(bmp: android.graphics.Bitmap) {

@@ -29,7 +29,7 @@ Nyral is not another chat box. It remembers what you talked about, archives each
 
 ## Why Nyral
 
-- **Memory that lasts.** Conversations, long-term memory and a knowledge base live in local SQLite. She recalls by meaning, not just keywords.
+- **Memory that lasts.** Conversations and long-term memory live in local SQLite. She recalls by meaning, not just keywords.
 - **A diary of her own.** A background archivist (the "史官") writes each day into a book — cover, ribbon bookmark, one page per day. Not a list. A book.
 - **Hands, with a gate.** 25+ built-in tools: web, browser, files, SSH, shell, MCP, scheduled tasks. Permissions are asked at the moment of work, never up front. Refusal means stop — no workarounds.
 - **Termux, borrowed as-is.** No bundled Linux, no license debt. With root it bridges into your existing Termux and drops back to Termux's own identity; without root it uses the official RUN_COMMAND channel.

@@ -186,7 +186,6 @@ internal fun MemoryDb.upgradeAll(db: SQLiteDatabase, oldVersion: Int) {
     if (oldVersion < 13) {
         ensureSessionKind(db)
         ensureSessionLastUsed(db)
-        ensureDiagArchive(db)
     }
     if (oldVersion < 14) {
         ensureMemIndex(db)

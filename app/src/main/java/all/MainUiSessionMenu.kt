@@ -69,7 +69,7 @@ internal fun MainActivity.showRenameDialog(s: MemoryDb.SessionInfo) {
     dlg.show()
 }
 
-/** 删除会话: 二次确认后执行; 体检会话解耦为"仅清对话 / 连档案一起删"(2026-10-30) */
+/** 删除会话: 二次确认后执行 */
 internal fun MainActivity.confirmDeleteSession(s: MemoryDb.SessionInfo) {
     val (dlg, box) = Ui.dialog(this, getString(R.string.mui_delete_session))
     box.addView(Ui.dialogText(this, getString(R.string.mui_dlg_confirm_delete, s.title)))

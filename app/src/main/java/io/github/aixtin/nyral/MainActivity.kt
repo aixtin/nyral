@@ -475,8 +475,8 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     @Volatile internal var debugChatDone: (() -> Unit)? = null
     internal var currentSaved = false
     internal var currentSessionId: Long? = null
-    /** 会话列表分组折叠状态(2026-10-30): 存组 kind, 仅内存不落盘; 默认普通组展开, 定时任务/体检组收起 */
-    internal val sessionCollapsedKinds = mutableSetOf(MemoryDb.KIND_TIMER, MemoryDb.KIND_DIAG)
+    /** 会话列表分组折叠状态(2026-10-30): 存组 kind, 仅内存不落盘; 默认普通组展开, 定时任务组收起 */
+    internal val sessionCollapsedKinds = mutableSetOf(MemoryDb.KIND_TIMER)
     /** 当前会话标题(随切会话/保存更新), 供记忆落库时快照会话名 */
     internal var currentSessionTitle: String? = null
     /** 本轮 AI 请求所属的会话 id(发起时快照), 回调落地时若已切走则不写入新会话历史 */
@@ -678,7 +678,6 @@ internal fun driveChatToBottomAfterPad(pad: Int) {
     /** 胶囊交互卡: 重试动作(通知 Action 携带 ACTION_RETRY 拉起本页) */
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
-        // 设备面板 DeviceAssist 已移除, 相关 intent 检查不再需要
         if (intent?.action == TaskService.ACTION_RETRY) {
             // 重试语义: 先取消当前请求(若在跑), 再重发最后一条使用者消息
             cancelActiveRequest()

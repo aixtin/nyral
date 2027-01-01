@@ -44,23 +44,6 @@ internal fun MemoryDb.ensureSessionLastUsed(db: SQLiteDatabase) {
     }
 }
 
-/** 幂等建表: 体检档案(v13 新增) */
-internal fun MemoryDb.ensureDiagArchive(db: SQLiteDatabase) {
-        db.execSQL(
-            "CREATE TABLE IF NOT EXISTS diag_archive (" +
-                "id INTEGER PRIMARY KEY AUTOINCREMENT," +
-                "created_at INTEGER NOT NULL," +
-                "device TEXT," +
-                "level_max INTEGER NOT NULL DEFAULT 0," +
-                "ok_count INTEGER NOT NULL DEFAULT 0," +
-                "fail_count INTEGER NOT NULL DEFAULT 0," +
-                "digest TEXT NOT NULL," +
-                "detail_raw TEXT," +
-                "session_id INTEGER NOT NULL DEFAULT 0)"
-        )
-        db.execSQL("CREATE INDEX IF NOT EXISTS idx_diag_created ON diag_archive(created_at)")
-}
-
 /** 幂等建表: 记忆索引层(v14 新增)。与 memory 行 1:1, 删记忆经触发器级联删除 */
 internal fun MemoryDb.ensureMemIndex(db: SQLiteDatabase) {
     db.execSQL(

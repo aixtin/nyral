@@ -165,7 +165,7 @@ internal fun TimerTaskDb.reclaimSlot(id: Long, slotTs: Long): Boolean {
     }
 }
 
-/** 近 N 天的执行记录(新->旧), 供体检页统计成败 */
+/** 近 N 天的执行记录(新->旧), 供任务体检页统计成败 */
 internal fun TimerTaskDb.recentRuns(days: Int): List<TimerTaskDb.RunRecord> {
     val since = System.currentTimeMillis() - days.toLong() * 24L * 3600_000L
     lock.withLock {

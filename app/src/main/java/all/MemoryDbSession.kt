@@ -109,17 +109,3 @@ internal fun MemoryDb.touchSessionUsed(id: Long) {
         }
     }
 }
-
-/** 取会话类型(0 普通 / 1 定时任务 / 2 体检); 不存在或老库无值时按普通处理 */
-internal fun MemoryDb.sessionKindOf(id: Long): Int {
-    lock.withLock {
-        readableDatabase.rawQuery("SELECT kind FROM sessions WHERE id = ?", arrayOf(id.toString())).use { c ->
-            if (c.moveToFirst()) return c.getInt(0)
-        }
-        return MemoryDb.KIND_NORMAL
-    }
-}
-
-// ===== 体检档案(2026-10-30 P2): 报告正文与对话彻底解耦 =====
-
-/** 档案摘要行(不含 detail_raw, 避免整行带大字段) */

@@ -171,8 +171,6 @@ internal fun MainActivity.buildDrawer() {
                 }
             })
         })
-        // 设备面板入口(2026-10-30 决定): 只读设备面板 —— CPU/温度/内存/电池实时读数 + 曲线,
-        // 不做消费级体检打分。样式用浅底副按钮, 不与"新会话"主 CTA 抢位。
         addView(ScrollView(this@buildDrawer).apply {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)

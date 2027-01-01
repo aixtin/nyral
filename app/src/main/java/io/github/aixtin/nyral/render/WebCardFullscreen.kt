@@ -111,7 +111,15 @@ internal fun WebCardHolder.expandCardFullscreen() {
         orangeFrame?.visibility = View.INVISIBLE
         // 返回刷新占位: 软件层 draw 截活页面, 近乎纯色多半是没截到
         // (硬件合成内容), 那就留旧占位, 绝不拿白图覆盖好图
-        val raw = runCatching { drawWebViewSoftware(web) }.getOrNull()
+        // 本地媒体/文档卡不刷新占位(2027-01-01 atin 真机): 全屏里媒体
+        // 垂直居中, 按卡片比例裁顶部只截到黑边加一条图, 返回后预览
+        // 就位移了(方图左右黑边变上黑下条, 长视频同理)。这类卡内容
+        // 静止, 离屏生成的那张就是对的, 返回不覆盖。网页卡照旧刷新。
+        val ext = seg.path.substringAfterLast(".", "").lowercase()
+        val staticCard = !seg.external && ext in
+            setOf("png", "jpg", "jpeg", "webp", "gif", "mp4", "webm", "mov") + DocCard.ALL_EXTS
+        val raw = if (staticCard) null
+            else runCatching { drawWebViewSoftware(web) }.getOrNull()
         // 全屏图是整屏比例, 按卡片比例(宽约 320dp)裁顶部再存
         val bmp = raw?.let {
             val wantH = (it.width * seg.heightDp / 320).coerceIn(1, it.height)

@@ -37,7 +37,7 @@ Nyral 不是又一个聊天框。它记得聊过的话，把每一天归档成�
 
 ## 为什么是 Nyral
 
-- **记忆长久**：会话、长期记忆、知识库存在本机 SQLite，按意思回忆，不只靠关键词。
+- **记忆长久**：会话、长期记忆存在本机 SQLite，按意思回忆，不只靠关键词。
 - **她有日记本**：后台「史官」模型把每一天写进一本书——封面、书签带、一天一页，翻着看。不是列表，是一本书。
 - **有手，但有门禁**：25+ 内置工具，网页、浏览器、文件、SSH、shell、MCP、定时任务。权限干活时才要，不在首启一股脑索取；拒绝即停，不绕路。
 - **Termux 原样借用**：不内置 Linux，不背许可证债。有 root 走 root 桥并降回 Termux 自身身份；没 root 走官方 RUN_COMMAND 通道。
@@ -60,7 +60,7 @@ Nyral 不是又一个聊天框。它记得聊过的话，把每一天归档成�
 ## 边界
 
 - 不含端侧 LLM。本地 GGUF 入口是占位，切过去会提示“本地 GGUF 推理引擎待接入”。
-- 会话、记忆、知识库、附件、定时任务存本机 SQLite 与私有目录。
+- 会话、记忆、附件、定时任务存本机 SQLite 与私有目录。
 - 不注册账号。出网仅限：模型接口、联网搜索 / 抓取、AI 生图与官方语音、MCP、嵌入模型下载、更新检查、崩溃 / 定时对账 / 意见反馈、友盟（同意隐私政策后初始化），以及你同意之后的 Termux 下载与下载源探速。地址逐条列在 [PRIVACY.md](PRIVACY.md)。
 - 不内置 Linux 环境。`sh_run` 可以借手机上的 Termux 跑正经工具链，没装时经你同意现装官方 Termux；Nyral 不分发它，许可边界见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
@@ -192,15 +192,6 @@ SSH（JSch）：
 - 管理页支持查看、编辑、删除、多选清空；另有“整理记忆索引”页。
 - 辅助模型可单独配置，未配置时回退主对话 API。
 
-## 知识库
-
-独立 `knowledge.db`，结构为书 → 章 → 条目，条目含 Markdown 正文、来源会话、版本号。
-
-- 默认关闭，开启时提示实验性且耗 token。
-- 每轮回复结束后由后台游标沉淀，每轮取游标之后最近 8 条；辅助模型过滤、提炼、归类。失败不推进游标，下轮重试。
-- 游标只前进。
-- 支持跨书检索、编辑、软删进回收区、恢复、彻底删除、变更审计；与记忆库无交集。
-
 ## 附件、文档与产物
 
 - 只拒 0 字节文件。先用魔数嗅探真实格式，按真实类型分流，未知格式落库交给 AI。
@@ -235,7 +226,7 @@ SSH（JSch）：
 - 危险工具（`ssh_run`、`sh_run`、`js_run`、`browser_eval`、`web:download`、`file:write` / `upload`、`workdir:write`、`browser:click` / `type` / `upload` / `clear_cache` / `save_cookies`、`app:click` / `text` / `tap` / `launch`、`gen_image` 等）命中即确认；MCP 外部工具一律按高危。指纹为 `sha256(工具名+参数)` 前 12 位。
 - 确认通道：底部确认面板（FIFO 队列）与后台通知（允许 / 拒绝，`PendingIntent` 防伪造）；2 分钟无响应按拒绝。
 - 模型不能改门禁：`security_set` 的 `danger_mode` / `danger_confirm` / `root_auto_grant` 硬拒；档位仅在设置 → 安全中心由使用者修改，改档写审计。
-- 审计：安全决策、文件删除、知识库变更分别留痕；删除日志使用者不可删，AI 可读。
+- 审计：安全决策、文件删除分别留痕；删除日志使用者不可删，AI 可读。
 - 凭据（API Key、SSH 密码 / 私钥、站点 Cookie）用 AndroidKeyStore AES/GCM 加密；加密失败抛错，不降级明文。
 - 抓取做 SSRF 防护与 IP 锁定；MCP 输出清洗控制字符、截断 3,000 字符并标记不可信。
 
@@ -296,7 +287,6 @@ app/src/main/java/
     ├── Tool*.kt              # 执行、白名单、配对、热度、确认
     ├── Api*.kt / Secrets.kt  # 厂商配置、鉴权、密钥加密
     ├── Memory*.kt            # 记忆库、嵌入、归档、检索门控
-    ├── Knowledge*.kt         # 知识库存储、沉淀、页面
     ├── BrowserPage*.kt       # 浏览器页、JS 桥、点击闭环、搜索引擎
     ├── Web*.kt / Ssh*.kt     # 搜索抓取、SSRF、SSH / SFTP
     ├── Timer*.kt / Task*.kt  # 定时任务、一次性提醒、保活、台账、Live Updates
@@ -332,7 +322,6 @@ app/src/main/java/
 - 无障碍操作依赖各 ROM 实现；厂商后台限制影响定时任务存活，一次性提醒同样可能迟到。
 - root 全自动现装 Termux 的完整链路、现装中断续走、直接 root shell 的清场与巡逻，还没有真机全验；Play 商店版 Termux 也没试过。巡逻管不住清掉标记或升到 root 的进程。
 - 首次启动需联网下载嵌入模型，失败可在设置重试。
-- 知识库默认关闭，开启后持续消耗辅助模型 token。
 - 内置友盟 SDK，同意隐私政策后初始化，可关闭。
 - 未上架 Google Play，APK 通过 GitHub / Gitee Releases 分发。
 
@@ -345,3 +334,4 @@ app/src/main/java/
 Nyral 自身的代码是 MIT，见 [LICENSE](LICENSE)。但分发的 APK 不是纯 MIT 的：里面有闭源的友盟 SDK、非自由许可的 junrar、静态编译的 OpenSSH 客户端，嵌入模型则是首次启动才下载的。边界和再分发时要注意的事都写在 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 主要依赖：OkHttp、JSch、commons-compress、XZ、junrar、BouncyCastle、Rhino、ONNX Runtime、Markwon、commonmark、AndroidX（Media3、core-ktx、RecyclerView）、kotlinx-coroutines、Guava 等传递依赖、友盟 SDK；内置 OpenSSH/OpenSSL/zlib/musl 静态二进制；嵌入模型是 BAAI bge-small-zh-v1.5 的量化版（MIT）。
+

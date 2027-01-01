@@ -84,8 +84,12 @@ internal fun MainActivity.refreshMsgAlphaOnBubbles() {
         (v.background as? android.graphics.drawable.GradientDrawable)?.let { d ->
             val cur = d.color?.defaultColor ?: 0
             if (cur != 0) {
+                // 使用者白字气泡底 alpha 有下限(见 userBubbleAlpha), 刷新
+                // 遍历按颜色认出它, 别把下限打回全局透明度又隐形
+                val a = if ((cur and 0x00FFFFFF) == (BUBBLE_USER and 0x00FFFFFF))
+                    userBubbleAlpha(BUBBLE_USER_TEXT) else alpha
                 val g = d.mutate() as android.graphics.drawable.GradientDrawable
-                g.setColor((cur and 0x00FFFFFF) or (alpha shl 24))
+                g.setColor((cur and 0x00FFFFFF) or (a shl 24))
             }
         }
         if (v is ViewGroup) for (j in 0 until v.childCount) apply(v.getChildAt(j))

@@ -42,7 +42,7 @@ internal object WebCardSnapshot {
 
     private val memory = LruCache<String, Bitmap>(24)
     private val handler = Handler(Looper.getMainLooper())
-    private val waiters = HashMap<String, MutableList<(Bitmap) -> Unit>>()
+    private val waiters = HashMap<String, MutableList<Pair<(Bitmap) -> Unit, () -> Unit>>>()
     private val queue = ArrayDeque<MarkdownSegment.Web>()
     private val validated = HashSet<String>()
     private val failedAt = HashMap<String, Long>()
@@ -50,7 +50,7 @@ internal object WebCardSnapshot {
 
     /** 缓存键(纯函数, 单测钉死): 目标+高度档+种类, 高度不同构图不同不能共用一张 */
     internal fun snapshotKey(seg: MarkdownSegment.Web): String =
-        (if (seg.external) "ext:" else "works:") + seg.path + ":" + seg.heightDp
+        (if (seg.external) "ext:" else "works2:") + seg.path + ":" + seg.heightDp
 
     private fun diskFile(context: Context, key: String): File {
         val hash = MessageDigest.getInstance("SHA-256").digest(key.toByteArray())
@@ -61,10 +61,18 @@ internal object WebCardSnapshot {
     /** 同步查缓存(内存→落盘): 命中直接上图, 这是滚动不卡的那条路 */
     fun cached(context: Context, seg: MarkdownSegment.Web): Bitmap? {
         val key = snapshotKey(seg)
-        return memory.get(key) ?: runCatching {
+        val bmp = memory.get(key) ?: runCatching {
             val f = diskFile(context, key)
             if (f.exists()) BitmapFactory.decodeFile(f.path) else null
-        }.getOrNull()?.also { memory.put(key, it) }
+        }.getOrNull()
+        // 旧版把本地卡的空白截图缓存了下来(2027-01-01 白条): 作废重生成,
+        // 不然代码修好了, 历史卡片还顶着旧白图。
+        if (bmp != null && !seg.external && bitmapLooksBlank(bmp)) {
+            memory.remove(key)
+            runCatching { diskFile(context, key).delete() }
+            return null
+        }
+        return bmp?.also { memory.put(key, it) }
     }
 
     /**
@@ -72,7 +80,10 @@ internal object WebCardSnapshot {
      * 文件是否改过。onReady 在主线程回调(可能多次: 先旧图后新图)。
      * 生成失败不回调, 调用方留文字占位; 60 秒内不重复重试防刷屏加载。
      */
-    fun ensure(context: Context, seg: MarkdownSegment.Web, onReady: (Bitmap) -> Unit) {
+    fun ensure(
+        context: Context, seg: MarkdownSegment.Web,
+        onReady: (Bitmap) -> Unit, onFail: () -> Unit = {},
+    ) {
         if (seg.pending) return
         val key = snapshotKey(seg)
         val hit = cached(context, seg)
@@ -82,10 +93,10 @@ internal object WebCardSnapshot {
             return
         }
         val lastFail = failedAt[key] ?: 0L
-        if (System.currentTimeMillis() - lastFail < 60_000L) return
+        if (System.currentTimeMillis() - lastFail < 60_000L) { onFail(); return }
         synchronized(waiters) {
-            waiters[key]?.let { it.add(onReady); return }
-            waiters[key] = mutableListOf(onReady)
+            waiters[key]?.let { it.add(onReady to onFail); return }
+            waiters[key] = mutableListOf(onReady to onFail)
             queue.addLast(seg)
         }
         pump(context.applicationContext)
@@ -107,9 +118,7 @@ internal object WebCardSnapshot {
     }
 
     private fun worksHash(context: Context, seg: MarkdownSegment.Web): String? {
-        val rel = seg.path.removePrefix("works/")
-        val sub = if ('/' in rel) "works/" + rel.substringBeforeLast('/') else "works"
-        val bytes = WorkDir.read(context, rel.substringAfterLast('/'), sub) ?: return null
+        val bytes = readCardFile(context, seg.path) ?: return null
         return MessageDigest.getInstance("SHA-256").digest(bytes)
             .joinToString("") { "%02x".format(it) }
     }
@@ -128,8 +137,8 @@ internal object WebCardSnapshot {
             if (now != null && now != sidecar) {
                 handler.post {
                     synchronized(waiters) {
-                        waiters[key]?.add(onReady) ?: run {
-                            waiters[key] = mutableListOf(onReady); queue.addLast(seg)
+                        waiters[key]?.add(onReady to {}) ?: run {
+                            waiters[key] = mutableListOf(onReady to {}); queue.addLast(seg)
                         }
                     }
                     pump(app)
@@ -184,7 +193,12 @@ internal object WebCardSnapshot {
             val bmp = drawCard(web, seg)
             if (bmp != null && bitmapLooksBlank(bmp)) {
                 handler.postDelayed({
-                    finishGenerate(app, seg, key, web, done, drawCard(web, seg) ?: bmp)
+                    val again = drawCard(web, seg) ?: bmp
+                    // 本地卡截出纯色多半是文件没读到/图没画出来(2027-01-01
+                    // 白条): 不缓存空白图, 按失败走, 占位文字明说, 下次
+                    // 滑到卡片处还会重试; 外部真白页面照旧认。
+                    finishGenerate(app, seg, key, web, done,
+                        if (!seg.external && bitmapLooksBlank(again)) null else again)
                 }, 900)
             } else finishGenerate(app, seg, key, web, done, bmp)
         }, 700)
@@ -199,7 +213,7 @@ internal object WebCardSnapshot {
         if (bmp != null) save(app, seg, bmp) else failedAt[key] = System.currentTimeMillis()
         val cbs = synchronized(waiters) { waiters.remove(key) } ?: emptyList()
         running = false
-        if (bmp != null) cbs.forEach { it(bmp) }
+        if (bmp != null) cbs.forEach { it.first(bmp) } else cbs.forEach { it.second() }
         handler.postDelayed({ pump(app) }, 150)
     }
 

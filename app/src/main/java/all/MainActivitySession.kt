@@ -19,7 +19,6 @@ import android.widget.Toast
         currentSaved = true
         currentSessionId = null
         currentSessionTitle = null
-        CapabilityScope.setSessionKind(MemoryDb.KIND_NORMAL)
         summary?.let { appendSys(getString(R.string.ma_sys_loaded_summary)) }
         appendWelcomeIntro()
         refreshSessionList()
@@ -56,9 +55,6 @@ import android.widget.Toast
         currentSessionId = id
         currentSessionTitle = db.sessionTitleOf(id)
         db.touchSessionUsed(id)   // 最近使用排序(2026-10-30 第三批): 打开即回到抽屉组内顶部
-        // 能力域(2026-10-30 P3): 体检会话只读, 普通/任务会话恢复常规执行域
-        // 吸底修复: 切会话重置使用者滚动标记(旧会话的"正在阅读"不应带入新会话), 新会话默认追底
-        CapabilityScope.setSessionKind(db.sessionKindOf(id))
         // 吸底修复: 切会话重置使用者滚动标记(旧会话的"正在阅读"不应带入新会话), 新会话默认追底
         scrollUserScrolled = false
         jumpFabAutoHidden = false   // 切会话: 旧会话的按钮自动隐藏状态不带入(2026-12-07)
@@ -193,7 +189,7 @@ import android.widget.Toast
     internal fun MainActivity.refreshSessionList() {
         val act = this
         sessionList.removeAllViews()
-        // 分组取数(2026-10-30 P1): 各组独立 20 条, 互不挤占; 普通组直铺, 任务/体检进折叠组
+        // 分组取数(2026-10-30 P1): 各组独立 20 条, 互不挤占; 普通组直铺, 任务进折叠组
         // 会话池合并(2026-12-14): 皮肤不再隔离会话, 列表统一取 mode=0
         val normal = db.listSessions(20, kind = MemoryDb.KIND_NORMAL)
         val timers = db.listSessions(20, kind = MemoryDb.KIND_TIMER)

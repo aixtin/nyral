@@ -11,10 +11,9 @@ class MemoryDb(context: Context) : SQLiteOpenHelper(context, "memory.db", null, 
     companion object {
         const val DIM = 512
 
-        /** 会话类型(v13): 普通 / 定时任务 / 手机体检 —— 列表按类型分组, 互不挤占条数 */
+        /** 会话类型(v13): 普通 / 定时任务 —— 列表按类型分组, 互不挤占条数(历史 kind=2 打开时降级普通) */
         const val KIND_NORMAL = 0
         const val KIND_TIMER = 1
-        const val KIND_DIAG = 2
         const val MAX_FIELD_LEN = 200_000
 
         /** 时间戳 → 人类可读: 今天只显时刻, 跨天显月日+时刻, 跨年显年月日+时刻 */

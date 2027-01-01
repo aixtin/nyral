@@ -89,6 +89,14 @@ internal object DocCard {
         "<article><p>这个文件太大了，卡片预览不硬扛。</p>" +
         "<p>原文件在 works/ 里，可以用其他应用打开。</p></article>"
 
+    /** 目标文件不在工作目录里(2027-01-01): 明说找不到, 不许静默白条——
+     *  她借本机接口生图后落盘位置与暗号写法对不上时, 使用者至少看得见
+     *  是哪一份丢了, 她也能照着路径把文件挪进 works/ 重发。 */
+    fun missingHtml(name: String, path: String): String = HEAD + bar(name, "找不到") +
+        "<article><p>这一份不在工作目录里，卡片打不开。</p>" +
+        "<p>暗号写的是 ${escapeHtml(path)}。文件要是还在手机上，" +
+        "把它挪进 works/ 再发一次暗号就能看。</p></article>"
+
     /** 音频卡: 气泡截图是播放器样子, 全屏点播放才出声(手势门禁在 WebView 配置) */
     fun audioHtml(name: String, rel: String): String = HEAD +
         "<style>body{background:linear-gradient(150deg,#efeafd,#e3f0ff)}" +

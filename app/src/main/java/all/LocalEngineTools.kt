@@ -46,13 +46,13 @@ internal fun LocalEngine.clearToolsUnsupported() {
 /**
  * 构建 OpenAI 兼容 tools 数组(2026-12-14 砍内置热度分层):
  * 内置 = 全量直发(26 个规模不需要热度分层; 分层激活曾造成"索引见名不知用途"与漏激活两类问题);
- * 能力域过滤保留: 体检会话只读 → 只下发只读工具; 特权工具任何域都不下发;
+ * 能力域过滤保留: 特权工具(security_set)不下发给模型;
  * MCP = 按热度取 MCP_TOP_N + hotLoaded 激活项(原样保留)。
  */
 internal fun LocalEngine.buildToolsArray(context: Context, hotLoaded: Set<String>): JSONArray {
     val arr = JSONArray()
     val hot = ToolHotStore.load(context)
-    // 能力域过滤(2026-10-30 P3): 体检会话只读 → 只下发只读工具; 特权工具任何域都不下发
+    // 能力域过滤(2026-10-30 P3): 特权工具不下发给模型
     // 削藩(2026-12-24): 模型只看见 terminal 一个入口, 旧工具退为终端命令;
     // 注册表保留给 terminal 查说明书/执行, 代码不删, 出大乱子改回这一行
     val visibleRegistry = toolRegistry.filter {

@@ -14,6 +14,19 @@ import android.widget.TextView
 internal fun floatBubbleColor(base: Int): Int =
     (base and 0x00FFFFFF) or (msgBubbleAlpha shl 24)
 
+/** 使用者气泡 alpha(2027-01-01 真机): 白字气泡的底被全局透明度吃掉后,
+ *  浅色自定义背景上白字压浅底直接隐形——AI 侧深字不怕, 使用者侧漏了。
+ *  白字时气泡底 alpha 设下限 85%, 保证字有底托着; 深字主题照旧跟随
+ *  全局透明度, 不动使用者调好的观感。 */
+internal fun userBubbleAlpha(textColor: Int): Int {
+    val lum = (0.2126 * ((textColor shr 16) and 0xFF) +
+        0.7152 * ((textColor shr 8) and 0xFF) + 0.0722 * (textColor and 0xFF)) / 255.0
+    return if (lum > 0.6) maxOf(msgBubbleAlpha, 217) else msgBubbleAlpha
+}
+
+internal fun floatUserBubbleColor(base: Int, textColor: Int): Int =
+    (base and 0x00FFFFFF) or (userBubbleAlpha(textColor) shl 24)
+
 internal fun applyBubbleTheme(t: AppTheme) {
     BUBBLE_AI = t.bubbleAi
     BUBBLE_AI_TEXT = t.bubbleAiText
