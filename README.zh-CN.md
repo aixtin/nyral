@@ -50,7 +50,7 @@ Nyral 不是又一个聊天框。它记得聊过的话，把每一天归档成�
 3. 开口说话。权限只在任务需要时才弹。
 
 - 包名：`io.github.aixtin.nyral`
-- 版本：2.22.3（versionCode 180）
+- 版本：2.26.1（versionCode 187）
 - 许可：Nyral 自身代码 MIT；APK 含闭源与非自由成分，边界见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
 ---
@@ -72,7 +72,7 @@ Nyral 不是又一个聊天框。它记得聊过的话，把每一天归档成�
 
 | 项 | 实现 |
 |---|---|
-| 厂商 | DeepSeek（`deepseek-v4-pro`）、智谱 GLM（`glm-5.3`）、小米 MiMo（`mimo-v2.6-pro`），可加任意 OpenAI 兼容服务 |
+| 厂商 | DeepSeek（`deepseek-v4-pro`）、智谱 GLM（`glm-5.4`）、小米 MiMo（`mimo-v2.6-pro`），可加任意 OpenAI 兼容服务 |
 | 子模型 | 每厂商可存多个，在供应商编辑页增删 / 选中；可从 `{base}/models` 拉取 |
 | 能力标注 | 按模型勾选文本 / 图片 / 视频 / 音频 / 工具调用；思考强度 auto / 开关 / 低中高 |
 | 保存校验 | 向 `{base}/chat/completions` 发 `max_tokens=1` 请求：任何 HTTP 错误都阻止保存；402 余额不足与网络异常放行但提示 |
