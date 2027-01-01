@@ -1,4 +1,5 @@
 package io.github.aixtin.nyral
+import io.github.aixtin.nyral.chat.ChatRow
 
 /**
  * 会话流式状态机（MainActivity 状态机改造试点第一刀）:

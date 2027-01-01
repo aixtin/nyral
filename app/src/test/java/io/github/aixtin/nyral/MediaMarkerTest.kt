@@ -3,6 +3,8 @@ package io.github.aixtin.nyral
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
+import io.github.aixtin.nyral.files.FRAME_MARKER
+import io.github.aixtin.nyral.files.stripMediaMarkers
 
 /** 媒体注入标记(2026-12-25): terminal 转手后工具名变 terminal, 注入/剥离认标记不认名 */
 class MediaMarkerTest {

@@ -1,0 +1,196 @@
+package io.github.aixtin.nyral.model
+
+
+import io.github.aixtin.nyral.Diag as Log
+import io.github.aixtin.nyral.browser.open
+import io.github.aixtin.nyral.memory.all
+import io.github.aixtin.nyral.memory.count
+/** 判断 4xx 响应是否疑似"不支持 tools" */
+internal fun LocalEngine.looksLikeToolsUnsupported(err: String): Boolean {
+    val e = err.lowercase()
+    // 且会切换文本协议放大 DSML 泄漏, 必须排除(2026-09-18 实测默认厂商该报错含 "invalid"+400 曾被误判)
+    if (e.contains("tool_call_id")) return false
+    return e.contains("tool") && (e.contains("not support") || e.contains("unsupported") ||
+        e.contains("does not support") || e.contains("unknown parameter") || e.contains("extra parameter") ||
+        e.contains("invalid") || e.contains("unknown field") || e.contains("additional properties") ||
+        e.contains("400"))
+}
+
+
+// 存量文本协议状态机: 这轮只把思考档位改成参数传入, 没动判定本身
+@Suppress("SameParameterValue", "LongParameterList", "LongMethod",
+    "CyclomaticComplexMethod", "NestedBlockDepth", "ReturnCount")
+internal fun LocalEngine.processRow(
+    // 本轮快照的思考档位: 流到一半使用者改了设置, 这一轮的解析口径也不跟着变
+    thinkingOff: Boolean,
+    row: String,
+    mode: Int,
+    cb: LocalEngine.Callback,
+    setMode: (Int) -> Unit,
+    sink: (String) -> Unit
+): Pair<String, String>? {
+    when {
+        row.startsWith("TOOL:") || row.startsWith("TOOL：") -> {
+            if (mode == MODE_THINKING) cb.onThinkingEnd()
+            setMode(MODE_NONE)
+            return parseToolSpec(row.substring(5))
+        }
+        mode == MODE_NONE -> {
+            when {
+                // 2026-12-14: 前缀识别容错引号变体(『思考:』等, 实测 Nemotron 带引号输出致思考泄漏进正文)
+                ProtocolRow.isThink(row) -> {
+                    if (thinkingOff) {
+                        setMode(MODE_NONE)
+                        return null
+                    }
+                    setMode(MODE_THINKING)
+                    cb.onThinkingStart()
+                    val body = ProtocolRow.body(row, "思考")
+                    val ti = body.indexOf("TOOL:")
+                    if (ti >= 0) {
+                        val pre = body.substring(0, ti).trim()
+                        if (pre.isNotEmpty()) cb.onThinkingDelta(pre)
+                        cb.onThinkingEnd()
+                        return parseToolSpec(body.substring(ti + 5))
+                    }
+                    if (body.isNotEmpty()) cb.onThinkingDelta(body)
+                }
+                ProtocolRow.isAnswer(row) -> {
+                    setMode(MODE_CONTENT)
+                    val t = ProtocolRow.body(row, "答案")
+                    if (t.isNotEmpty()) sink(t + "\n")
+                }
+                else -> {
+                    setMode(MODE_CONTENT)
+                    sink(row + "\n")
+                }
+            }
+        }
+        mode == MODE_THINKING -> {
+            when {
+                // 2026-12-14: 同步容错引号变体
+                ProtocolRow.isAnswer(row) -> {
+                    setMode(MODE_CONTENT)
+                    cb.onThinkingEnd()
+                    val t = ProtocolRow.body(row, "答案")
+                    if (t.isNotEmpty()) sink(t + "\n")
+                }
+                else -> {
+                    val ti = row.indexOf("TOOL:")
+                    if (ti > 0) {
+                        val pre = row.substring(0, ti)
+                        if (pre.isNotBlank()) cb.onThinkingDelta(pre)
+                        cb.onThinkingEnd()
+                        return parseToolSpec(row.substring(ti + 5))
+                    }
+                    val idx = row.indexOf("答案:")
+                    if (idx > 0) {
+                        val pre = row.substring(0, idx)
+                        if (pre.isNotBlank()) cb.onThinkingDelta(pre)
+                        setMode(MODE_CONTENT)
+                        cb.onThinkingEnd()
+                        val t = row.substring(idx + 3).trim()
+                        if (t.isNotEmpty()) sink(t + "\n")
+                    } else {
+                        cb.onThinkingDelta(row)
+                    }
+                }
+            }
+        }
+        else -> { // CONTENT
+            sink(row + "\n")
+        }
+    }
+    return null
+}
+
+/** 解析 TOOL: 后的规格: name|arg / name arg / name{json} / name:arg 全兼容 */
+internal fun LocalEngine.parseToolSpec(spec: String): Pair<String, String> {
+    val t = spec.trim()
+    val name = t.substringBefore("|").substringBefore(" ").substringBefore("{").trim()
+    var arg = t.substringAfter("|", "").trim()
+    if (arg.isEmpty()) {
+        val rest = t.removePrefix(name).trim()
+        if (rest.isNotEmpty()) arg = rest.removePrefix("|").trim()
+    }
+    return normalizeToolName(name) to arg
+}
+
+/**
+ * 出口兜底净化(2026-11-09): 入口拦截按模式有多条路径, 实测仍有单行漏网
+ * (如孤立 </tool_call> 绕过缓冲直接进 accumulated, 落库后污染下一轮上下文,
+ * 导致模型自我模仿逐级退化)。落库前对最终正文按同一白名单逐行剔除, 幂等无害。
+ */
+internal fun LocalEngine.scrubXmlLeak(s: String): String {
+    if (s.isEmpty() || !s.contains('<')) return s
+    val sb = StringBuilder()
+    var inFence = false
+    for (line in s.split("\n")) {
+        val f = line.trimStart()
+        if (f.startsWith("```") && Regex("```").findAll(f).count() == 1) inFence = !inFence
+        if (!inFence && isXmlLeakRow(line)) {
+            Log.w("Nyral", "落库前剔除泄漏行 len=" + line.trim().length)  // 正文不进日志
+            continue
+        }
+        sb.append(line).append('\n')
+    }
+    return sb.toString().trimEnd('\n')
+}
+
+/**
+ * 行是否疑似 XML 泄漏(工具调用以泄漏文本进入 content 通道)。
+ * 2026-11-09: 由「黑名单枚举」改为「白名单制」——deepseek-flash 的泄漏形态每轮都在换
+ * (实测新增 </tool_call> 孤立闭合、<function_call name=..> 带属性壳、<tool_detail>裸工具名),
+ * 枚举式判定注定持续漏判, 故只放行已知正文标签, 其余一律进泄漏缓冲。
+ */
+internal fun LocalEngine.isXmlLeakRow(row: String): Boolean {
+    val r = row.trimStart()
+    if (!r.startsWith("<")) return false
+    // Markdown 自动链接(如 <https://x.com>)不是标签, 直接放行
+    if (Regex("^</?(?:https?|ftp|mailto):").containsMatchIn(r)) return false
+    // 1) 已知调用壳前缀(含 OpenAI/Anthropic 风格变体与孤立闭合标签)
+    val shells = arrayOf(
+        "<tool_call", "<tool_name", "<tool_calls", "<tool_use", "<tool_result",
+        "<function_call", "<function_calls", "<invoke", "<antml",
+        "</tool_call", "</tool_name", "</tool_use", "</function_call", "</invoke",
+        "<tool_detail", "</tool_detail", "<memory_search"
+    )
+    for (p in shells) if (r.startsWith(p)) return true
+    // 2) 取首个标签名(支持属性/自闭合), 不在正文白名单即视为泄漏嫌疑
+    val tag = Regex("^</?([a-z][a-z0-9_]*)(?:\\s+[a-z_]+=\"[^\"]*\")*\\s*/?>").find(r)
+        ?.groupValues?.get(1) ?: return false
+    return tag !in xmlBodyTags
+}
+
+/**
+ * 残余/tail 出口兜底(2026-11-19): [isXmlLeakRow] 只覆盖"标签独占一行且落在行首"的形态。
+ * 实测 deepseek-flash 会把 `</tool_call>` 作为流末残余(整段无换行)留在 lineBuf,
+ * 走 EOF/断链的 tail 分支时既绕过入口拦截、又绕过落库前的 scrubXmlLeak,
+ * 最终在气泡里渲染成孤立标签(使用者可见的"</tool_call>"裸文本 bug)。
+ * 此处按「行内出现工具标签即判泄漏」兜底, 覆盖标签粘在行中/行尾/整段残余的形态。
+ */
+internal fun LocalEngine.isToolTagResidue(s: String): Boolean {
+    if (s.isEmpty() || !s.contains('<')) return false
+    return TOOL_TAG_RESIDUE_RE.containsMatchIn(s)
+}
+
+/** 缓冲中所有开标签均有对应闭合标签(用于判定泄漏块完整); 支持带属性标签 */
+internal fun LocalEngine.xmlTagsClosed(s: String): Boolean {
+    val open = Regex("<([a-z][a-z0-9_]*)(?:\\s+[a-z_]+=\"[^\"]*\")*\\s*/?>").findAll(s)
+        .map { it.groupValues[1] }.filter { it !in setOf("br", "hr", "img") }.toList()
+    if (open.isEmpty()) return false
+    return open.all { tag -> Regex("</$tag>").containsMatchIn(s) }
+}
+
+/** 剥除文本中的 DSML 泄漏块(含未闭合半截): 防止会话历史脏数据回流上下文引发模型模仿(恶性循环) */
+internal fun LocalEngine.stripDsml(s: String): String {
+    if (!s.contains("DSML")) return s
+    var text = s
+    while (true) {
+        val startM = DSML_MARK_RE.find(text) ?: break
+        val start = startM.range.first
+        val end = DSML_CLOSE_RE.find(text.substring(start))?.let { start + it.range.last + 1 } ?: text.length
+        text = text.removeRange(start, end)
+    }
+    return text.trim()
+}

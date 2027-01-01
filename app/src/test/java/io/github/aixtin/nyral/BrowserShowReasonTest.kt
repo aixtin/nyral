@@ -4,6 +4,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.github.aixtin.nyral.browser.browserBannerReason
+import io.github.aixtin.nyral.browser.browserHelp
+import io.github.aixtin.nyral.browser.open
+import io.github.aixtin.nyral.tools.browserShowAllowed
 
 /** show=true 理由门禁(2026-12-27 atin 真机: 调用浏览器直接全屏):
  *  无理由/截图/展示一律不许展开, 登录/验证码/接管/使用者明确要看才行。 */

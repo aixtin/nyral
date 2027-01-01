@@ -7,6 +7,20 @@ import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.app.card
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.app.groupLabel
+import io.github.aixtin.nyral.app.hint
+import io.github.aixtin.nyral.app.input
+import io.github.aixtin.nyral.app.primaryBtn
+import io.github.aixtin.nyral.app.rounded
+import io.github.aixtin.nyral.app.settingsCard
+import io.github.aixtin.nyral.app.settingsPageRoot
+import io.github.aixtin.nyral.app.settingsTitleBar
+import io.github.aixtin.nyral.app.statusBar
+import io.github.aixtin.nyral.app.switch
+import io.github.aixtin.nyral.debug.key
 
 /**
  * 搜索设置页(2026-12-08): Tavily API Key 录入。

@@ -4,6 +4,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.github.aixtin.nyral.files.workDirMimeFor
+import io.github.aixtin.nyral.tools.parseRawPayload
+import io.github.aixtin.nyral.tools.parseTermCmd
+import io.github.aixtin.nyral.tools.splitTermChain
+import io.github.aixtin.nyral.tools.termBuiltinKeys
 
 /**
  * 工具通道三坑(2026-12-26): heredoc 被切碎、转义被吃、content 只剩第一个词。

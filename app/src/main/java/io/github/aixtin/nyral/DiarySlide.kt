@@ -22,6 +22,10 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.ScrollView
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.app.UiMotion
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.app.outline
 
 // 记忆日记: 覆盖式翻页(滑动层/手势/快照/翻页本体, 自 DiaryActivity 纯重排拆出)
 

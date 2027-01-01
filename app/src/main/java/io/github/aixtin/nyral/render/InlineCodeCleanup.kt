@@ -2,7 +2,9 @@ package io.github.aixtin.nyral.render
 
 import android.text.Editable
 import android.text.Spannable
-import io.github.aixtin.nyral.InlineCodeSpan
+import io.github.aixtin.nyral.chat.InlineCodeSpan
+import io.github.aixtin.nyral.memory.update
+import io.github.aixtin.nyral.bubble
 
 /**
  * 行内代码清理(2026-12-23): 自动信息高亮已砍——渲染器不自作主张标

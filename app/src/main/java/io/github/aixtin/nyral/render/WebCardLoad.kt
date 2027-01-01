@@ -9,12 +9,17 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import io.github.aixtin.nyral.DocTextExtractor
-import io.github.aixtin.nyral.WorkDir
-import io.github.aixtin.nyral.decodeText
+import io.github.aixtin.nyral.files.DocTextExtractor
+import io.github.aixtin.nyral.files.WorkDir
+import io.github.aixtin.nyral.files.decodeText
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.security.MessageDigest
+import io.github.aixtin.nyral.browser.close
+import io.github.aixtin.nyral.browser.open
+import io.github.aixtin.nyral.memory.add
+import io.github.aixtin.nyral.memory.count
+import io.github.aixtin.nyral.update.markdown
 
 /** 卡片目标加载与拦截(从 WebCardSnapshot 拆出, 文件不超 400 行):
  *  作品/媒体/文档/音频/压缩包包极简页, PDF 逐页图拦截, works.local 围栏。 */

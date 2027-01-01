@@ -4,6 +4,14 @@
 package io.github.aixtin.nyral
 
 import org.junit.Test
+import io.github.aixtin.nyral.app.input
+import io.github.aixtin.nyral.browser.ScanDeduper
+import io.github.aixtin.nyral.browser.SiteAuthDetector
+import io.github.aixtin.nyral.chat.MdSpannable
+import io.github.aixtin.nyral.chat.MdSpans
+import io.github.aixtin.nyral.chat.MdToSpans
+import io.github.aixtin.nyral.model.SseLine
+import io.github.aixtin.nyral.tools.ToolCallPairer
 
 /**
  * 随机化不变量测试(2026-11-06):

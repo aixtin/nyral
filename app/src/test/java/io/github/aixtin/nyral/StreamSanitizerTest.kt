@@ -5,6 +5,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.github.aixtin.nyral.chat.Delta
+import io.github.aixtin.nyral.chat.StreamSanitizer
+import io.github.aixtin.nyral.memory.add
 
 /**
  * StreamSanitizer 泄漏形态回归(2026-11-19, 批次 A)。

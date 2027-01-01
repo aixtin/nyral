@@ -1,6 +1,10 @@
 package io.github.aixtin.nyral
 
 import android.view.View
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.app.input
+import io.github.aixtin.nyral.debug.DebugServer
+import io.github.aixtin.nyral.gate.SecurityConfig
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
 /** 开启/关闭帧级探针(仅调试口): 开启即清空旧轨迹并开始逐帧采样 */
 internal fun MainActivity.uiTraceSet(on: Boolean) {

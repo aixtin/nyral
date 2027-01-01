@@ -2,6 +2,10 @@ package io.github.aixtin.nyral
 
 import android.content.Context
 import io.github.aixtin.nyral.Diag as Log
+import io.github.aixtin.nyral.app.KeyStoreCrypto
+import io.github.aixtin.nyral.debug.key
+import io.github.aixtin.nyral.model.apiConfigProviders
+import io.github.aixtin.nyral.voice.VoiceConfig
 
 /**
  * 搜索后端配置(2026-12-08): Tavily API Key。

@@ -7,6 +7,10 @@ import android.view.View
 import kotlinx.coroutines.cancel
 import android.widget.LinearLayout
 import androidx.recyclerview.widget.RecyclerView
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.app.input
+import io.github.aixtin.nyral.app.titleBar
+import io.github.aixtin.nyral.debug.now
 
 /** 键盘动画进度日志采样: 每 200px 一桶, 只在桶内前 40px 打一行, 避免逐帧刷屏 */
 private const val IME_LOG_BUCKET_PX = 200

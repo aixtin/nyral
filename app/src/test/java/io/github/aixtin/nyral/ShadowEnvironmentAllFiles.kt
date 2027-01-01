@@ -4,6 +4,7 @@ import android.os.Environment
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadow.api.Shadow
+import io.github.aixtin.nyral.files.WorkDir
 
 /**
  * minSdk 29→31(2026-11-30) 后, WorkDir.hasBroadFileAccess 的 SDK_INT 守卫被清理,

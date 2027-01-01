@@ -12,6 +12,25 @@ import androidx.media3.ui.PlayerView
 import android.widget.LinearLayout
 import android.widget.TextView
 import java.lang.ref.WeakReference
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.app.isThumbPending
+import io.github.aixtin.nyral.app.registerThumbRefresh
+import io.github.aixtin.nyral.app.rounded
+import io.github.aixtin.nyral.chat.BUBBLE_AI
+import io.github.aixtin.nyral.chat.BUBBLE_AI_TEXT
+import io.github.aixtin.nyral.chat.NO_FLOAT_TAG
+import io.github.aixtin.nyral.chat.floatBubbleColor
+import io.github.aixtin.nyral.chat.floatUserBubbleColor
+import io.github.aixtin.nyral.memory.add
+import io.github.aixtin.nyral.settings.AvatarConfig
+import io.github.aixtin.nyral.settings.ModeConfig
+import io.github.aixtin.nyral.settings.PersonalityActivity
+import io.github.aixtin.nyral.settings.UserProfileActivity
+import io.github.aixtin.nyral.works.applyArtifactCardPadding
+import io.github.aixtin.nyral.works.attachArtifactCardBorders
+import io.github.aixtin.nyral.render.InlineCodeCleanup
+import io.github.aixtin.nyral.app.togglePlayAudio
 /** 生成一条消息气泡 View (使用者右深色 / AI 左浅色) */
 internal fun MainActivity.bubble(content: String, isUser: Boolean): View {
     val maxW = chatMaxW()

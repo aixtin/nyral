@@ -4,6 +4,7 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import io.github.aixtin.nyral.Diag as Log
+import io.github.aixtin.nyral.voice.DeepSeekTts
 
 /**
  * 24kHz / 16bit / 单声道裸 PCM 的 AudioTrack 写入与构建。

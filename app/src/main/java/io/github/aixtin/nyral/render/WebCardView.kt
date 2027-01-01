@@ -11,7 +11,12 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import io.github.aixtin.nyral.Ui
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.app.card
+import io.github.aixtin.nyral.app.chip
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.browser.BrowserHighlightView
+import io.github.aixtin.nyral.memory.update
 
 /**
  * 网页卡(2026-12-27 静止占位版): 气泡里只放截图占位图, 不跑活

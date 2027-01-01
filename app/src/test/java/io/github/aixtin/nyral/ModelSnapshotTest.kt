@@ -6,6 +6,12 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.github.aixtin.nyral.debug.key
+import io.github.aixtin.nyral.memory.MemoryApiConfig
+import io.github.aixtin.nyral.model.ApiConfig
+import io.github.aixtin.nyral.model.BackgroundSkip
+import io.github.aixtin.nyral.model.ModelSnapshot
+import io.github.aixtin.nyral.model.authHeaders
 
 /**
  * 配置快照的同源保证。

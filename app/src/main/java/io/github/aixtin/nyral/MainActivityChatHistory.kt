@@ -1,4 +1,11 @@
 package io.github.aixtin.nyral
+import io.github.aixtin.nyral.memory.MemoryDb
+import io.github.aixtin.nyral.memory.add
+import io.github.aixtin.nyral.memory.countSessionMessages
+import io.github.aixtin.nyral.memory.loadIndexPage
+import io.github.aixtin.nyral.memory.loadSummary
+import io.github.aixtin.nyral.model.LocalEngine
+import io.github.aixtin.nyral.model.stripDsml
 
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
 /** 记忆索引页(每次实时读库, 辅助AI后台可能已更新) + 短期最近 KEEP 条; 每条消息携带时间戳(如 user[23:05]: ...)让模型建立时间观念 */

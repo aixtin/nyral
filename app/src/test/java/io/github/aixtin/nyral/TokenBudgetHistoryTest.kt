@@ -3,6 +3,8 @@ package io.github.aixtin.nyral
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.github.aixtin.nyral.memory.MemoryDb
+import io.github.aixtin.nyral.memory.count
 
 /** buildHistory 的 token 预算裁剪: 空/单条超预算/恰好/条数上限/不改原列表 */
 class TokenBudgetHistoryTest {

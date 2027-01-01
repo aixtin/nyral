@@ -14,6 +14,14 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.app.outline
+import io.github.aixtin.nyral.app.press
+import io.github.aixtin.nyral.app.rounded
+import io.github.aixtin.nyral.app.roundedBorder
+import io.github.aixtin.nyral.memory.DiaryLog
+import io.github.aixtin.nyral.memory.fmtDate
 
 // 记忆日记: 内页骨架/页头正文概要渲染/翻页跳转(自 DiaryActivity 纯重排拆出)
 

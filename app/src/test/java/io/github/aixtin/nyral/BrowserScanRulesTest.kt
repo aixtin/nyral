@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.github.aixtin.nyral.browser.BrowserScanRules
 
 /** 坐标换算/样式排除/吸顶与越界判定 纯函数测试(2026-10-05) */
 class BrowserScanRulesTest {

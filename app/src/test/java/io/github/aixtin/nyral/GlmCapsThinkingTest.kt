@@ -7,6 +7,13 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import io.github.aixtin.nyral.browser.open
+import io.github.aixtin.nyral.model.ApiConfig
+import io.github.aixtin.nyral.model.ModelSnapshot
+import io.github.aixtin.nyral.model.apiConfigGuessModelCaps
+import io.github.aixtin.nyral.model.apiConfigPresetCapabilities
+import io.github.aixtin.nyral.model.apiConfigThinkingLevelsOf
+import io.github.aixtin.nyral.model.apiConfigThinkingParamsFor
 
 /**
  * GLM 能力分档与思考映射（智谱官方规格 2026-12）。

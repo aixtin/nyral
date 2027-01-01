@@ -6,6 +6,8 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.github.aixtin.nyral.memory.all
+import io.github.aixtin.nyral.update.markdown
 
 /** 流式朗读文本累积器的纯逻辑测试：子句边界、首块闸门、字数上限、收尾与复位 */
 class TtsStreamTextTest {

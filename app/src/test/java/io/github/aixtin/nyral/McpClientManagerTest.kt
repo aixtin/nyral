@@ -2,6 +2,8 @@ package io.github.aixtin.nyral
 
 import org.junit.Test
 import java.lang.reflect.Method
+import io.github.aixtin.nyral.app.check
+import io.github.aixtin.nyral.tools.McpClientManager
 
 /**
  * McpClientManager 服务名消毒逻辑 JVM 测试。

@@ -15,6 +15,15 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import io.github.aixtin.nyral.app.check
+import io.github.aixtin.nyral.browser.close
+import io.github.aixtin.nyral.browser.open
+import io.github.aixtin.nyral.debug.key
+import io.github.aixtin.nyral.debug.now
+import io.github.aixtin.nyral.debug.touch
+import io.github.aixtin.nyral.model.MS_PER_SEC
+import io.github.aixtin.nyral.voice.DeepSeekTts
+import io.github.aixtin.nyral.voice.VoiceState
 
 /**
  * DeepSeek 官方 WebSocket 流式 TTS 会话（对应设计方案里的「服务器流式推送 PCM」）。

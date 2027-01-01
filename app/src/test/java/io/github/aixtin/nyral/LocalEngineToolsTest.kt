@@ -2,6 +2,19 @@ package io.github.aixtin.nyral
 
 import org.json.JSONArray
 import org.junit.Test
+import io.github.aixtin.nyral.app.check
+import io.github.aixtin.nyral.browser.open
+import io.github.aixtin.nyral.model.LocalEngine.LEGACY_TOOL_ACTION
+import io.github.aixtin.nyral.model.LocalEngine
+import io.github.aixtin.nyral.model.LocalEngine.StreamResult
+import io.github.aixtin.nyral.model.LocalEngine.ToolSpec
+import io.github.aixtin.nyral.model.buildAssistantToolMessage
+import io.github.aixtin.nyral.model.capOut
+import io.github.aixtin.nyral.model.looksLikeToolsUnsupported
+import io.github.aixtin.nyral.model.normalizeArgs
+import io.github.aixtin.nyral.model.normalizeToolName
+import io.github.aixtin.nyral.model.LocalEngine.toolRegistry
+import io.github.aixtin.nyral.web.download
 
 /**
  * LocalEngine 高风险纯逻辑区 JVM 测试(工具注册表/参数归一/输出截断/降级判定)。

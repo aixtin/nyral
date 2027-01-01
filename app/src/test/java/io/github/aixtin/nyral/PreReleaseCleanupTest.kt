@@ -9,6 +9,15 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import androidx.test.core.app.ApplicationProvider
 import android.app.Application
+import io.github.aixtin.nyral.debug.key
+import io.github.aixtin.nyral.files.DownloadWatch
+import io.github.aixtin.nyral.gate.SecurityConfig
+import io.github.aixtin.nyral.model.LocalEngine
+import io.github.aixtin.nyral.model.LocalEngine.toolRegistry
+import io.github.aixtin.nyral.tools.BgProcs
+import io.github.aixtin.nyral.tools.TermuxSetup
+import io.github.aixtin.nyral.tools.TermuxShell
+import io.github.aixtin.nyral.tools.ToolExecutor
 
 /**
  * 发版前清理钉住的几条线: 静默预授权不看门禁档位、剪贴板没成也不能丢步骤、

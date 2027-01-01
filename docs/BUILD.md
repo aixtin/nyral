@@ -187,7 +187,7 @@ baseline 里的旧条目指向已不存在的函数或文件。删掉对应旧�
 
 ```
 app/src/main/java/io/github/aixtin/nyral/   入口、会话、渲染
-app/src/main/java/all/                      功能域（同包，按功能拆文件）
+app/src/main/java/io/github/aixtin/nyral/<功能包>/  功能域子包（见 AGENTS.md 包结构表）
 app/src/test/java/                          单元测试（JVM + Robolectric）
 config/detekt/detekt.yml                    detekt 规则
 config/detekt/detekt-baseline.xml           detekt 存量冻结

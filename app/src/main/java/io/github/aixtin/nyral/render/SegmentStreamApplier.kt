@@ -2,6 +2,7 @@ package io.github.aixtin.nyral.render
 
 import android.view.View
 import android.widget.LinearLayout
+import io.github.aixtin.nyral.memory.add
 
 /**
  * 流式段式增量渲染(青春版 AiSegmentRenderer 同款):

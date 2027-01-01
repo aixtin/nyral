@@ -9,6 +9,25 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextSwitcher
 import android.widget.TextView
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.app.arrow
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.app.rounded
+import io.github.aixtin.nyral.chat.AiBubbleHolder
+import io.github.aixtin.nyral.chat.BUBBLE_AI
+import io.github.aixtin.nyral.chat.BUBBLE_AI_TEXT
+import io.github.aixtin.nyral.chat.StatusEvent
+import io.github.aixtin.nyral.chat.THINK_TEXT
+import io.github.aixtin.nyral.chat.THINK_TITLE_THROTTLE_NS
+import io.github.aixtin.nyral.chat.TypewriterCenter
+import io.github.aixtin.nyral.chat.buildThinkingDrawer
+import io.github.aixtin.nyral.chat.floatBubbleColor
+import io.github.aixtin.nyral.chat.snippet
+import io.github.aixtin.nyral.chat.tailThinking
+import io.github.aixtin.nyral.chat.thinkingSummaryLine
+import io.github.aixtin.nyral.memory.add
+import io.github.aixtin.nyral.memory.count
+import io.github.aixtin.nyral.tools.ToolExecutor
 
 // ===================== 内联呈现(2026-12-01, 青春版同款) =====================
 

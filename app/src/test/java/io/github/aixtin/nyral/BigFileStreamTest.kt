@@ -7,6 +7,10 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.github.aixtin.nyral.debug.key
+import io.github.aixtin.nyral.files.DocTextExtractor
+import io.github.aixtin.nyral.memory.update
+import io.github.aixtin.nyral.update.markdown
 
 /**
  * 超大附件流式解析回归（2026-11-19 闪退修复配套）。

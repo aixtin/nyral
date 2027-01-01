@@ -10,6 +10,23 @@ import android.text.TextPaint
 import android.text.TextUtils
 import android.text.style.ClickableSpan
 import android.view.View
+import io.github.aixtin.nyral.app.audioDurationMs
+import io.github.aixtin.nyral.app.badgeOf
+import io.github.aixtin.nyral.app.decodeAttachmentBitmap
+import io.github.aixtin.nyral.app.decodeVideoThumbnailBg
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.app.fileCardNameMaxWidth
+import io.github.aixtin.nyral.app.fmtDuration
+import io.github.aixtin.nyral.app.isThumbPending
+import io.github.aixtin.nyral.app.peekVideoThumb
+import io.github.aixtin.nyral.app.roundedBitmap
+import io.github.aixtin.nyral.chat.BadgeSpan
+import io.github.aixtin.nyral.chat.BubbleImageSpan
+import io.github.aixtin.nyral.chat.PlayPauseIconSpan
+import io.github.aixtin.nyral.chat.WaveSpan
+import io.github.aixtin.nyral.files.AttachmentStore
+import io.github.aixtin.nyral.files.openAttachmentPreview
+import io.github.aixtin.nyral.settings.ModeConfig
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
 /** 使用者气泡渲染: [图片](att://file) 直接内嵌缩略图(点击打开原图); 其他附件保持蓝色链接, 其余文本原样 */
 internal fun MainActivity.renderUserContent(content: String): CharSequence {

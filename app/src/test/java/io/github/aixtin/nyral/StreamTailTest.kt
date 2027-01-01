@@ -3,6 +3,7 @@ package io.github.aixtin.nyral
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import io.github.aixtin.nyral.chat.missingTail
 
 /**
  * 收口差值补写（missingTail）的边界用例。

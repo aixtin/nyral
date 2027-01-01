@@ -8,6 +8,42 @@ import android.view.MotionEvent
 import android.widget.Toast
 import android.widget.FrameLayout
 import kotlin.math.abs
+import io.github.aixtin.nyral.app.DrawerDragController
+import io.github.aixtin.nyral.app.closeDrawer
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.browser.BROWSER_CLOSED_HINT
+import io.github.aixtin.nyral.browser.BrowserPage
+import io.github.aixtin.nyral.browser.TAKEN_HINT
+import io.github.aixtin.nyral.browser.WebProbeFormat
+import io.github.aixtin.nyral.browser.bitmapFrameMark
+import io.github.aixtin.nyral.browser.bitmapLooksBlank
+import io.github.aixtin.nyral.browser.browserOffscreen
+import io.github.aixtin.nyral.browser.callWebMcpTool
+import io.github.aixtin.nyral.browser.captureVisibleWebView
+import io.github.aixtin.nyral.browser.clearCacheForAi
+import io.github.aixtin.nyral.browser.clickIndex
+import io.github.aixtin.nyral.browser.clickText
+import io.github.aixtin.nyral.browser.close
+import io.github.aixtin.nyral.browser.cookieStringFor
+import io.github.aixtin.nyral.browser.drawWebViewSoftware
+import io.github.aixtin.nyral.browser.elementsSnapshot
+import io.github.aixtin.nyral.browser.ensureLoad
+import io.github.aixtin.nyral.browser.expandFromCapsule
+import io.github.aixtin.nyral.browser.fetchTextSync
+import io.github.aixtin.nyral.browser.open
+import io.github.aixtin.nyral.browser.probeNow
+import io.github.aixtin.nyral.browser.scanSync
+import io.github.aixtin.nyral.browser.scrollBySync
+import io.github.aixtin.nyral.browser.showTakeoverBanner
+import io.github.aixtin.nyral.browser.toggleTakeover
+import io.github.aixtin.nyral.browser.typeIndex
+import io.github.aixtin.nyral.browser.uploadIndex
+import io.github.aixtin.nyral.browser.waitLoaded
+import io.github.aixtin.nyral.gate.SecurityConfig
+import io.github.aixtin.nyral.gate.SecurityUi
+import io.github.aixtin.nyral.memory.add
+import io.github.aixtin.nyral.model.LocalEngine
+import io.github.aixtin.nyral.tools.WebTools
 internal fun MainActivity.setupBrowserControllers() {
     // 抽屉跟手拖拽: root 拦截水平边缘/遮罩手势, 1:1 跟随 + 抬手吸附(替代旧 fling 固定动画)
     drawerDrag = DrawerDragController(this)

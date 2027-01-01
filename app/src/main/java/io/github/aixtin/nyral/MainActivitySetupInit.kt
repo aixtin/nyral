@@ -2,6 +2,35 @@ package io.github.aixtin.nyral
 
 import android.graphics.Color
 import android.view.View
+import io.github.aixtin.nyral.app.ExoGate
+import io.github.aixtin.nyral.app.SlowBall
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.app.input
+import io.github.aixtin.nyral.chat.TypewriterCenter
+import io.github.aixtin.nyral.chat.applyBubbleTheme
+import io.github.aixtin.nyral.chat.showGateWaiting
+import io.github.aixtin.nyral.debug.DebugServer
+import io.github.aixtin.nyral.debug.DebugService
+import io.github.aixtin.nyral.debug.LogStore
+import io.github.aixtin.nyral.files.UploadConfig
+import io.github.aixtin.nyral.files.WorkDir
+import io.github.aixtin.nyral.gate.SecurityUi
+import io.github.aixtin.nyral.memory.MemoryApiConfig
+import io.github.aixtin.nyral.memory.MemoryDb
+import io.github.aixtin.nyral.memory.MemoryKeeper
+import io.github.aixtin.nyral.memory.MemoryTools
+import io.github.aixtin.nyral.memory.listSessions
+import io.github.aixtin.nyral.memory.loadSessionMessages
+import io.github.aixtin.nyral.memory.loadSummary
+import io.github.aixtin.nyral.model.ApiConfig
+import io.github.aixtin.nyral.settings.AvatarConfig
+import io.github.aixtin.nyral.settings.GuideActivity
+import io.github.aixtin.nyral.settings.ModeConfig
+import io.github.aixtin.nyral.settings.PersonaConfig
+import io.github.aixtin.nyral.settings.ThemeManager
+import io.github.aixtin.nyral.settings.TitleConfig
+import io.github.aixtin.nyral.update.UpdateChecker
+import io.github.aixtin.nyral.app.openSession
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
 internal fun MainActivity.initThemeAndWindow() {
     // 应用当前主题（默认=现有视觉零变化）：全局语义色 + 气泡色

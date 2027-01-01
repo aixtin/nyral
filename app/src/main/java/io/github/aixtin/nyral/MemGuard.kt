@@ -1,4 +1,5 @@
 package io.github.aixtin.nyral
+import io.github.aixtin.nyral.app.killAllBubblePlayers
 
 /**
  * 内存压力统一收口(2026-11-22, 一加 PJX110 / 2.13.0 Java 堆 OOM 崩溃修复)。

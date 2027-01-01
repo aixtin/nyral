@@ -4,6 +4,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.github.aixtin.nyral.memory.MemoryDb
+import io.github.aixtin.nyral.memory.all
+import io.github.aixtin.nyral.memory.count
+import io.github.aixtin.nyral.memory.formatSessionFallback
+import io.github.aixtin.nyral.memory.searchChatMessages
 
 /** memory_search 会话内灰区召回(纯格式化)的单测: 只留当前会话、只留窗口外、去重、上限、截断、边界 */
 class SessionFallbackTest {

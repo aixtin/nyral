@@ -60,7 +60,7 @@
 
     <!-- 预测性返回: targetSdk 35+ / Android 17 起系统改走 OnBackInvokedCallback, onBackPressed 不再被调用; 显式开启, 与 MainActivity/TimerTaskEditActivity 的回调配套 -->
     <application
-        android:extractNativeLibs="true" android:name=".NyralApp"
+        android:extractNativeLibs="true" android:name=".app.NyralApp"
         android:enableOnBackInvokedCallback="true"
         android:label="${appLabel}"
         android:icon="@mipmap/ic_launcher"
@@ -80,7 +80,7 @@
 
         <!-- 首启引导页作为 launcher：全新安装先看引导，点"开始授权"后进主界面 -->
         <activity
-            android:name=".GuideActivity"
+            android:name=".settings.GuideActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustNothing"
             android:theme="@style/Theme.Nyral.Splash">
@@ -100,55 +100,55 @@
         </activity>
 
         <receiver
-            android:name=".TaskDismissReceiver"
+            android:name=".tasks.TaskDismissReceiver"
             android:exported="false" />
 
         <!-- 安全确认通知通道接收器(2026-10-04): 处理后台通知的允许/拒绝 Action -->
         <receiver
-            android:name=".SecurityConfirmReceiver"
+            android:name=".gate.SecurityConfirmReceiver"
             android:exported="false" />
 
         <!-- 安全审计历史页(2026-10-04): 顶栏入口, 展示 filesDir/nyral_security_audit.log -->
         <activity
-            android:name=".AuditActivity"
+            android:name=".gate.AuditActivity"
             android:exported="false"
             android:theme="@style/Theme.Nyral.NoActionBar">
         </activity>
 
         <!-- 安全中心(2026-10-04): 三档门禁切换 + 审计历史入口 -->
         <activity
-            android:name=".SecurityCenterActivity"
+            android:name=".gate.SecurityCenterActivity"
             android:exported="false"
             android:theme="@style/Theme.Nyral.NoActionBar">
         </activity>
 
         <!-- 文档占位页(2026-10-11): 抽屉"文档"入口占位 -->
         <activity
-            android:name=".DocPlaceholderActivity"
+            android:name=".settings.DocPlaceholderActivity"
             android:exported="false"
             android:theme="@style/Theme.Nyral.NoActionBar">
         </activity>
 
         <!-- 产物查看页(2026-11-02 产物通道): AI 登记产物的全屏查看/保存/分享 -->
         <activity
-            android:name=".ArtifactViewerActivity"
+            android:name=".works.ArtifactViewerActivity"
             android:exported="false"
             android:launchMode="singleTop"
             android:theme="@style/Theme.Nyral.NoActionBar">
         </activity>
 
         <receiver
-            android:name=".TaskControlReceiver"
+            android:name=".tasks.TaskControlReceiver"
             android:exported="false" />
 
         <!-- 任务唤醒接收器(2026-10-11): AlarmManager 到点触发, 拉起 TaskService 静默执行 -->
         <receiver
-            android:name=".TimerWakeReceiver"
+            android:name=".tasks.TimerWakeReceiver"
             android:exported="false" />
 
         <!-- 后台进程巡逻(2026-12-21): 有登记/嫌疑时每十分钟醒一次对账, 没账就撤闹钟 -->
         <receiver
-            android:name=".BgPatrolReceiver"
+            android:name=".tools.BgPatrolReceiver"
             android:exported="false" />
 
         <!-- 任务重排广播入口(2026-10-11 建, 2026-11-10 扩至多触发源):
@@ -156,7 +156,7 @@
              TIME_SET/TIMEZONE_CHANGED 对齐 MacroDroid crashguard.SchedulerReceiver —— 改时间/换时区后
              一次性 setAlarmClock 会与实际时刻脱节, 必须重排。是否真的重排由 TimerRecovery 判据决定。 -->
         <receiver
-            android:name=".TimerBootReceiver"
+            android:name=".tasks.TimerBootReceiver"
             android:exported="true">
             <intent-filter android:priority="2147483647">
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -179,27 +179,27 @@
 
         <!-- 任务列表页(2026-10-11): 抽屉"定时任务"入口 -->
         <activity
-            android:name=".TimerTaskActivity"
+            android:name=".tasks.TimerTaskActivity"
             android:exported="false"
             android:theme="@style/Theme.Nyral.NoActionBar">
         </activity>
 
         <!-- 岗位详情页(2026-11-14): 状态 / 目标全文 / 能力授权 / 最近台账 -->
         <activity
-            android:name=".TimerTaskDetailActivity"
+            android:name=".tasks.TimerTaskDetailActivity"
             android:exported="false"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <!-- 岗位编辑页(2026-11-14): 新建与编辑共用; 目标多行输入需要键盘压缩窗口 -->
         <activity
-            android:name=".TimerTaskEditActivity"
+            android:name=".tasks.TimerTaskEditActivity"
             android:exported="false"
             android:theme="@style/Theme.Nyral.NoActionBar"
             android:windowSoftInputMode="adjustResize" />
 
         <!-- 任务保活前台服务(2026-10-11): 有启用任务时常驻通知钉住进程, 防速冻/防被杀 -->
         <service
-            android:name=".TimerKeepAliveService"
+            android:name=".tasks.TimerKeepAliveService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <!-- Android 15+ dataSync 型 FGS 有 6h 运行上限, 到期抛 ForegroundServiceDidNotStopInTimeException;
@@ -212,7 +212,7 @@
         <!-- 任务重排兜底 Job(2026-11-10): persisted 周期 15min, 由 system_server 在重启后自动恢复,
              不依赖 BOOT_COMPLETED 广播投递(厂商 BootPressureHolder 拦广播但拦不住 job 恢复) -->
         <service
-            android:name=".TimerBootJobService"
+            android:name=".tasks.TimerBootJobService"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
@@ -220,7 +220,7 @@
              2026-11-20: dataSync 在 Android 15+ 有 6h 运行配额, 到期抛 DidNotStopInTime 杀进程;
              改 specialUse(无时长配额), API<34 代码侧仍按 dataSync 前台化, 故两个值都声明 -->
         <service
-            android:name=".TaskService"
+            android:name=".tasks.TaskService"
             android:exported="false"
             android:foregroundServiceType="specialUse|dataSync">
             <property
@@ -230,13 +230,13 @@
 
         <!-- DebugServer 保活前台服务: 退后台防进程冻结, 仅 debug 构建启用 -->
         <service
-            android:name=".DebugService"
+            android:name=".debug.DebugService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
         <!-- 无障碍控制服务: AI 控制第三方 App 的原型通道, 需使用者在系统设置开启无障碍 -->
         <service
-            android:name=".UiControlService"
+            android:name=".tools.UiControlService"
             android:exported="false"
             android:label="@string/accessibility_service_label"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
@@ -250,7 +250,7 @@
 
         <!-- 设置系页面统一 NoActionBar：自绘白色标题栏（Ui.titleBar），与主页视觉一致 -->
         <activity
-            android:name=".SshConfigActivity"
+            android:name=".tools.SshConfigActivity"
             android:exported="false"
             android:label="@string/ssh_title"
             android:theme="@style/Theme.Nyral.NoActionBar" />
@@ -261,55 +261,55 @@
             android:label="@string/search_cfg_title"
             android:theme="@style/Theme.Nyral.NoActionBar" />
         <activity
-            android:name=".GenConfigActivity"
+            android:name=".model.GenConfigActivity"
             android:exported="false"
             android:label="@string/gen_settings_title"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
-            android:name=".GenConfigEditActivity"
+            android:name=".model.GenConfigEditActivity"
             android:exported="false"
             android:label="@string/mfr_title"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
-            android:name=".SettingsActivity"
+            android:name=".settings.SettingsActivity"
             android:exported="false"
             android:label="@string/settings_title"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <!-- 头像 1:1 自由裁剪页 -->
         <activity
-            android:name=".AvatarCropActivity"
+            android:name=".settings.AvatarCropActivity"
             android:exported="false"
             android:label="@string/crop_title"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
-            android:name=".ModelConfigActivity"
+            android:name=".model.ModelConfigActivity"
             android:exported="false"
             android:label="@string/mcfg_01"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
-            android:name=".ModelEditActivity"
+            android:name=".model.ModelEditActivity"
             android:exported="false"
             android:label="@string/title_model_add"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
-            android:name=".MemModelConfigActivity"
+            android:name=".memory.MemModelConfigActivity"
             android:exported="false"
             android:label="@string/mmcfg_01"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
-            android:name=".FileListActivity"
+            android:name=".files.FileListActivity"
             android:exported="false"
             android:label="@string/settings_files"
             android:theme="@style/Theme.Nyral.NoActionBar" />
         <activity
-            android:name=".FileAuditActivity"
+            android:name=".files.FileAuditActivity"
             android:exported="false"
             android:label="@string/fa_title"
             android:theme="@style/Theme.Nyral.NoActionBar" />
@@ -321,43 +321,43 @@
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
-            android:name=".LogActivity"
+            android:name=".debug.LogActivity"
             android:exported="false"
             android:label="@string/log_01"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
-            android:name=".WorksShelfActivity"
+            android:name=".works.WorksShelfActivity"
             android:exported="false"
             android:label="她的作品架"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
-            android:name=".TerminalActivity"
+            android:name=".tools.TerminalActivity"
             android:exported="false"
             android:label="终端"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
-            android:name=".AboutActivity"
+            android:name=".settings.AboutActivity"
             android:exported="false"
             android:label="@string/about_01"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <!-- 检查更新页：版本详情 + 更新日志 + 下载渠道 -->
         <activity
-            android:name=".UpdateActivity"
+            android:name=".update.UpdateActivity"
             android:exported="false"
             android:label="@string/upd_title"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <!-- 权限管理: 查看/补开全部依赖权限 -->
         <activity
-            android:name=".TimerHealthActivity"
+            android:name=".tasks.TimerHealthActivity"
             android:exported="false"
             android:theme="@style/Theme.Nyral.NoActionBar" />
         <activity
-            android:name=".PermissionsActivity"
+            android:name=".gate.PermissionsActivity"
             android:exported="false"
             android:label="@string/perm_01"
             android:theme="@style/Theme.Nyral.NoActionBar" />
@@ -365,35 +365,35 @@
 
 
         <activity
-            android:name=".ChatBackgroundActivity"
+            android:name=".chat.ChatBackgroundActivity"
             android:exported="false"
             android:label="@string/appr_17"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <!-- 附件持久化访问: 通过 content:// 让系统查看器打开 app 私有目录里的附件文件 -->
         <provider
-            android:name=".LocalFileProvider"
+            android:name=".files.LocalFileProvider"
             android:authorities="${applicationId}.files"
             android:exported="false"
             android:grantUriPermissions="true" />
         <activity
-            android:name=".PersonalityActivity"
+            android:name=".settings.PersonalityActivity"
             android:exported="false"
             android:label="@string/persona_title"
             android:theme="@style/Theme.Nyral.NoActionBar" />
         <activity
-            android:name=".UserProfileActivity"
+            android:name=".settings.UserProfileActivity"
             android:exported="false"
             android:label="@string/persona_group_user"
             android:theme="@style/Theme.Nyral.NoActionBar" />
         <activity
-            android:name=".AppearanceActivity"
+            android:name=".settings.AppearanceActivity"
             android:exported="false"
             android:label="@string/appr_01"
             android:theme="@style/Theme.Nyral.NoActionBar" />
 
         <activity
-            android:name=".McpConfigActivity"
+            android:name=".tools.McpConfigActivity"
             android:exported="false"
             android:label="@string/mcp_01"
             android:theme="@style/Theme.Nyral.NoActionBar" />

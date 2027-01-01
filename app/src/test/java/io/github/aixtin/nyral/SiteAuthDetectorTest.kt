@@ -3,6 +3,7 @@ package io.github.aixtin.nyral
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.github.aixtin.nyral.browser.SiteAuthDetector
 
 /**
  * SiteAuthDetector 登录态判定单测(2026-09-13, 纯 JVM 运行)。

@@ -16,10 +16,15 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import io.github.aixtin.nyral.Ui
+import io.github.aixtin.nyral.app.Ui
 import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.browser.open
+import io.github.aixtin.nyral.debug.key
+import io.github.aixtin.nyral.memory.add
+import io.github.aixtin.nyral.memory.update
 
 /**
  * 公式渲染(2026-12-27): $$...$$ 独立段 + $...$ 行内(InlineMath)共用一条路:

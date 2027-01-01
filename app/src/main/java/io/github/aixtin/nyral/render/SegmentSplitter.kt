@@ -3,6 +3,7 @@ package io.github.aixtin.nyral.render
 import org.commonmark.ext.gfm.tables.TableBlock
 import org.commonmark.node.Node
 import org.commonmark.parser.Parser
+import io.github.aixtin.nyral.memory.add
 
 /**
  * 用 commonmark 的 sourceSpans 把原文切成 文本段 / 表格段,

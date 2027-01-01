@@ -3,6 +3,10 @@ package io.github.aixtin.nyral
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.github.aixtin.nyral.tools.cleanTerm
+import io.github.aixtin.nyral.tools.clip
+import io.github.aixtin.nyral.tools.grepLines
+import io.github.aixtin.nyral.tools.sliceLines
 
 /** 终端输出净化/切片/过滤/截断的纯函数单测(2026-12-04 输出层提炼) */
 class ExecOutputFmtTest {

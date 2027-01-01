@@ -13,6 +13,7 @@ import android.os.Build
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
 import android.widget.Toast
 import java.io.File
+import io.github.aixtin.nyral.files.LocalFileProvider
 
 /** 帧驱动打字机回调接口与全局打字机中心已抽离至 Typewriter.kt */
 

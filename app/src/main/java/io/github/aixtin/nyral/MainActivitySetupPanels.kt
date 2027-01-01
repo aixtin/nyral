@@ -8,6 +8,20 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.app.buildDrawer
+import io.github.aixtin.nyral.app.buildTokenPanel
+import io.github.aixtin.nyral.app.closeDrawer
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.app.drawerRadiusPx
+import io.github.aixtin.nyral.app.hideTokenPanel
+import io.github.aixtin.nyral.app.outline
+import io.github.aixtin.nyral.app.refreshGateButtons
+import io.github.aixtin.nyral.browser.BrowserPage
+import io.github.aixtin.nyral.browser.mountBrowserCapsule
+import io.github.aixtin.nyral.browser.open
+import io.github.aixtin.nyral.gate.SecurityConfig
+import io.github.aixtin.nyral.gate.SecurityUi
 
 private const val DRAWER_MASK_ELEVATION_DP = 12
 

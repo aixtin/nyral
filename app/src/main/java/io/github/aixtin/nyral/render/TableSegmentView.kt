@@ -8,10 +8,12 @@ import android.view.ViewGroup
 import android.widget.HorizontalScrollView
 import android.widget.TableLayout
 import android.widget.TextView
-import io.github.aixtin.nyral.BUBBLE_AI_TEXT
-import io.github.aixtin.nyral.Ui
+import io.github.aixtin.nyral.chat.BUBBLE_AI_TEXT
+import io.github.aixtin.nyral.app.Ui
 import io.noties.markwon.Markwon
 import org.commonmark.ext.gfm.tables.TableBlock
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.chat.alignBodyFirstRow
 
 /**
  * 表格段容器：HorizontalScrollView + 原生 TableLayout。

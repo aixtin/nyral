@@ -7,6 +7,13 @@ import android.view.ViewGroup
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
 import android.widget.LinearLayout
 import android.widget.TextView
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.app.rounded
+import io.github.aixtin.nyral.chat.ChatAdapter
+import io.github.aixtin.nyral.chat.ChatRow
+import io.github.aixtin.nyral.settings.ModeConfig
+import io.github.aixtin.nyral.settings.UserConfig
 
 /** 帧驱动打字机回调接口与全局打字机中心已抽离至 Typewriter.kt */
 

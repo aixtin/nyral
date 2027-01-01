@@ -1,6 +1,10 @@
 package io.github.aixtin.nyral
 
 import org.junit.Test
+import io.github.aixtin.nyral.app.check
+import io.github.aixtin.nyral.chat.MdSpanType
+import io.github.aixtin.nyral.chat.MdSpans
+import io.github.aixtin.nyral.chat.MdToSpans
 
 /** D路线第2步验收: MdSpans 中间层, displayText + spans 区间正确 */
 class MdSpansTest {

@@ -13,6 +13,16 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.github.aixtin.nyral.app.check
+import io.github.aixtin.nyral.app.input
+import io.github.aixtin.nyral.files.DocParseException
+import io.github.aixtin.nyral.files.DocTextExtractor
+import io.github.aixtin.nyral.files.MAX_EXPANDED_BYTES
+import io.github.aixtin.nyral.files.extractPptx
+import io.github.aixtin.nyral.files.gunzip
+import io.github.aixtin.nyral.files.readBounded
+import io.github.aixtin.nyral.files.readZipEntry
+import io.github.aixtin.nyral.memory.update
 
 class DocTextExtractBoundsTest {
 

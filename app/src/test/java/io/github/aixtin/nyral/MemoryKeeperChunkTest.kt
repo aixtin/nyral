@@ -2,6 +2,8 @@ package io.github.aixtin.nyral
 
 import org.junit.Test
 import java.lang.reflect.Method
+import io.github.aixtin.nyral.app.check
+import io.github.aixtin.nyral.memory.MemoryKeeper
 
 /**
  * MemoryKeeper 归档分块逻辑 JVM 测试。

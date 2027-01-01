@@ -10,6 +10,7 @@ import org.junit.Test
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import io.github.aixtin.nyral.files.writeAttachmentAtomically
 
 /** 附件实体 + meta 的同目录暂存、失败清理与同名覆盖回滚 */
 class AttachmentAtomicWriteTest {

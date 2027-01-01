@@ -12,6 +12,9 @@ import androidx.test.core.app.ApplicationProvider
 import android.app.Application
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import io.github.aixtin.nyral.memory.count
+import io.github.aixtin.nyral.tools.ScriptEngine
+import io.github.aixtin.nyral.tools.ScriptRefs
 
 /**
  * 脚本文件洞(2026-12-21): 模型把被拦命令写进 py.sh 再 sh py.sh 就绕过去了,

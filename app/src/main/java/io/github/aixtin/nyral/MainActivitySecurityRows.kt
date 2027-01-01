@@ -9,6 +9,13 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ImageView
 import android.widget.TextView
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.app.press
+import io.github.aixtin.nyral.app.rounded
+import io.github.aixtin.nyral.chat.ChatRow
+import io.github.aixtin.nyral.gate.SecurityUi
+import io.github.aixtin.nyral.settings.ModeConfig
 /** 温和错误卡(2026-10-29): 流式出错不再红字直弹——软红圆角卡(图标+简述+详情)+重试按钮;
  *  重试复用最后一条使用者消息重发 AI 轮次(不重复落库/不重复渲染使用者气泡) */
 internal fun MainActivity.buildErrorRow(row: ChatRow.Error): View {

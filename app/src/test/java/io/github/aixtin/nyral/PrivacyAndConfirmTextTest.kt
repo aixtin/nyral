@@ -12,6 +12,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.Locale
+import io.github.aixtin.nyral.debug.ObsEvent
+import io.github.aixtin.nyral.settings.Agreements
+import io.github.aixtin.nyral.tasks.TimerReconciler
+import io.github.aixtin.nyral.tools.BgProcs
+import io.github.aixtin.nyral.tools.ScriptRefs
+import io.github.aixtin.nyral.tools.TermuxShell
 
 /**
  * 发版前清理第二段钉住的两条线: 对账事件发不出具体日期时刻, 安全决策那一屏

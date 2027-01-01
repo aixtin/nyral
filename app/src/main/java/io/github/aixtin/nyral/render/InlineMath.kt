@@ -9,6 +9,8 @@ import android.text.Spanned
 import android.text.style.ImageSpan
 import android.text.style.ReplacementSpan
 import android.widget.TextView
+import io.github.aixtin.nyral.memory.all
+import io.github.aixtin.nyral.memory.update
 
 /**
  * 行内公式垂直居中(2026-12-27 atin 真机挑): 此前 ImageSpan ALIGN_BOTTOM

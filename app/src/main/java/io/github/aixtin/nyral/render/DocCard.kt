@@ -1,4 +1,7 @@
 package io.github.aixtin.nyral.render
+import io.github.aixtin.nyral.files.DocTextExtractor
+import io.github.aixtin.nyral.memory.all
+import io.github.aixtin.nyral.update.markdown
 
 /**
  * 文档/音频暗号卡(2026-12-27 atin: 文档不能正常, PDF/TXT/MD/音频/

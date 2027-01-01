@@ -10,6 +10,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import io.github.aixtin.nyral.app.hint
+import io.github.aixtin.nyral.memory.InterruptMemo
+import io.github.aixtin.nyral.tools.connect
 
 /** 跨轮中断记忆: 写入/一次性取用/过期丢弃/后写覆盖前写 */
 @RunWith(RobolectricTestRunner::class)

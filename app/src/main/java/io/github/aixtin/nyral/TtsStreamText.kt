@@ -1,4 +1,7 @@
 package io.github.aixtin.nyral
+import io.github.aixtin.nyral.voice.OralSpeak
+import io.github.aixtin.nyral.voice.TtsTextNormalizer
+import io.github.aixtin.nyral.voice.VoiceSpeaker
 
 /**
  * 朗读长度选「全文」时的兜底上限（按清理后的字数计）。

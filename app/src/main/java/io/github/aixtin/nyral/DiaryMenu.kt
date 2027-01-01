@@ -12,6 +12,28 @@ import android.widget.ScrollView
 import android.widget.TextView
 import org.json.JSONArray
 import org.json.JSONObject
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.app.blurBehind
+import io.github.aixtin.nyral.app.dangerBtn
+import io.github.aixtin.nyral.app.dialog
+import io.github.aixtin.nyral.app.dialogCancelBtn
+import io.github.aixtin.nyral.app.dialogText
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.app.hint
+import io.github.aixtin.nyral.app.press
+import io.github.aixtin.nyral.app.primaryBtn
+import io.github.aixtin.nyral.app.rounded
+import io.github.aixtin.nyral.debug.LogStore
+import io.github.aixtin.nyral.memory.BackgroundBackfill
+import io.github.aixtin.nyral.memory.DiaryWriter
+import io.github.aixtin.nyral.memory.MemoryDb
+import io.github.aixtin.nyral.memory.add
+import io.github.aixtin.nyral.memory.clearAll
+import io.github.aixtin.nyral.memory.clearDiaryTables
+import io.github.aixtin.nyral.memory.deleteDiaryPage
+import io.github.aixtin.nyral.memory.diaryPages
+import io.github.aixtin.nyral.memory.fmtDate
+import io.github.aixtin.nyral.memory.saveDiaryPageFinal
 
 // 记忆日记: 数据加载/脚注/底部导航/目录/⋯菜单与编辑确认(自 DiaryActivity 纯重排拆出)
 

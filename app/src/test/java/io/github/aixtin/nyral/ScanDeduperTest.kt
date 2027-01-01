@@ -1,7 +1,9 @@
 package io.github.aixtin.nyral
 
-import io.github.aixtin.nyral.ScanDeduper.Cand
+import io.github.aixtin.nyral.browser.ScanDeduper.Cand
 import org.junit.Test
+import io.github.aixtin.nyral.app.check
+import io.github.aixtin.nyral.browser.ScanDeduper
 
 /**
  * scan 去重/容器剔除 JVM 单测(2026-10-05):

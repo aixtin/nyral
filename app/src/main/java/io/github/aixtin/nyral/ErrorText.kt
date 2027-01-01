@@ -1,6 +1,8 @@
 package io.github.aixtin.nyral
 
 import android.content.Context
+import io.github.aixtin.nyral.debug.key
+import io.github.aixtin.nyral.tools.connect
 
 /**
  * 错误文案两层化(2026-11-08)。

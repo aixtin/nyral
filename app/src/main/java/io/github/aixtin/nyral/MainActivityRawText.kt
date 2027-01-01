@@ -12,6 +12,11 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import io.github.aixtin.nyral.Diag as Log
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.app.blurBehind
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.browser.open
+import io.github.aixtin.nyral.debug.touch
 /** 长按进入"原文本模式": 弹窗展示该条消息的原始文本, 在该模式下自由选择/复制全文或片段;
  *  AI 输出(打字机活跃)期间长按不弹窗(09-25): 打字中长按多为"想按住暂停/滑动阅读",
  *  复制窗抢占触摸会打断滚动让位; 静态(输出完成)后再放行长按复制 */

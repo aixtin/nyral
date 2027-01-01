@@ -9,6 +9,9 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.style.ClickableSpan
 import android.view.View
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.chat.BadgeSpan
 
 private const val LONG_TEXT_SIZE_SP = 15f
 // 与聊天正文共用同一套行距取值(2026-12-13), 避免全文页和气泡里同一段文字疏密不同

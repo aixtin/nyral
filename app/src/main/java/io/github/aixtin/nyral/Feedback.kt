@@ -14,6 +14,14 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.TimeUnit
 import java.util.Locale
 import java.util.UUID
+import io.github.aixtin.nyral.app.NyralApp
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.app.dialog
+import io.github.aixtin.nyral.app.dialogText
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.app.ghostBtn
+import io.github.aixtin.nyral.app.input
+import io.github.aixtin.nyral.app.primaryBtn
 
 /**
  * 意见反馈(2026-11-09 由 AliveCheck 拆分)。

@@ -8,6 +8,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.github.aixtin.nyral.debug.now
+import io.github.aixtin.nyral.tasks.TimerScheduler
 
 /** 一次性提醒(2026-12-21)的纯逻辑: 入参归一化、槽位归属、早投递栅栏。 */
 class TimerSchedulerOnceTest {

@@ -18,6 +18,16 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.app.press
+import io.github.aixtin.nyral.app.rounded
+import io.github.aixtin.nyral.app.statusBar
+import io.github.aixtin.nyral.memory.BackgroundBackfill
+import io.github.aixtin.nyral.memory.add
+import io.github.aixtin.nyral.memory.fmtDate
+import io.github.aixtin.nyral.settings.AvatarConfig
+import io.github.aixtin.nyral.settings.PersonaConfig
 
 /**
  * 记忆日记页 — 原生阅读视图(第一批)。

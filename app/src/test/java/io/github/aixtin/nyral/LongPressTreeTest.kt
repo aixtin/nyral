@@ -23,6 +23,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.util.concurrent.TimeUnit
+import io.github.aixtin.nyral.debug.touch
+import io.github.aixtin.nyral.memory.add
 
 /**
  * 长按复制时好时坏(2026-12-20 真机复现): 流式树只挂了外层容器, 文字段/表格吃掉

@@ -22,6 +22,30 @@ import android.widget.LinearLayout
 import androidx.recyclerview.widget.RecyclerView
 import android.widget.ImageView
 import android.widget.TextView
+import io.github.aixtin.nyral.app.NyralLayoutManager
+import io.github.aixtin.nyral.app.NyralRecyclerView
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.app.dismissGatePopup
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.app.drawerRadiusPx
+import io.github.aixtin.nyral.app.input
+import io.github.aixtin.nyral.app.openDrawer
+import io.github.aixtin.nyral.app.outline
+import io.github.aixtin.nyral.app.press
+import io.github.aixtin.nyral.app.sBubblePlayers
+import io.github.aixtin.nyral.app.titleBar
+import io.github.aixtin.nyral.app.toggleTokenPanel
+import io.github.aixtin.nyral.chat.ChatAdapter
+import io.github.aixtin.nyral.chat.catchUpTypewriter
+import io.github.aixtin.nyral.debug.touch
+import io.github.aixtin.nyral.files.isTouchInsideAttachPreview
+import io.github.aixtin.nyral.memory.count
+import io.github.aixtin.nyral.settings.PersonaConfig
+import io.github.aixtin.nyral.settings.PersonalityActivity
+import io.github.aixtin.nyral.voice.VoiceConfig
+import io.github.aixtin.nyral.voice.VoiceSpeaker
+import io.github.aixtin.nyral.voice.VoiceState
+import io.github.aixtin.nyral.app.sScrolling
 internal fun MainActivity.setupRootLayout() {
     root = object : FrameLayout(this) {
         override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {

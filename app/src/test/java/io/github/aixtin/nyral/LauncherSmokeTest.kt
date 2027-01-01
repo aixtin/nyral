@@ -12,6 +12,9 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import io.github.aixtin.nyral.app.NyralApp
+import io.github.aixtin.nyral.memory.MemoryEmbedder
+import io.github.aixtin.nyral.settings.GuideActivity
 
 /**
  * 冷启动冒烟（2026-11-16，第二版）。

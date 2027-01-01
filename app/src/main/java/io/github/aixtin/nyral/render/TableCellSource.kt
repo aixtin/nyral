@@ -2,6 +2,7 @@ package io.github.aixtin.nyral.render
 
 import org.commonmark.ext.gfm.tables.TableCell
 import org.commonmark.renderer.text.TextContentRenderer
+import io.github.aixtin.nyral.update.markdown
 
 /** 从表格 cell 提取原始 markdown 文本。 */
 internal object TableCellSource {

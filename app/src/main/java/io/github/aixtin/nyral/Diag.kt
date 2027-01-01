@@ -21,6 +21,14 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.atomic.AtomicBoolean
+import io.github.aixtin.nyral.browser.close
+import io.github.aixtin.nyral.browser.open
+import io.github.aixtin.nyral.chat.saveState
+import io.github.aixtin.nyral.debug.now
+import io.github.aixtin.nyral.debug.versionCode
+import io.github.aixtin.nyral.debug.versionName
+import io.github.aixtin.nyral.memory.add
+import io.github.aixtin.nyral.model.MS_PER_SEC
 
 /**
  * 全局诊断日志(2026-12-12)。

@@ -5,6 +5,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
+import io.github.aixtin.nyral.chat.Delta
+import io.github.aixtin.nyral.chat.StreamSanitizer
+import io.github.aixtin.nyral.memory.add
 
 /**
  * StreamSanitizer 随机分片 fuzz(2026-11-19, 批次 A)。

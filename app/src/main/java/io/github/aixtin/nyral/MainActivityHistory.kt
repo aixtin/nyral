@@ -1,4 +1,9 @@
 package io.github.aixtin.nyral
+import io.github.aixtin.nyral.chat.ChatRow
+import io.github.aixtin.nyral.debug.now
+import io.github.aixtin.nyral.memory.add
+import io.github.aixtin.nyral.app.sBatchLoad
+import io.github.aixtin.nyral.app.sScrolling
 
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
 /** 按当前 messages 重建 chatRows 并整体提交给 RecyclerView(会话打开/头像刷新/窗口外回退共用) */

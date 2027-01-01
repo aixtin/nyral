@@ -14,6 +14,22 @@ import org.robolectric.annotation.Config
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import io.github.aixtin.nyral.browser.close
+import io.github.aixtin.nyral.debug.key
+import io.github.aixtin.nyral.memory.BackfillRound
+import io.github.aixtin.nyral.memory.BackgroundBackfill
+import io.github.aixtin.nyral.memory.FingerprintGate
+import io.github.aixtin.nyral.memory.ItemOutcome
+import io.github.aixtin.nyral.memory.MemoryDb
+import io.github.aixtin.nyral.memory.MemoryKeeper
+import io.github.aixtin.nyral.memory.add
+import io.github.aixtin.nyral.memory.backfillTitlesLocal
+import io.github.aixtin.nyral.memory.count
+import io.github.aixtin.nyral.memory.pendingIndexRows
+import io.github.aixtin.nyral.memory.staleDiaryDates
+import io.github.aixtin.nyral.memory.upgradeAll
+import io.github.aixtin.nyral.memory.upsertDiaryPage
+import io.github.aixtin.nyral.model.ModelSnapshot
 
 /**
  * v13 旧库升级回归 + 90 天旧库首启模拟。

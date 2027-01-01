@@ -3,6 +3,7 @@ package io.github.aixtin.nyral
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.github.aixtin.nyral.browser.shouldGoBackToPrevious
 
 /** 浏览器返回根判定纯函数测试: 欢迎页即根, about:blank 永不展示 */
 class BrowserBackHistoryTest {

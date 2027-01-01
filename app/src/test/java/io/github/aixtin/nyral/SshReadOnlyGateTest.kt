@@ -6,6 +6,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import io.github.aixtin.nyral.debug.now
+import io.github.aixtin.nyral.gate.SecurityConfig
 
 /** 2026-12-04: ssh_run 只读免确认白名单的判定边界(JSON 解析走真实 org.json, 故用 Robolectric) */
 @RunWith(RobolectricTestRunner::class)

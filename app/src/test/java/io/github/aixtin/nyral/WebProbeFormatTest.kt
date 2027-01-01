@@ -3,6 +3,8 @@ package io.github.aixtin.nyral
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.github.aixtin.nyral.browser.WebProbeFormat
+import io.github.aixtin.nyral.tools.ToolExecutor
 
 /**
  * WebMCP/WebGPU 探针格式化单测(2026-12-26)。

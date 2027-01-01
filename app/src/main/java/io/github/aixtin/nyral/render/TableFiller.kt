@@ -6,11 +6,14 @@ import android.widget.HorizontalScrollView
 import android.widget.TableLayout
 import android.widget.TableRow
 import android.widget.TextView
-import io.github.aixtin.nyral.Ui
+import io.github.aixtin.nyral.app.Ui
 import io.noties.markwon.Markwon
 import org.commonmark.ext.gfm.tables.TableBlock
 import org.commonmark.ext.gfm.tables.TableCell
 import org.commonmark.ext.gfm.tables.TableHead
+import io.github.aixtin.nyral.app.hint
+import io.github.aixtin.nyral.memory.add
+import io.github.aixtin.nyral.R
 
 /**
  * 表格填充/更新：行、单元格全部复用，只重渲染文本真正变化的 cell。

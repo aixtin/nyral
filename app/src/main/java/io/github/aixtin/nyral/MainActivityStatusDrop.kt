@@ -6,6 +6,7 @@ import android.view.View
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
 import kotlinx.coroutines.cancel
 import android.widget.FrameLayout
+import io.github.aixtin.nyral.chat.TypewriterCenter
 
 internal fun MainActivity.dismissStatusDrop(animate: Boolean) {
     val panel = statusDropPanel ?: return

@@ -7,6 +7,7 @@ import org.commonmark.node.Node
 import org.commonmark.node.Text
 import org.commonmark.parser.Parser
 import org.junit.Test
+import io.github.aixtin.nyral.app.check
 
 /**
  * D路线第1步验收demo: commonmark-java + GFM 扩展, 纯文本 -> 块级结构

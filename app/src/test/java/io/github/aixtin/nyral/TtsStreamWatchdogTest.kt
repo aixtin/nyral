@@ -3,6 +3,10 @@ package io.github.aixtin.nyral
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.github.aixtin.nyral.app.check
+import io.github.aixtin.nyral.debug.now
+import io.github.aixtin.nyral.debug.touch
+import io.github.aixtin.nyral.memory.add
 
 /** 流式朗读看门狗的纯逻辑测试：活动会续命、超过阈值只判死一次、停止后不再回调 */
 class TtsStreamWatchdogTest {

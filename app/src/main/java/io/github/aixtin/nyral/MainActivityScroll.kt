@@ -3,6 +3,11 @@ package io.github.aixtin.nyral
 // Media3 ExoPlayer: 自带纯 Java MP4/容器解析, 绕开系统 MediaPlayer/MediaExtractor 对部分转发视频的拒绝
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.chat.ChatRow
+import io.github.aixtin.nyral.chat.hasActiveTypewriter
+import io.github.aixtin.nyral.debug.now
+import io.github.aixtin.nyral.memory.count
 
 /** 滚动决策日志(2026-12-12 常驻): 对齐入口有多个提前返回分支, 不滚动时必须能事后看出是哪一条挡的 */
 private var alignLogMs = 0L

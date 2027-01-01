@@ -14,6 +14,13 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.app.UiMotion
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.app.press
+import io.github.aixtin.nyral.app.roundedBorder
+import io.github.aixtin.nyral.settings.AvatarConfig
+import io.github.aixtin.nyral.settings.PersonaConfig
 
 // 记忆日记: 封面构建/书名头像刷新/开合书动画/相邻页快照缓存(自 DiaryActivity 纯重排拆出)
 

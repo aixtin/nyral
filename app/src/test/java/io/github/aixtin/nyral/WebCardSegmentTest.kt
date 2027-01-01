@@ -13,6 +13,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.github.aixtin.nyral.browser.browserCapsuleLabel
 
 class WebCardSegmentTest {
     private val parser: Parser = Parser.builder()

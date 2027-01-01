@@ -1,6 +1,13 @@
 package io.github.aixtin.nyral
 
 import org.junit.Test
+import io.github.aixtin.nyral.app.check
+import io.github.aixtin.nyral.debug.key
+import io.github.aixtin.nyral.gate.SecurityConfig
+import io.github.aixtin.nyral.model.LocalEngine
+import io.github.aixtin.nyral.model.LocalEngine.ToolSpec
+import io.github.aixtin.nyral.model.LocalEngine.toolRegistry
+import io.github.aixtin.nyral.tools.ToolExecutor
 
 /**
  * 安全门禁 R3-1 防回归测试(2026-10-04):

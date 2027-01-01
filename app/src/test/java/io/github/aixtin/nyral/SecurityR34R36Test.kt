@@ -1,6 +1,10 @@
 package io.github.aixtin.nyral
 
 import org.junit.Test
+import io.github.aixtin.nyral.app.check
+import io.github.aixtin.nyral.debug.DebugServer
+import io.github.aixtin.nyral.gate.SecurityConfig
+import io.github.aixtin.nyral.tools.ScriptEngine
 
 /**
  * R3-4 / R3-6 防回归测试(2026-10-04):

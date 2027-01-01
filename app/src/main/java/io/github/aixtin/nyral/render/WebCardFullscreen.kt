@@ -15,10 +15,16 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import io.github.aixtin.nyral.GateGlobal
-import io.github.aixtin.nyral.Ui
-import io.github.aixtin.nyral.bitmapLooksBlank
-import io.github.aixtin.nyral.drawWebViewSoftware
+import io.github.aixtin.nyral.gate.GateGlobal
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.browser.bitmapLooksBlank
+import io.github.aixtin.nyral.browser.drawWebViewSoftware
+import io.github.aixtin.nyral.app.card
+import io.github.aixtin.nyral.app.dialog
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.browser.goBack
+import io.github.aixtin.nyral.chat.stopLoading
+import io.github.aixtin.nyral.R
 
 /**
  * 暗号卡全屏层(2026-12-27 补齐): 与浏览器全屏层同一套顶栏——

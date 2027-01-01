@@ -2,6 +2,13 @@ package io.github.aixtin.nyral
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import io.github.aixtin.nyral.app.input
+import io.github.aixtin.nyral.browser.close
+import io.github.aixtin.nyral.browser.open
+import io.github.aixtin.nyral.debug.DebugRoutes
+import io.github.aixtin.nyral.debug.DebugServer
+import io.github.aixtin.nyral.debug.key
+import io.github.aixtin.nyral.debug.touch
 
 /**
  * DebugRoutes 缺口用例补充(2026-10-06):

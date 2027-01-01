@@ -8,6 +8,9 @@ import io.noties.markwon.Markwon
 import org.commonmark.ext.gfm.tables.TablesExtension
 import org.commonmark.parser.IncludeSourceSpans
 import org.commonmark.parser.Parser
+import io.github.aixtin.nyral.memory.add
+import io.github.aixtin.nyral.memory.update
+import io.github.aixtin.nyral.MainActivity
 
 /**
  * [ContentRenderer] 实现：普通段落走 TextView + Markwon，表格走自绘可横滑容器。

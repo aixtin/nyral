@@ -5,6 +5,14 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
+import io.github.aixtin.nyral.chat.CancelSalvagePolicy
+import io.github.aixtin.nyral.chat.PendingProgressGate
+import io.github.aixtin.nyral.chat.ToolCallAccumulator
+import io.github.aixtin.nyral.chat.appendSanitizedStreamRound
+import io.github.aixtin.nyral.debug.key
+import io.github.aixtin.nyral.debug.now
+import io.github.aixtin.nyral.memory.add
+import io.github.aixtin.nyral.model.LocalEngine
 
 /**
  * 流式管线万轮随机测试（2026-11-07）。

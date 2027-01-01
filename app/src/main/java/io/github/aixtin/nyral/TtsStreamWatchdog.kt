@@ -1,4 +1,7 @@
 package io.github.aixtin.nyral
+import io.github.aixtin.nyral.app.check
+import io.github.aixtin.nyral.debug.now
+import io.github.aixtin.nyral.debug.touch
 
 /**
  * 流式 TTS 会话的看门狗（纯 Kotlin，无 Android 依赖，便于单测）。

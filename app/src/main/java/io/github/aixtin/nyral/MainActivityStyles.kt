@@ -10,6 +10,21 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.LinearLayoutManager
 import android.widget.TextView
 import java.io.File
+import io.github.aixtin.nyral.app.BlurBarDrawable
+import io.github.aixtin.nyral.app.FixedBgDrawable
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.app.input
+import io.github.aixtin.nyral.app.titleBar
+import io.github.aixtin.nyral.chat.ChatBackgroundActivity
+import io.github.aixtin.nyral.chat.ChatRow
+import io.github.aixtin.nyral.chat.NO_FLOAT_TAG
+import io.github.aixtin.nyral.chat.msgBubbleAlpha
+import io.github.aixtin.nyral.chat.refreshMsgAlpha
+import io.github.aixtin.nyral.chat.userBubbleAlpha
+import io.github.aixtin.nyral.memory.all
+import io.github.aixtin.nyral.settings.AvatarConfig
+import io.github.aixtin.nyral.settings.ModeConfig
 /** 当前主题是否暗色: 按主题底色亮度判, 不写死主题 id(新主题自动跟随) */
 internal fun chatBgIsDarkTheme(): Boolean {
     val c = Ui.BG

@@ -12,6 +12,13 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.app.input
+import io.github.aixtin.nyral.app.press
+import io.github.aixtin.nyral.app.rounded
+import io.github.aixtin.nyral.gate.SecurityConfig
+import io.github.aixtin.nyral.gate.SecurityUi
 
 /**
  * 门禁/询问底部确认面板(2026-12-06 改版):

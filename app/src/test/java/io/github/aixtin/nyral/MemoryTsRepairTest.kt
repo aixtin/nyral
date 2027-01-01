@@ -12,6 +12,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.Calendar
+import io.github.aixtin.nyral.browser.close
+import io.github.aixtin.nyral.memory.MemoryDb
+import io.github.aixtin.nyral.memory.MemoryTsRepair
+import io.github.aixtin.nyral.memory.staleDiaryDates
 
 /**
  * v18 记忆时间修复: 前缀解析的各种格式, 加一个攒了半个月才归档的库跑完整迁移。

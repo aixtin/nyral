@@ -15,14 +15,16 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import io.github.aixtin.nyral.Ui
-import io.github.aixtin.nyral.DocTextExtractor
-import io.github.aixtin.nyral.WorkDir
-import io.github.aixtin.nyral.decodeText
-import io.github.aixtin.nyral.bitmapLooksBlank
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.browser.bitmapLooksBlank
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.security.MessageDigest
+import io.github.aixtin.nyral.chat.pump
+import io.github.aixtin.nyral.chat.stopLoading
+import io.github.aixtin.nyral.debug.key
+import io.github.aixtin.nyral.debug.now
+import io.github.aixtin.nyral.memory.add
 
 /**
  * 网页卡静止截图占位(2026-12-27): 气泡里不跑活 WebView。

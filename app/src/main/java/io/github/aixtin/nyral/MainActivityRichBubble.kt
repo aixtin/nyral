@@ -9,6 +9,34 @@ import android.widget.LinearLayout
 import android.widget.ImageView
 import android.widget.TextView
 import io.github.aixtin.nyral.render.MarkdownContentRenderer
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.app.arrow
+import io.github.aixtin.nyral.app.card
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.app.rounded
+import io.github.aixtin.nyral.chat.BUBBLE_AI
+import io.github.aixtin.nyral.chat.BUBBLE_AI_TEXT
+import io.github.aixtin.nyral.chat.ChatRow
+import io.github.aixtin.nyral.chat.StatusEvent
+import io.github.aixtin.nyral.chat.THINK_TEXT
+import io.github.aixtin.nyral.chat.appendContent
+import io.github.aixtin.nyral.chat.attachContentView
+import io.github.aixtin.nyral.chat.ensureSegContainer
+import io.github.aixtin.nyral.chat.floatBubbleColor
+import io.github.aixtin.nyral.chat.parseTimeline
+import io.github.aixtin.nyral.chat.splitLongContent
+import io.github.aixtin.nyral.chat.statusEventsOf
+import io.github.aixtin.nyral.chat.statusSummaryText
+import io.github.aixtin.nyral.chat.thinkingSummaryLine
+import io.github.aixtin.nyral.memory.add
+import io.github.aixtin.nyral.memory.count
+import io.github.aixtin.nyral.settings.ModeConfig
+import io.github.aixtin.nyral.tools.ToolIntent
+import io.github.aixtin.nyral.voice.VoiceSpeaker
+import io.github.aixtin.nyral.voice.VoiceState
+import io.github.aixtin.nyral.works.ArtifactCardBorderSpan
+import io.github.aixtin.nyral.render.TableSegmentView
+import io.github.aixtin.nyral.render.TextSegmentView
 internal fun MainActivity.aiBubbleWithThinking(thinking: String, content: String, toolsJson: String = "", timelineJson: String = "", rowSeq: Long = -1L): LinearLayout { // RECALLSRC_FIX
     val container = LinearLayout(this@aiBubbleWithThinking).apply {
         orientation = LinearLayout.VERTICAL
@@ -84,7 +112,7 @@ internal fun MainActivity.replayIcon(body: String, rowId: Long = -1L): android.v
         fun refresh(on: Boolean) {
             if (on) {
                 self.alpha = 1f
-                io.github.aixtin.nyral.VoicePulse.start(self, io.github.aixtin.nyral.Ui.PRIMARY)
+                io.github.aixtin.nyral.VoicePulse.start(self, io.github.aixtin.nyral.app.Ui.PRIMARY)
             } else {
                 io.github.aixtin.nyral.VoicePulse.stop(self)
                 self.setImageResource(R.drawable.ic_voice_on)

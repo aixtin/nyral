@@ -4,11 +4,15 @@ import android.content.Context
 import android.graphics.Typeface
 import android.view.View
 import android.widget.TextView
-import io.github.aixtin.nyral.BUBBLE_AI_TEXT
-import io.github.aixtin.nyral.Ui
-import io.github.aixtin.nyral.attachArtifactCardBorders
-import io.github.aixtin.nyral.applyArtifactCardPadding
+import io.github.aixtin.nyral.chat.BUBBLE_AI_TEXT
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.works.attachArtifactCardBorders
+import io.github.aixtin.nyral.works.applyArtifactCardPadding
 import io.noties.markwon.Markwon
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.chat.AttLinkSpan
+import io.github.aixtin.nyral.chat.attachContentView
+import io.github.aixtin.nyral.memory.update
 
 /** 普通段落段：一个 TextView，内容变化时原地重渲染。 */
 internal object TextSegmentView {

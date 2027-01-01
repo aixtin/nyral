@@ -3,6 +3,42 @@ package io.github.aixtin.nyral
 import android.view.View
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import io.github.aixtin.nyral.app.updateInputMode
+import io.github.aixtin.nyral.chat.AiBubbleHolder
+import io.github.aixtin.nyral.chat.ChatRow
+import io.github.aixtin.nyral.chat.appendContent
+import io.github.aixtin.nyral.chat.appendThinking
+import io.github.aixtin.nyral.chat.collapseThinking
+import io.github.aixtin.nyral.chat.contentSnapshot
+import io.github.aixtin.nyral.chat.createStreamingBox
+import io.github.aixtin.nyral.chat.finishContent
+import io.github.aixtin.nyral.chat.forceFinishTypewriter
+import io.github.aixtin.nyral.chat.hasActiveTypewriter
+import io.github.aixtin.nyral.chat.missingTail
+import io.github.aixtin.nyral.chat.setToolResult
+import io.github.aixtin.nyral.chat.showError
+import io.github.aixtin.nyral.chat.showLoading
+import io.github.aixtin.nyral.chat.showThinking
+import io.github.aixtin.nyral.chat.showTool
+import io.github.aixtin.nyral.chat.showToolPending
+import io.github.aixtin.nyral.chat.showToolProgress
+import io.github.aixtin.nyral.chat.thinkingSnapshot
+import io.github.aixtin.nyral.chat.timelineSnapshot
+import io.github.aixtin.nyral.chat.toolsSnapshot
+import io.github.aixtin.nyral.debug.LogStore
+import io.github.aixtin.nyral.memory.MemoryDb
+import io.github.aixtin.nyral.memory.MemoryKeeper
+import io.github.aixtin.nyral.memory.MemoryTools
+import io.github.aixtin.nyral.memory.add
+import io.github.aixtin.nyral.model.ApiConfig
+import io.github.aixtin.nyral.model.LocalEngine
+import io.github.aixtin.nyral.tasks.TaskService
+import io.github.aixtin.nyral.tools.ToolExecutor
+import io.github.aixtin.nyral.tools.ToolIntent
+import io.github.aixtin.nyral.voice.VoiceSpeaker
+import io.github.aixtin.nyral.app.discardStreamingDraft
+import io.github.aixtin.nyral.app.maybeSaveCurrent
+import io.github.aixtin.nyral.app.syncStreamingDraft
 
 /**
  * 流式 UI 桥: 从 ChatFlowController 抽出的"流式行创建 + LocalEngine 流式回调簇"。

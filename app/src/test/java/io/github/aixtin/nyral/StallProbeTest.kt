@@ -2,6 +2,8 @@ package io.github.aixtin.nyral
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import io.github.aixtin.nyral.model.LocalEngine
+import io.github.aixtin.nyral.model.probeVerdict
 
 /**
  * 上游存活探测三道闸的纯逻辑用例(2026-11-15)。

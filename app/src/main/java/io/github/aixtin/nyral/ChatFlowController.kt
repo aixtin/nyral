@@ -7,6 +7,28 @@ import android.widget.Toast
 import java.util.concurrent.Executor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import io.github.aixtin.nyral.app.TokenStore
+import io.github.aixtin.nyral.app.input
+import io.github.aixtin.nyral.app.onSend
+import io.github.aixtin.nyral.chat.AiBubbleHolder
+import io.github.aixtin.nyral.chat.catchUpTypewriter
+import io.github.aixtin.nyral.debug.DebugServer
+import io.github.aixtin.nyral.debug.LogStore
+import io.github.aixtin.nyral.debug.key
+import io.github.aixtin.nyral.files.AttachmentStore
+import io.github.aixtin.nyral.memory.MemoryDb
+import io.github.aixtin.nyral.memory.MemoryKeeper
+import io.github.aixtin.nyral.memory.MemoryTools
+import io.github.aixtin.nyral.memory.add
+import io.github.aixtin.nyral.model.LocalEngine
+import io.github.aixtin.nyral.model.doSave
+import io.github.aixtin.nyral.model.requestCancel
+import io.github.aixtin.nyral.tasks.NotifPerm
+import io.github.aixtin.nyral.tasks.TaskService
+import io.github.aixtin.nyral.tools.TerminalExec
+import io.github.aixtin.nyral.voice.VoiceSpeaker
+import io.github.aixtin.nyral.app.maybeSaveCurrent
+import io.github.aixtin.nyral.model.chat
 
 /**
  * 会话流控制器: 从 MainActivity 抽出的"发送 -> 渲染 -> LocalEngine 流式回调 -> 收尾"编排。

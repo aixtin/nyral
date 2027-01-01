@@ -2,6 +2,7 @@ package io.github.aixtin.nyral
 
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.github.aixtin.nyral.model.PromptText
 
 /**
  * 模型盖章身份说明(2026-12-29 atin 真机实证):

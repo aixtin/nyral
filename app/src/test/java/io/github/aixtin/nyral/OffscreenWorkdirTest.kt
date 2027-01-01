@@ -3,6 +3,10 @@ package io.github.aixtin.nyral
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import io.github.aixtin.nyral.files.WorkDir
+import io.github.aixtin.nyral.tools.normalizeOffscreenUrl
+import io.github.aixtin.nyral.tools.resolveCd
+import io.github.aixtin.nyral.tools.shScriptWithCwd
 
 /**
  * 离屏网址归一 + workdir 子目录围栏单测(2026-12-27)。

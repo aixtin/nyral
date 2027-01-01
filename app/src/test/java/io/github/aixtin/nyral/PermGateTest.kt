@@ -1,6 +1,8 @@
 package io.github.aixtin.nyral
 
 import org.junit.Test
+import io.github.aixtin.nyral.app.check
+import io.github.aixtin.nyral.gate.PermGate
 
 /** 权限抽屉纯逻辑防回归(2026-12-22): 排版分档、按任务内容算功能项、自开权限识别、目录外路径、错误详情去重 */
 class PermGateTest {

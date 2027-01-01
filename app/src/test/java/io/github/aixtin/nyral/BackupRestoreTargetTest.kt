@@ -7,6 +7,7 @@ import org.junit.Before
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
+import io.github.aixtin.nyral.files.BackupManager
 
 /** 备份恢复路径预检: 所有检查均基于 canonicalPath, 不依赖原始字符串前缀 */
 class BackupRestoreTargetTest {

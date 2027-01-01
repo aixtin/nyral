@@ -9,6 +9,26 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import androidx.test.core.app.ApplicationProvider
 import android.app.Application
+import io.github.aixtin.nyral.app.dialog
+import io.github.aixtin.nyral.chat.classify
+import io.github.aixtin.nyral.files.DownloadWatch
+import io.github.aixtin.nyral.memory.add
+import io.github.aixtin.nyral.memory.all
+import io.github.aixtin.nyral.memory.update
+import io.github.aixtin.nyral.tools.BgProcs
+import io.github.aixtin.nyral.tools.RootSu
+import io.github.aixtin.nyral.tools.ScriptEngine
+import io.github.aixtin.nyral.tools.TermuxChannel
+import io.github.aixtin.nyral.tools.TermuxMirror
+import io.github.aixtin.nyral.tools.TermuxRoot
+import io.github.aixtin.nyral.tools.TermuxSetup
+import io.github.aixtin.nyral.tools.TermuxShell
+import io.github.aixtin.nyral.tools.TermuxWatch
+import io.github.aixtin.nyral.tools.parseReadOutput
+import io.github.aixtin.nyral.tools.rollbackScript
+import io.github.aixtin.nyral.tools.switchScript
+import io.github.aixtin.nyral.web.cancelledDownloadMessage
+import io.github.aixtin.nyral.web.slowDownloadMessage
 
 /** Termux 后端(2026-12-21)的纯逻辑: 状态判定顺序、退出码标记、截断、dpkg 锁识别。 */
 class TermuxShellTest {

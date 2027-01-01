@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.github.aixtin.nyral.tasks.TimerRunTerminalGate
 
 /** watchdog 与引擎回调的一次性终态门：无论顺序或并发如何，都只能有一个获胜者。 */
 class TimerRunTerminalGateTest {

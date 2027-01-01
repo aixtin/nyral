@@ -2,6 +2,8 @@ package io.github.aixtin.nyral
 
 import org.json.JSONArray
 import org.json.JSONObject
+import io.github.aixtin.nyral.debug.DebugServer
+import io.github.aixtin.nyral.memory.add
 
 /**
  * 真机回归观测探针(2026-11-07)。

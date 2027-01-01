@@ -22,6 +22,24 @@ import android.widget.LinearLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.TextView
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.app.hint
+import io.github.aixtin.nyral.app.input
+import io.github.aixtin.nyral.app.micIconBg
+import io.github.aixtin.nyral.app.onSend
+import io.github.aixtin.nyral.app.press
+import io.github.aixtin.nyral.app.rounded
+import io.github.aixtin.nyral.app.updateInputMode
+import io.github.aixtin.nyral.chat.catchUpTypewriter
+import io.github.aixtin.nyral.chat.showMoreSheet
+import io.github.aixtin.nyral.memory.count
+import io.github.aixtin.nyral.model.ApiConfig
+import io.github.aixtin.nyral.model.LocalEngine
+import io.github.aixtin.nyral.model.requestCancel
+import io.github.aixtin.nyral.model.requestCancelHard
+import io.github.aixtin.nyral.app.handleSpeakTouch
+import io.github.aixtin.nyral.app.toggleVoiceMode
 internal fun MainActivity.setupBodyAndInputArea() {
     // 内容容器: chatRec+inputBar 整体, 键盘弹出时高度动画缩小 = 消息+输入框上移, 标题栏与背景不动(同微信)
     bodyWrap = LinearLayout(this).apply {

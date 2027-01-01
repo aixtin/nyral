@@ -18,6 +18,25 @@ import android.widget.LinearLayout
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import android.widget.ImageView
+import io.github.aixtin.nyral.app.ExoGate
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.app.decodeVideoThumbnailBg
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.app.killOldestBubblePlayer
+import io.github.aixtin.nyral.app.peekVideoThumb
+import io.github.aixtin.nyral.app.rounded
+import io.github.aixtin.nyral.app.sBubbleKillHooks
+import io.github.aixtin.nyral.app.sBubblePlayers
+import io.github.aixtin.nyral.app.titleBar
+import io.github.aixtin.nyral.chat.BUBBLE_AI
+import io.github.aixtin.nyral.chat.ChatRow
+import io.github.aixtin.nyral.chat.NO_FLOAT_TAG
+import io.github.aixtin.nyral.files.AttachmentStore
+import io.github.aixtin.nyral.files.openAttachmentPreview
+import io.github.aixtin.nyral.memory.add
+import io.github.aixtin.nyral.memory.count
+import io.github.aixtin.nyral.app.sBatchLoad
+import io.github.aixtin.nyral.app.sScrolling
 /** QQ 式统一对账(替换原错峰补建): 滚动停止后以"当前可见行"为唯一真相,
  *  1) 名额重排——可见纯视频行按 position 顺序, 前 INLINE_MAX 个获得播放权(已有则保留续播,
  *     没有则待补建); 超出配额的行即使持有旧播放器也统一 killSelf 让位(否则旧行占坑导致

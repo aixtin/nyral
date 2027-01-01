@@ -1,6 +1,7 @@
 package io.github.aixtin.nyral
 
 import android.view.View
+import io.github.aixtin.nyral.memory.add
 
 /**
  * 浮动层键盘避让统一入口(2026-12-06 抄底收口):

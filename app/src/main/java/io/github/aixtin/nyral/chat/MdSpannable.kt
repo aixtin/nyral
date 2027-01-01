@@ -1,0 +1,197 @@
+package io.github.aixtin.nyral.chat
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.Drawable
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.text.Layout
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.ImageSpan
+import android.text.style.LeadingMarginSpan
+import android.text.style.RelativeSizeSpan
+import android.text.style.StrikethroughSpan
+import android.text.style.StyleSpan
+import android.text.style.TypefaceSpan
+import android.text.style.ClickableSpan
+import android.text.style.URLSpan
+import android.text.TextPaint
+import android.view.View
+import android.widget.TextView
+import android.graphics.drawable.BitmapDrawable
+import io.noties.markwon.ext.tables.TableTheme
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.works.attachArtifactCardBorders
+import io.github.aixtin.nyral.MainActivity
+import io.github.aixtin.nyral.render.TableSegmentView
+
+/**
+ * MdSpans -> SpannableStringBuilder (D路线第4步).
+ * TextView 系渲染载体, 与 Compose AnnotatedString 等价的区间样式映射。
+ * 流式(2026-09-22): 文本区间样式映射; 方案B(2026-10-01)表格改走块化 render/TableSegmentView, 不再构造表格 span
+ * 标题按 level 分级倍率对齐 markwon headingTextSizeMultipliers, 代码块整块圆角背景。
+ */
+/** 附件/产物占位链接 span: 点击走 attLinkOpener 进预览分发 */
+class AttLinkSpan(val file: String) : ClickableSpan() {
+    override fun onClick(widget: View) { MdSpannable.attLinkOpener?.invoke(file) }
+    override fun updateDrawState(ds: TextPaint) { ds.isUnderlineText = false; ds.color = MdSpannable.linkColor }
+}
+
+object MdSpannable {
+    // 链接/标题/引用竖线色随主题注入（Ui.applyTheme），暗色主题下不再深蓝/深色不可读
+    const val LINK_COLOR = 0xFF1565C0.toInt()     // 链接蓝（浅色兜底）
+
+    // 产物卡图标工厂(2026-11-02): Lucide package 矢量图, 宿主 onCreate 注入; 每次 produce 新实例(含 bounds/着色)
+    @Volatile var artifactIconFactory: (() -> Drawable?)? = null
+    const val HEADING_COLOR = 0xFF0D47A1.toInt()  // 标题深蓝（浅色兜底）
+    @Volatile var linkColor: Int = LINK_COLOR
+    @Volatile var headingColor: Int = HEADING_COLOR
+    @Volatile var quoteBarColor: Int = HEADING_COLOR
+    const val CODE_BG = 0x1437474F                // 代码块底色
+    const val INLINE_CODE_GREY = 0xFF999999.toInt() // 行内代码灰字(默认主题次级灰兜底)
+
+    /** markwon headingTextSizeMultipliers(1.5,1.35,1.2,1.1,1.05,1.0) 对齐 */
+    private val HEADING_SCALE = floatArrayOf(1.5f, 1.35f, 1.2f, 1.1f, 1.05f, 1.0f)
+
+    /** 由 MainActivity markwon 构建后注入, 供表格行 span 复用 markwon 同款主题 */
+    @Volatile var tableTheme: TableTheme? = null
+    @Volatile var density: Float = 1f
+    /** 流式表格可用宽度(px): AiBubbleHolder 渲染前注入 TextView 可用宽, 供表格行首测宽度稳定 */
+    @Volatile var tableMaxWidth: Int = 0
+    /** 代码块底色: MainActivity 注入 Ui.SURFACE 与 markwon theme 对齐, 消除收尾突变 */
+    @Volatile var codeBlockBg: Int = CODE_BG
+    /** 行内代码灰字色: Ui.applyTheme 注入主题次级灰 Ui.SUB, 与 markwon 两线同口径 */
+    @Volatile var inlineCodeColor: Int = INLINE_CODE_GREY
+
+    /** att:// 链接打开回调(2026-11-02 产物通道): 宿主注入, 点击气泡内附件/产物占位进预览 */
+    @Volatile var attLinkOpener: ((String) -> Unit)? = null
+    /** 本地相对路径图片渲染: 按相对路径加载本地图 */
+    @Volatile var kbImageLoader: ((path: String) -> Bitmap?)? = null
+    /** 图片显示最大宽度(px): 渲染前由宿主注入 TextView 可用宽度, 超宽等比缩放 */
+    @Volatile var kbImageMaxWidth: Int = 0
+
+    fun toSpannable(md: MdSpans): CharSequence {
+        if (md.displayText.isEmpty()) return md.displayText
+        val sb = SpannableStringBuilder(md.displayText)
+        for (sp in md.spans) {
+            val s = sp.start
+            val e = sp.end
+            if (s < 0 || e > sb.length || s >= e) continue
+            when (sp.type) {
+                MdSpanType.BOLD ->
+                    sb.setSpan(StyleSpan(Typeface.BOLD), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                MdSpanType.ITALIC ->
+                    sb.setSpan(StyleSpan(Typeface.ITALIC), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                MdSpanType.STRIKETHROUGH ->
+                    sb.setSpan(StrikethroughSpan(), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                MdSpanType.INLINE_CODE -> {
+                    // 灰字等宽无底色(2026-12-23 参考同类实现), 与 markwon 两线同口径:
+                    // 同 InlineCodeSpan/主题次级灰; span 首尾空格不进灰字区间
+                    var s2 = s
+                    var e2 = e
+                    while (s2 < e2 && sb[s2] == ' ') s2++
+                    while (e2 > s2 && sb[e2 - 1] == ' ') e2--
+                    if (s2 < e2) {
+                        sb.setSpan(InlineCodeSpan(inlineCodeColor), s2, e2, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
+                }
+                MdSpanType.CODE_BLOCK -> {
+                    sb.setSpan(TypefaceSpan("monospace"), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    sb.setSpan(RoundedBlockBgSpan(codeBlockBg, density), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                MdSpanType.LINK -> {
+                    val dest0 = sp.extra ?: ""
+                    if (dest0.startsWith("att://")) {
+                        // 附件/产物占位: 点击走宿主注入的预览分发(产物进查看页, 其余附件进媒体预览)
+                        val file0 = dest0.removePrefix("att://")
+                        sb.setSpan(AttLinkSpan(file0), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    } else {
+                        sb.setSpan(URLSpan(dest0), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        sb.setSpan(ForegroundColorSpan(linkColor), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
+                }
+                MdSpanType.HEADING -> {
+                    val level = sp.extra?.toIntOrNull() ?: 1
+                    val scale = HEADING_SCALE.getOrElse(level - 1) { 1.0f }
+                    sb.setSpan(StyleSpan(Typeface.BOLD), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    sb.setSpan(RelativeSizeSpan(scale), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    sb.setSpan(ForegroundColorSpan(headingColor), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                MdSpanType.QUOTE -> {
+                    // 引用块: 左侧竖线+缩进(系统 QuoteSpan 竖线在流式 TextView 不绘制, 自绘 QuoteBarSpan)
+                    sb.setSpan(QuoteBarSpan(quoteBarColor, (4f * density).toInt(), (12f * density).toInt()), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    sb.setSpan(ForegroundColorSpan(Ui.SUB), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                MdSpanType.HR -> {
+                    // 分割线: 零宽占位由 HrSpan 替换为横线(占满可用宽度, 与表格同机制)
+                    sb.setSpan(HrSpan(density), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                MdSpanType.LIST_ITEM -> {
+                    // 无序列表: 圆点+缩进(前缀已在 parse 层剥离, 嵌套缩进由文本空格承担)
+                    // 嵌套列表圆点不跟随修复: 按 indentLevel 右移圆点, 与缩进后的内容对齐
+                    val level = sp.extra?.toIntOrNull() ?: 0
+                    // 圆点随主题正文色（默认黑在暗色气泡上不可见）
+                    // 二改(2026-12-13): 圆点改用副色——正文更突出, 列表不再和正文抢重量(对齐同类实现的灰点)
+                    sb.setSpan(LevelBulletSpan((12f * density).toInt(), level, Ui.SUB), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                MdSpanType.IMAGE -> {
+                    // 本地图片池: 相对路径 -> 本地 Bitmap -> ImageSpan(等比缩放, 不超可用宽)
+                    val path = sp.extra ?: continue
+                    val bmp = kbImageLoader?.invoke(path)
+                    if (bmp != null && !bmp.isRecycled) {
+                        val w = if (kbImageMaxWidth > 0) kbImageMaxWidth else bmp.width
+                        val h = (bmp.height * (w.toFloat() / bmp.width)).toInt().coerceAtLeast(1)
+                        val scaled = if (w == bmp.width && h == bmp.height) bmp
+                            else Bitmap.createScaledBitmap(bmp, w, h, true)
+                        val d = BitmapDrawable(scaled).apply { setBounds(0, 0, w, h) }
+                        sb.setSpan(ImageSpan(d), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    } else {
+                        // 图片缺失: 灰字占位, 不崩
+                        sb.setSpan(ForegroundColorSpan(0xFF999999.toInt()), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
+                }
+            }
+        }
+        // 产物卡描边(2026-11-02): "📦 产物"标签区间挂圆角边框背景
+        if (sb.contains("\uD83D\uDCE6 产物")) attachArtifactCardBorders(sb)
+        return sb
+    }
+
+}
+
+/**
+ * 无序列表圆点 span (修复嵌套列表圆点不跟随, 2026-10-19):
+ * 解析层 MdSpans 的 LIST_ITEM span 把嵌套缩进以空格写入 displayText,
+ * 系统 BulletSpan 圆点固定画行首, 导致嵌套项圆点与缩进后的内容错位。
+ * 本 span 按 indentLevel 用 paint 实测空格宽度, 将圆点右移到缩进后的正确位置;
+ * leading margin 保持与 BulletSpan 一致(2*gap), 折行缩进行为不回归。
+ */
+class LevelBulletSpan(
+    private val gapWidth: Int,
+    private val indentLevel: Int,
+    private val color: Int = 0xFF000000.toInt(),
+    private val bulletRadius: Int = 4
+) : LeadingMarginSpan {
+
+    override fun getLeadingMargin(first: Boolean): Int = 2 * gapWidth
+
+    override fun drawLeadingMargin(
+        canvas: Canvas, paint: Paint, x: Int, dir: Int,
+        top: Int, baseline: Int, bottom: Int,
+        text: CharSequence, start: Int, end: Int,
+        first: Boolean, layout: Layout
+    ) {
+        if (bulletRadius <= 0 || !first) return
+        // 缩进偏移: 每级 2 个空格, 用当前 paint 实测宽度(跟随字号/字距)
+        val spaceW = if (indentLevel > 0) paint.measureText("  ") * indentLevel else 0f
+        val cx = x + dir * (gapWidth + spaceW)
+        val cy = baseline + (bottom - top) / 2f - bulletRadius
+        val saved = paint.color
+        paint.color = color
+        canvas.drawCircle(cx, cy, bulletRadius.toFloat(), paint)
+        paint.color = saved
+    }
+}
+

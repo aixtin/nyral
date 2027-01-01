@@ -1,6 +1,8 @@
 package io.github.aixtin.nyral
 
 import org.junit.Test
+import io.github.aixtin.nyral.app.check
+import io.github.aixtin.nyral.tools.ToolCallPairer
 
 /**
  * 工具调用截断配对纯逻辑 JVM 测试(2026-10-05):

@@ -1,11 +1,13 @@
 package io.github.aixtin.nyral
 
-import io.github.aixtin.nyral.DebugRoutes.PathInfo
+import io.github.aixtin.nyral.debug.DebugRoutes.PathInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.github.aixtin.nyral.debug.DebugRoutes
+import io.github.aixtin.nyral.debug.DebugServer
 
 /** DebugServer 鉴权/路由/连接复用 纯函数对照测试(2026-10-05) */
 class DebugRoutesTest {

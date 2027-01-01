@@ -9,6 +9,16 @@ import android.widget.Toast
 import android.widget.LinearLayout
 import android.widget.TextView
 import java.util.concurrent.atomic.AtomicBoolean
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.app.dialog
+import io.github.aixtin.nyral.app.dialogCancelBtn
+import io.github.aixtin.nyral.app.dialogText
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.app.input
+import io.github.aixtin.nyral.app.press
+import io.github.aixtin.nyral.app.rounded
+import io.github.aixtin.nyral.chat.ChatRow
+import io.github.aixtin.nyral.memory.add
 /** 流式行气泡盒入场: v8.7 去掉"上移+淡入"蹦出动画(使用者反馈消息是'蹦'出来的), 直接显示 */
 internal fun MainActivity.enterBubble(v: View) {
     v.post { v.alpha = 1f; v.translationY = 0f }

@@ -6,6 +6,17 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import io.github.aixtin.nyral.app.Ui
+import io.github.aixtin.nyral.app.dp
+import io.github.aixtin.nyral.chat.AiBubbleHolder
+import io.github.aixtin.nyral.chat.StatusEvent
+import io.github.aixtin.nyral.chat.addChatBubble
+import io.github.aixtin.nyral.chat.safeTimelineText
+import io.github.aixtin.nyral.chat.statusEvents
+import io.github.aixtin.nyral.chat.statusSummaryText
+import io.github.aixtin.nyral.memory.add
+import io.github.aixtin.nyral.memory.count
+import io.github.aixtin.nyral.tools.ToolIntent
 
 // ===================== 过程区(2026-12-06 从 AiBubbleInline 拆出) =====================
 // 双槽恒定高度: 摘要槽 + 动作槽都是常量高; 新动作顶掉旧动作(旧行移入历史),
@@ -27,7 +38,7 @@ internal fun AiBubbleHolder.ensureProgressArea() {
     val sum = TextView(host).apply {
         textSize = PROGRESS_SUM_SIZE_SP
         // 2026-12-13: 摘要改主题色——它是这条回复的"过程信息", 要和正文灰字区分开
-        setTextColor(io.github.aixtin.nyral.Ui.PRIMARY)
+        setTextColor(io.github.aixtin.nyral.app.Ui.PRIMARY)
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
         gravity = Gravity.CENTER_VERTICAL
@@ -115,7 +126,7 @@ internal fun AiBubbleHolder.refreshProgressSummary() {
     if (base.isNotBlank() && tv.compoundDrawablesRelative.getOrNull(2) == null) {
         tv.compoundDrawablePadding = host.dp(3)
         tv.setCompoundDrawablesRelativeWithIntrinsicBounds(
-            null, null, io.github.aixtin.nyral.Ui.chevronRight(tv.context, io.github.aixtin.nyral.Ui.PRIMARY, 10f), null)
+            null, null, io.github.aixtin.nyral.app.Ui.chevronRight(tv.context, io.github.aixtin.nyral.app.Ui.PRIMARY, 10f), null)
     }
     val vis = if (text.isBlank()) View.GONE else View.VISIBLE
     if (tv.visibility != vis) {
